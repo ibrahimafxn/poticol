@@ -16,6 +16,10 @@ import { PortfolioModule } from './portfolio/portfolio.module';
 import { PresencesModule } from './presences/presences.module';
 import { SanteModule } from './sante/sante.module';
 import { UploadModule } from './upload/upload.module';
+import { MessagesModule } from './messages/messages.module';
+import { NotificationsModule } from './notifications/notifications.module';
+import { RgpdModule } from './rgpd/rgpd.module';
+import { PurgeModule } from './purge/purge.module';
 
 @Module({
   imports: [
@@ -40,6 +44,10 @@ import { UploadModule } from './upload/upload.module';
     PresencesModule,
     SanteModule,
     UploadModule,
+    MessagesModule,
+    NotificationsModule,
+    RgpdModule,
+    PurgeModule,
   ],
   controllers: [AppController],
   providers: [AppService],

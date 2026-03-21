@@ -51,6 +51,12 @@
 | S3-05 | Export PDF dossier élève (Art.15 RGPD, PDFKit)        | 2026-03-21 |
 | S3-06 | Tests unitaires Sprint 3 (133 tests, 97.98% stmts)   | 2026-03-21 |
 | S3-07 | Tests E2E Sprint 3 (97 tests, 98.41% lines)           | 2026-03-21 |
+| S4-01 | Module Messages (messagerie école-famille, AES-256)   | 2026-03-21 |
+| S4-02 | Module Notifications (in-app, TTL 90j, polling)       | 2026-03-21 |
+| S4-03 | Module RGPD (Art.15/17/20/21/30, anonymisation)       | 2026-03-21 |
+| S4-04 | Purges automatiques (cron @nestjs/schedule)           | 2026-03-21 |
+| S4-05 | Tests unitaires Sprint 4 (168 tests, 97.72% stmts)    | 2026-03-21 |
+| S4-06 | Tests E2E Sprint 4 (117 tests, 285 au total)          | 2026-03-21 |
 
 ---
 
@@ -60,3 +66,5 @@
 > - Backend E2E Sprint 2 : 97.0% stmts, 80.3% branches, 90.5% funcs ✅
 > - Backend unitaire Sprint 3 : 97.98% stmts, 85.03% branches, 98.64% funcs ✅
 > - Backend E2E Sprint 3 : 97 tests (97 passés) — 230 tests au total ✅
+> - Backend unitaire Sprint 4 : 97.72% stmts, 83.51% branches, 95.19% funcs ✅
+> - Backend E2E Sprint 4 : 117 tests (117 passés) — 285 tests au total ✅

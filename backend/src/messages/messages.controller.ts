@@ -1,0 +1,93 @@
+import {
+  Controller, Get, Post, Delete, Patch,
+  Param, Body, Query, UseGuards, Request,
+  HttpCode, HttpStatus,
+} from '@nestjs/common';
+import { MessagesService } from './messages.service';
+import { SendMessageDto } from './dto/send-message.dto';
+import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
+import { RolesGuard } from '../auth/guards/roles.guard';
+import { Roles } from '../auth/decorators/roles.decorator';
+import { Role } from '../common/enums/roles.enum';
+import { LogsService } from '../logs/logs.service';
+import { ActionLog } from '../logs/journal-acces.schema';
+
+interface AuthRequest { user: { userId: string; ecoleId?: string } }
+
+@Controller('api/v1/messages')
+@UseGuards(JwtAuthGuard, RolesGuard)
+export class MessagesController {
+  constructor(
+    private readonly messagesService: MessagesService,
+    private readonly logsService: LogsService,
+  ) {}
+
+  /** GET /inbox — boîte de réception */
+  @Get('inbox')
+  @Roles(Role.PARENT, Role.ENSEIGNANT, Role.ATSEM, Role.DIRECTEUR)
+  findInbox(
+    @Query('ecoleId') ecoleId: string,
+    @Query('page') page = '1',
+    @Query('limit') limit = '20',
+    @Request() req: AuthRequest,
+  ) {
+    return this.messagesService.findInbox(ecoleId, req.user.userId, +page, +limit);
+  }
+
+  /** GET /envoyes — messages envoyés */
+  @Get('envoyes')
+  @Roles(Role.PARENT, Role.ENSEIGNANT, Role.ATSEM, Role.DIRECTEUR)
+  findSent(
+    @Query('ecoleId') ecoleId: string,
+    @Query('page') page = '1',
+    @Query('limit') limit = '20',
+    @Request() req: AuthRequest,
+  ) {
+    return this.messagesService.findSent(ecoleId, req.user.userId, +page, +limit);
+  }
+
+  /** GET /non-lus — compteur */
+  @Get('non-lus')
+  @Roles(Role.PARENT, Role.ENSEIGNANT, Role.ATSEM, Role.DIRECTEUR)
+  countUnread(
+    @Query('ecoleId') ecoleId: string,
+    @Request() req: AuthRequest,
+  ) {
+    return this.messagesService.countUnread(ecoleId, req.user.userId);
+  }
+
+  /** GET /:id — détail */
+  @Get(':id')
+  @Roles(Role.PARENT, Role.ENSEIGNANT, Role.ATSEM, Role.DIRECTEUR)
+  async findById(@Param('id') id: string, @Request() req: AuthRequest) {
+    const msg = await this.messagesService.findById(id, req.user.userId);
+    this.logsService
+      .log(ActionLog.ACCESS_SANTE, `message:${id}`, { userId: req.user.userId, ecoleId: req.user.ecoleId })
+      .catch(() => {});
+    return msg;
+  }
+
+  /** POST / — envoyer */
+  @Post()
+  @Roles(Role.PARENT, Role.ENSEIGNANT, Role.ATSEM, Role.DIRECTEUR)
+  @HttpCode(HttpStatus.CREATED)
+  send(@Body() dto: SendMessageDto, @Request() req: AuthRequest) {
+    return this.messagesService.send(dto, req.user.userId);
+  }
+
+  /** PATCH /:id/lu — marquer lu */
+  @Patch(':id/lu')
+  @Roles(Role.PARENT, Role.ENSEIGNANT, Role.ATSEM, Role.DIRECTEUR)
+  @HttpCode(HttpStatus.OK)
+  markAsRead(@Param('id') id: string, @Request() req: AuthRequest) {
+    return this.messagesService.markAsRead(id, req.user.userId);
+  }
+
+  /** DELETE /:id */
+  @Delete(':id')
+  @Roles(Role.PARENT, Role.ENSEIGNANT, Role.ATSEM, Role.DIRECTEUR)
+  @HttpCode(HttpStatus.OK)
+  delete(@Param('id') id: string, @Request() req: AuthRequest) {
+    return this.messagesService.delete(id, req.user.userId);
+  }
+}

@@ -1,0 +1,188 @@
+import { NotFoundException } from '@nestjs/common';
+import { RgpdService } from './rgpd.service';
+import { CryptoService } from '../crypto/crypto.service';
+import { ConfigService } from '@nestjs/config';
+import { Types } from 'mongoose';
+
+const VALID_KEY = 'a'.repeat(64);
+const ELEVE_ID  = new Types.ObjectId();
+const ECOLE_ID  = new Types.ObjectId();
+
+function makeCrypto(): CryptoService {
+  const cfg = { getOrThrow: jest.fn().mockReturnValue(VALID_KEY) } as unknown as ConfigService;
+  return new CryptoService(cfg);
+}
+
+const baseEleve = {
+  _id: ELEVE_ID,
+  ecoleId: ECOLE_ID,
+  prenom: 'Aminata',
+  nom: 'Diallo',
+  dateNaissance: new Date('2021-01-15'),
+  actif: true,
+  sante: null,
+  responsablesLegaux: [],
+  consentementImage: null,
+};
+
+function makeEleveModel(doc: unknown) {
+  return {
+    findById: jest.fn().mockReturnValue({
+      lean: jest.fn().mockReturnThis(),
+      exec: jest.fn().mockResolvedValue(doc),
+    }),
+    findByIdAndUpdate: jest.fn().mockReturnValue({ exec: jest.fn().mockResolvedValue(null) }),
+  };
+}
+
+function makeSimpleModel(docs: unknown[] = []) {
+  return {
+    find: jest.fn().mockReturnValue({ lean: jest.fn().mockReturnThis(), exec: jest.fn().mockResolvedValue(docs) }),
+    deleteMany: jest.fn().mockResolvedValue({ deletedCount: 0 }),
+  };
+}
+
+function makeJournalModel() {
+  return { create: jest.fn().mockResolvedValue(undefined) };
+}
+
+function makeUpload() {
+  return { deletePhoto: jest.fn().mockResolvedValue(undefined) };
+}
+
+function makeService(eleveDoc: unknown = baseEleve) {
+  const crypto = makeCrypto();
+  return new RgpdService(
+    makeEleveModel(eleveDoc) as never,
+    makeSimpleModel() as never,         // presences
+    makeSimpleModel() as never,         // acquis
+    makeSimpleModel() as never,         // portfolio
+    makeSimpleModel() as never,         // messages
+    makeJournalModel() as never,
+    crypto,
+    makeUpload() as never,
+  );
+}
+
+describe('RgpdService', () => {
+  describe('getRegistre', () => {
+    it('retourne le registre des traitements Art.30', () => {
+      const service = makeService();
+      const registre = service.getRegistre();
+      expect(registre.traitements.length).toBeGreaterThan(5);
+      expect(registre.traitements[0]).toHaveProperty('module');
+      expect(registre.traitements[0]).toHaveProperty('base_legale');
+    });
+  });
+
+  describe('exportPortabilite', () => {
+    it('lève NotFoundException si élève inexistant', async () => {
+      const service = makeService(null);
+      await expect(service.exportPortabilite(ELEVE_ID.toHexString())).rejects.toThrow(NotFoundException);
+    });
+
+    it('retourne les données de l\'élève', async () => {
+      const service = makeService();
+      const result = await service.exportPortabilite(ELEVE_ID.toHexString());
+      expect(result).toHaveProperty('eleve');
+      expect(result).toHaveProperty('presences');
+      expect(result).toHaveProperty('acquis');
+      expect(result).toHaveProperty('portfolio');
+      expect(result).toHaveProperty('messages');
+      expect(result).toHaveProperty('exportDate');
+    });
+
+    it('déchiffre les données santé dans l\'export', async () => {
+      const crypto = makeCrypto();
+      const eleve = {
+        ...baseEleve,
+        sante: {
+          allergies:      crypto.encrypt('arachides'),
+          pathologies:    null,
+          traitements:    null,
+          medecinContact: null,
+          updatedAt:      new Date(),
+        },
+      };
+      const service = new RgpdService(
+        makeEleveModel(eleve) as never,
+        makeSimpleModel() as never,
+        makeSimpleModel() as never,
+        makeSimpleModel() as never,
+        makeSimpleModel() as never,
+        makeJournalModel() as never,
+        crypto,
+        makeUpload() as never,
+      );
+      const result = await service.exportPortabilite(ELEVE_ID.toHexString());
+      expect((result.eleve as { sante: { allergies: string } }).sante?.allergies).toBe('arachides');
+    });
+  });
+
+  describe('effacer', () => {
+    it('lève NotFoundException si élève inexistant', async () => {
+      const service = makeService(null);
+      await expect(service.effacer(ELEVE_ID.toHexString())).rejects.toThrow(NotFoundException);
+    });
+
+    it('anonymise les données et supprime les entrées associées', async () => {
+      const presenceModel  = makeSimpleModel();
+      const acquisModel    = makeSimpleModel();
+      const portfolioModel = makeSimpleModel();
+      const eleveModel     = makeEleveModel(baseEleve);
+      const journalModel   = makeJournalModel();
+
+      const service = new RgpdService(
+        eleveModel as never,
+        presenceModel as never,
+        acquisModel as never,
+        portfolioModel as never,
+        makeSimpleModel() as never,
+        journalModel as never,
+        makeCrypto(),
+        makeUpload() as never,
+      );
+
+      const result = await service.effacer(ELEVE_ID.toHexString());
+      expect(eleveModel.findByIdAndUpdate).toHaveBeenCalledWith(
+        ELEVE_ID,
+        expect.objectContaining({ prenom: 'ANONYMISÉ', nom: 'ANONYMISÉ' }),
+      );
+      expect(presenceModel.deleteMany).toHaveBeenCalled();
+      expect(acquisModel.deleteMany).toHaveBeenCalled();
+      expect(portfolioModel.deleteMany).toHaveBeenCalled();
+      expect(journalModel.create).toHaveBeenCalled();
+      expect(result.message).toContain('Art. 17 RGPD');
+    });
+  });
+
+  describe('opposition', () => {
+    it('lève NotFoundException si élève inexistant', async () => {
+      const service = makeService(null);
+      await expect(
+        service.opposition({ eleveId: ELEVE_ID.toHexString(), module: 'sante', motif: 'test' }, 'user-1'),
+      ).rejects.toThrow(NotFoundException);
+    });
+
+    it('enregistre l\'opposition et retourne les détails', async () => {
+      const journalModel = makeJournalModel();
+      const service = new RgpdService(
+        makeEleveModel(baseEleve) as never,
+        makeSimpleModel() as never,
+        makeSimpleModel() as never,
+        makeSimpleModel() as never,
+        makeSimpleModel() as never,
+        journalModel as never,
+        makeCrypto(),
+        makeUpload() as never,
+      );
+      const result = await service.opposition(
+        { eleveId: ELEVE_ID.toHexString(), module: 'presences', motif: 'vie privée' },
+        new Types.ObjectId().toHexString(),
+      );
+      expect(journalModel.create).toHaveBeenCalled();
+      expect(result.module).toBe('presences');
+      expect(result.message).toContain('Opposition');
+    });
+  });
+});

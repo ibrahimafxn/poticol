@@ -16,6 +16,8 @@ import { Acquis } from './../src/acquis/acquis.schema';
 import { StatutPresence } from './../src/presences/presence.schema';
 import { NiveauMaitrise } from './../src/acquis/acquis.schema';
 import { TypeFichier } from './../src/portfolio/portfolio-item.schema';
+import { Message } from './../src/messages/message.schema';
+import { Notification } from './../src/notifications/notification.schema';
 
 // ── Variables d'environnement pour les tests ──────────────────────────────
 const JWT_SECRET = 'ci-test-secret-256-bits-minimum-length-here';
@@ -63,6 +65,8 @@ describe('AppController (e2e)', () => {
   let presenceModel: Model<InstanceType<typeof Presence>>;
   let portfolioModel: Model<InstanceType<typeof PortfolioItem>>;
   let acquisModel: Model<InstanceType<typeof Acquis>>;
+  let messageModel: Model<InstanceType<typeof Message>>;
+  let notifModel: Model<InstanceType<typeof Notification>>;
 
   const ecoleId = new Types.ObjectId();
 
@@ -98,11 +102,19 @@ describe('AppController (e2e)', () => {
     acquisModel = moduleFixture.get<Model<InstanceType<typeof Acquis>>>(
       getModelToken(Acquis.name),
     );
+    messageModel = moduleFixture.get<Model<InstanceType<typeof Message>>>(
+      getModelToken(Message.name),
+    );
+    notifModel = moduleFixture.get<Model<InstanceType<typeof Notification>>>(
+      getModelToken(Notification.name),
+    );
     await eleveModel.deleteMany({});
     await journalModel.deleteMany({});
     await presenceModel.deleteMany({});
     await portfolioModel.deleteMany({});
     await acquisModel.deleteMany({});
+    await messageModel.deleteMany({});
+    await notifModel.deleteMany({});
   });
 
   afterAll(async () => {
@@ -111,6 +123,8 @@ describe('AppController (e2e)', () => {
     await presenceModel.deleteMany({});
     await portfolioModel.deleteMany({});
     await acquisModel.deleteMany({});
+    await messageModel.deleteMany({});
+    await notifModel.deleteMany({});
     await app.close();
   });
 
@@ -1414,6 +1428,260 @@ describe('AppController (e2e)', () => {
         })
         .expect(200);
       expect(res.body.length).toBeGreaterThan(500);
+      await eleveModel.deleteOne({ _id: eleve._id });
+    });
+  });
+
+  // ── Messages ──────────────────────────────────────────────────────────────
+  describe('Messages', () => {
+    const msgEcoleId = new Types.ObjectId();
+    const userA = new Types.ObjectId();
+    const userB = new Types.ObjectId();
+
+    afterEach(async () => {
+      await messageModel.deleteMany({ ecoleId: msgEcoleId });
+    });
+
+    it('GET /api/v1/messages/inbox retourne 401 sans token', () => {
+      return request(app.getHttpServer())
+        .get(`/api/v1/messages/inbox?ecoleId=${msgEcoleId}`)
+        .expect(401);
+    });
+
+    it('GET /api/v1/messages/inbox retourne 403 pour ADMIN', () => {
+      const token = makeToken(jwtService, ['ADMIN'], { mfaVerified: true });
+      return request(app.getHttpServer())
+        .get(`/api/v1/messages/inbox?ecoleId=${msgEcoleId}`)
+        .set('Authorization', `Bearer ${token}`)
+        .expect(403);
+    });
+
+    it('GET /api/v1/messages/inbox retourne une boîte vide', async () => {
+      const token = makeToken(jwtService, ['PARENT'], { mfaVerified: true, userId: userA.toHexString() });
+      const res = await request(app.getHttpServer())
+        .get(`/api/v1/messages/inbox?ecoleId=${msgEcoleId}`)
+        .set('Authorization', `Bearer ${token}`)
+        .expect(200);
+      expect(res.body).toHaveProperty('items');
+      expect(Array.isArray(res.body.items)).toBe(true);
+    });
+
+    it('POST /api/v1/messages envoie un message', async () => {
+      const token = makeToken(jwtService, ['ENSEIGNANT'], { mfaVerified: true, userId: userA.toHexString() });
+      const res = await request(app.getHttpServer())
+        .post('/api/v1/messages')
+        .set('Authorization', `Bearer ${token}`)
+        .send({
+          ecoleId:        msgEcoleId.toHexString(),
+          destinataireId: userB.toHexString(),
+          sujet:          'Réunion parents',
+          corps:          'Bonjour, réunion vendredi à 17h.',
+        })
+        .expect(201);
+      expect(res.body).toHaveProperty('sujet', 'Réunion parents');
+      // corps déchiffré dans la réponse
+      expect(res.body.corps).toBe('Bonjour, réunion vendredi à 17h.');
+    });
+
+    it('POST /api/v1/messages retourne 400 si corps manquant', () => {
+      const token = makeToken(jwtService, ['ENSEIGNANT'], { mfaVerified: true, userId: userA.toHexString() });
+      return request(app.getHttpServer())
+        .post('/api/v1/messages')
+        .set('Authorization', `Bearer ${token}`)
+        .send({ ecoleId: msgEcoleId.toHexString(), destinataireId: userB.toHexString(), sujet: 'Test' })
+        .expect(400);
+    });
+
+    it('GET /api/v1/messages/:id retourne 403 si tiers', async () => {
+      const tokenA = makeToken(jwtService, ['ENSEIGNANT'], { mfaVerified: true, userId: userA.toHexString() });
+      const tokenC = makeToken(jwtService, ['PARENT'], { mfaVerified: true, userId: new Types.ObjectId().toHexString() });
+      // Envoyer un message
+      const sent = await request(app.getHttpServer())
+        .post('/api/v1/messages')
+        .set('Authorization', `Bearer ${tokenA}`)
+        .send({ ecoleId: msgEcoleId.toHexString(), destinataireId: userB.toHexString(), sujet: 'Test', corps: 'contenu' })
+        .expect(201);
+      // Un tiers ne peut pas le lire
+      await request(app.getHttpServer())
+        .get(`/api/v1/messages/${sent.body._id as string}`)
+        .set('Authorization', `Bearer ${tokenC}`)
+        .expect(403);
+    });
+
+    it('PATCH /:id/lu marque le message comme lu', async () => {
+      const tokenA = makeToken(jwtService, ['ENSEIGNANT'], { mfaVerified: true, userId: userA.toHexString() });
+      const tokenB = makeToken(jwtService, ['PARENT'], { mfaVerified: true, userId: userB.toHexString() });
+      const sent = await request(app.getHttpServer())
+        .post('/api/v1/messages')
+        .set('Authorization', `Bearer ${tokenA}`)
+        .send({ ecoleId: msgEcoleId.toHexString(), destinataireId: userB.toHexString(), sujet: 'Lu', corps: 'contenu' })
+        .expect(201);
+      await request(app.getHttpServer())
+        .patch(`/api/v1/messages/${sent.body._id as string}/lu`)
+        .set('Authorization', `Bearer ${tokenB}`)
+        .expect(200);
+    });
+
+    it('DELETE /:id supprime le message', async () => {
+      const token = makeToken(jwtService, ['ENSEIGNANT'], { mfaVerified: true, userId: userA.toHexString() });
+      const sent = await request(app.getHttpServer())
+        .post('/api/v1/messages')
+        .set('Authorization', `Bearer ${token}`)
+        .send({ ecoleId: msgEcoleId.toHexString(), destinataireId: userB.toHexString(), sujet: 'Del', corps: 'contenu' })
+        .expect(201);
+      const res = await request(app.getHttpServer())
+        .delete(`/api/v1/messages/${sent.body._id as string}`)
+        .set('Authorization', `Bearer ${token}`)
+        .expect(200);
+      expect(res.body.message).toBe('Message supprimé');
+    });
+
+    it('GET /non-lus retourne le compteur', async () => {
+      const token = makeToken(jwtService, ['PARENT'], { mfaVerified: true, userId: userA.toHexString() });
+      const res = await request(app.getHttpServer())
+        .get(`/api/v1/messages/non-lus?ecoleId=${msgEcoleId}`)
+        .set('Authorization', `Bearer ${token}`)
+        .expect(200);
+      expect(res.body).toHaveProperty('nonLus');
+      expect(typeof (res.body as { nonLus: number }).nonLus).toBe('number');
+    });
+  });
+
+  // ── Notifications ─────────────────────────────────────────────────────────
+  describe('Notifications', () => {
+    const notifEcoleId = new Types.ObjectId();
+
+    afterEach(async () => {
+      await notifModel.deleteMany({ ecoleId: notifEcoleId });
+    });
+
+    it('GET /api/v1/notifications retourne 401 sans token', () => {
+      return request(app.getHttpServer())
+        .get(`/api/v1/notifications?ecoleId=${notifEcoleId}`)
+        .expect(401);
+    });
+
+    it('GET /api/v1/notifications retourne 200 avec liste vide', async () => {
+      const token = makeToken(jwtService, ['PARENT'], { mfaVerified: true });
+      const res = await request(app.getHttpServer())
+        .get(`/api/v1/notifications?ecoleId=${notifEcoleId}`)
+        .set('Authorization', `Bearer ${token}`)
+        .expect(200);
+      expect(res.body).toHaveProperty('items');
+      expect(Array.isArray(res.body.items)).toBe(true);
+    });
+
+    it('GET /non-lues retourne un nombre', async () => {
+      const token = makeToken(jwtService, ['ENSEIGNANT'], { mfaVerified: true });
+      const res = await request(app.getHttpServer())
+        .get(`/api/v1/notifications/non-lues?ecoleId=${notifEcoleId}`)
+        .set('Authorization', `Bearer ${token}`)
+        .expect(200);
+      expect(res.body).toHaveProperty('nonLues');
+      expect(typeof (res.body as { nonLues: number }).nonLues).toBe('number');
+    });
+
+    it('PATCH /lue-tout retourne updated', async () => {
+      const token = makeToken(jwtService, ['DIRECTEUR'], { mfaVerified: true });
+      const res = await request(app.getHttpServer())
+        .patch(`/api/v1/notifications/lue-tout?ecoleId=${notifEcoleId}`)
+        .set('Authorization', `Bearer ${token}`)
+        .expect(200);
+      expect(res.body).toHaveProperty('updated');
+    });
+  });
+
+  // ── RGPD ──────────────────────────────────────────────────────────────────
+  describe('RGPD', () => {
+    it('GET /api/v1/rgpd/registre retourne 403 pour DIRECTEUR', () => {
+      const token = makeToken(jwtService, ['DIRECTEUR'], { mfaVerified: true });
+      return request(app.getHttpServer())
+        .get('/api/v1/rgpd/registre')
+        .set('Authorization', `Bearer ${token}`)
+        .expect(403);
+    });
+
+    it('GET /api/v1/rgpd/registre retourne le registre Art.30 pour ADMIN', async () => {
+      const token = makeToken(jwtService, ['ADMIN'], { mfaVerified: true });
+      const res = await request(app.getHttpServer())
+        .get('/api/v1/rgpd/registre')
+        .set('Authorization', `Bearer ${token}`)
+        .expect(200);
+      expect(res.body).toHaveProperty('traitements');
+      expect(Array.isArray(res.body.traitements)).toBe(true);
+      expect(res.body.traitements.length).toBeGreaterThan(0);
+    });
+
+    it('GET /api/v1/rgpd/export/:id retourne 401 sans token', async () => {
+      const eleve = await eleveModel.create({
+        ecoleId: new Types.ObjectId(), prenom: 'RGPD', nom: 'Test',
+        dateNaissance: new Date('2021-01-01'), actif: true,
+      });
+      await request(app.getHttpServer())
+        .get(`/api/v1/rgpd/export/${eleve._id.toString()}`)
+        .expect(401);
+      await eleveModel.deleteOne({ _id: eleve._id });
+    });
+
+    it('GET /api/v1/rgpd/export/:id retourne 403 pour ENSEIGNANT', async () => {
+      const eleve = await eleveModel.create({
+        ecoleId: new Types.ObjectId(), prenom: 'RGPD', nom: 'Test2',
+        dateNaissance: new Date('2021-01-01'), actif: true,
+      });
+      const token = makeToken(jwtService, ['ENSEIGNANT'], { mfaVerified: true });
+      await request(app.getHttpServer())
+        .get(`/api/v1/rgpd/export/${eleve._id.toString()}`)
+        .set('Authorization', `Bearer ${token}`)
+        .expect(403);
+      await eleveModel.deleteOne({ _id: eleve._id });
+    });
+
+    it('GET /api/v1/rgpd/export/:id retourne le dossier complet pour DIRECTEUR', async () => {
+      const eleve = await eleveModel.create({
+        ecoleId: new Types.ObjectId(), prenom: 'Export', nom: 'Complet',
+        dateNaissance: new Date('2021-06-01'), actif: true,
+      });
+      const token = makeToken(jwtService, ['DIRECTEUR'], { mfaVerified: true });
+      const res = await request(app.getHttpServer())
+        .get(`/api/v1/rgpd/export/${eleve._id.toString()}`)
+        .set('Authorization', `Bearer ${token}`)
+        .expect(200);
+      expect(res.body).toHaveProperty('eleve');
+      expect(res.body).toHaveProperty('presences');
+      expect(res.body).toHaveProperty('acquis');
+      expect(res.body).toHaveProperty('exportDate');
+      await eleveModel.deleteOne({ _id: eleve._id });
+    });
+
+    it('DELETE /api/v1/rgpd/effacement/:id anonymise l\'élève', async () => {
+      const eleve = await eleveModel.create({
+        ecoleId: new Types.ObjectId(), prenom: 'AEffacer', nom: 'Dossier',
+        dateNaissance: new Date('2020-01-01'), actif: false,
+      });
+      const token = makeToken(jwtService, ['DIRECTEUR'], { mfaVerified: true });
+      const res = await request(app.getHttpServer())
+        .delete(`/api/v1/rgpd/effacement/${eleve._id.toString()}`)
+        .set('Authorization', `Bearer ${token}`)
+        .expect(200);
+      expect(res.body.message).toContain('Art. 17 RGPD');
+      // Vérifier que l'élève est anonymisé
+      const updated = await eleveModel.findById(eleve._id).lean().exec();
+      expect(updated?.prenom).toBe('ANONYMISÉ');
+      await eleveModel.deleteOne({ _id: eleve._id });
+    });
+
+    it('POST /api/v1/rgpd/opposition enregistre l\'opposition pour PARENT', async () => {
+      const eleve = await eleveModel.create({
+        ecoleId: new Types.ObjectId(), prenom: 'Opposition', nom: 'Test',
+        dateNaissance: new Date('2021-01-01'), actif: true,
+      });
+      const token = makeToken(jwtService, ['PARENT'], { mfaVerified: true });
+      const res = await request(app.getHttpServer())
+        .post('/api/v1/rgpd/opposition')
+        .set('Authorization', `Bearer ${token}`)
+        .send({ eleveId: eleve._id.toString(), module: 'sante', motif: 'Vie privée' })
+        .expect(200);
+      expect(res.body.module).toBe('sante');
       await eleveModel.deleteOne({ _id: eleve._id });
     });
   });

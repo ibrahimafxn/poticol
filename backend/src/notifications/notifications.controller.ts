@@ -1,0 +1,58 @@
+import {
+  Controller, Get, Patch, Param, Query,
+  UseGuards, Request, HttpCode, HttpStatus,
+} from '@nestjs/common';
+import { NotificationsService } from './notifications.service';
+import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
+import { RolesGuard } from '../auth/guards/roles.guard';
+import { Roles } from '../auth/decorators/roles.decorator';
+import { Role } from '../common/enums/roles.enum';
+
+interface AuthRequest { user: { userId: string; ecoleId?: string } }
+
+@Controller('api/v1/notifications')
+@UseGuards(JwtAuthGuard, RolesGuard)
+export class NotificationsController {
+  constructor(private readonly notificationsService: NotificationsService) {}
+
+  /** GET / — liste des notifications */
+  @Get()
+  @Roles(Role.PARENT, Role.ENSEIGNANT, Role.ATSEM, Role.DIRECTEUR, Role.ADMIN)
+  findByUser(
+    @Query('ecoleId') ecoleId: string,
+    @Query('page') page = '1',
+    @Query('limit') limit = '20',
+    @Request() req: AuthRequest,
+  ) {
+    return this.notificationsService.findByUser(ecoleId, req.user.userId, +page, +limit);
+  }
+
+  /** GET /non-lues — compteur */
+  @Get('non-lues')
+  @Roles(Role.PARENT, Role.ENSEIGNANT, Role.ATSEM, Role.DIRECTEUR, Role.ADMIN)
+  countUnread(
+    @Query('ecoleId') ecoleId: string,
+    @Request() req: AuthRequest,
+  ) {
+    return this.notificationsService.countUnread(ecoleId, req.user.userId);
+  }
+
+  /** PATCH /:id/lue — marquer une notification comme lue */
+  @Patch(':id/lue')
+  @Roles(Role.PARENT, Role.ENSEIGNANT, Role.ATSEM, Role.DIRECTEUR, Role.ADMIN)
+  @HttpCode(HttpStatus.OK)
+  markAsRead(@Param('id') id: string) {
+    return this.notificationsService.markAsRead(id);
+  }
+
+  /** PATCH /lue-tout — marquer toutes comme lues */
+  @Patch('lue-tout')
+  @Roles(Role.PARENT, Role.ENSEIGNANT, Role.ATSEM, Role.DIRECTEUR, Role.ADMIN)
+  @HttpCode(HttpStatus.OK)
+  markAllAsRead(
+    @Query('ecoleId') ecoleId: string,
+    @Request() req: AuthRequest,
+  ) {
+    return this.notificationsService.markAllAsRead(ecoleId, req.user.userId);
+  }
+}
