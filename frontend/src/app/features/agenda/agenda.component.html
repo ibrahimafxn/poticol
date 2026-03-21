@@ -1,80 +1,126 @@
 <div class="agenda">
   <div class="agenda-header">
     <h1>Agenda</h1>
-    <button class="btn-primary" (click)="showForm.set(!showForm())">
-      {{ showForm() ? 'Annuler' : 'Nouvel événement' }}
-    </button>
+    <button class="btn-primary" (click)="openForm()">Nouvel événement</button>
   </div>
 
-  @if (error()) {
-    <p class="error">{{ error() }}</p>
-  }
-
-  @if (success()) {
-    <p class="success">{{ success() }}</p>
-  }
+  @if (error()) { <p class="error">{{ error() }}</p> }
+  @if (success()) { <p class="success">{{ success() }}</p> }
 
   @if (showForm()) {
     <div class="evenement-form">
-      <h2>Créer un événement</h2>
-      <div class="form-group">
-        <label>Titre</label>
-        <input type="text" [value]="titre()" (input)="titre.set($any($event.target).value)" placeholder="Titre de l'événement" />
+      <h2>{{ editingId() ? "Modifier l'événement" : "Nouvel événement" }}</h2>
+
+      <div class="form-row">
+        <div class="form-group" style="flex:2">
+          <label>Titre *</label>
+          <input type="text" [value]="titre()" (input)="titre.set($any($event.target).value)" placeholder="Ex : Sortie au parc nature" />
+        </div>
+        <div class="form-group">
+          <label>Type</label>
+          <select [value]="type()" (change)="type.set($any($event.target).value)">
+            @for (t of typeOptions; track t) {
+              <option [value]="t">{{ typeLabels[t] }}</option>
+            }
+          </select>
+        </div>
       </div>
+
+      <div class="form-row">
+        <div class="form-group">
+          <label>Date de début *</label>
+          <input type="datetime-local" [value]="dateDebut()" (input)="dateDebut.set($any($event.target).value)" />
+        </div>
+        <div class="form-group">
+          <label>Date de fin *</label>
+          <input type="datetime-local" [value]="dateFin()" (input)="dateFin.set($any($event.target).value)" />
+        </div>
+      </div>
+
+      <div class="form-row">
+        <div class="form-group">
+          <label>Destinataires</label>
+          <select [value]="destinataires()" (change)="destinataires.set($any($event.target).value)">
+            @for (d of destOptions; track d) {
+              <option [value]="d">{{ destLabels[d] }}</option>
+            }
+          </select>
+        </div>
+        @if (destinataires() === 'section') {
+          <div class="form-group">
+            <label>Section ciblée</label>
+            <select [value]="sectionId()" (change)="sectionId.set($any($event.target).value)">
+              <option value="">-- Toutes --</option>
+              @for (s of sections(); track s._id) {
+                <option [value]="s._id">{{ s.nom }} ({{ s.niveau }})</option>
+              }
+            </select>
+          </div>
+        }
+        <div class="form-group form-check">
+          <label>
+            <input type="checkbox" [checked]="visibleParents()" (change)="visibleParents.set($any($event.target).checked)" />
+            Visible par les parents
+          </label>
+        </div>
+      </div>
+
       <div class="form-group">
         <label>Description</label>
-        <textarea [value]="description()" (input)="description.set($any($event.target).value)" rows="3" placeholder="Description..."></textarea>
+        <textarea [value]="description()" (input)="description.set($any($event.target).value)" rows="3" placeholder="Informations complémentaires..."></textarea>
       </div>
-      <div class="form-group">
-        <label>Date de début</label>
-        <input type="datetime-local" [value]="dateDebut()" (input)="dateDebut.set($any($event.target).value)" />
+
+      <div class="form-actions">
+        <button class="btn-primary" (click)="saveEvenement()" [disabled]="loading()">
+          {{ editingId() ? 'Enregistrer' : 'Créer' }}
+        </button>
+        <button class="btn-secondary" (click)="showForm.set(false)">Annuler</button>
       </div>
-      <div class="form-group">
-        <label>Date de fin</label>
-        <input type="datetime-local" [value]="dateFin()" (input)="dateFin.set($any($event.target).value)" />
-      </div>
-      <div class="form-group">
-        <label>Type</label>
-        <select [value]="type()" (change)="type.set($any($event.target).value)">
-          @for (t of typeOptions; track t) {
-            <option [value]="t">{{ t }}</option>
-          }
-        </select>
-      </div>
-      <div class="form-group form-check">
-        <label>
-          <input type="checkbox" [checked]="visibleParents()" (change)="visibleParents.set($any($event.target).checked)" />
-          Visible par les parents
-        </label>
-      </div>
-      <button class="btn-primary" (click)="createEvenement()" [disabled]="loading()">Créer</button>
     </div>
   }
 
-  @if (loading()) {
-    <p class="loading">Chargement...</p>
-  }
+  @if (loading()) { <p class="loading">Chargement...</p> }
 
-  <div class="evenements-list">
-    @for (ev of evenements(); track ev._id) {
-      <div class="evenement-card">
-        <div class="evenement-header">
-          <span class="evenement-titre">{{ ev.titre }}</span>
-          <span class="evenement-type badge">{{ ev.type }}</span>
-        </div>
-        <div class="evenement-dates">
-          {{ ev.dateDebut | date:'dd/MM/yyyy HH:mm' }} → {{ ev.dateFin | date:'dd/MM/yyyy HH:mm' }}
-        </div>
-        @if (ev.description) {
-          <p class="evenement-description">{{ ev.description }}</p>
-        }
-        <div class="evenement-meta">
-          @if (ev.visibleParents) {
-            <span class="badge-visible">Visible parents</span>
+  <div class="evenements-semaines">
+    @for (semaine of evenementsParSemaine(); track semaine.label) {
+      <div class="semaine-group">
+        <div class="semaine-label">{{ semaine.label }}</div>
+        <div class="evenements-list">
+          @for (ev of semaine.items; track ev._id) {
+            <div class="evenement-card evenement-card--{{ ev.type | lowercase }}">
+              <div class="evenement-left">
+                <div class="evenement-date">
+                  <span class="ev-day">{{ ev.dateDebut | date:'dd' }}</span>
+                  <span class="ev-month">{{ ev.dateDebut | date:'MMM' }}</span>
+                </div>
+              </div>
+              <div class="evenement-body">
+                <div class="evenement-top">
+                  <span class="evenement-type-badge badge--type-{{ ev.type | lowercase }}">{{ typeLabels[ev.type] }}</span>
+                  @if (ev.destinataires && ev.destinataires !== 'ecole') {
+                    <span class="evenement-dest-badge">{{ destLabels[ev.destinataires] }}</span>
+                  }
+                  @if (ev.sectionId) {
+                    <span class="evenement-section-badge">{{ sectionNom(ev.sectionId) }}</span>
+                  }
+                  @if (ev.visibleParents) {
+                    <span class="badge-visible">Familles</span>
+                  }
+                </div>
+                <div class="evenement-titre">{{ ev.titre }}</div>
+                <div class="evenement-heures">
+                  {{ ev.dateDebut | date:'HH:mm' }} – {{ ev.dateFin | date:'HH:mm' }}
+                </div>
+                @if (ev.description) {
+                  <p class="evenement-description">{{ ev.description }}</p>
+                }
+              </div>
+              <div class="evenement-actions">
+                <button class="btn-icon" (click)="startEdit(ev)" title="Modifier">✏️</button>
+                <button class="btn-icon btn-icon--danger" (click)="removeEvenement(ev._id, ev.titre)" title="Supprimer">🗑️</button>
+              </div>
+            </div>
           }
-        </div>
-        <div class="evenement-actions">
-          <button class="btn-sm btn-danger" (click)="removeEvenement(ev._id)">Supprimer</button>
         </div>
       </div>
     } @empty {

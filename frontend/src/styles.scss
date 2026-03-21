@@ -1185,51 +1185,128 @@ button, .btn-primary, .btn-secondary, .btn-danger, .btn-sm {
 /* ---------- Agenda ---------- */
 .agenda { }
 
-.evenements-list { display: flex; flex-direction: column; gap: 0.75rem; }
+.evenements-semaines { display: flex; flex-direction: column; gap: 1.5rem; }
+
+.semaine-group { }
+
+.semaine-label {
+  font-size: 0.8rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: var(--color-text-light);
+  border-bottom: 2px solid var(--color-border);
+  padding-bottom: 0.4rem;
+  margin-bottom: 0.75rem;
+}
+
+.evenements-list { display: flex; flex-direction: column; gap: 0.6rem; }
 
 .evenement-card {
   background: var(--color-surface);
   border-radius: var(--radius);
   box-shadow: var(--shadow);
-  padding: 1rem 1.25rem;
-  border-left: 4px solid var(--color-secondary);
-}
-
-.evenement-header {
   display: flex;
-  align-items: flex-start;
-  justify-content: space-between;
-  gap: 0.5rem;
-  margin-bottom: 0.4rem;
+  align-items: stretch;
+  gap: 1rem;
+  overflow: hidden;
+  border-left: 4px solid var(--color-border);
+
+  &--activite    { border-left-color: #6366f1; }
+  &--sortie      { border-left-color: #10b981; }
+  &--reunion     { border-left-color: #f59e0b; }
+  &--rappel      { border-left-color: #ef4444; }
+  &--conge       { border-left-color: #8b5cf6; }
+  &--intervenant { border-left-color: #06b6d4; }
+  &--rythme      { border-left-color: #ec4899; }
+  &--autre       { border-left-color: var(--color-text-light); }
 }
 
-.evenement-titre { font-weight: 600; font-size: 0.95rem; }
-
-.evenement-type {
-  font-size: 0.75rem;
-  padding: 0.15rem 0.5rem;
-  border-radius: 8px;
-  background: #e8f5e9;
-  color: var(--color-success);
-  white-space: nowrap;
-}
-
-.evenement-dates {
-  font-size: 0.825rem;
-  color: var(--color-text-light);
-  margin-bottom: 0.4rem;
-}
-
-.evenement-description { font-size: 0.875rem; color: var(--color-text-light); margin-bottom: 0.5rem; }
-
-.evenement-meta {
+.evenement-left {
   display: flex;
   align-items: center;
-  gap: 0.75rem;
-  font-size: 0.8rem;
+  justify-content: center;
+  padding: 0.75rem;
+  min-width: 60px;
+  background: #f8fafc;
 }
 
-.evenement-actions { display: flex; gap: 0.5rem; margin-top: 0.75rem; }
+.evenement-date {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  line-height: 1;
+
+  .ev-day   { font-size: 1.4rem; font-weight: 700; color: var(--color-text); }
+  .ev-month { font-size: 0.7rem; text-transform: uppercase; color: var(--color-text-light); }
+}
+
+.evenement-body {
+  flex: 1;
+  padding: 0.75rem 0;
+}
+
+.evenement-top {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+  margin-bottom: 0.35rem;
+}
+
+.evenement-type-badge {
+  font-size: 0.7rem;
+  font-weight: 700;
+  padding: 0.1rem 0.5rem;
+  border-radius: 999px;
+
+  &.badge--type-activite    { background: #ede9fe; color: #6366f1; }
+  &.badge--type-sortie      { background: #d1fae5; color: #065f46; }
+  &.badge--type-reunion     { background: #fef3c7; color: #92400e; }
+  &.badge--type-rappel      { background: #fee2e2; color: #991b1b; }
+  &.badge--type-conge       { background: #ede9fe; color: #7c3aed; }
+  &.badge--type-intervenant { background: #cffafe; color: #0e7490; }
+  &.badge--type-rythme      { background: #fce7f3; color: #9d174d; }
+  &.badge--type-autre       { background: #f1f5f9; color: var(--color-text-light); }
+}
+
+.evenement-dest-badge, .evenement-section-badge {
+  font-size: 0.7rem;
+  padding: 0.1rem 0.5rem;
+  border-radius: 999px;
+  background: #e2e8f0;
+  color: var(--color-text-light);
+}
+
+.evenement-titre { font-weight: 600; font-size: 0.95rem; margin-bottom: 0.2rem; }
+
+.evenement-heures {
+  font-size: 0.8rem;
+  color: var(--color-text-light);
+}
+
+.evenement-description { font-size: 0.85rem; color: var(--color-text-light); margin-top: 0.3rem; }
+
+.evenement-actions {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0.25rem;
+  padding: 0.5rem;
+}
+
+.btn-icon {
+  background: none;
+  border: none;
+  cursor: pointer;
+  font-size: 1rem;
+  padding: 0.25rem;
+  border-radius: 4px;
+  line-height: 1;
+
+  &:hover { background: var(--color-hover); }
+  &--danger:hover { background: #fee2e2; }
+}
 
 .evenement-form {
   background: var(--color-surface);
@@ -1238,6 +1315,8 @@ button, .btn-primary, .btn-secondary, .btn-danger, .btn-sm {
   padding: 1.25rem 1.5rem;
   margin-bottom: 1.5rem;
 }
+
+.form-actions { display: flex; gap: 0.75rem; margin-top: 1rem; }
 
 /* ---------- Inscriptions ---------- */
 .inscriptions { }

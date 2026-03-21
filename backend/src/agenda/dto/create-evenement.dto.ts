@@ -1,5 +1,5 @@
 import { IsBoolean, IsDateString, IsEnum, IsMongoId, IsNotEmpty, IsOptional, IsString } from 'class-validator';
-import { TypeEvenement } from '../evenement.schema';
+import { Destinataires, TypeEvenement } from '../evenement.schema';
 
 export class CreateEvenementDto {
   @IsMongoId()
@@ -21,6 +21,10 @@ export class CreateEvenementDto {
 
   @IsEnum(TypeEvenement)
   type: TypeEvenement;
+
+  @IsOptional()
+  @IsEnum(Destinataires)
+  destinataires?: Destinataires;
 
   @IsOptional()
   @IsMongoId()

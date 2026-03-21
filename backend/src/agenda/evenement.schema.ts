@@ -4,11 +4,20 @@ import { HydratedDocument, Types } from 'mongoose';
 export type EvenementDocument = HydratedDocument<Evenement>;
 
 export enum TypeEvenement {
-  REUNION  = 'REUNION',
-  SORTIE   = 'SORTIE',
-  CONGE    = 'CONGE',
-  EXAMEN   = 'EXAMEN',
-  AUTRE    = 'AUTRE',
+  ACTIVITE    = 'ACTIVITE',    // Activité / projet pédagogique
+  SORTIE      = 'SORTIE',      // Sortie scolaire
+  REUNION     = 'REUNION',     // Réunion parents / staff
+  RAPPEL      = 'RAPPEL',      // Rappel matériel, tenue, médicament
+  CONGE       = 'CONGE',       // Fermeture / pont / vacances
+  INTERVENANT = 'INTERVENANT', // Intervenant extérieur
+  RYTHME      = 'RYTHME',      // Emploi du temps, atelier, sieste
+  AUTRE       = 'AUTRE',
+}
+
+export enum Destinataires {
+  ECOLE    = 'ecole',
+  SECTION  = 'section',
+  FAMILLES = 'familles',
 }
 
 @Schema({ timestamps: true })
@@ -31,14 +40,17 @@ export class Evenement {
   @Prop({ required: true, enum: TypeEvenement })
   type: TypeEvenement;
 
+  @Prop({ required: true, enum: Destinataires, default: Destinataires.ECOLE })
+  destinataires: Destinataires;
+
   @Prop({ type: Types.ObjectId, default: null })
-  sectionId: Types.ObjectId | null; // null = événement école entière
+  sectionId: Types.ObjectId | null;
 
   @Prop({ type: Types.ObjectId, required: true })
   creePar: Types.ObjectId;
 
   @Prop({ default: true })
-  visibleParents: boolean; // false = visible staff uniquement
+  visibleParents: boolean;
 }
 
 export const EvenementSchema = SchemaFactory.createForClass(Evenement);

@@ -49,6 +49,7 @@ export class AgendaService {
       dateDebut:      new Date(dto.dateDebut),
       dateFin:        new Date(dto.dateFin),
       type:           dto.type,
+      destinataires:  dto.destinataires ?? 'ecole',
       sectionId:      dto.sectionId ? new Types.ObjectId(dto.sectionId) : null,
       creePar:        new Types.ObjectId(creePar),
       visibleParents: dto.visibleParents ?? true,
