@@ -1,0 +1,99 @@
+import { Component, inject, signal, OnInit } from '@angular/core';
+import { CommonModule } from '@angular/common';
+import { finalize } from 'rxjs';
+import { InscriptionsApiService } from '../../core/services/inscriptions-api.service';
+import { ElevesApiService, Eleve } from '../../core/services/eleves-api.service';
+import { SectionsApiService, Section } from '../../core/services/sections-api.service';
+
+const ECOLE_ID_PLACEHOLDER = 'ecole-id-from-jwt';
+
+@Component({
+  selector: 'app-inscriptions',
+  standalone: true,
+  imports: [CommonModule],
+  templateUrl: './inscriptions.component.html',
+})
+export class InscriptionsComponent implements OnInit {
+  private inscriptionsApi = inject(InscriptionsApiService);
+  private elevesApi = inject(ElevesApiService);
+  private sectionsApi = inject(SectionsApiService);
+
+  readonly ecoleId = ECOLE_ID_PLACEHOLDER;
+
+  eleves = signal<Eleve[]>([]);
+  sections = signal<Section[]>([]);
+
+  eleveId = signal('');
+  sectionId = signal('');
+  anneeScol = signal('2025-2026');
+
+  changerEleveId = signal('');
+  nouvelleSectionId = signal('');
+
+  loading = signal(false);
+  error = signal<string | null>(null);
+  success = signal<string | null>(null);
+
+  ngOnInit(): void {
+    this.loadEleves();
+    this.loadSections();
+  }
+
+  loadEleves(): void {
+    this.elevesApi
+      .getEleves(this.ecoleId)
+      .subscribe({
+        next: (data) => this.eleves.set(data),
+        error: () => this.error.set('Impossible de charger la liste des élèves.'),
+      });
+  }
+
+  loadSections(): void {
+    this.sectionsApi
+      .getByEcole(this.ecoleId)
+      .subscribe({
+        next: (data) => this.sections.set(data),
+        error: () => this.error.set('Impossible de charger les sections.'),
+      });
+  }
+
+  inscrire(): void {
+    if (!this.eleveId() || !this.sectionId() || !this.anneeScol()) return;
+
+    this.loading.set(true);
+    this.error.set(null);
+    this.success.set(null);
+
+    this.inscriptionsApi
+      .inscrire({ eleveId: this.eleveId(), sectionId: this.sectionId(), anneeScol: this.anneeScol() })
+      .pipe(finalize(() => this.loading.set(false)))
+      .subscribe({
+        next: () => {
+          this.success.set('Élève inscrit avec succès.');
+          this.eleveId.set('');
+          this.sectionId.set('');
+        },
+        error: () => this.error.set("Impossible d'inscrire l'élève."),
+      });
+  }
+
+  changerSection(): void {
+    if (!this.changerEleveId() || !this.nouvelleSectionId()) return;
+
+    this.loading.set(true);
+    this.error.set(null);
+    this.success.set(null);
+
+    this.inscriptionsApi
+      .changerSection({ eleveId: this.changerEleveId(), nouvelleSectionId: this.nouvelleSectionId() })
+      .pipe(finalize(() => this.loading.set(false)))
+      .subscribe({
+        next: () => {
+          this.success.set('Section changée avec succès.');
+          this.changerEleveId.set('');
+          this.nouvelleSectionId.set('');
+        },
+        error: () => this.error.set('Impossible de changer la section.'),
+      });
+  }
+}

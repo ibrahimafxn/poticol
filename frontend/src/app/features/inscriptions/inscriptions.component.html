@@ -1,0 +1,65 @@
+<div class="inscriptions">
+  <h1>Inscriptions</h1>
+
+  @if (error()) {
+    <p class="error">{{ error() }}</p>
+  }
+
+  @if (success()) {
+    <p class="success">{{ success() }}</p>
+  }
+
+  <div class="inscription-section">
+    <h2>Inscrire un élève dans une section</h2>
+    <div class="form-group">
+      <label>Élève</label>
+      <select [value]="eleveId()" (change)="eleveId.set($any($event.target).value)">
+        <option value="">-- Choisir un élève --</option>
+        @for (eleve of eleves(); track eleve._id) {
+          <option [value]="eleve._id">{{ eleve.prenom }} {{ eleve.nom }}</option>
+        }
+      </select>
+    </div>
+    <div class="form-group">
+      <label>Section</label>
+      <select [value]="sectionId()" (change)="sectionId.set($any($event.target).value)">
+        <option value="">-- Choisir une section --</option>
+        @for (section of sections(); track section._id) {
+          <option [value]="section._id">{{ section.nom }} ({{ section.niveau }})</option>
+        }
+      </select>
+    </div>
+    <div class="form-group">
+      <label>Année scolaire</label>
+      <input type="text" [value]="anneeScol()" (input)="anneeScol.set($any($event.target).value)" placeholder="Ex: 2025-2026" />
+    </div>
+    <button class="btn-primary" (click)="inscrire()" [disabled]="loading() || !eleveId() || !sectionId()">
+      Inscrire
+    </button>
+  </div>
+
+  <div class="inscription-section">
+    <h2>Changer de section</h2>
+    <div class="form-group">
+      <label>Élève</label>
+      <select [value]="changerEleveId()" (change)="changerEleveId.set($any($event.target).value)">
+        <option value="">-- Choisir un élève --</option>
+        @for (eleve of eleves(); track eleve._id) {
+          <option [value]="eleve._id">{{ eleve.prenom }} {{ eleve.nom }}</option>
+        }
+      </select>
+    </div>
+    <div class="form-group">
+      <label>Nouvelle section</label>
+      <select [value]="nouvelleSectionId()" (change)="nouvelleSectionId.set($any($event.target).value)">
+        <option value="">-- Choisir une section --</option>
+        @for (section of sections(); track section._id) {
+          <option [value]="section._id">{{ section.nom }} ({{ section.niveau }})</option>
+        }
+      </select>
+    </div>
+    <button class="btn-primary" (click)="changerSection()" [disabled]="loading() || !changerEleveId() || !nouvelleSectionId()">
+      Changer de section
+    </button>
+  </div>
+</div>

@@ -1,0 +1,70 @@
+<div class="sections">
+  <div class="sections-header">
+    <h1>Sections</h1>
+    <button class="btn-primary" (click)="showForm.set(!showForm())">
+      {{ showForm() ? 'Annuler' : 'Nouvelle section' }}
+    </button>
+  </div>
+
+  @if (error()) {
+    <p class="error">{{ error() }}</p>
+  }
+
+  @if (success()) {
+    <p class="success">{{ success() }}</p>
+  }
+
+  @if (showForm()) {
+    <div class="section-form">
+      <h2>Créer une section</h2>
+      <div class="form-group">
+        <label>Nom</label>
+        <input type="text" [value]="nom()" (input)="nom.set($any($event.target).value)" placeholder="Ex: Petite section A" />
+      </div>
+      <div class="form-group">
+        <label>Niveau</label>
+        <select [value]="niveau()" (change)="niveau.set($any($event.target).value)">
+          @for (n of niveauOptions; track n) {
+            <option [value]="n">{{ n }}</option>
+          }
+        </select>
+      </div>
+      <div class="form-group">
+        <label>Année scolaire</label>
+        <input type="text" [value]="anneeScol()" (input)="anneeScol.set($any($event.target).value)" placeholder="Ex: 2025-2026" />
+      </div>
+      <div class="form-group">
+        <label>Capacité</label>
+        <input type="number" [value]="capacite()" (input)="capacite.set(+$any($event.target).value)" min="1" />
+      </div>
+      <button class="btn-primary" (click)="createSection()" [disabled]="loading()">Créer</button>
+    </div>
+  }
+
+  @if (loading()) {
+    <p class="loading">Chargement...</p>
+  }
+
+  <div class="sections-list">
+    @for (section of sections(); track section._id) {
+      <div class="section-card">
+        <div class="section-info">
+          <span class="section-nom">{{ section.nom }}</span>
+          <span class="section-niveau badge">{{ section.niveau }}</span>
+          <span class="section-annee">{{ section.anneeScol }}</span>
+          <span class="section-capacite">Capacité : {{ section.capacite }}</span>
+          @if (!section.active) {
+            <span class="badge-inactive">Inactive</span>
+          }
+        </div>
+        <div class="section-actions">
+          <button class="btn-sm btn-danger" (click)="removeSection(section._id)">Supprimer</button>
+        </div>
+      </div>
+    } @empty {
+      @if (!loading()) {
+        <p class="empty">Aucune section trouvée.</p>
+      }
+    }
+  </div>
+</div>

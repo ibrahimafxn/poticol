@@ -1,0 +1,66 @@
+<div class="acquis">
+  <h1>Acquis scolaires</h1>
+
+  @if (error()) {
+    <p class="error">{{ error() }}</p>
+  }
+
+  @if (success()) {
+    <p class="success">{{ success() }}</p>
+  }
+
+  <div class="form-group">
+    <label>Sélectionner un élève</label>
+    <select [value]="selectedEleveId()" (change)="selectEleve($any($event.target).value)">
+      <option value="">-- Choisir un élève --</option>
+      @for (eleve of eleves(); track eleve._id) {
+        <option [value]="eleve._id">{{ eleve.prenom }} {{ eleve.nom }}</option>
+      }
+    </select>
+  </div>
+
+  @if (selectedEleveId()) {
+    <div class="acquis-list">
+      <h2>Acquis de l'élève</h2>
+
+      @if (loading()) {
+        <p class="loading">Chargement...</p>
+      }
+
+      @for (acquis of acquisList(); track acquis._id) {
+        <div class="acquis-item">
+          <span class="acquis-competence">{{ acquis.competence }}</span>
+          <span class="acquis-niveau niveau-{{ acquis.niveau.toLowerCase() }}">{{ acquis.niveau }}</span>
+          <span class="acquis-periode">{{ acquis.periode }}</span>
+        </div>
+      } @empty {
+        @if (!loading()) {
+          <p class="empty">Aucun acquis enregistré pour cet élève.</p>
+        }
+      }
+    </div>
+
+    <div class="acquis-form">
+      <h2>Ajouter / modifier un acquis</h2>
+      <div class="form-group">
+        <label>Compétence</label>
+        <input type="text" [value]="newCompetence()" (input)="newCompetence.set($any($event.target).value)" placeholder="Ex: Reconnaît les lettres de l'alphabet" />
+      </div>
+      <div class="form-group">
+        <label>Niveau</label>
+        <select [value]="newNiveau()" (change)="newNiveau.set($any($event.target).value)">
+          @for (niveau of niveauOptions; track niveau) {
+            <option [value]="niveau">{{ niveau }}</option>
+          }
+        </select>
+      </div>
+      <div class="form-group">
+        <label>Période</label>
+        <input type="text" [value]="newPeriode()" (input)="newPeriode.set($any($event.target).value)" placeholder="Ex: 2025-2026" />
+      </div>
+      <button class="btn-primary" (click)="submitAcquis()" [disabled]="loading()">
+        Enregistrer
+      </button>
+    </div>
+  }
+</div>

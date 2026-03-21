@@ -1,0 +1,41 @@
+<nav class="main-nav">
+  <ul class="nav-list">
+    @if (isDirecteurOrAdmin()) {
+      <li>
+        <a routerLink="/dashboard" routerLinkActive="active">Tableau de bord</a>
+      </li>
+    }
+    <li>
+      <a routerLink="/eleves" routerLinkActive="active">Élèves</a>
+    </li>
+    @if (isDirecteurOrAdmin()) {
+      <li>
+        <a routerLink="/sections" routerLinkActive="active">Sections</a>
+      </li>
+    }
+    <li>
+      <a routerLink="/presences" routerLinkActive="active">Présences</a>
+    </li>
+    <li>
+      <a routerLink="/acquis" routerLinkActive="active">Acquis</a>
+    </li>
+    <li>
+      <a routerLink="/portfolio" routerLinkActive="active">Portfolio</a>
+    </li>
+    <li>
+      <a routerLink="/messages" routerLinkActive="active">Messages</a>
+    </li>
+    <li>
+      <a routerLink="/agenda" routerLinkActive="active">Agenda</a>
+    </li>
+    @if (isDirecteurOrAdmin()) {
+      <li>
+        <a routerLink="/inscriptions" routerLinkActive="active">Inscriptions</a>
+      </li>
+    }
+    <li>
+      <a routerLink="/sante" routerLinkActive="active">Santé</a>
+    </li>
+  </ul>
+  <button class="nav-logout" (click)="logout()">Déconnexion</button>
+</nav>

@@ -1,0 +1,72 @@
+<div class="presences">
+  <h1>Gestion des présences</h1>
+
+  <div class="presences-controls">
+    <label>
+      Date :
+      <input type="date" [value]="selectedDate()" (input)="selectedDate.set($any($event.target).value)" />
+    </label>
+    <button class="btn-secondary" (click)="loadStats()">Charger les statistiques</button>
+  </div>
+
+  @if (error()) {
+    <p class="error">{{ error() }}</p>
+  }
+
+  @if (success()) {
+    <p class="success">{{ success() }}</p>
+  }
+
+  @if (stats(); as s) {
+    <div class="stats-bar">
+      <span>Présents : {{ s.present }}</span>
+      <span>Absents : {{ s.absent }}</span>
+      <span>Justifiés : {{ s.justifie }}</span>
+      <span>Cantine : {{ s.cantine }}</span>
+      <span>Total : {{ s.total }}</span>
+    </div>
+  }
+
+  @if (loading()) {
+    <p class="loading">Chargement...</p>
+  }
+
+  @if (eleves().length > 0) {
+    <table class="presences-table">
+      <thead>
+        <tr>
+          <th>Élève</th>
+          @for (statut of statutOptions; track statut) {
+            <th>{{ statut }}</th>
+          }
+        </tr>
+      </thead>
+      <tbody>
+        @for (eleve of eleves(); track eleve._id) {
+          <tr>
+            <td>{{ eleve.prenom }} {{ eleve.nom }}</td>
+            @for (statut of statutOptions; track statut) {
+              <td>
+                <input
+                  type="radio"
+                  [name]="'presence-' + eleve._id"
+                  [value]="statut"
+                  [checked]="presences()[eleve._id] === statut"
+                  (change)="setStatut(eleve._id, statut)"
+                />
+              </td>
+            }
+          </tr>
+        }
+      </tbody>
+    </table>
+
+    <button class="btn-primary" (click)="submitPresences()" [disabled]="loading()">
+      Enregistrer les présences
+    </button>
+  } @else {
+    @if (!loading()) {
+      <p class="empty">Aucun élève actif trouvé.</p>
+    }
+  }
+</div>

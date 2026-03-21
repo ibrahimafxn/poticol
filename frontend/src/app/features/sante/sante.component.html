@@ -1,0 +1,79 @@
+<div class="sante">
+  <h1>Santé — PAI</h1>
+
+  @if (error()) {
+    <p class="error">{{ error() }}</p>
+  }
+
+  @if (success()) {
+    <p class="success">{{ success() }}</p>
+  }
+
+  <div class="form-group">
+    <label>Sélectionner un élève</label>
+    <select [value]="selectedEleveId()" (change)="selectEleve($any($event.target).value)">
+      <option value="">-- Choisir un élève --</option>
+      @for (eleve of eleves(); track eleve._id) {
+        <option [value]="eleve._id">{{ eleve.prenom }} {{ eleve.nom }}</option>
+      }
+    </select>
+  </div>
+
+  @if (selectedEleveId()) {
+    @if (loading()) {
+      <p class="loading">Chargement...</p>
+    }
+
+    @if (!editMode()) {
+      <div class="sante-view">
+        @if (sante(); as s) {
+          <div class="sante-field">
+            <label>Allergies</label>
+            <p>{{ s.allergies || 'Aucune' }}</p>
+          </div>
+          <div class="sante-field">
+            <label>Pathologies</label>
+            <p>{{ s.pathologies || 'Aucune' }}</p>
+          </div>
+          <div class="sante-field">
+            <label>Traitements</label>
+            <p>{{ s.traitements || 'Aucun' }}</p>
+          </div>
+          <div class="sante-field">
+            <label>Médecin contact</label>
+            <p>{{ s.medecinContact || 'Non renseigné' }}</p>
+          </div>
+        } @else {
+          @if (!loading()) {
+            <p class="empty">Aucune information de santé enregistrée.</p>
+          }
+        }
+        <button class="btn-primary" (click)="enableEdit()">Modifier</button>
+      </div>
+    } @else {
+      <div class="sante-form">
+        <h2>Modifier les informations de santé</h2>
+        <div class="form-group">
+          <label>Allergies</label>
+          <textarea [value]="allergies()" (input)="allergies.set($any($event.target).value)" rows="3" placeholder="Ex: Arachides, lait..."></textarea>
+        </div>
+        <div class="form-group">
+          <label>Pathologies</label>
+          <textarea [value]="pathologies()" (input)="pathologies.set($any($event.target).value)" rows="3" placeholder="Ex: Asthme, diabète..."></textarea>
+        </div>
+        <div class="form-group">
+          <label>Traitements</label>
+          <textarea [value]="traitements()" (input)="traitements.set($any($event.target).value)" rows="3" placeholder="Ex: Ventoline..."></textarea>
+        </div>
+        <div class="form-group">
+          <label>Médecin contact</label>
+          <input type="text" [value]="medecinContact()" (input)="medecinContact.set($any($event.target).value)" placeholder="Nom et téléphone du médecin" />
+        </div>
+        <div class="form-actions">
+          <button class="btn-primary" (click)="saveSante()" [disabled]="loading()">Enregistrer</button>
+          <button class="btn-secondary" (click)="editMode.set(false)">Annuler</button>
+        </div>
+      </div>
+    }
+  }
+</div>

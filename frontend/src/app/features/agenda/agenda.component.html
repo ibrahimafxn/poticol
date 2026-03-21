@@ -1,0 +1,86 @@
+<div class="agenda">
+  <div class="agenda-header">
+    <h1>Agenda</h1>
+    <button class="btn-primary" (click)="showForm.set(!showForm())">
+      {{ showForm() ? 'Annuler' : 'Nouvel événement' }}
+    </button>
+  </div>
+
+  @if (error()) {
+    <p class="error">{{ error() }}</p>
+  }
+
+  @if (success()) {
+    <p class="success">{{ success() }}</p>
+  }
+
+  @if (showForm()) {
+    <div class="evenement-form">
+      <h2>Créer un événement</h2>
+      <div class="form-group">
+        <label>Titre</label>
+        <input type="text" [value]="titre()" (input)="titre.set($any($event.target).value)" placeholder="Titre de l'événement" />
+      </div>
+      <div class="form-group">
+        <label>Description</label>
+        <textarea [value]="description()" (input)="description.set($any($event.target).value)" rows="3" placeholder="Description..."></textarea>
+      </div>
+      <div class="form-group">
+        <label>Date de début</label>
+        <input type="datetime-local" [value]="dateDebut()" (input)="dateDebut.set($any($event.target).value)" />
+      </div>
+      <div class="form-group">
+        <label>Date de fin</label>
+        <input type="datetime-local" [value]="dateFin()" (input)="dateFin.set($any($event.target).value)" />
+      </div>
+      <div class="form-group">
+        <label>Type</label>
+        <select [value]="type()" (change)="type.set($any($event.target).value)">
+          @for (t of typeOptions; track t) {
+            <option [value]="t">{{ t }}</option>
+          }
+        </select>
+      </div>
+      <div class="form-group form-check">
+        <label>
+          <input type="checkbox" [checked]="visibleParents()" (change)="visibleParents.set($any($event.target).checked)" />
+          Visible par les parents
+        </label>
+      </div>
+      <button class="btn-primary" (click)="createEvenement()" [disabled]="loading()">Créer</button>
+    </div>
+  }
+
+  @if (loading()) {
+    <p class="loading">Chargement...</p>
+  }
+
+  <div class="evenements-list">
+    @for (ev of evenements(); track ev._id) {
+      <div class="evenement-card">
+        <div class="evenement-header">
+          <span class="evenement-titre">{{ ev.titre }}</span>
+          <span class="evenement-type badge">{{ ev.type }}</span>
+        </div>
+        <div class="evenement-dates">
+          {{ ev.dateDebut | date:'dd/MM/yyyy HH:mm' }} → {{ ev.dateFin | date:'dd/MM/yyyy HH:mm' }}
+        </div>
+        @if (ev.description) {
+          <p class="evenement-description">{{ ev.description }}</p>
+        }
+        <div class="evenement-meta">
+          @if (ev.visibleParents) {
+            <span class="badge-visible">Visible parents</span>
+          }
+        </div>
+        <div class="evenement-actions">
+          <button class="btn-sm btn-danger" (click)="removeEvenement(ev._id)">Supprimer</button>
+        </div>
+      </div>
+    } @empty {
+      @if (!loading()) {
+        <p class="empty">Aucun événement dans l'agenda.</p>
+      }
+    }
+  </div>
+</div>

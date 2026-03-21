@@ -1,0 +1,96 @@
+import { Component, inject, signal, OnInit } from '@angular/core';
+import { CommonModule } from '@angular/common';
+import { finalize } from 'rxjs';
+import { AgendaApiService, Evenement } from '../../core/services/agenda-api.service';
+
+const ECOLE_ID_PLACEHOLDER = 'ecole-id-from-jwt';
+
+@Component({
+  selector: 'app-agenda',
+  standalone: true,
+  imports: [CommonModule],
+  templateUrl: './agenda.component.html',
+})
+export class AgendaComponent implements OnInit {
+  private agendaApi = inject(AgendaApiService);
+
+  readonly ecoleId = ECOLE_ID_PLACEHOLDER;
+
+  evenements = signal<Evenement[]>([]);
+  showForm = signal(false);
+
+  titre = signal('');
+  description = signal('');
+  dateDebut = signal('');
+  dateFin = signal('');
+  type = signal<'REUNION' | 'SORTIE' | 'CONGE' | 'EXAMEN' | 'AUTRE'>('AUTRE');
+  visibleParents = signal(true);
+
+  loading = signal(false);
+  error = signal<string | null>(null);
+  success = signal<string | null>(null);
+
+  readonly typeOptions: Array<'REUNION' | 'SORTIE' | 'CONGE' | 'EXAMEN' | 'AUTRE'> = [
+    'REUNION',
+    'SORTIE',
+    'CONGE',
+    'EXAMEN',
+    'AUTRE',
+  ];
+
+  ngOnInit(): void {
+    this.loadEvenements();
+  }
+
+  loadEvenements(): void {
+    this.loading.set(true);
+    this.error.set(null);
+
+    this.agendaApi
+      .getByEcole(this.ecoleId)
+      .pipe(finalize(() => this.loading.set(false)))
+      .subscribe({
+        next: (data) => this.evenements.set(data),
+        error: () => this.error.set('Impossible de charger les événements.'),
+      });
+  }
+
+  createEvenement(): void {
+    if (!this.titre() || !this.dateDebut() || !this.dateFin()) return;
+
+    this.loading.set(true);
+    this.error.set(null);
+    this.success.set(null);
+
+    this.agendaApi
+      .create({
+        ecoleId: this.ecoleId,
+        titre: this.titre(),
+        description: this.description(),
+        dateDebut: this.dateDebut(),
+        dateFin: this.dateFin(),
+        type: this.type(),
+        visibleParents: this.visibleParents(),
+      })
+      .pipe(finalize(() => this.loading.set(false)))
+      .subscribe({
+        next: () => {
+          this.success.set('Événement créé.');
+          this.titre.set('');
+          this.description.set('');
+          this.dateDebut.set('');
+          this.dateFin.set('');
+          this.showForm.set(false);
+          this.loadEvenements();
+        },
+        error: () => this.error.set("Impossible de créer l'événement."),
+      });
+  }
+
+  removeEvenement(id: string): void {
+    this.agendaApi.remove(id).subscribe({
+      next: () => this.evenements.update((evs) => evs.filter((e) => e._id !== id)),
+      error: () => this.error.set("Impossible de supprimer l'événement."),
+    });
+  }
+}

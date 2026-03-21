@@ -1,0 +1,39 @@
+<div class="dashboard">
+  <h1>Tableau de bord</h1>
+
+  @if (loading()) {
+    <p class="loading">Chargement...</p>
+  }
+
+  @if (error()) {
+    <p class="error">{{ error() }}</p>
+  }
+
+  @if (data(); as d) {
+    <div class="dashboard-grid">
+      <div class="dashboard-card">
+        <h2>Compteurs</h2>
+        <p>Élèves actifs : <strong>{{ d.compteurs.elevesActifs }}</strong></p>
+        <p>Messages non lus : <strong>{{ d.compteurs.messagesNonLus }}</strong></p>
+      </div>
+
+      <div class="dashboard-card">
+        <h2>Présences aujourd'hui</h2>
+        <p>Date : {{ d.presencesAujourdhui.date }}</p>
+        <p>Total : {{ d.presencesAujourdhui.total }}</p>
+        <p>Présents : {{ d.presencesAujourdhui.present }}</p>
+        <p>Absents : {{ d.presencesAujourdhui.absent }}</p>
+        <p>Taux de présence : {{ d.presencesAujourdhui.tauxPresence }}%</p>
+      </div>
+
+      <div class="dashboard-card">
+        <h2>Acquis — {{ d.acquis.periode }}</h2>
+        <p>Total évalué : {{ d.acquis.total }}</p>
+        <p>Taux d'acquis : {{ d.acquis.tauxAcquis }}%</p>
+        @for (entry of d.acquis.parNiveau | keyvalue; track entry.key) {
+          <p>{{ entry.key }} : {{ entry.value }}</p>
+        }
+      </div>
+    </div>
+  }
+</div>
