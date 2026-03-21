@@ -3,6 +3,7 @@ import {
   Get,
   Post,
   Put,
+  Patch,
   Delete,
   Param,
   Body,
@@ -43,6 +44,15 @@ export class UsersListController {
   @Roles(Role.DIRECTEUR, Role.ADMIN, Role.ENSEIGNANT, Role.ATSEM)
   listUsers(@Request() req: AuthRequest, @Query('role') role?: string) {
     return this.familleService.listUsersByRole(req.user.ecoleId ?? '', role);
+  }
+
+  @Patch(':userId')
+  @Roles(Role.DIRECTEUR, Role.ADMIN)
+  updateUser(
+    @Param('userId') userId: string,
+    @Body() dto: { nom?: string; prenom?: string; email?: string; roles?: string[] },
+  ) {
+    return this.familleService.updateUser(userId, dto);
   }
 
   @Delete(':userId')

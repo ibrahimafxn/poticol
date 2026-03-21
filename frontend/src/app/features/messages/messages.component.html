@@ -79,11 +79,28 @@
   }
 
   @if (activeTab() === 'inbox') {
+    <div class="search-row">
+      <div class="search-bar">
+        <input type="text" [value]="searchInbox()" (input)="onSearchInbox($any($event.target).value)"
+          placeholder="Rechercher dans la boîte de réception…" />
+      </div>
+      <span class="result-count">{{ filteredInbox().length }} message(s)</span>
+    </div>
     <div class="message-list">
-      @for (msg of inbox(); track msg._id) {
+      @for (msg of pagedInbox(); track msg._id) {
         <div class="message-item" [class.unread]="!msg.lu">
           <div class="message-meta">
-            <span class="message-from">De : {{ msg.expediteurId === auth.currentUser()?.userId ? 'Moi' : msg.expediteurId }}</span>
+            <span class="message-from">
+              De :
+              @if (msg.expediteurId === auth.currentUser()?.userId) {
+                <strong>Moi</strong>
+              } @else {
+                <strong>{{ msg.expediteurEmail ?? msg.expediteurId }}</strong>
+                @if (msg.expediteurRole) {
+                  <span class="role-badge">{{ msg.expediteurRole }}</span>
+                }
+              }
+            </span>
             <span class="message-date">{{ msg.createdAt | date:'dd/MM/yyyy HH:mm' }}</span>
           </div>
           <div class="message-subject">{{ msg.sujet }}</div>
@@ -96,17 +113,31 @@
           </div>
         </div>
       } @empty {
-        <p class="empty">Aucun message dans la boîte de réception.</p>
+        <p class="empty">{{ searchInbox() ? 'Aucun résultat.' : 'Aucun message dans la boîte de réception.' }}</p>
       }
     </div>
+    <app-pagination [total]="filteredInbox().length" [page]="inboxPage()" [pageSize]="PAGE_SIZE"
+      (pageChange)="inboxPage.set($event)" />
   }
 
   @if (activeTab() === 'sent') {
+    <div class="search-row">
+      <div class="search-bar">
+        <input type="text" [value]="searchSent()" (input)="onSearchSent($any($event.target).value)"
+          placeholder="Rechercher dans les messages envoyés…" />
+      </div>
+      <span class="result-count">{{ filteredSent().length }} message(s)</span>
+    </div>
     <div class="message-list">
-      @for (msg of sent(); track msg._id) {
+      @for (msg of pagedSent(); track msg._id) {
         <div class="message-item">
           <div class="message-meta">
-            <span class="message-to">À : {{ msg.destinataireId }}</span>
+            <span class="message-to">
+              À : <strong>{{ msg.destinataireEmail ?? msg.destinataireId }}</strong>
+              @if (msg.destinataireRole) {
+                <span class="role-badge">{{ msg.destinataireRole }}</span>
+              }
+            </span>
             <span class="message-date">{{ msg.createdAt | date:'dd/MM/yyyy HH:mm' }}</span>
           </div>
           <div class="message-subject">{{ msg.sujet }}</div>
@@ -116,8 +147,10 @@
           </div>
         </div>
       } @empty {
-        <p class="empty">Aucun message envoyé.</p>
+        <p class="empty">{{ searchSent() ? 'Aucun résultat.' : 'Aucun message envoyé.' }}</p>
       }
     </div>
+    <app-pagination [total]="filteredSent().length" [page]="sentPage()" [pageSize]="PAGE_SIZE"
+      (pageChange)="sentPage.set($event)" />
   }
 </div>

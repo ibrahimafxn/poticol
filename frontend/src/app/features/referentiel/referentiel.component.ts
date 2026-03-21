@@ -1,14 +1,17 @@
 import { Component, inject, signal, computed, OnInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
+import { PaginationComponent } from '../../shared/pagination/pagination.component';
+import { smartFilter, paginate } from '../../shared/utils/smart-filter';
 import { finalize } from 'rxjs';
 import { ReferentielApiService, CompetenceRef, NiveauSection } from '../../core/services/referentiel-api.service';
+import { DOMAINES_MATERNELLE } from '../../core/constants/domaines';
 import { AuthService } from '../../core/auth/auth.service';
 import { ConfirmService } from '../../core/services/confirm.service';
 
 @Component({
   selector: 'app-referentiel',
   standalone: true,
-  imports: [CommonModule],
+  imports: [CommonModule, PaginationComponent],
   templateUrl: './referentiel.component.html',
 })
 export class ReferentielComponent implements OnInit {
@@ -19,7 +22,11 @@ export class ReferentielComponent implements OnInit {
   readonly ecoleId = this.auth.currentUser()?.ecoleId ?? '';
 
   readonly niveaux: NiveauSection[] = ['TPS', 'PS', 'MS', 'GS'];
+  readonly domaines = DOMAINES_MATERNELLE;
   filterNiveau = signal<NiveauSection | ''>('');
+  searchQuery  = signal('');
+  refPage      = signal(1);
+  readonly PAGE_SIZE = 20;
 
   competences = signal<CompetenceRef[]>([]);
   loading = signal(false);
@@ -40,18 +47,24 @@ export class ReferentielComponent implements OnInit {
 
   filtered = computed(() => {
     const n = this.filterNiveau();
-    return n ? this.competences().filter((c) => c.niveau === n) : this.competences();
+    const byNiveau = n ? this.competences().filter((c) => c.niveau === n) : this.competences();
+    return smartFilter(byNiveau, this.searchQuery(), ['libelle', 'domaine']);
   });
+
+  paged = computed(() => paginate(this.filtered(), this.refPage(), this.PAGE_SIZE));
 
   grouped = computed(() => {
     const map: Record<string, CompetenceRef[]> = {};
-    for (const c of this.filtered()) {
+    for (const c of this.paged()) {
       const key = `${c.niveau} — ${c.domaine ?? 'Général'}`;
       if (!map[key]) map[key] = [];
       map[key].push(c);
     }
     return Object.entries(map).sort(([a], [b]) => a.localeCompare(b));
   });
+
+  onSearch(q: string): void         { this.searchQuery.set(q); this.refPage.set(1); }
+  onNiveauFilter(n: string): void   { this.filterNiveau.set(n as NiveauSection | ''); this.refPage.set(1); }
 
   ngOnInit(): void {
     this.load();

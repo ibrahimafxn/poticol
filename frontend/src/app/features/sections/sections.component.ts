@@ -6,6 +6,7 @@ import { AuthService } from '../../core/auth/auth.service';
 import { ConfirmService } from '../../core/services/confirm.service';
 import { ReferentielApiService, CompetenceRef } from '../../core/services/referentiel-api.service';
 import { PresencesApiService, PresenceStats, PresenceRecord } from '../../core/services/presences-api.service';
+import { UtilisateursApiService, UtilisateurStaff } from '../../core/services/utilisateurs-api.service';
 
 
 @Component({
@@ -15,9 +16,10 @@ import { PresencesApiService, PresenceStats, PresenceRecord } from '../../core/s
   templateUrl: './sections.component.html',
 })
 export class SectionsComponent implements OnInit {
-  private sectionsApi = inject(SectionsApiService);
-  private referentielApi = inject(ReferentielApiService);
-  private presencesApi = inject(PresencesApiService);
+  private sectionsApi     = inject(SectionsApiService);
+  private referentielApi  = inject(ReferentielApiService);
+  private presencesApi    = inject(PresencesApiService);
+  private utilisateursApi = inject(UtilisateursApiService);
   readonly auth = inject(AuthService);
   private confirmSvc = inject(ConfirmService);
 
@@ -47,8 +49,21 @@ export class SectionsComponent implements OnInit {
 
   readonly niveauOptions: Array<'PS' | 'MS' | 'GS' | 'TPS'> = ['TPS', 'PS', 'MS', 'GS'];
 
+  // Enseignants / ATSEM pour affectation
+  staff = signal<UtilisateurStaff[]>([]);
+
+  enseignantNom(enseignantId: string | null): string {
+    if (!enseignantId) return '—';
+    const u = this.staff().find((s) => s._id === enseignantId);
+    return u ? `${u.prenom ?? ''} ${u.nom ?? ''}`.trim() || u.email : '—';
+  }
+
   ngOnInit(): void {
     this.loadSections();
+    this.utilisateursApi.list().subscribe({
+      next: (data) => this.staff.set(data.filter((u) => u.roles.some((r) => ['ENSEIGNANT','ATSEM','DIRECTEUR'].includes(r)))),
+      error: () => {},
+    });
   }
 
   loadSections(): void {
@@ -109,6 +124,8 @@ export class SectionsComponent implements OnInit {
     this.presencesLoading.set(true);
     this.presencesApi.getByDate(this.ecoleId, date).subscribe({
       next: (records) => {
+        // Ignorer les réponses obsolètes (changement de date rapide)
+        if (this.presenceDate() !== date) return;
         const eleveIds = new Set(this.detailEleves().map((e) => e._id));
         this.detailPresences.set(records.filter((p) => eleveIds.has(p.eleveId)));
         this.presencesLoading.set(false);
@@ -147,6 +164,16 @@ export class SectionsComponent implements OnInit {
         },
         error: () => this.error.set('Impossible de créer la section.'),
       });
+  }
+
+  affecterEnseignant(section: Section, enseignantId: string): void {
+    this.sectionsApi.update(section._id, { enseignantId: enseignantId || undefined }).subscribe({
+      next: (updated) => {
+        this.sections.update((list) => list.map((s) => s._id === updated._id ? updated : s));
+        this.success.set('Enseignant affecté.');
+      },
+      error: () => this.error.set("Impossible d'affecter l'enseignant."),
+    });
   }
 
   async removeSection(id: string): Promise<void> {

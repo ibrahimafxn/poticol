@@ -38,6 +38,10 @@ export class UtilisateursApiService {
     );
   }
 
+  update(userId: string, dto: { nom?: string; prenom?: string; email?: string; roles?: string[] }) {
+    return this.http.patch<UtilisateurStaff>(`${environment.apiUrl}/users/${userId}`, dto);
+  }
+
   delete(userId: string) {
     return this.http.delete(`${environment.apiUrl}/users/${userId}`);
   }

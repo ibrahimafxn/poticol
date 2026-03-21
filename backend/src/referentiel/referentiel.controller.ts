@@ -28,9 +28,9 @@ interface AuthRequest { user: { userId: string } }
 export class ReferentielController {
   constructor(private readonly referentielService: ReferentielService) {}
 
-  /** GET /?ecoleId=&niveau= — lecture pour tous les rôles enseignants */
+  /** GET /?ecoleId=&niveau= — lecture pour tous les rôles */
   @Get()
-  @Roles(Role.ENSEIGNANT, Role.DIRECTEUR, Role.ADMIN)
+  @Roles(Role.PARENT, Role.ENSEIGNANT, Role.ATSEM, Role.DIRECTEUR, Role.ADMIN)
   findAll(
     @Query('ecoleId') ecoleId: string,
     @Query('niveau') niveau?: string,

@@ -1,64 +1,180 @@
-<div class="portfolio">
-  <h1>Portfolio élèves</h1>
+<div class="portfolio-page">
 
-  @if (error()) {
-    <p class="error">{{ error() }}</p>
-  }
-
-  @if (success()) {
-    <p class="success">{{ success() }}</p>
-  }
-
-  <div class="form-group">
-    <label>Sélectionner un élève</label>
-    <select [value]="selectedEleveId()" (change)="selectEleve($any($event.target).value)">
-      <option value="">-- Choisir un élève --</option>
-      @for (eleve of eleves(); track eleve._id) {
-        <option [value]="eleve._id">{{ eleve.prenom }} {{ eleve.nom }}</option>
-      }
-    </select>
+  <!-- En-tête -->
+  <div class="page-header">
+    <h1>Portfolio</h1>
+    @if (!isParent() || eleves().length > 1) {
+      <div class="form-group eleve-select">
+        <select [value]="selectedEleveId()" (change)="selectEleve($any($event.target).value)">
+          <option value="">-- Choisir un élève --</option>
+          @for (eleve of eleves(); track eleve._id) {
+            <option [value]="eleve._id">{{ eleve.prenom }} {{ eleve.nom }}{{ sectionLabel(eleve) }}</option>
+          }
+        </select>
+      </div>
+    }
   </div>
 
+  @if (error()) { <p class="alert alert-error">{{ error() }}</p> }
+  @if (success()) { <p class="alert alert-success">{{ success() }}</p> }
+  @if (loading()) { <p class="loading">Chargement...</p> }
+
   @if (selectedEleveId()) {
-    <div class="portfolio-upload">
-      <h2>Ajouter un document</h2>
-      <div class="form-group">
-        <label>Titre</label>
-        <input type="text" [value]="newTitre()" (input)="newTitre.set($any($event.target).value)" placeholder="Titre du document" />
-      </div>
-      <div class="form-group">
-        <label>Fichier</label>
-        <input type="file" (change)="onFileSelected($event)" />
-      </div>
-      <button class="btn-primary" (click)="uploadFile()" [disabled]="uploading() || !selectedFile()">
-        @if (uploading()) { Envoi en cours... } @else { Uploader }
-      </button>
-    </div>
 
-    <div class="portfolio-list">
-      <h2>Documents du portfolio</h2>
+    <!-- Formulaire d'ajout (enseignant / directeur) -->
+    @if (!isParent()) {
+      <section class="upload-section">
+        <h2>Ajouter une réalisation</h2>
 
-      @if (loading()) {
-        <p class="loading">Chargement...</p>
-      }
-
-      <div class="portfolio-grid">
-        @for (item of items(); track item._id) {
-          <div class="portfolio-card">
-            <div class="portfolio-card-title">{{ item.titre }}</div>
-            <div class="portfolio-card-type">{{ item.type }}</div>
-            <div class="portfolio-card-date">{{ item.createdAt | date:'dd/MM/yyyy' }}</div>
-            @if (item.url) {
-              <a [href]="item.url" target="_blank" class="btn-sm">Voir</a>
-            }
-            <button class="btn-sm btn-danger" (click)="deleteItem(item._id)">Supprimer</button>
+        <div class="form-row">
+          <div class="form-group">
+            <label>Titre *</label>
+            <input type="text" [ngModel]="newTitre()" (ngModelChange)="newTitre.set($event)" placeholder="Ex : Mon dessin de printemps" />
           </div>
-        } @empty {
-          @if (!loading()) {
-            <p class="empty">Aucun document dans le portfolio.</p>
+
+          <div class="form-group">
+            <label>Domaine pédagogique</label>
+            <select [ngModel]="newDomaine()" (ngModelChange)="newDomaine.set($event)">
+              <option value="">-- Choisir --</option>
+              @for (d of domaines; track d.value) {
+                <option [value]="d.value">{{ d.label }}</option>
+              }
+            </select>
+          </div>
+        </div>
+
+        @if (competencesFiltrees().length > 0) {
+          <div class="form-group">
+            <label>Compétences liées</label>
+            <div class="competences-list">
+              @for (c of competencesFiltrees(); track c._id) {
+                <label class="competence-chip" [class.selected]="newCompetenceIds().includes(c._id)">
+                  <input type="checkbox" [checked]="newCompetenceIds().includes(c._id)" (change)="toggleCompetence(c._id)" />
+                  {{ c.libelle }}
+                </label>
+              }
+            </div>
+          </div>
+        }
+
+        <div class="form-group">
+          <label>Commentaire pour les parents</label>
+          <textarea [ngModel]="newCommentaire()" (ngModelChange)="newCommentaire.set($event)" rows="2" placeholder="Décrivez ce que l'enfant a réalisé..."></textarea>
+        </div>
+
+        <div class="form-group">
+          <label>Ressenti de l'enfant</label>
+          <div class="smiley-picker">
+            @for (s of smileys; track s.value) {
+              <button type="button" class="smiley-btn" [class.active]="newNiveauEleve() === s.value" (click)="setNiveau(s.value)" [title]="s.label">
+                {{ s.emoji }}
+              </button>
+            }
+            @if (newNiveauEleve()) {
+              <span class="smiley-label">{{ smileyInfo(newNiveauEleve())?.label }}</span>
+            }
+          </div>
+        </div>
+
+        <div class="form-row">
+          <div class="form-group">
+            <label>Fichier * (image, PDF, audio, vidéo — max 50 Mo)</label>
+            <input type="file" accept="image/*,application/pdf,audio/*,video/mp4,video/webm" (change)="onFileSelected($event)" />
+          </div>
+          @if (filePreviewUrl()) {
+            <div class="file-preview">
+              <img [src]="filePreviewUrl()" alt="Aperçu" />
+            </div>
+          }
+        </div>
+
+        <button class="btn-primary" (click)="uploadFile()" [disabled]="uploading() || !selectedFile() || !newTitre()">
+          @if (uploading()) { Envoi en cours... } @else { Ajouter au portfolio }
+        </button>
+      </section>
+    }
+
+    <!-- Recherche + Filtres par domaine -->
+    @if (items().length > 0) {
+      <div class="search-row">
+        <div class="search-bar">
+          <input type="text" [value]="searchQuery()" (input)="onSearch($any($event.target).value)"
+            placeholder="Rechercher dans le portfolio…" />
+        </div>
+        <span class="result-count">{{ itemsFiltres().length }} réalisation(s)</span>
+      </div>
+      <div class="domaine-filters">
+        <button class="filter-chip" [class.active]="activeFilter() === ''" (click)="setFilter('')">Tous ({{ items().length }})</button>
+        @for (d of domaines; track d.value) {
+          @if (items().some(i => i.domaine === d.value)) {
+            <button class="filter-chip" [class.active]="activeFilter() === d.value"
+              (click)="setFilter(activeFilter() === d.value ? '' : d.value)" [style.--chip-color]="d.color">
+              {{ d.label }}
+            </button>
           }
         }
       </div>
+    }
+
+    <!-- Grille des réalisations -->
+    <div class="portfolio-grid">
+      @for (item of itemsPaged(); track item._id) {
+        <article class="portfolio-card">
+
+          <!-- Média -->
+          <div class="card-media">
+            @if (isImage(item) && item.url) {
+              <img [src]="item.url" [alt]="item.titre" loading="lazy" />
+            } @else if (isAudio(item) && item.url) {
+              <div class="media-icon">🎵</div>
+              <audio controls [src]="item.url" class="audio-player"></audio>
+            } @else if (isVideo(item) && item.url) {
+              <video controls [src]="item.url" class="video-player"></video>
+            } @else {
+              <div class="media-icon">📄</div>
+            }
+          </div>
+
+          <!-- Contenu -->
+          <div class="card-body">
+            <div class="card-header">
+              <h3 class="card-title">{{ item.titre }}</h3>
+              @if (item.niveauEleve) {
+                <span class="smiley-badge" [title]="smileyInfo(item.niveauEleve)?.label ?? ''">
+                  {{ smileyInfo(item.niveauEleve)?.emoji }}
+                </span>
+              }
+            </div>
+
+            @if (domaineInfo(item.domaine); as d) {
+              <span class="domaine-badge" [style.background]="d.color">{{ d.label }}</span>
+            }
+
+            @if (item.commentaireEnseignant) {
+              <p class="card-commentaire">{{ item.commentaireEnseignant }}</p>
+            }
+
+            <p class="card-date">{{ item.createdAt | date:'d MMMM yyyy' }}</p>
+
+            @if (item.url) {
+              <a [href]="item.url" target="_blank" class="btn-sm">Ouvrir</a>
+            }
+
+            @if (!isParent()) {
+              <button class="btn-sm btn-danger" (click)="deleteItem(item._id)">Supprimer</button>
+            }
+          </div>
+
+        </article>
+      } @empty {
+        @if (!loading()) {
+          <p class="empty">{{ searchQuery() ? 'Aucun résultat pour "' + searchQuery() + '".' : 'Aucune réalisation dans le portfolio.' }}</p>
+        }
+      }
     </div>
+    <app-pagination [total]="itemsFiltres().length" [page]="portfolioPage()" [pageSize]="PAGE_SIZE"
+      (pageChange)="portfolioPage.set($event)" />
+
   }
+
 </div>

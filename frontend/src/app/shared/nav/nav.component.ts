@@ -2,7 +2,7 @@ import { Component, inject, signal, OnInit, OnDestroy } from '@angular/core';
 import { RouterLink, RouterLinkActive } from '@angular/router';
 import { CommonModule } from '@angular/common';
 import { AuthService } from '../../core/auth/auth.service';
-import { MessagesApiService } from '../../core/services/messages-api.service';
+import { UnreadMessagesService } from '../../core/services/unread-messages.service';
 
 const ROLE_LABELS: Record<string, string> = {
   ADMIN:      'Administrateur',
@@ -18,8 +18,8 @@ const ROLE_LABELS: Record<string, string> = {
   templateUrl: './nav.component.html',
 })
 export class NavComponent implements OnInit, OnDestroy {
-  readonly auth        = inject(AuthService);
-  private messagesApi  = inject(MessagesApiService);
+  readonly auth           = inject(AuthService);
+  private unreadMessages  = inject(UnreadMessagesService);
 
   // Horloge
   heureActuelle  = signal('');
@@ -27,8 +27,7 @@ export class NavComponent implements OnInit, OnDestroy {
   private clockInterval?: ReturnType<typeof setInterval>;
   private unreadInterval?: ReturnType<typeof setInterval>;
 
-  // Messages non lus
-  unreadCount = signal(0);
+  readonly unreadCount = this.unreadMessages.count;
 
   get user() { return this.auth.currentUser(); }
 
@@ -77,10 +76,7 @@ export class NavComponent implements OnInit, OnDestroy {
   private loadUnread(): void {
     const ecoleId = this.user?.ecoleId;
     if (!ecoleId) return;
-    this.messagesApi.countUnread(ecoleId).subscribe({
-      next: ({ nonLus }) => this.unreadCount.set(nonLus),
-      error: () => {},
-    });
+    this.unreadMessages.refresh(ecoleId);
   }
 
   logout(): void { this.auth.logout(); }

@@ -92,8 +92,9 @@
     <div class="presences-controls">
       <label>
         Date :
-        <input type="date" [value]="historyDate()" (change)="loadHistory($any($event.target).value)" />
+        <input type="date" #historyInput [value]="historyDate()" (change)="loadHistory(historyInput.value)" />
       </label>
+      <button class="btn-secondary" (click)="loadHistory(historyInput.value)">Filtrer</button>
     </div>
 
     @if (historyError()) {

@@ -83,6 +83,21 @@
 
   @if (loading()) { <p class="loading">Chargement...</p> }
 
+  <!-- Barre de recherche + filtre type -->
+  <div class="search-row" style="margin-bottom:1rem">
+    <div class="search-bar">
+      <input type="text" [value]="searchQuery()" (input)="onSearch($any($event.target).value)"
+        placeholder="Rechercher un événement…" />
+    </div>
+    <div class="filter-tabs">
+      <button class="tab-btn" [class.active]="filterType() === ''" (click)="onTypeFilter('')">Tous</button>
+      @for (t of typeOptions; track t) {
+        <button class="tab-btn" [class.active]="filterType() === t" (click)="onTypeFilter(t)">{{ typeLabels[t] }}</button>
+      }
+    </div>
+    <span class="result-count">{{ agendaTotal }} événement(s)</span>
+  </div>
+
   <div class="evenements-semaines">
     @for (semaine of evenementsParSemaine(); track semaine.label) {
       <div class="semaine-group">
@@ -129,8 +144,11 @@
       </div>
     } @empty {
       @if (!loading()) {
-        <p class="empty">Aucun événement dans l'agenda.</p>
+        <p class="empty">{{ searchQuery() || filterType() ? 'Aucun événement correspondant.' : "Aucun événement dans l'agenda." }}</p>
       }
     }
   </div>
+
+  <app-pagination [total]="agendaTotal" [page]="agendaPage()" [pageSize]="PAGE_SIZE"
+    (pageChange)="agendaPage.set($event)" />
 </div>

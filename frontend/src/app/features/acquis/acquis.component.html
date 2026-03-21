@@ -159,7 +159,24 @@
         <h2>Acquis de l'élève</h2>
         @if (loading()) { <p class="loading">Chargement...</p> }
 
-        @for (acquis of acquisList(); track acquis._id) {
+        <!-- Recherche + filtre niveau -->
+        @if (acquisList().length > 0) {
+          <div class="search-row">
+            <div class="search-bar">
+              <input type="text" [value]="searchAcquis()" (input)="onSearchAcquis($any($event.target).value)"
+                placeholder="Rechercher une compétence…" />
+            </div>
+            <div class="filter-tabs">
+              <button class="tab-btn" [class.active]="filterNiveauAcquis() === ''" (click)="onNiveauFilter('')">Tous</button>
+              @for (n of niveauOptions; track n) {
+                <button class="tab-btn" [class.active]="filterNiveauAcquis() === n" (click)="onNiveauFilter(n)">{{ niveauLabels[n] }}</button>
+              }
+            </div>
+            <span class="result-count">{{ acquisFiltered().length }} compétence(s)</span>
+          </div>
+        }
+
+        @for (acquis of acquisPaged(); track acquis._id) {
           <div class="acquis-item"
             [class.acquis-item--acquis]="acquis.niveau === 'acquis'"
             [class.acquis-item--depasse]="acquis.niveau === 'depasse'">
@@ -181,8 +198,13 @@
             }
           </div>
         } @empty {
-          @if (!loading()) { <p class="empty">Aucun acquis enregistré pour cet élève.</p> }
+          @if (!loading()) {
+            <p class="empty">{{ searchAcquis() ? 'Aucun résultat.' : 'Aucun acquis enregistré pour cet élève.' }}</p>
+          }
         }
+
+        <app-pagination [total]="acquisFiltered().length" [page]="acquisPage()" [pageSize]="ACQUIS_PAGE_SIZE"
+          (pageChange)="acquisPage.set($event)" />
       </div>
 
       <div class="acquis-referentiel">

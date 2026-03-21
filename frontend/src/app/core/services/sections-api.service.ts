@@ -7,7 +7,7 @@ export interface Section {
   ecoleId: string;
   nom: string;
   niveau: 'PS' | 'MS' | 'GS' | 'TPS';
-  enseignantId: string;
+  enseignantId?: string | null;
   capacite: number;
   anneeScol: string;
   active: boolean;

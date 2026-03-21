@@ -8,7 +8,11 @@ interface PagedMessages { items: Message[]; total: number; page: number; limit: 
 export interface Message {
   _id: string;
   expediteurId: string;
+  expediteurEmail?: string;
+  expediteurRole?: string;
   destinataireId: string;
+  destinataireEmail?: string;
+  destinataireRole?: string;
   sujet: string;
   corps: string;
   lu: boolean;

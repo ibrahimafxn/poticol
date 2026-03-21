@@ -1,24 +1,28 @@
 import { Component, inject, signal, computed, OnInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { finalize } from 'rxjs';
+import { PaginationComponent } from '../../shared/pagination/pagination.component';
+import { smartFilter, paginate } from '../../shared/utils/smart-filter';
 import { MessagesApiService, Message } from '../../core/services/messages-api.service';
 import { FamilleApiService, ParentCompte } from '../../core/services/famille-api.service';
 import { AuthService } from '../../core/auth/auth.service';
 import { ConfirmService } from '../../core/services/confirm.service';
+import { UnreadMessagesService } from '../../core/services/unread-messages.service';
 
 type DestMode = 'PARENT' | 'ENSEIGNANT' | 'tous';
 
 @Component({
   selector: 'app-messages',
   standalone: true,
-  imports: [CommonModule],
+  imports: [CommonModule, PaginationComponent],
   templateUrl: './messages.component.html',
 })
 export class MessagesComponent implements OnInit {
-  private messagesApi = inject(MessagesApiService);
-  private familleApi  = inject(FamilleApiService);
-  readonly auth       = inject(AuthService);
-  private confirmSvc  = inject(ConfirmService);
+  private messagesApi    = inject(MessagesApiService);
+  private familleApi     = inject(FamilleApiService);
+  readonly auth          = inject(AuthService);
+  private confirmSvc     = inject(ConfirmService);
+  private unreadMessages = inject(UnreadMessagesService);
 
   readonly ecoleId = this.auth.currentUser()?.ecoleId ?? '';
 
@@ -61,6 +65,20 @@ export class MessagesComponent implements OnInit {
   loading = signal(false);
   error   = signal<string | null>(null);
   success = signal<string | null>(null);
+
+  searchInbox = signal('');
+  searchSent  = signal('');
+  inboxPage   = signal(1);
+  sentPage    = signal(1);
+  readonly PAGE_SIZE = 10;
+
+  filteredInbox = computed(() => smartFilter(this.inbox(), this.searchInbox(), ['sujet', 'expediteurEmail', 'expediteurId']));
+  filteredSent  = computed(() => smartFilter(this.sent(),  this.searchSent(),  ['sujet', 'destinataireEmail', 'destinataireId']));
+  pagedInbox    = computed(() => paginate(this.filteredInbox(), this.inboxPage(), this.PAGE_SIZE));
+  pagedSent     = computed(() => paginate(this.filteredSent(),  this.sentPage(),  this.PAGE_SIZE));
+
+  onSearchInbox(q: string): void { this.searchInbox.set(q); this.inboxPage.set(1); }
+  onSearchSent(q: string): void  { this.searchSent.set(q);  this.sentPage.set(1); }
 
   ngOnInit(): void {
     this.loadInbox();
@@ -122,10 +140,7 @@ export class MessagesComponent implements OnInit {
   }
 
   loadUnread(): void {
-    this.messagesApi.countUnread(this.ecoleId).subscribe({
-      next: (res) => this.unreadCount.set(res.nonLus),
-      error: () => {},
-    });
+    this.unreadMessages.refresh(this.ecoleId);
   }
 
   switchTab(tab: 'inbox' | 'sent'): void {
@@ -170,12 +185,13 @@ export class MessagesComponent implements OnInit {
   }
 
   markRead(id: string): void {
+    const msg = this.inbox().find(m => m._id === id);
+    if (!msg || msg.lu) return;  // déjà lu, rien à faire
+
     this.messagesApi.markAsRead(id).subscribe({
       next: () => {
-        this.inbox.update((msgs) =>
-          msgs.map((m) => (m._id === id ? { ...m, lu: true } : m)),
-        );
-        this.loadUnread();
+        this.inbox.update(msgs => msgs.map(m => m._id === id ? { ...m, lu: true } : m));
+        this.unreadMessages.decrement();  // mise à jour immédiate du badge nav
       },
       error: () => {},
     });

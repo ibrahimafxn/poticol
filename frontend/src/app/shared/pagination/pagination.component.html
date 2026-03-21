@@ -1,0 +1,19 @@
+@if (total > pageSize) {
+  <div class="pagination">
+    <span class="pagination-info">{{ from }}–{{ to }} de {{ total }}</span>
+
+    <div class="pagination-controls">
+      <button class="pg-btn" [disabled]="page === 1" (click)="prev()">‹</button>
+
+      @for (p of pageNumbers; track $index) {
+        @if (p === '…') {
+          <span class="pg-ellipsis">…</span>
+        } @else {
+          <button class="pg-btn" [class.pg-btn--active]="p === page" (click)="go(p)">{{ p }}</button>
+        }
+      }
+
+      <button class="pg-btn" [disabled]="page === totalPages" (click)="next()">›</button>
+    </div>
+  </div>
+}

@@ -8,20 +8,22 @@
     <p class="success">{{ success() }}</p>
   }
 
-  <!-- Filtre par niveau -->
-  <div class="referentiel-filter">
-    <label>Filtrer par niveau :</label>
-    @for (n of niveaux; track n) {
-      <button
-        class="btn-niveau"
-        [class.active]="filterNiveau() === n"
-        (click)="filterNiveau.set(filterNiveau() === n ? '' : n)">
-        {{ n }}
-      </button>
-    }
-    @if (filterNiveau()) {
-      <button class="btn-text" (click)="filterNiveau.set('')">Tout afficher</button>
-    }
+  <!-- Recherche + filtre par niveau -->
+  <div class="search-row">
+    <div class="search-bar">
+      <input type="text" [value]="searchQuery()" (input)="onSearch($any($event.target).value)"
+        placeholder="Rechercher une compétence…" />
+    </div>
+    <div class="referentiel-filter">
+      @for (n of niveaux; track n) {
+        <button class="btn-niveau" [class.active]="filterNiveau() === n"
+          (click)="onNiveauFilter(filterNiveau() === n ? '' : n)">{{ n }}</button>
+      }
+      @if (filterNiveau()) {
+        <button class="btn-text" (click)="onNiveauFilter('')">Tout</button>
+      }
+    </div>
+    <span class="result-count">{{ filtered().length }} compétence(s)</span>
   </div>
 
   <!-- Liste groupée par niveau / domaine -->
@@ -38,7 +40,12 @@
             @if (editId() === c._id) {
               <div class="ref-edit-form">
                 <input type="text" [value]="editLibelle()" (input)="editLibelle.set($any($event.target).value)" placeholder="Libellé" />
-                <input type="text" [value]="editDomaine()" (input)="editDomaine.set($any($event.target).value)" placeholder="Domaine (optionnel)" />
+                <select [value]="editDomaine()" (change)="editDomaine.set($any($event.target).value)">
+                  <option value="">-- Domaine --</option>
+                  @for (d of domaines; track d.value) {
+                    <option [value]="d.value">{{ d.label }}</option>
+                  }
+                </select>
                 <input type="number" [value]="editOrdre()" (input)="editOrdre.set(+$any($event.target).value)" placeholder="Ordre" style="width:70px" />
                 <button class="btn-primary btn-sm" (click)="saveEdit()">Enregistrer</button>
                 <button class="btn-secondary btn-sm" (click)="cancelEdit()">Annuler</button>
@@ -57,9 +64,12 @@
     </div>
   } @empty {
     @if (!loading()) {
-      <p class="empty">Aucune compétence dans le référentiel.</p>
+      <p class="empty">{{ searchQuery() ? 'Aucun résultat pour "' + searchQuery() + '".' : 'Aucune compétence dans le référentiel.' }}</p>
     }
   }
+
+  <app-pagination [total]="filtered().length" [page]="refPage()" [pageSize]="PAGE_SIZE"
+    (pageChange)="refPage.set($event)" />
 
   <!-- Formulaire d'ajout -->
   <div class="ref-add-form">
@@ -75,7 +85,12 @@
       </div>
       <div class="form-group">
         <label>Domaine (optionnel)</label>
-        <input type="text" [value]="newDomaine()" (input)="newDomaine.set($any($event.target).value)" placeholder="Ex : Langage, Mathématiques" />
+        <select [value]="newDomaine()" (change)="newDomaine.set($any($event.target).value)">
+          <option value="">-- Choisir --</option>
+          @for (d of domaines; track d.value) {
+            <option [value]="d.value">{{ d.label }}</option>
+          }
+        </select>
       </div>
       <div class="form-group" style="flex:0 0 80px">
         <label>Ordre</label>

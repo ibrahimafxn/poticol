@@ -111,13 +111,17 @@ export class PresencesComponent implements OnInit {
     this.error.set(null);
     this.success.set(null);
 
+    const dateEnregistree = this.selectedDate();
     this.presencesApi
-      .saveBulk({ ecoleId: this.ecoleId, date: this.selectedDate(), presences: entries })
+      .saveBulk({ ecoleId: this.ecoleId, date: dateEnregistree, presences: entries })
       .pipe(finalize(() => this.loading.set(false)))
       .subscribe({
         next: () => {
           this.success.set('Présences enregistrées.');
           this.loadStats();
+          // Synchroniser l'historique si la date correspond
+          this.historyDate.set(dateEnregistree);
+          this.loadHistory(dateEnregistree);
         },
         error: () => this.error.set("Impossible d'enregistrer les présences."),
       });
@@ -133,10 +137,13 @@ export class PresencesComponent implements OnInit {
 
   loadHistory(date?: string): void {
     if (date) this.historyDate.set(date);
+    const requestedDate = this.historyDate();
     this.historyLoading.set(true);
     this.historyError.set(null);
-    this.presencesApi.getByDate(this.ecoleId, this.historyDate()).subscribe({
+    this.presencesApi.getByDate(this.ecoleId, requestedDate).subscribe({
       next: (records) => {
+        // Ignorer les réponses obsolètes (changement de date rapide)
+        if (this.historyDate() !== requestedDate) return;
         this.historyRecords.set(records);
         this.historyLoading.set(false);
       },

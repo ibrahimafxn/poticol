@@ -90,6 +90,21 @@ export class FamilleService {
       .exec();
   }
 
+  async updateUser(userId: string, dto: { nom?: string; prenom?: string; email?: string; roles?: string[] }) {
+    const update: Record<string, unknown> = {};
+    if (dto.nom   !== undefined) update.nom   = dto.nom;
+    if (dto.prenom !== undefined) update.prenom = dto.prenom;
+    if (dto.email  !== undefined) update.email  = dto.email;
+    if (dto.roles  !== undefined) update.roles  = dto.roles;
+    const updated = await this.userModel
+      .findByIdAndUpdate(userId, { $set: update }, { new: true })
+      .select('_id email nom prenom roles createdAt')
+      .lean()
+      .exec();
+    if (!updated) throw new NotFoundException('Utilisateur introuvable');
+    return updated;
+  }
+
   async deleteUser(userId: string, requestingUserId: string) {
     if (userId === requestingUserId) {
       throw new ConflictException('Impossible de supprimer son propre compte.');

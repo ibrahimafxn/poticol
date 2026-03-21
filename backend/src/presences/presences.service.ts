@@ -2,6 +2,7 @@ import { Injectable, NotFoundException } from '@nestjs/common';
 import { InjectModel } from '@nestjs/mongoose';
 import { Model, Types } from 'mongoose';
 import { Presence, PresenceDocument, StatutPresence } from './presence.schema';
+import { User, UserDocument } from '../auth/user.schema';
 import { BulkPresenceDto } from './dto/bulk-presence.dto';
 import { UpdatePresenceDto } from './dto/update-presence.dto';
 
@@ -9,6 +10,7 @@ import { UpdatePresenceDto } from './dto/update-presence.dto';
 export class PresencesService {
   constructor(
     @InjectModel(Presence.name) private presenceModel: Model<PresenceDocument>,
+    @InjectModel(User.name)     private userModel: Model<UserDocument>,
   ) {}
 
   async findByClasseAndDate(ecoleId: string, date: string, sectionId?: string) {
@@ -19,7 +21,21 @@ export class PresencesService {
     if (sectionId) {
       filter.sectionId = new Types.ObjectId(sectionId);
     }
-    return this.presenceModel.find(filter).lean().exec();
+    const presences = await this.presenceModel.find(filter).lean().exec();
+
+    // Résoudre les emails des saisisseurs
+    const userIds = [...new Set(presences.map(p => p.saisiPar))];
+    const users = await this.userModel
+      .find({ _id: { $in: userIds.map(id => new Types.ObjectId(id)) } })
+      .select('email')
+      .lean()
+      .exec();
+    const emailMap = new Map(users.map(u => [u._id.toString(), u.email]));
+
+    return presences.map(p => ({
+      ...p,
+      saisiPar: emailMap.get(p.saisiPar) ?? p.saisiPar,
+    }));
   }
 
   async bulkUpsert(dto: BulkPresenceDto, saisiPar: string) {

@@ -7,6 +7,16 @@ export enum TypeFichier {
   IMAGE    = 'image',
   DOCUMENT = 'document',
   AUDIO    = 'audio',
+  VIDEO    = 'video',
+}
+
+export enum DomaineApprentissage {
+  LANGAGE      = 'Langage',
+  MATHS        = 'Mathématiques',
+  ARTISTIQUE   = 'Activités artistiques',
+  PHYSIQUE     = 'Éducation physique',
+  MONDE        = 'Découverte du monde',
+  VIE_CLASSE   = 'Comportement / Vie de classe',
 }
 
 @Schema({ timestamps: true, collection: 'portfolio_items' })
@@ -31,6 +41,22 @@ export class PortfolioItem {
 
   @Prop({ required: true })
   ajoutePar: string; // userId
+
+  // Domaine pédagogique (programme cycle 1)
+  @Prop({ type: String, enum: DomaineApprentissage, default: null })
+  domaine: DomaineApprentissage | null;
+
+  // Compétences du référentiel liées à cette réalisation
+  @Prop({ type: [Types.ObjectId], default: [] })
+  competenceIds: Types.ObjectId[];
+
+  // Commentaire de l'enseignant visible par les parents
+  @Prop({ type: String, default: null })
+  commentaireEnseignant: string | null;
+
+  // Auto-évaluation : 1 = pas encore, 2 = en cours, 3 = acquis
+  @Prop({ type: Number, min: 1, max: 3, default: null })
+  niveauEleve: number | null;
 }
 
 export const PortfolioItemSchema = SchemaFactory.createForClass(PortfolioItem);

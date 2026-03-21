@@ -2,6 +2,7 @@ import { Injectable, NotFoundException, ForbiddenException } from '@nestjs/commo
 import { InjectModel } from '@nestjs/mongoose';
 import { Model, Types } from 'mongoose';
 import { Message, MessageDocument } from './message.schema';
+import { User, UserDocument } from '../auth/user.schema';
 import { SendMessageDto } from './dto/send-message.dto';
 import { CryptoService } from '../crypto/crypto.service';
 
@@ -11,6 +12,7 @@ const TTL_AN = 365 * 24 * 3600 * 1000; // 1 an en ms
 export class MessagesService {
   constructor(
     @InjectModel(Message.name) private messageModel: Model<MessageDocument>,
+    @InjectModel(User.name)    private userModel:    Model<UserDocument>,
     private crypto: CryptoService,
   ) {}
 
@@ -24,8 +26,14 @@ export class MessagesService {
       this.messageModel.find(filter).sort({ createdAt: -1 }).skip(skip).limit(limit).lean().exec(),
       this.messageModel.countDocuments(filter),
     ]);
+    const decrypted = items.map((m) => this.decrypt(m));
+    const userMap = await this.resolveUsers([...new Set(decrypted.map((m) => m.expediteurId?.toString()))]);
     return {
-      items: items.map((m) => this.decrypt(m)),
+      items: decrypted.map((m) => ({
+        ...m,
+        expediteurEmail: userMap.get(m.expediteurId?.toString())?.email,
+        expediteurRole:  userMap.get(m.expediteurId?.toString())?.role,
+      })),
       total,
       page,
       limit,
@@ -42,8 +50,14 @@ export class MessagesService {
       this.messageModel.find(filter).sort({ createdAt: -1 }).skip(skip).limit(limit).lean().exec(),
       this.messageModel.countDocuments(filter),
     ]);
+    const decrypted = items.map((m) => this.decrypt(m));
+    const userMap = await this.resolveUsers([...new Set(decrypted.map((m) => m.destinataireId?.toString()))]);
     return {
-      items: items.map((m) => this.decrypt(m)),
+      items: decrypted.map((m) => ({
+        ...m,
+        destinataireEmail: userMap.get(m.destinataireId?.toString())?.email,
+        destinataireRole:  userMap.get(m.destinataireId?.toString())?.role,
+      })),
       total,
       page,
       limit,
@@ -105,8 +119,29 @@ export class MessagesService {
     return { nonLus: count };
   }
 
+  private async resolveUsers(ids: (string | undefined)[]) {
+    const validIds = ids.filter(Boolean) as string[];
+    if (!validIds.length) return new Map<string, { email: string; role: string }>();
+    const users = await this.userModel
+      .find({ _id: { $in: validIds.map((id) => new Types.ObjectId(id)) } })
+      .select('email roles')
+      .lean()
+      .exec();
+    const roleLabels: Record<string, string> = {
+      ADMIN: 'Administrateur', DIRECTEUR: 'Directeur',
+      ENSEIGNANT: 'Enseignant', PARENT: 'Parent', ATSEM: 'ATSEM',
+    };
+    const map = new Map<string, { email: string; role: string }>();
+    for (const u of users) {
+      const roles = (u.roles ?? []) as string[];
+      const primaryRole = ['ADMIN','DIRECTEUR','ENSEIGNANT','ATSEM','PARENT'].find((r) => roles.includes(r)) ?? roles[0] ?? '';
+      map.set(u._id.toString(), { email: u.email, role: roleLabels[primaryRole] ?? primaryRole });
+    }
+    return map;
+  }
+
   private decrypt(msg: unknown) {
-    const m = msg as Record<string, unknown>;
+    const m = msg as Record<string, unknown> & { expediteurId: Types.ObjectId; destinataireId: Types.ObjectId };
     return {
       ...m,
       corps: this.crypto.decryptIfPresent(m.corps as string) ?? '',

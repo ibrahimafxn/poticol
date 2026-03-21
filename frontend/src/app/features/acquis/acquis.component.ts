@@ -2,6 +2,8 @@ import { Component, inject, signal, computed, OnInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { finalize, forkJoin, of } from 'rxjs';
 import { catchError, switchMap } from 'rxjs/operators';
+import { PaginationComponent } from '../../shared/pagination/pagination.component';
+import { smartFilter, paginate } from '../../shared/utils/smart-filter';
 import { AcquisApiService, Acquis, NiveauMaitrise, SyntheseSection, SyntheseEleveRow } from '../../core/services/acquis-api.service';
 import { ElevesApiService, Eleve } from '../../core/services/eleves-api.service';
 import { ReferentielApiService, NiveauSection, CompetenceRef } from '../../core/services/referentiel-api.service';
@@ -20,7 +22,7 @@ export interface ChildCard {
 @Component({
   selector: 'app-acquis',
   standalone: true,
-  imports: [CommonModule],
+  imports: [CommonModule, PaginationComponent],
   templateUrl: './acquis.component.html',
 })
 export class AcquisComponent implements OnInit {
@@ -60,6 +62,22 @@ export class AcquisComponent implements OnInit {
   editingId    = signal<string | null>(null);
   refNiveau    = signal<NiveauSection>('PS');
   applyLoading = signal(false);
+
+  // Recherche + pagination sur la liste des acquis (vue staff)
+  searchAcquis    = signal('');
+  filterNiveauAcquis = signal<NiveauMaitrise | ''>('');
+  acquisPage      = signal(1);
+  readonly ACQUIS_PAGE_SIZE = 15;
+
+  acquisFiltered = computed(() => {
+    const n = this.filterNiveauAcquis();
+    const byNiveau = n ? this.acquisList().filter(a => a.niveau === n) : this.acquisList();
+    return smartFilter(byNiveau, this.searchAcquis(), ['competence']);
+  });
+  acquisPaged = computed(() => paginate(this.acquisFiltered(), this.acquisPage(), this.ACQUIS_PAGE_SIZE));
+
+  onSearchAcquis(q: string): void    { this.searchAcquis.set(q); this.acquisPage.set(1); }
+  onNiveauFilter(n: string): void    { this.filterNiveauAcquis.set(n as NiveauMaitrise | ''); this.acquisPage.set(1); }
 
   // Onglet synthèse
   activeTab         = signal<'eleve' | 'synthese'>('eleve');

@@ -47,12 +47,20 @@
     <p class="loading">Chargement...</p>
   }
 
+  <div class="search-row">
+    <div class="search-bar">
+      <input type="text" [value]="searchQuery()" (input)="onSearch($any($event.target).value)"
+        placeholder="Rechercher par prénom ou nom…" />
+    </div>
+    <span class="result-count">{{ filtered().length }} élève(s)</span>
+  </div>
+
   @if (!loading()) {
-    @if (elevesActifs().length === 0) {
-      <p class="empty">Aucun élève inscrit.</p>
+    @if (paged().length === 0) {
+      <p class="empty">{{ searchQuery() ? 'Aucun résultat pour "' + searchQuery() + '".' : 'Aucun élève inscrit.' }}</p>
     } @else {
       <ul class="eleves-grid">
-        @for (eleve of elevesActifs(); track eleve._id) {
+        @for (eleve of paged(); track eleve._id) {
           <li class="eleve-card">
             <a [routerLink]="['/eleves', eleve._id]">
               @if (eleve.photoUrl) {
@@ -65,6 +73,8 @@
           </li>
         }
       </ul>
+      <app-pagination [total]="filtered().length" [page]="page()" [pageSize]="PAGE_SIZE"
+        (pageChange)="page.set($event)" />
     }
   }
 </div>

@@ -4,11 +4,13 @@ import { finalize } from 'rxjs';
 import { UtilisateursApiService, UtilisateurStaff, RoleStaff } from '../../core/services/utilisateurs-api.service';
 import { AuthService } from '../../core/auth/auth.service';
 import { ConfirmService } from '../../core/services/confirm.service';
+import { PaginationComponent } from '../../shared/pagination/pagination.component';
+import { smartFilter, paginate } from '../../shared/utils/smart-filter';
 
 @Component({
   selector: 'app-utilisateurs',
   standalone: true,
-  imports: [CommonModule],
+  imports: [CommonModule, PaginationComponent],
   templateUrl: './utilisateurs.component.html',
 })
 export class UtilisateursComponent implements OnInit {
@@ -25,17 +27,27 @@ export class UtilisateursComponent implements OnInit {
   showForm   = signal(false);
   saving     = signal(false);
 
-  // Filtre par rôle
-  filterRole = signal<string>('');
+  // Filtre par rôle + recherche
+  filterRole  = signal<string>('');
+  searchQuery = signal('');
+  page        = signal(1);
+  readonly PAGE_SIZE = 12;
 
   filteredUsers = computed(() => {
     const role = this.filterRole();
-    return role
+    const byRole = role
       ? this.users().filter((u) => u.roles.includes(role))
       : this.users().filter((u) => !u.roles.includes('PARENT'));
+    return smartFilter(byRole, this.searchQuery(), ['prenom', 'nom', 'email']);
   });
 
-  // Formulaire
+  pagedUsers = computed(() => paginate(this.filteredUsers(), this.page(), this.PAGE_SIZE));
+
+  onSearch(q: string): void  { this.searchQuery.set(q); this.page.set(1); }
+  onRoleFilter(r: string): void { this.filterRole.set(r); this.page.set(1); }
+
+  // Formulaire création / édition
+  editingId    = signal<string | null>(null);
   formPrenom   = signal('');
   formNom      = signal('');
   formEmail    = signal('');
@@ -85,6 +97,45 @@ export class UtilisateursComponent implements OnInit {
     this.api.list().pipe(finalize(() => this.loading.set(false))).subscribe({
       next: (data) => this.users.set(data),
       error: () => this.error.set('Impossible de charger les utilisateurs.'),
+    });
+  }
+
+  startEdit(u: UtilisateurStaff): void {
+    this.editingId.set(u._id);
+    this.formPrenom.set(u.prenom ?? '');
+    this.formNom.set(u.nom ?? '');
+    this.formEmail.set(u.email);
+    this.formPassword.set('');
+    const staffRole = u.roles.find((r): r is RoleStaff => ['ENSEIGNANT','ATSEM','DIRECTEUR'].includes(r));
+    this.formRole.set(staffRole ?? 'ENSEIGNANT');
+    this.showForm.set(false);
+    this.error.set(null);
+    this.success.set(null);
+  }
+
+  cancelEdit(): void {
+    this.editingId.set(null);
+    this.resetForm();
+  }
+
+  async saveEdit(): Promise<void> {
+    const id = this.editingId();
+    if (!id || !this.formEmail()) return;
+    this.saving.set(true);
+    this.error.set(null);
+    this.api.update(id, {
+      prenom: this.formPrenom() || undefined,
+      nom:    this.formNom()    || undefined,
+      email:  this.formEmail(),
+      roles:  [this.formRole()],
+    }).pipe(finalize(() => this.saving.set(false))).subscribe({
+      next: (updated) => {
+        this.users.update((list) => list.map((u) => u._id === updated._id ? updated : u));
+        this.success.set('Compte mis à jour.');
+        this.editingId.set(null);
+        this.resetForm();
+      },
+      error: (err) => this.error.set(err.error?.message ?? 'Erreur lors de la mise à jour.'),
     });
   }
 

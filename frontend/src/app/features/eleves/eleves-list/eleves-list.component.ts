@@ -5,11 +5,13 @@ import { finalize } from 'rxjs';
 import { ElevesApiService, Eleve, CreateElevePayload, Genre } from '../../../core/services/eleves-api.service';
 import { AuthService } from '../../../core/auth/auth.service';
 import { ConfirmService } from '../../../core/services/confirm.service';
+import { PaginationComponent } from '../../../shared/pagination/pagination.component';
+import { smartFilter, paginate } from '../../../shared/utils/smart-filter';
 
 @Component({
   selector: 'app-eleves-list',
   standalone: true,
-  imports: [CommonModule, RouterLink],
+  imports: [CommonModule, RouterLink, PaginationComponent],
   templateUrl: './eleves-list.component.html',
 })
 export class ElevesListComponent implements OnInit {
@@ -31,7 +33,16 @@ export class ElevesListComponent implements OnInit {
 
   readonly genreOptions: Genre[] = ['Garçon', 'Fille'];
 
+  searchQuery = signal('');
+  page        = signal(1);
+  readonly PAGE_SIZE = 12;
+
   elevesActifs = computed(() => this.eleves().filter((e) => e.actif));
+
+  filtered = computed(() => smartFilter(this.elevesActifs(), this.searchQuery(), ['prenom', 'nom']));
+  paged    = computed(() => paginate(this.filtered(), this.page(), this.PAGE_SIZE));
+
+  onSearch(q: string): void { this.searchQuery.set(q); this.page.set(1); }
 
   ngOnInit() {
     this.loadEleves();

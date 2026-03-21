@@ -50,45 +50,96 @@
     </div>
   }
 
-  <!-- Filtres -->
-  <div class="filter-tabs" style="margin-bottom:1rem">
-    @for (opt of roleFilterOptions; track opt.value) {
-      <button class="tab-btn" [class.active]="filterRole() === opt.value"
-        (click)="filterRole.set(opt.value)">
-        {{ opt.label }}
-      </button>
-    }
+  <!-- Filtres + recherche -->
+  <div class="search-row">
+    <div class="filter-tabs">
+      @for (opt of roleFilterOptions; track opt.value) {
+        <button class="tab-btn" [class.active]="filterRole() === opt.value"
+          (click)="onRoleFilter(opt.value)">{{ opt.label }}</button>
+      }
+    </div>
+    <div class="search-bar">
+      <input type="text" [value]="searchQuery()" (input)="onSearch($any($event.target).value)"
+        placeholder="Rechercher par nom ou email…" />
+    </div>
+    <span class="result-count">{{ filteredUsers().length }} compte(s)</span>
   </div>
 
   @if (loading()) { <p class="loading">Chargement...</p> }
 
   <!-- Liste -->
   <div class="users-grid">
-    @for (u of filteredUsers(); track u._id) {
-      <div class="user-card">
-        <div class="user-card-header">
-          <div class="user-avatar" [style.background]="roleColor(u.roles)">
-            {{ initiales(u) }}
+    @for (u of pagedUsers(); track u._id) {
+      <div class="user-card" [class.user-card--editing]="editingId() === u._id">
+
+        @if (editingId() === u._id) {
+          <!-- Formulaire d'édition inline -->
+          <div class="user-edit-form">
+            <div class="form-row">
+              <div class="form-group">
+                <label>Prénom</label>
+                <input type="text" [value]="formPrenom()" (input)="formPrenom.set($any($event.target).value)" />
+              </div>
+              <div class="form-group">
+                <label>Nom</label>
+                <input type="text" [value]="formNom()" (input)="formNom.set($any($event.target).value)" />
+              </div>
+            </div>
+            <div class="form-row">
+              <div class="form-group">
+                <label>Email *</label>
+                <input type="email" [value]="formEmail()" (input)="formEmail.set($any($event.target).value)" />
+              </div>
+              <div class="form-group">
+                <label>Rôle *</label>
+                <select [value]="formRole()" (change)="formRole.set($any($event.target).value)">
+                  @for (opt of roleOptions; track opt.value) {
+                    <option [value]="opt.value">{{ opt.label }}</option>
+                  }
+                </select>
+              </div>
+            </div>
+            <div class="form-actions">
+              <button class="btn-primary btn-sm" (click)="saveEdit()" [disabled]="saving() || !formEmail()">
+                {{ saving() ? 'Enregistrement...' : 'Enregistrer' }}
+              </button>
+              <button class="btn-secondary btn-sm" (click)="cancelEdit()">Annuler</button>
+            </div>
           </div>
-          <div class="user-card-info">
-            <span class="user-fullname">
-              {{ u.prenom ?? '' }} {{ u.nom ?? '' }}
-              @if (!u.prenom && !u.nom) { <em style="color:var(--color-text-light)">Sans nom</em> }
-            </span>
-            <span class="user-email">{{ u.email }}</span>
+        } @else {
+          <div class="user-card-header">
+            <div class="user-avatar" [style.background]="roleColor(u.roles)">
+              {{ initiales(u) }}
+            </div>
+            <div class="user-card-info">
+              <span class="user-fullname">
+                {{ u.prenom ?? '' }} {{ u.nom ?? '' }}
+                @if (!u.prenom && !u.nom) { <em style="color:var(--color-text-light)">Sans nom</em> }
+              </span>
+              <span class="user-email">{{ u.email }}</span>
+            </div>
           </div>
-        </div>
-        <div class="user-card-body">
-          <span class="role-badge" [style.background]="roleColor(u.roles)">{{ roleLabel(u.roles) }}</span>
-          <span class="user-since">Depuis le {{ u.createdAt | date:'dd/MM/yyyy' }}</span>
-        </div>
-        <button class="btn-sm btn-danger" (click)="deleteUser(u)">Supprimer</button>
+          <div class="user-card-body">
+            <span class="role-badge" [style.background]="roleColor(u.roles)">{{ roleLabel(u.roles) }}</span>
+            <span class="user-since">Depuis le {{ u.createdAt | date:'dd/MM/yyyy' }}</span>
+          </div>
+          <div class="user-card-actions">
+            <button class="btn-sm btn-secondary" (click)="startEdit(u)">✏️ Modifier</button>
+            <button class="btn-sm btn-danger" (click)="deleteUser(u)">Supprimer</button>
+          </div>
+        }
+
       </div>
     } @empty {
       @if (!loading()) {
-        <p class="empty" style="grid-column:1/-1">Aucun utilisateur dans cette catégorie.</p>
+        <p class="empty" style="grid-column:1/-1">
+          {{ searchQuery() ? 'Aucun résultat pour "' + searchQuery() + '".' : 'Aucun utilisateur dans cette catégorie.' }}
+        </p>
       }
     }
   </div>
+
+  <app-pagination [total]="filteredUsers().length" [page]="page()" [pageSize]="PAGE_SIZE"
+    (pageChange)="page.set($event)" />
 
 </div>

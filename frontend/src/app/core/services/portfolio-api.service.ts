@@ -1,16 +1,28 @@
 import { Injectable, inject } from '@angular/core';
-import { HttpClient, HttpParams } from '@angular/common/http';
+import { HttpClient } from '@angular/common/http';
 import { environment } from '../../../environments/environment';
 
 export interface PortfolioItem {
   _id: string;
   eleveId: string;
   titre: string;
-  description: string;
-  type: string;
+  description: string | null;
+  typeFichier: string;
   minioPath: string;
   url: string;
   createdAt: string;
+  domaine: string | null;
+  competenceIds: string[];
+  commentaireEnseignant: string | null;
+  niveauEleve: number | null;  // 1 | 2 | 3
+}
+
+export interface UploadPortfolioPayload {
+  titre: string;
+  domaine?: string;
+  competenceIds?: string[];
+  commentaireEnseignant?: string;
+  niveauEleve?: number;
 }
 
 @Injectable({ providedIn: 'root' })
@@ -22,12 +34,16 @@ export class PortfolioApiService {
     return this.http.get<PortfolioItem[]>(`${this.base}/${eleveId}`);
   }
 
-  upload(eleveId: string, ecoleId: string, file: File, titre: string) {
+  upload(eleveId: string, ecoleId: string, file: File, payload: UploadPortfolioPayload) {
     const formData = new FormData();
-    formData.append('file', file);
+    formData.append('fichier', file);
     formData.append('eleveId', eleveId);
     formData.append('ecoleId', ecoleId);
-    formData.append('titre', titre);
+    formData.append('titre', payload.titre);
+    if (payload.domaine)               formData.append('domaine', payload.domaine);
+    if (payload.commentaireEnseignant) formData.append('commentaireEnseignant', payload.commentaireEnseignant);
+    if (payload.niveauEleve != null)   formData.append('niveauEleve', String(payload.niveauEleve));
+    (payload.competenceIds ?? []).forEach(id => formData.append('competenceIds', id));
     return this.http.post<PortfolioItem>(this.base, formData);
   }
 

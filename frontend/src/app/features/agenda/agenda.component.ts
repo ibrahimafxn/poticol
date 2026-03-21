@@ -1,6 +1,8 @@
 import { Component, inject, signal, computed, OnInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { finalize, forkJoin } from 'rxjs';
+import { PaginationComponent } from '../../shared/pagination/pagination.component';
+import { smartFilter, paginate } from '../../shared/utils/smart-filter';
 import {
   AgendaApiService, Evenement, CreateEvenementDto,
   TypeEvenement, Destinataires, TYPE_LABELS, DESTINATAIRES_LABELS,
@@ -12,7 +14,7 @@ import { ConfirmService } from '../../core/services/confirm.service';
 @Component({
   selector: 'app-agenda',
   standalone: true,
-  imports: [CommonModule],
+  imports: [CommonModule, PaginationComponent],
   templateUrl: './agenda.component.html',
 })
 export class AgendaComponent implements OnInit {
@@ -41,14 +43,37 @@ export class AgendaComponent implements OnInit {
   error   = signal<string | null>(null);
   success = signal<string | null>(null);
 
+  searchQuery = signal('');
+  filterType  = signal<TypeEvenement | ''>('');
+  agendaPage  = signal(1);
+  readonly PAGE_SIZE = 8;
+
   readonly typeOptions: TypeEvenement[] = ['ACTIVITE', 'SORTIE', 'REUNION', 'RAPPEL', 'CONGE', 'INTERVENANT', 'RYTHME', 'AUTRE'];
   readonly destOptions: Destinataires[] = ['ecole', 'section', 'familles'];
   readonly typeLabels  = TYPE_LABELS;
   readonly destLabels  = DESTINATAIRES_LABELS;
 
+  get agendaTotal(): number {
+    return (this.searchQuery() || this.filterType()) ? this.evenementsFiltres().length : this.evenements().length;
+  }
+
+  onSearch(q: string): void     { this.searchQuery.set(q); this.agendaPage.set(1); }
+  onTypeFilter(t: string): void { this.filterType.set(t as TypeEvenement | ''); this.agendaPage.set(1); }
+
+  evenementsFiltres = computed(() => {
+    const t = this.filterType();
+    const byType = t ? this.evenements().filter((e) => e.type === t) : this.evenements();
+    return smartFilter(byType, this.searchQuery(), ['titre', 'description']);
+  });
+
   evenementsParSemaine = computed(() => {
     const groups = new Map<string, { label: string; items: Evenement[] }>();
-    for (const ev of this.evenements()) {
+    const items = this.searchQuery() || this.filterType()
+      ? this.evenementsFiltres()
+      : this.evenements();
+    const start = (this.agendaPage() - 1) * this.PAGE_SIZE;
+    const paged = items.slice(start, start + this.PAGE_SIZE);
+    for (const ev of paged) {
       const d = new Date(ev.dateDebut);
       const monday = new Date(d);
       monday.setDate(d.getDate() - ((d.getDay() + 6) % 7));

@@ -1844,7 +1844,11 @@ button, .btn-primary, .btn-secondary, .btn-danger, .btn-sm {
 
 .section-annee, .section-capacite { font-size: 0.8rem; color: var(--color-text-light); }
 
-.section-actions { display: flex; gap: 0.5rem; margin-top: 1rem; }
+.section-actions { display: flex; align-items: center; gap: 1rem; margin-top: 1rem; flex-wrap: wrap; }
+.section-enseignant { display: flex; align-items: center; gap: 0.5rem; font-size: 0.85rem;
+  label { color: var(--color-text-light); white-space: nowrap; }
+  select { font-size: 0.85rem; padding: 0.25rem 0.5rem; border-radius: 6px; border: 1px solid var(--color-border); }
+}
 
 .section-form {
   background: var(--color-surface);
@@ -2580,6 +2584,15 @@ button, .btn-primary, .btn-secondary, .btn-danger, .btn-sm {
   border-radius: var(--radius);
   padding: 1.25rem;
   box-shadow: var(--shadow);
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  &.user-card--editing { border: 2px solid var(--color-primary); }
+}
+
+.user-card-actions { display: flex; gap: 0.5rem; flex-wrap: wrap; }
+
+.user-edit-form {
   display: flex;
   flex-direction: column;
   gap: 0.75rem;

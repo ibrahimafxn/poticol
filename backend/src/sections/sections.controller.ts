@@ -18,7 +18,7 @@ export class SectionsController {
 
   /** GET / — liste par école */
   @Get()
-  @Roles(Role.ENSEIGNANT, Role.ATSEM, Role.DIRECTEUR, Role.ADMIN)
+  @Roles(Role.PARENT, Role.ENSEIGNANT, Role.ATSEM, Role.DIRECTEUR, Role.ADMIN)
   findByEcole(
     @Query('ecoleId') ecoleId: string,
     @Query('anneeScol') anneeScol?: string,
