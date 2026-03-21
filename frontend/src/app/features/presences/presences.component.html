@@ -32,34 +32,49 @@
   }
 
   @if (eleves().length > 0) {
-    <table class="presences-table">
-      <thead>
-        <tr>
-          <th>Élève</th>
-          @for (statut of statutOptions; track statut) {
-            <th>{{ { present: 'Présent', absent: 'Absent', justifie: 'Justifié', cantine: 'Cantine' }[statut] }}</th>
-          }
-        </tr>
-      </thead>
-      <tbody>
-        @for (eleve of eleves(); track eleve._id) {
-          <tr>
-            <td>{{ eleve.prenom }} {{ eleve.nom }}</td>
-            @for (statut of statutOptions; track statut) {
-              <td>
-                <input
-                  type="radio"
-                  [name]="'presence-' + eleve._id"
-                  [value]="statut"
-                  [checked]="presences()[eleve._id] === statut"
-                  (change)="setStatut(eleve._id, statut)"
-                />
-              </td>
+    @for (groupe of elevesParSection(); track groupe.label) {
+      <div class="presence-group">
+        <div class="presence-group-header">{{ groupe.label }}</div>
+        <table class="presences-table">
+          <thead>
+            <tr>
+              <th>Élève</th>
+              @for (statut of statutOptions; track statut) {
+                <th>{{ { present: 'Présent', absent: 'Absent', justifie: 'Justifié', cantine: 'Cantine' }[statut] }}</th>
+              }
+              <th>Note</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (eleve of groupe.eleves; track eleve._id) {
+              <tr>
+                <td>{{ eleve.prenom }} {{ eleve.nom }}</td>
+                @for (statut of statutOptions; track statut) {
+                  <td>
+                    <input
+                      type="radio"
+                      [name]="'presence-' + eleve._id"
+                      [value]="statut"
+                      [checked]="presences()[eleve._id] === statut"
+                      (change)="setStatut(eleve._id, statut)"
+                    />
+                  </td>
+                }
+                <td>
+                  <input
+                    type="text"
+                    class="note-input"
+                    [value]="notes()[eleve._id] ?? ''"
+                    (input)="setNote(eleve._id, $any($event.target).value)"
+                    placeholder="Optionnel"
+                  />
+                </td>
+              </tr>
             }
-          </tr>
-        }
-      </tbody>
-    </table>
+          </tbody>
+        </table>
+      </div>
+    }
 
     <button class="btn-primary" (click)="submitPresences()" [disabled]="loading()">
       Enregistrer les présences
@@ -69,4 +84,51 @@
       <p class="empty">Aucun élève actif trouvé.</p>
     }
   }
+
+  <hr class="section-divider" />
+
+  <div class="history-section">
+    <h2>Historique des présences</h2>
+    <div class="presences-controls">
+      <label>
+        Date :
+        <input type="date" [value]="historyDate()" (change)="loadHistory($any($event.target).value)" />
+      </label>
+    </div>
+
+    @if (historyError()) {
+      <p class="error">{{ historyError() }}</p>
+    }
+
+    @if (historyLoading()) {
+      <p class="loading">Chargement...</p>
+    }
+
+    @if (!historyLoading() && historyRecords().length > 0) {
+      <table class="presences-table">
+        <thead>
+          <tr>
+            <th>Élève</th>
+            <th>Statut</th>
+            <th>Note</th>
+            <th>Saisi par</th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (record of historyRecords(); track record._id) {
+            <tr>
+              <td>{{ eleveNom(record.eleveId) }}</td>
+              <td>
+                <span class="statut-badge statut-{{ record.statut }}">{{ statutLabel(record.statut) }}</span>
+              </td>
+              <td>{{ record.note ?? '—' }}</td>
+              <td>{{ record.saisiPar }}</td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    } @else if (!historyLoading() && historyRecords().length === 0) {
+      <p class="empty">Aucune présence enregistrée pour cette date.</p>
+    }
+  </div>
 </div>

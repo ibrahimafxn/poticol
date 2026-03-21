@@ -47,8 +47,8 @@
 
   <div class="sections-list">
     @for (section of sections(); track section._id) {
-      <div class="section-card">
-        <div class="section-info">
+      <div class="section-card" [class.section-card--open]="selectedSectionId() === section._id">
+        <div class="section-info" (click)="toggleSection(section)" style="cursor:pointer">
           <span class="section-nom">{{ section.nom }}</span>
           <span class="section-niveau badge">{{ section.niveau }}</span>
           <span class="section-annee">{{ section.anneeScol }}</span>
@@ -56,10 +56,110 @@
           @if (!section.active) {
             <span class="badge-inactive">Inactive</span>
           }
+          <span class="section-toggle-icon">{{ selectedSectionId() === section._id ? '▲' : '▼' }}</span>
         </div>
         <div class="section-actions">
           <button class="btn-sm btn-danger" (click)="removeSection(section._id)">Supprimer</button>
         </div>
+
+        @if (selectedSectionId() === section._id) {
+          <div class="section-detail">
+            @if (detailLoading()) {
+              <p class="loading">Chargement du détail...</p>
+            } @else {
+              <div class="section-detail-grid">
+
+                <!-- Élèves inscrits -->
+                <div class="detail-block">
+                  <h3>Élèves inscrits ({{ detailEleves().length }} / {{ section.capacite }})</h3>
+                  @if (detailEleves().length > 0) {
+                    <ul class="detail-eleves-list">
+                      @for (e of detailEleves(); track e._id) {
+                        <li>{{ e.prenom }} {{ e.nom }} <span class="genre-tag">{{ e.genre }}</span></li>
+                      }
+                    </ul>
+                  } @else {
+                    <p class="empty">Aucun élève inscrit.</p>
+                  }
+                </div>
+
+                <!-- Compétences requises -->
+                <div class="detail-block">
+                  <h3>Compétences requises ({{ detailCompetences().length }})</h3>
+                  @if (detailCompetences().length > 0) {
+                    <ul class="detail-competences-list">
+                      @for (c of detailCompetences(); track c._id) {
+                        <li>
+                          @if (c.domaine) { <span class="comp-domaine">{{ c.domaine }}</span> }
+                          {{ c.libelle }}
+                        </li>
+                      }
+                    </ul>
+                  } @else {
+                    <p class="empty">Aucune compétence dans le référentiel pour ce niveau.</p>
+                  }
+                </div>
+
+                <!-- Statistiques de présence -->
+                <div class="detail-block detail-block--stats">
+                  <h3>Présences ce mois-ci</h3>
+                  @if (detailStats(); as s) {
+                    <div class="stats-mini">
+                      <div class="stat-mini-item stat-present"><span>{{ s.present }}</span>Présents</div>
+                      <div class="stat-mini-item stat-absent"><span>{{ s.absent }}</span>Absents</div>
+                      <div class="stat-mini-item stat-justifie"><span>{{ s.justifie }}</span>Justifiés</div>
+                      <div class="stat-mini-item stat-cantine"><span>{{ s.cantine }}</span>Cantine</div>
+                    </div>
+                  } @else {
+                    <p class="empty">Aucune donnée de présence.</p>
+                  }
+                </div>
+
+              </div>
+
+              <!-- Liste des présences par date -->
+              <div class="detail-block detail-block--presences-list">
+                <div class="presences-list-header">
+                  <h3>Présences du</h3>
+                  <input type="date" [value]="presenceDate()" (change)="loadPresencesForDate($any($event.target).value)" />
+                </div>
+                @if (presencesLoading()) {
+                  <p class="loading">Chargement...</p>
+                } @else if (detailEleves().length === 0) {
+                  <p class="empty">Aucun élève inscrit dans cette section.</p>
+                } @else {
+                  <table class="presences-table">
+                    <thead>
+                      <tr>
+                        <th>Élève</th>
+                        <th>Statut</th>
+                        <th>Note</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      @for (eleve of detailEleves(); track eleve._id) {
+                        @let record = presenceOf(eleve._id);
+                        <tr>
+                          <td>{{ eleve.prenom }} {{ eleve.nom }}</td>
+                          <td>
+                            @if (record) {
+                              <span class="presence-badge presence-badge--{{ record.statut }}">
+                                {{ { present: 'Présent', absent: 'Absent', justifie: 'Justifié', cantine: 'Cantine' }[record.statut] }}
+                              </span>
+                            } @else {
+                              <span class="presence-badge presence-badge--none">—</span>
+                            }
+                          </td>
+                          <td>{{ record?.note ?? '' }}</td>
+                        </tr>
+                      }
+                    </tbody>
+                  </table>
+                }
+              </div>
+            }
+          </div>
+        }
       </div>
     } @empty {
       @if (!loading()) {

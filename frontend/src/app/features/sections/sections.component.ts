@@ -1,9 +1,11 @@
 import { Component, inject, signal, OnInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
-import { finalize } from 'rxjs';
+import { finalize, forkJoin, switchMap } from 'rxjs';
 import { SectionsApiService, Section } from '../../core/services/sections-api.service';
 import { AuthService } from '../../core/auth/auth.service';
 import { ConfirmService } from '../../core/services/confirm.service';
+import { ReferentielApiService, CompetenceRef } from '../../core/services/referentiel-api.service';
+import { PresencesApiService, PresenceStats, PresenceRecord } from '../../core/services/presences-api.service';
 
 
 @Component({
@@ -14,6 +16,8 @@ import { ConfirmService } from '../../core/services/confirm.service';
 })
 export class SectionsComponent implements OnInit {
   private sectionsApi = inject(SectionsApiService);
+  private referentielApi = inject(ReferentielApiService);
+  private presencesApi = inject(PresencesApiService);
   readonly auth = inject(AuthService);
   private confirmSvc = inject(ConfirmService);
 
@@ -30,6 +34,16 @@ export class SectionsComponent implements OnInit {
   loading = signal(false);
   error = signal<string | null>(null);
   success = signal<string | null>(null);
+
+  // Détail section
+  selectedSectionId = signal<string | null>(null);
+  detailEleves = signal<{ _id: string; prenom: string; nom: string; genre: string }[]>([]);
+  detailCompetences = signal<CompetenceRef[]>([]);
+  detailStats = signal<PresenceStats | null>(null);
+  detailLoading = signal(false);
+  presenceDate = signal(new Date().toISOString().slice(0, 10));
+  detailPresences = signal<PresenceRecord[]>([]);
+  presencesLoading = signal(false);
 
   readonly niveauOptions: Array<'PS' | 'MS' | 'GS' | 'TPS'> = ['TPS', 'PS', 'MS', 'GS'];
 
@@ -48,6 +62,59 @@ export class SectionsComponent implements OnInit {
         next: (data) => this.sections.set(data),
         error: () => this.error.set('Impossible de charger les sections.'),
       });
+  }
+
+  toggleSection(section: Section): void {
+    if (this.selectedSectionId() === section._id) {
+      this.selectedSectionId.set(null);
+      return;
+    }
+    this.selectedSectionId.set(section._id);
+    this.detailLoading.set(true);
+    this.detailEleves.set([]);
+    this.detailCompetences.set([]);
+    this.detailStats.set(null);
+
+    const today = new Date().toISOString().slice(0, 10);
+    const firstOfMonth = today.slice(0, 7) + '-01';
+
+    this.sectionsApi.getEleves(section._id).pipe(
+      switchMap((eleves) => {
+        this.detailEleves.set(eleves);
+        const eleveIds = eleves.map((e) => e._id);
+        return forkJoin({
+          competences: this.referentielApi.getAll(this.ecoleId, section.niveau),
+          stats: this.presencesApi.getStats(this.ecoleId, firstOfMonth, today, eleveIds),
+          presences: this.presencesApi.getByDate(this.ecoleId, this.presenceDate()),
+        });
+      }),
+      finalize(() => this.detailLoading.set(false)),
+    ).subscribe({
+      next: ({ competences, stats, presences }) => {
+        this.detailCompetences.set(competences);
+        this.detailStats.set(stats);
+        const eleveIds = new Set(this.detailEleves().map((e) => e._id));
+        this.detailPresences.set(presences.filter((p) => eleveIds.has(p.eleveId)));
+      },
+      error: () => {},
+    });
+  }
+
+  presenceOf(eleveId: string): PresenceRecord | undefined {
+    return this.detailPresences().find((p) => p.eleveId === eleveId);
+  }
+
+  loadPresencesForDate(date: string): void {
+    this.presenceDate.set(date);
+    this.presencesLoading.set(true);
+    this.presencesApi.getByDate(this.ecoleId, date).subscribe({
+      next: (records) => {
+        const eleveIds = new Set(this.detailEleves().map((e) => e._id));
+        this.detailPresences.set(records.filter((p) => eleveIds.has(p.eleveId)));
+        this.presencesLoading.set(false);
+      },
+      error: () => this.presencesLoading.set(false),
+    });
   }
 
   async createSection(): Promise<void> {

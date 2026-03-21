@@ -60,14 +60,21 @@ export class PresencesService {
     return presence;
   }
 
-  async getStats(ecoleId: string, dateDebut: string, dateFin: string) {
+  async getStats(ecoleId: string, dateDebut: string, dateFin: string, eleveIds?: string[]) {
+    // Si un filtre par élèves est demandé mais la liste est vide → pas de résultats possibles
+    if (eleveIds !== undefined && eleveIds.length === 0) {
+      return { present: 0, absent: 0, justifie: 0, cantine: 0, total: 0, dateDebut, dateFin };
+    }
+
+    const match: Record<string, unknown> = {
+      ecoleId: new Types.ObjectId(ecoleId),
+      date: { $gte: new Date(dateDebut), $lte: new Date(dateFin) },
+    };
+    if (eleveIds && eleveIds.length > 0) {
+      match.eleveId = { $in: eleveIds.map((id) => new Types.ObjectId(id)) };
+    }
     const stats = await this.presenceModel.aggregate([
-      {
-        $match: {
-          ecoleId: new Types.ObjectId(ecoleId),
-          date: { $gte: new Date(dateDebut), $lte: new Date(dateFin) },
-        },
-      },
+      { $match: match },
       {
         $group: {
           _id: '$statut',

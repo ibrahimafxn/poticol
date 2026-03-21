@@ -1,0 +1,99 @@
+<div class="referentiel">
+  <h1>Référentiel de compétences</h1>
+
+  @if (error()) {
+    <p class="error">{{ error() }}</p>
+  }
+  @if (success()) {
+    <p class="success">{{ success() }}</p>
+  }
+
+  <!-- Filtre par niveau -->
+  <div class="referentiel-filter">
+    <label>Filtrer par niveau :</label>
+    @for (n of niveaux; track n) {
+      <button
+        class="btn-niveau"
+        [class.active]="filterNiveau() === n"
+        (click)="filterNiveau.set(filterNiveau() === n ? '' : n)">
+        {{ n }}
+      </button>
+    }
+    @if (filterNiveau()) {
+      <button class="btn-text" (click)="filterNiveau.set('')">Tout afficher</button>
+    }
+  </div>
+
+  <!-- Liste groupée par niveau / domaine -->
+  @if (loading()) {
+    <p class="loading">Chargement...</p>
+  }
+
+  @for (group of grouped(); track group[0]) {
+    <div class="ref-group">
+      <h3 class="ref-group-title">{{ group[0] }}</h3>
+      <ul class="ref-list">
+        @for (c of group[1]; track c._id) {
+          <li class="ref-item">
+            @if (editId() === c._id) {
+              <div class="ref-edit-form">
+                <input type="text" [value]="editLibelle()" (input)="editLibelle.set($any($event.target).value)" placeholder="Libellé" />
+                <input type="text" [value]="editDomaine()" (input)="editDomaine.set($any($event.target).value)" placeholder="Domaine (optionnel)" />
+                <input type="number" [value]="editOrdre()" (input)="editOrdre.set(+$any($event.target).value)" placeholder="Ordre" style="width:70px" />
+                <button class="btn-primary btn-sm" (click)="saveEdit()">Enregistrer</button>
+                <button class="btn-secondary btn-sm" (click)="cancelEdit()">Annuler</button>
+              </div>
+            } @else {
+              <span class="ref-libelle">{{ c.libelle }}</span>
+              <span class="ref-ordre">n°{{ c.ordre }}</span>
+              <div class="ref-actions">
+                <button class="btn-secondary btn-sm" (click)="startEdit(c)">Modifier</button>
+                <button class="btn-danger btn-sm" (click)="remove(c)">Supprimer</button>
+              </div>
+            }
+          </li>
+        }
+      </ul>
+    </div>
+  } @empty {
+    @if (!loading()) {
+      <p class="empty">Aucune compétence dans le référentiel.</p>
+    }
+  }
+
+  <!-- Formulaire d'ajout -->
+  <div class="ref-add-form">
+    <h2>Ajouter une compétence</h2>
+    <div class="form-row">
+      <div class="form-group">
+        <label>Niveau</label>
+        <select [value]="newNiveau()" (change)="newNiveau.set($any($event.target).value)">
+          @for (n of niveaux; track n) {
+            <option [value]="n">{{ n }}</option>
+          }
+        </select>
+      </div>
+      <div class="form-group">
+        <label>Domaine (optionnel)</label>
+        <input type="text" [value]="newDomaine()" (input)="newDomaine.set($any($event.target).value)" placeholder="Ex : Langage, Mathématiques" />
+      </div>
+      <div class="form-group" style="flex:0 0 80px">
+        <label>Ordre</label>
+        <input type="number" [value]="newOrdre()" (input)="newOrdre.set(+$any($event.target).value)" min="0" />
+      </div>
+    </div>
+    <div class="form-group">
+      <label>Libellé de la compétence</label>
+      <input
+        type="text"
+        [value]="newLibelle()"
+        (input)="newLibelle.set($any($event.target).value)"
+        placeholder="Ex : Reconnaître les lettres de l'alphabet"
+        style="width:100%"
+      />
+    </div>
+    <button class="btn-primary" (click)="create()" [disabled]="loading() || !newLibelle().trim()">
+      Ajouter
+    </button>
+  </div>
+</div>

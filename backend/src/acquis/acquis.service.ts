@@ -1,7 +1,7 @@
 import { Injectable } from '@nestjs/common';
 import { InjectModel } from '@nestjs/mongoose';
 import { Model, Types } from 'mongoose';
-import { Acquis, AcquisDocument } from './acquis.schema';
+import { Acquis, AcquisDocument, NiveauMaitrise } from './acquis.schema';
 import { UpsertAcquisDto } from './dto/upsert-acquis.dto';
 
 @Injectable()
@@ -37,6 +37,38 @@ export class AcquisService {
       },
       { upsert: true, returnDocument: 'after' },
     ).lean().exec();
+  }
+
+  async applyFromReferentiel(
+    ecoleId: string,
+    eleveId: string,
+    entries: { libelle: string; domaine?: string | null }[],
+    periode: string,
+    saisiPar: string,
+  ) {
+    const ops = entries.map((e) => ({
+      updateOne: {
+        filter: {
+          eleveId: new Types.ObjectId(eleveId),
+          competence: e.libelle,
+          periode,
+        },
+        update: {
+          $setOnInsert: {
+            ecoleId: new Types.ObjectId(ecoleId),
+            eleveId: new Types.ObjectId(eleveId),
+            competence: e.libelle,
+            domaine: e.domaine ?? null,
+            niveau: NiveauMaitrise.NON_ACQUIS,
+            commentaire: null,
+            saisiPar,
+            periode,
+          },
+        },
+        upsert: true,
+      },
+    }));
+    return this.acquisModel.bulkWrite(ops);
   }
 
   async getSynthese(eleveId: string, periode: string) {

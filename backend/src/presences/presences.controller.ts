@@ -63,8 +63,10 @@ export class PresencesController {
     @Query('ecoleId') ecoleId: string,
     @Query('dateDebut') dateDebut: string,
     @Query('dateFin') dateFin: string,
+    @Query('eleveIds') eleveIds?: string,
   ) {
-    return this.presencesService.getStats(ecoleId, dateDebut, dateFin);
+    const ids = eleveIds !== undefined ? eleveIds.split(',').filter(Boolean) : undefined;
+    return this.presencesService.getStats(ecoleId, dateDebut, dateFin, ids);
   }
 
   /**

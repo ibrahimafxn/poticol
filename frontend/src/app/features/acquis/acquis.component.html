@@ -28,10 +28,28 @@
       }
 
       @for (acquis of acquisList(); track acquis._id) {
-        <div class="acquis-item">
+        <div class="acquis-item"
+          [class.acquis-item--acquis]="acquis.niveau === 'acquis'"
+          [class.acquis-item--depasse]="acquis.niveau === 'depasse'">
           <span class="acquis-competence">{{ acquis.competence }}</span>
-          <span class="acquis-niveau niveau-{{ acquis.niveau.toLowerCase() }}">{{ acquis.niveau }}</span>
-          <span class="acquis-periode">{{ acquis.periode }}</span>
+          @if (editingId() === acquis._id) {
+            <div class="niveau-choices">
+              @for (n of niveauOptions; track n) {
+                <button
+                  class="btn-niveau-choice"
+                  [class.active]="n === acquis.niveau"
+                  [disabled]="loading()"
+                  (click)="saveNiveau(acquis, n)">
+                  {{ { non_acquis: 'Non acquis', en_cours: 'En cours', acquis: 'Acquis', depasse: 'Dépassé' }[n] }}
+                </button>
+              }
+            </div>
+            <button class="btn-secondary btn-sm" (click)="editingId.set(null)">✕</button>
+          } @else {
+            <span class="acquis-niveau niveau-{{ acquis.niveau }}">{{ { non_acquis: 'Non acquis', en_cours: 'En cours', acquis: 'Acquis', depasse: 'Dépassé' }[acquis.niveau] }}</span>
+            <span class="acquis-periode">{{ acquis.periode }}</span>
+            <button class="btn-edit-acquis" (click)="startEditNiveau(acquis)" title="Modifier le niveau">✏️</button>
+          }
         </div>
       } @empty {
         @if (!loading()) {
@@ -40,27 +58,27 @@
       }
     </div>
 
-    <div class="acquis-form">
-      <h2>Ajouter / modifier un acquis</h2>
-      <div class="form-group">
-        <label>Compétence</label>
-        <input type="text" [value]="newCompetence()" (input)="newCompetence.set($any($event.target).value)" placeholder="Ex: Reconnaît les lettres de l'alphabet" />
+    <div class="acquis-referentiel">
+      <h2>Appliquer le référentiel</h2>
+      <p class="hint">Importe automatiquement toutes les compétences d'un niveau. Les acquis déjà saisis ne sont pas modifiés.</p>
+      <div class="form-row">
+        <div class="form-group">
+          <label>Niveau de section</label>
+          <select [value]="refNiveau()" (change)="refNiveau.set($any($event.target).value)">
+            @for (n of niveauxSection; track n) {
+              <option [value]="n">{{ n }}</option>
+            }
+          </select>
+        </div>
+        <div class="form-group">
+          <label>Période</label>
+          <input type="text" [value]="newPeriode()" (input)="newPeriode.set($any($event.target).value)" placeholder="Ex: 2025-2026" />
+        </div>
       </div>
-      <div class="form-group">
-        <label>Niveau</label>
-        <select [value]="newNiveau()" (change)="newNiveau.set($any($event.target).value)">
-          @for (niveau of niveauOptions; track niveau) {
-            <option [value]="niveau">{{ niveau }}</option>
-          }
-        </select>
-      </div>
-      <div class="form-group">
-        <label>Période</label>
-        <input type="text" [value]="newPeriode()" (input)="newPeriode.set($any($event.target).value)" placeholder="Ex: 2025-2026" />
-      </div>
-      <button class="btn-primary" (click)="submitAcquis()" [disabled]="loading()">
-        Enregistrer
+      <button class="btn-secondary" (click)="applyReferentiel()" [disabled]="applyLoading() || loading()">
+        @if (applyLoading()) { Application en cours... } @else { Appliquer le référentiel }
       </button>
     </div>
+
   }
 </div>

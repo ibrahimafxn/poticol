@@ -26,6 +26,7 @@ import { DashboardModule } from './dashboard/dashboard.module';
 import { InscriptionsModule } from './inscriptions/inscriptions.module';
 import { HealthModule } from './health/health.module';
 import { MetricsModule } from './metrics/metrics.module';
+import { ReferentielModule } from './referentiel/referentiel.module';
 
 @Module({
   imports: [
@@ -60,6 +61,7 @@ import { MetricsModule } from './metrics/metrics.module';
     InscriptionsModule,
     HealthModule,
     MetricsModule,
+    ReferentielModule,
   ],
   controllers: [AppController],
   providers: [AppService],

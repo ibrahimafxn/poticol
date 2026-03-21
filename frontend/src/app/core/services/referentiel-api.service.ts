@@ -1,0 +1,57 @@
+import { Injectable, inject } from '@angular/core';
+import { HttpClient, HttpParams } from '@angular/common/http';
+import { environment } from '../../../environments/environment';
+
+export type NiveauSection = 'TPS' | 'PS' | 'MS' | 'GS';
+
+export interface CompetenceRef {
+  _id: string;
+  ecoleId: string;
+  niveau: NiveauSection;
+  domaine: string | null;
+  libelle: string;
+  ordre: number;
+}
+
+export interface CreateCompetenceRefPayload {
+  ecoleId: string;
+  niveau: NiveauSection;
+  domaine?: string;
+  libelle: string;
+  ordre?: number;
+}
+
+export interface ApplyReferentielPayload {
+  ecoleId: string;
+  eleveId: string;
+  niveau: NiveauSection;
+  periode: string;
+}
+
+@Injectable({ providedIn: 'root' })
+export class ReferentielApiService {
+  private http = inject(HttpClient);
+  private base = `${environment.apiUrl}/referentiel`;
+
+  getAll(ecoleId: string, niveau?: NiveauSection) {
+    let params = new HttpParams().set('ecoleId', ecoleId);
+    if (niveau) params = params.set('niveau', niveau);
+    return this.http.get<CompetenceRef[]>(this.base, { params });
+  }
+
+  create(payload: CreateCompetenceRefPayload) {
+    return this.http.post<CompetenceRef>(this.base, payload);
+  }
+
+  update(id: string, payload: Partial<Pick<CompetenceRef, 'libelle' | 'domaine' | 'ordre'>>) {
+    return this.http.put<CompetenceRef>(`${this.base}/${id}`, payload);
+  }
+
+  remove(id: string) {
+    return this.http.delete<{ deleted: boolean }>(`${this.base}/${id}`);
+  }
+
+  apply(payload: ApplyReferentielPayload) {
+    return this.http.post<{ inserted: number; total: number }>(`${this.base}/apply`, payload);
+  }
+}

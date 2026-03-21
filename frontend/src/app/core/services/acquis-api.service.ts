@@ -2,11 +2,13 @@ import { Injectable, inject } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 import { environment } from '../../../environments/environment';
 
+export type NiveauMaitrise = 'non_acquis' | 'en_cours' | 'acquis' | 'depasse';
+
 export interface Acquis {
   _id: string;
   eleveId: string;
   competence: string;
-  niveau: 'NON_ACQUIS' | 'EN_COURS' | 'ACQUIS' | 'DEPASSE';
+  niveau: NiveauMaitrise;
   periode: string;
   enseignantId: string;
 }
@@ -14,7 +16,7 @@ export interface Acquis {
 export interface UpsertAcquisDto {
   eleveId: string;
   competence: string;
-  niveau: 'NON_ACQUIS' | 'EN_COURS' | 'ACQUIS' | 'DEPASSE';
+  niveau: NiveauMaitrise;
   periode: string;
   ecoleId: string;
 }

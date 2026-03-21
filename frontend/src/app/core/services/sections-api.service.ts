@@ -40,6 +40,10 @@ export class SectionsApiService {
     return this.http.put<Section>(`${this.base}/${id}`, dto);
   }
 
+  getEleves(id: string) {
+    return this.http.get<{ _id: string; prenom: string; nom: string; genre: string }[]>(`${this.base}/${id}/eleves`);
+  }
+
   remove(id: string) {
     return this.http.delete(`${this.base}/${id}`);
   }

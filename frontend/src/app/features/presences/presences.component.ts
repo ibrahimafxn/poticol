@@ -1,10 +1,11 @@
-import { Component, inject, signal, OnInit } from '@angular/core';
+import { Component, inject, signal, computed, OnInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
-import { finalize } from 'rxjs';
+import { finalize, forkJoin } from 'rxjs';
 import { PresencesApiService, PresenceStats } from '../../core/services/presences-api.service';
 import { AuthService } from '../../core/auth/auth.service';
 import { ConfirmService } from '../../core/services/confirm.service';
 import { ElevesApiService, Eleve } from '../../core/services/eleves-api.service';
+import { SectionsApiService, Section } from '../../core/services/sections-api.service';
 
 
 @Component({
@@ -18,36 +19,69 @@ export class PresencesComponent implements OnInit {
   readonly auth = inject(AuthService);
   private confirmSvc = inject(ConfirmService);
   private elevesApi = inject(ElevesApiService);
+  private sectionsApi = inject(SectionsApiService);
 
   readonly ecoleId = this.auth.currentUser()?.ecoleId ?? '';
 
   selectedDate = signal(new Date().toISOString().slice(0, 10));
   eleves = signal<Eleve[]>([]);
+  sections = signal<Section[]>([]);
   presences = signal<Record<string, string>>({});
+  notes = signal<Record<string, string | undefined>>({});
   stats = signal<PresenceStats | null>(null);
+
+  elevesParSection = computed(() => {
+    const sectionMap = new Map(this.sections().map((s) => [s._id, s]));
+    const groups = new Map<string, { label: string; niveau: string; eleves: Eleve[] }>();
+
+    for (const eleve of this.eleves()) {
+      const key = eleve.sectionId ?? '__none__';
+      if (!groups.has(key)) {
+        const section = eleve.sectionId ? sectionMap.get(eleve.sectionId) : undefined;
+        groups.set(key, {
+          label: section ? `${section.nom} (${section.niveau})` : 'Sans section',
+          niveau: section?.niveau ?? 'ZZ',
+          eleves: [],
+        });
+      }
+      groups.get(key)!.eleves.push(eleve);
+    }
+
+    return [...groups.values()].sort((a, b) => a.niveau.localeCompare(b.niveau));
+  });
 
   loading = signal(false);
   error = signal<string | null>(null);
   success = signal<string | null>(null);
 
+  historyDate = signal(new Date().toISOString().slice(0, 10));
+  historyRecords = signal<import('../../core/services/presences-api.service').PresenceRecord[]>([]);
+  historyLoading = signal(false);
+  historyError = signal<string | null>(null);
+
   readonly statutOptions = ['present', 'absent', 'justifie', 'cantine'] as const;
 
   ngOnInit(): void {
     this.loadEleves();
+    this.loadHistory();
   }
 
   loadEleves(): void {
     this.loading.set(true);
     this.error.set(null);
 
-    this.elevesApi
-      .getEleves(this.ecoleId)
+    forkJoin({
+      eleves: this.elevesApi.getEleves(this.ecoleId),
+      sections: this.sectionsApi.getByEcole(this.ecoleId),
+    })
       .pipe(finalize(() => this.loading.set(false)))
       .subscribe({
-        next: (data) => {
-          this.eleves.set(data.filter((e) => e.actif));
+        next: ({ eleves, sections }) => {
+          this.sections.set(sections);
+          const actifs = eleves.filter((e) => e.actif);
+          this.eleves.set(actifs);
           const initial: Record<string, string> = {};
-          data.filter((e) => e.actif).forEach((e) => (initial[e._id] = 'present'));
+          actifs.forEach((e) => (initial[e._id] = 'present'));
           this.presences.set(initial);
         },
         error: () => this.error.set('Impossible de charger la liste des élèves.'),
@@ -58,11 +92,17 @@ export class PresencesComponent implements OnInit {
     this.presences.update((p) => ({ ...p, [eleveId]: statut }));
   }
 
+  setNote(eleveId: string, note: string): void {
+    this.notes.update((n) => ({ ...n, [eleveId]: note }));
+  }
+
   async submitPresences(): Promise<void> {
     const presencesMap = this.presences();
+    const notesMap = this.notes();
     const entries = this.eleves().map((e) => ({
       eleveId: e._id,
       statut: (presencesMap[e._id] ?? 'present') as 'present' | 'absent' | 'justifie' | 'cantine',
+      ...(notesMap[e._id] ? { note: notesMap[e._id] } : {}),
     }));
     const ok = await this.confirmSvc.confirm({ title: 'Enregistrer les présences', message: `Enregistrer les présences du ${this.selectedDate()} pour ${entries.length} élève(s) ?` });
     if (!ok) return;
@@ -89,5 +129,31 @@ export class PresencesComponent implements OnInit {
       next: (s) => this.stats.set(s),
       error: () => {},
     });
+  }
+
+  loadHistory(date?: string): void {
+    if (date) this.historyDate.set(date);
+    this.historyLoading.set(true);
+    this.historyError.set(null);
+    this.presencesApi.getByDate(this.ecoleId, this.historyDate()).subscribe({
+      next: (records) => {
+        this.historyRecords.set(records);
+        this.historyLoading.set(false);
+      },
+      error: () => {
+        this.historyError.set('Impossible de charger l\'historique.');
+        this.historyLoading.set(false);
+      },
+    });
+  }
+
+  statutLabel(statut: string): string {
+    const map: Record<string, string> = { present: 'Présent', absent: 'Absent', justifie: 'Justifié', cantine: 'Cantine' };
+    return map[statut] ?? statut;
+  }
+
+  eleveNom(eleveId: string): string {
+    const e = this.eleves().find((el) => el._id === eleveId);
+    return e ? `${e.prenom} ${e.nom}` : eleveId;
   }
 }
