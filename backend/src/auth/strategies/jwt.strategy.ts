@@ -8,6 +8,7 @@ export interface JwtPayload {
   email: string;
   realm_access?: { roles: string[] };
   mfa_verified?: boolean;
+  ecole_id?: string;
   iat?: number;
   exp?: number;
 }
@@ -31,6 +32,7 @@ export class JwtStrategy extends PassportStrategy(Strategy) {
       email: payload.email,
       roles: payload.realm_access?.roles ?? [],
       mfaVerified: payload.mfa_verified ?? false,
+      ecoleId: payload.ecole_id,
     };
   }
 }

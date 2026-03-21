@@ -1,0 +1,85 @@
+import {
+  Controller,
+  Get,
+  Post,
+  Delete,
+  Param,
+  Body,
+  UseGuards,
+  HttpCode,
+  HttpStatus,
+  Request,
+} from '@nestjs/common';
+import { ConsentsService } from './consentements.service';
+import { CreateConsentementDto } from './dto/create-consentement.dto';
+import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
+import { RolesGuard } from '../auth/guards/roles.guard';
+import { Roles } from '../auth/decorators/roles.decorator';
+import { Role } from '../common/enums/roles.enum';
+import { LogsService } from '../logs/logs.service';
+import { ActionLog } from '../logs/journal-acces.schema';
+
+interface AuthRequest {
+  user: { userId: string; ecoleId?: string };
+  ip: string;
+  headers: Record<string, string>;
+}
+
+@Controller('api/v1/consentements')
+@UseGuards(JwtAuthGuard, RolesGuard)
+export class ConsentsController {
+  constructor(
+    private readonly consentsService: ConsentsService,
+    private readonly logsService: LogsService,
+  ) {}
+
+  /**
+   * GET — Parent (son enfant), Enseignant, Directeur
+   */
+  @Get(':eleveId')
+  @Roles(Role.PARENT, Role.ENSEIGNANT, Role.DIRECTEUR)
+  async getConsentement(@Param('eleveId') eleveId: string, @Request() req: AuthRequest) {
+    const result = await this.consentsService.getConsentement(eleveId);
+    this.logsService.log(ActionLog.ACCESS_CONSENTEMENT, `eleve:${eleveId}`, {
+      userId:    req.user.userId,
+      ecoleId:   req.user.ecoleId ?? 'unknown',
+      ipAddress: req.ip,
+      userAgent: req.headers['user-agent'],
+    }).catch(() => {/* non-bloquant */});
+    return result;
+  }
+
+  /**
+   * POST — Enseignant, Directeur (saisie du consentement)
+   */
+  @Post()
+  @Roles(Role.ENSEIGNANT, Role.DIRECTEUR)
+  @HttpCode(HttpStatus.CREATED)
+  async createConsentement(@Body() dto: CreateConsentementDto, @Request() req: AuthRequest) {
+    const result = await this.consentsService.createConsentement(dto);
+    this.logsService.log(ActionLog.CREATE_CONSENTEMENT, `eleve:${dto.eleveId}`, {
+      userId:    req.user.userId,
+      ecoleId:   req.user.ecoleId ?? 'unknown',
+      ipAddress: req.ip,
+      userAgent: req.headers['user-agent'],
+    }).catch(() => {/* non-bloquant */});
+    return result;
+  }
+
+  /**
+   * DELETE — Directeur uniquement (retrait immédiat + suppression photo)
+   */
+  @Delete(':eleveId')
+  @Roles(Role.DIRECTEUR)
+  @HttpCode(HttpStatus.OK)
+  async revoquerConsentement(@Param('eleveId') eleveId: string, @Request() req: AuthRequest) {
+    const result = await this.consentsService.revoquerConsentement(eleveId);
+    this.logsService.log(ActionLog.REVOKE_CONSENTEMENT, `eleve:${eleveId}`, {
+      userId:    req.user.userId,
+      ecoleId:   req.user.ecoleId ?? 'unknown',
+      ipAddress: req.ip,
+      userAgent: req.headers['user-agent'],
+    }).catch(() => {/* non-bloquant */});
+    return result;
+  }
+}

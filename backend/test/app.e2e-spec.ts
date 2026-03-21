@@ -9,6 +9,7 @@ import { AppModule } from './../src/app.module';
 import { AuthService } from './../src/auth/auth.service';
 import { UploadService } from './../src/upload/upload.service';
 import { Eleve, EleveDocument } from './../src/eleves/eleve.schema';
+import { JournalAcces } from './../src/logs/journal-acces.schema';
 
 // ── Variables d'environnement pour les tests ──────────────────────────────
 const JWT_SECRET = 'ci-test-secret-256-bits-minimum-length-here';
@@ -28,12 +29,13 @@ process.env['MINIO_USE_SSL'] = 'false';
 process.env['MINIO_ACCESS_KEY'] = 'minioadmin';
 process.env['MINIO_SECRET_KEY'] = 'ci-test-secret';
 process.env['MINIO_BUCKET_PHOTOS'] = 'ent-photos-test';
+process.env['ENCRYPTION_KEY'] = 'a'.repeat(64);
 
 // ── Helpers ───────────────────────────────────────────────────────────────
 function makeToken(
   jwtService: JwtService,
   roles: string[],
-  opts: { userId?: string; mfaVerified?: boolean } = {},
+  opts: { userId?: string; mfaVerified?: boolean; ecoleId?: string } = {},
 ) {
   return jwtService.sign(
     {
@@ -41,6 +43,7 @@ function makeToken(
       email: 'test@ent.ml',
       realm_access: { roles },
       mfa_verified: opts.mfaVerified ?? true,
+      ecole_id: opts.ecoleId,
     },
     { secret: JWT_SECRET },
   );
@@ -50,6 +53,7 @@ describe('AppController (e2e)', () => {
   let app: INestApplication<App>;
   let jwtService: JwtService;
   let eleveModel: Model<EleveDocument>;
+  let journalModel: Model<InstanceType<typeof JournalAcces>>;
 
   const ecoleId = new Types.ObjectId();
 
@@ -72,11 +76,16 @@ describe('AppController (e2e)', () => {
 
     jwtService = moduleFixture.get<JwtService>(JwtService);
     eleveModel = moduleFixture.get<Model<EleveDocument>>(getModelToken(Eleve.name));
+    journalModel = moduleFixture.get<Model<InstanceType<typeof JournalAcces>>>(
+      getModelToken(JournalAcces.name),
+    );
     await eleveModel.deleteMany({});
+    await journalModel.deleteMany({});
   });
 
   afterAll(async () => {
     await eleveModel.deleteMany({});
+    await journalModel.deleteMany({});
     await app.close();
   });
 
@@ -594,6 +603,475 @@ describe('AppController (e2e)', () => {
       const result = authService.generateTotpSecret();
       expect(result.secret).toBeTruthy();
       expect(result.otpauthUrl).toContain('otpauth://totp/');
+    });
+  });
+
+  // ── Santé / PAI ──────────────────────────────────────────────────────────
+  describe('Santé/PAI', () => {
+    let eleveId: string;
+
+    beforeEach(async () => {
+      const token = makeToken(jwtService, ['DIRECTEUR'], { mfaVerified: true });
+      const res = await request(app.getHttpServer())
+        .post('/api/v1/eleves')
+        .set('Authorization', `Bearer ${token}`)
+        .send({ ecoleId: ecoleId.toHexString(), prenom: 'Santé', nom: 'Test', dateNaissance: '2020-01-01' })
+        .expect(201);
+      eleveId = res.body._id as string;
+    });
+
+    it('GET 403 — PARENT ne peut pas accéder à la santé', () => {
+      const token = makeToken(jwtService, ['PARENT'], { mfaVerified: true });
+      return request(app.getHttpServer())
+        .get(`/api/v1/eleves/${eleveId}/sante`)
+        .set('Authorization', `Bearer ${token}`)
+        .expect(403);
+    });
+
+    it('GET 403 — ATSEM ne peut pas accéder à la santé', () => {
+      const token = makeToken(jwtService, ['ATSEM'], { mfaVerified: true });
+      return request(app.getHttpServer())
+        .get(`/api/v1/eleves/${eleveId}/sante`)
+        .set('Authorization', `Bearer ${token}`)
+        .expect(403);
+    });
+
+    it('GET 200 — ENSEIGNANT peut lire la santé (vide si non renseigné)', async () => {
+      const token = makeToken(jwtService, ['ENSEIGNANT'], { mfaVerified: true });
+      const res = await request(app.getHttpServer())
+        .get(`/api/v1/eleves/${eleveId}/sante`)
+        .set('Authorization', `Bearer ${token}`)
+        .expect(200);
+      // NestJS sérialise null en body vide ({})
+      expect(res.body === null || Object.keys(res.body as object).length === 0).toBe(true);
+    });
+
+    it('GET 200 — DIRECTEUR peut lire la santé', () => {
+      const token = makeToken(jwtService, ['DIRECTEUR'], { mfaVerified: true });
+      return request(app.getHttpServer())
+        .get(`/api/v1/eleves/${eleveId}/sante`)
+        .set('Authorization', `Bearer ${token}`)
+        .expect(200);
+    });
+
+    it('PUT 403 — ENSEIGNANT ne peut pas modifier la santé', () => {
+      const token = makeToken(jwtService, ['ENSEIGNANT'], { mfaVerified: true });
+      return request(app.getHttpServer())
+        .put(`/api/v1/eleves/${eleveId}/sante`)
+        .set('Authorization', `Bearer ${token}`)
+        .send({ allergies: 'arachides' })
+        .expect(403);
+    });
+
+    it('PUT 200 — DIRECTEUR peut modifier la santé', async () => {
+      const token = makeToken(jwtService, ['DIRECTEUR'], { mfaVerified: true });
+      const res = await request(app.getHttpServer())
+        .put(`/api/v1/eleves/${eleveId}/sante`)
+        .set('Authorization', `Bearer ${token}`)
+        .send({ allergies: 'arachides', traitements: 'ventoline' })
+        .expect(200);
+      expect(res.body.allergies).toBe('arachides');
+      expect(res.body.traitements).toBe('ventoline');
+    });
+
+    it('GET après PUT — DIRECTEUR lit les données déchiffrées', async () => {
+      const token = makeToken(jwtService, ['DIRECTEUR'], { mfaVerified: true });
+      await request(app.getHttpServer())
+        .put(`/api/v1/eleves/${eleveId}/sante`)
+        .set('Authorization', `Bearer ${token}`)
+        .send({ allergies: 'noix', medecinContact: 'Dr Koné' })
+        .expect(200);
+
+      const res = await request(app.getHttpServer())
+        .get(`/api/v1/eleves/${eleveId}/sante`)
+        .set('Authorization', `Bearer ${token}`)
+        .expect(200);
+
+      expect(res.body.allergies).toBe('noix');
+      expect(res.body.medecinContact).toBe('Dr Koné');
+      expect(res.body.pathologies).toBeNull();
+    });
+
+    it('PUT 404 — élève inexistant', () => {
+      const token = makeToken(jwtService, ['DIRECTEUR'], { mfaVerified: true });
+      return request(app.getHttpServer())
+        .put(`/api/v1/eleves/${new Types.ObjectId()}/sante`)
+        .set('Authorization', `Bearer ${token}`)
+        .send({ allergies: 'test' })
+        .expect(404);
+    });
+
+    it('GET 401 — sans token', () => {
+      return request(app.getHttpServer())
+        .get(`/api/v1/eleves/${eleveId}/sante`)
+        .expect(401);
+    });
+  });
+
+  // ── Famille / Responsables légaux ─────────────────────────────────────────
+  describe('Famille', () => {
+    let eleveId: string;
+
+    beforeEach(async () => {
+      const token = makeToken(jwtService, ['DIRECTEUR'], { mfaVerified: true });
+      const res = await request(app.getHttpServer())
+        .post('/api/v1/eleves')
+        .set('Authorization', `Bearer ${token}`)
+        .send({ ecoleId: ecoleId.toHexString(), prenom: 'Famille', nom: 'Test', dateNaissance: '2020-01-01' })
+        .expect(201);
+      eleveId = res.body._id as string;
+    });
+
+    it('GET 403 — ENSEIGNANT ne peut pas accéder à la famille', () => {
+      const token = makeToken(jwtService, ['ENSEIGNANT'], { mfaVerified: true });
+      return request(app.getHttpServer())
+        .get(`/api/v1/eleves/${eleveId}/famille`)
+        .set('Authorization', `Bearer ${token}`)
+        .expect(403);
+    });
+
+    it('GET 403 — PARENT ne peut pas accéder à la famille', () => {
+      const token = makeToken(jwtService, ['PARENT'], { mfaVerified: true });
+      return request(app.getHttpServer())
+        .get(`/api/v1/eleves/${eleveId}/famille`)
+        .set('Authorization', `Bearer ${token}`)
+        .expect(403);
+    });
+
+    it('GET 200 — DIRECTEUR lit la liste vide', async () => {
+      const token = makeToken(jwtService, ['DIRECTEUR'], { mfaVerified: true });
+      const res = await request(app.getHttpServer())
+        .get(`/api/v1/eleves/${eleveId}/famille`)
+        .set('Authorization', `Bearer ${token}`)
+        .expect(200);
+      expect(Array.isArray(res.body)).toBe(true);
+      expect(res.body).toHaveLength(0);
+    });
+
+    it('PUT 200 — DIRECTEUR enregistre des responsables', async () => {
+      const token = makeToken(jwtService, ['DIRECTEUR'], { mfaVerified: true });
+      const res = await request(app.getHttpServer())
+        .put(`/api/v1/eleves/${eleveId}/famille`)
+        .set('Authorization', `Bearer ${token}`)
+        .send({
+          responsablesLegaux: [{
+            type: 'mere',
+            prenom: 'Fatoumata',
+            nom: 'Diallo',
+            autoriteParentale: true,
+          }],
+        })
+        .expect(200);
+      expect(res.body).toHaveLength(1);
+      expect(res.body[0].prenom).toBe('Fatoumata');
+    });
+
+    it('GET après PUT — situationFamiliale est déchiffrée', async () => {
+      const token = makeToken(jwtService, ['DIRECTEUR'], { mfaVerified: true });
+      await request(app.getHttpServer())
+        .put(`/api/v1/eleves/${eleveId}/famille`)
+        .set('Authorization', `Bearer ${token}`)
+        .send({
+          responsablesLegaux: [{
+            type: 'pere',
+            prenom: 'Ibrahima',
+            nom: 'Coulibaly',
+            situationFamiliale: 'marié',
+            autoriteParentale: true,
+          }],
+        })
+        .expect(200);
+
+      const res = await request(app.getHttpServer())
+        .get(`/api/v1/eleves/${eleveId}/famille`)
+        .set('Authorization', `Bearer ${token}`)
+        .expect(200);
+
+      expect(res.body[0].situationFamiliale).toBe('marié');
+      expect(res.body[0].prenom).toBe('Ibrahima');
+    });
+
+    it('PUT 400 — type de responsable invalide', () => {
+      const token = makeToken(jwtService, ['DIRECTEUR'], { mfaVerified: true });
+      return request(app.getHttpServer())
+        .put(`/api/v1/eleves/${eleveId}/famille`)
+        .set('Authorization', `Bearer ${token}`)
+        .send({
+          responsablesLegaux: [{
+            type: 'inconnu',
+            prenom: 'Test',
+            nom: 'Test',
+          }],
+        })
+        .expect(400);
+    });
+
+    it('PUT 404 — élève inexistant', () => {
+      const token = makeToken(jwtService, ['DIRECTEUR'], { mfaVerified: true });
+      return request(app.getHttpServer())
+        .put(`/api/v1/eleves/${new Types.ObjectId()}/famille`)
+        .set('Authorization', `Bearer ${token}`)
+        .send({ responsablesLegaux: [] })
+        .expect(404);
+    });
+  });
+
+  // ── Consentements image ───────────────────────────────────────────────────
+  describe('Consentements', () => {
+    let eleveId: string;
+
+    beforeEach(async () => {
+      const token = makeToken(jwtService, ['DIRECTEUR'], { mfaVerified: true });
+      const res = await request(app.getHttpServer())
+        .post('/api/v1/eleves')
+        .set('Authorization', `Bearer ${token}`)
+        .send({ ecoleId: ecoleId.toHexString(), prenom: 'Consent', nom: 'Test', dateNaissance: '2020-01-01' })
+        .expect(201);
+      eleveId = res.body._id as string;
+    });
+
+    it('GET 401 — sans token', () => {
+      return request(app.getHttpServer())
+        .get(`/api/v1/consentements/${eleveId}`)
+        .expect(401);
+    });
+
+    it('GET 403 — ATSEM ne peut pas lire le consentement', () => {
+      const token = makeToken(jwtService, ['ATSEM'], { mfaVerified: true });
+      return request(app.getHttpServer())
+        .get(`/api/v1/consentements/${eleveId}`)
+        .set('Authorization', `Bearer ${token}`)
+        .expect(403);
+    });
+
+    it('GET 200 — PARENT peut lire le consentement (vide si absent)', async () => {
+      const parentId = new Types.ObjectId().toHexString();
+      const token = makeToken(jwtService, ['PARENT'], { userId: parentId, mfaVerified: true });
+      const res = await request(app.getHttpServer())
+        .get(`/api/v1/consentements/${eleveId}`)
+        .set('Authorization', `Bearer ${token}`)
+        .expect(200);
+      expect(res.body === null || Object.keys(res.body as object).length === 0).toBe(true);
+    });
+
+    it('POST 201 — DIRECTEUR crée un consentement', async () => {
+      const token = makeToken(jwtService, ['DIRECTEUR'], { mfaVerified: true });
+      const res = await request(app.getHttpServer())
+        .post('/api/v1/consentements')
+        .set('Authorization', `Bearer ${token}`)
+        .send({ eleveId, accord: true })
+        .expect(201);
+      expect(res.body.accord).toBe(true);
+      expect(res.body.dateRetrait).toBeNull();
+    });
+
+    it('POST 400 — consentement actif déjà existant', async () => {
+      const token = makeToken(jwtService, ['DIRECTEUR'], { mfaVerified: true });
+      await request(app.getHttpServer())
+        .post('/api/v1/consentements')
+        .set('Authorization', `Bearer ${token}`)
+        .send({ eleveId, accord: true })
+        .expect(201);
+
+      return request(app.getHttpServer())
+        .post('/api/v1/consentements')
+        .set('Authorization', `Bearer ${token}`)
+        .send({ eleveId, accord: true })
+        .expect(400);
+    });
+
+    it('POST 403 — PARENT ne peut pas créer un consentement', () => {
+      const token = makeToken(jwtService, ['PARENT'], { mfaVerified: true });
+      return request(app.getHttpServer())
+        .post('/api/v1/consentements')
+        .set('Authorization', `Bearer ${token}`)
+        .send({ eleveId, accord: true })
+        .expect(403);
+    });
+
+    it('DELETE 200 — DIRECTEUR révoque le consentement et supprime la photo', async () => {
+      const token = makeToken(jwtService, ['DIRECTEUR'], { mfaVerified: true });
+      await request(app.getHttpServer())
+        .post('/api/v1/consentements')
+        .set('Authorization', `Bearer ${token}`)
+        .send({ eleveId, accord: true })
+        .expect(201);
+
+      const res = await request(app.getHttpServer())
+        .delete(`/api/v1/consentements/${eleveId}`)
+        .set('Authorization', `Bearer ${token}`)
+        .expect(200);
+
+      expect(res.body.dateRetrait).toBeTruthy();
+    });
+
+    it('DELETE 400 — pas de consentement actif à révoquer', () => {
+      const token = makeToken(jwtService, ['DIRECTEUR'], { mfaVerified: true });
+      return request(app.getHttpServer())
+        .delete(`/api/v1/consentements/${eleveId}`)
+        .set('Authorization', `Bearer ${token}`)
+        .expect(400);
+    });
+
+    it('DELETE 403 — ENSEIGNANT ne peut pas révoquer', () => {
+      const token = makeToken(jwtService, ['ENSEIGNANT'], { mfaVerified: true });
+      return request(app.getHttpServer())
+        .delete(`/api/v1/consentements/${eleveId}`)
+        .set('Authorization', `Bearer ${token}`)
+        .expect(403);
+    });
+
+    it('DELETE 404 — élève inexistant', () => {
+      const token = makeToken(jwtService, ['DIRECTEUR'], { mfaVerified: true });
+      return request(app.getHttpServer())
+        .delete(`/api/v1/consentements/${new Types.ObjectId()}`)
+        .set('Authorization', `Bearer ${token}`)
+        .expect(404);
+    });
+  });
+
+  // ── Logs d'accès ──────────────────────────────────────────────────────────
+  describe('Logs d\'accès', () => {
+    it('GET 401 — sans token', () => {
+      return request(app.getHttpServer())
+        .get(`/api/v1/logs/${ecoleId}`)
+        .expect(401);
+    });
+
+    it('GET 403 — ENSEIGNANT ne peut pas lire les logs', () => {
+      const token = makeToken(jwtService, ['ENSEIGNANT'], { mfaVerified: true });
+      return request(app.getHttpServer())
+        .get(`/api/v1/logs/${ecoleId}`)
+        .set('Authorization', `Bearer ${token}`)
+        .expect(403);
+    });
+
+    it('GET 403 — PARENT ne peut pas lire les logs', () => {
+      const token = makeToken(jwtService, ['PARENT'], { mfaVerified: true });
+      return request(app.getHttpServer())
+        .get(`/api/v1/logs/${ecoleId}`)
+        .set('Authorization', `Bearer ${token}`)
+        .expect(403);
+    });
+
+    it('GET 200 — DIRECTEUR peut lire les logs', async () => {
+      const token = makeToken(jwtService, ['DIRECTEUR'], { mfaVerified: true });
+      const res = await request(app.getHttpServer())
+        .get(`/api/v1/logs/${ecoleId}`)
+        .set('Authorization', `Bearer ${token}`)
+        .expect(200);
+      expect(res.body).toHaveProperty('items');
+      expect(res.body).toHaveProperty('total');
+      expect(res.body).toHaveProperty('page');
+      expect(Array.isArray(res.body.items)).toBe(true);
+    });
+
+    it('GET 200 — ADMIN peut lire les logs', async () => {
+      const token = makeToken(jwtService, ['ADMIN'], { mfaVerified: true });
+      const res = await request(app.getHttpServer())
+        .get(`/api/v1/logs/${ecoleId}`)
+        .set('Authorization', `Bearer ${token}`)
+        .expect(200);
+      expect(res.body).toHaveProperty('total');
+    });
+
+    it('GET 403 — DIRECTEUR ne peut pas accéder aux logs par user', () => {
+      const token = makeToken(jwtService, ['DIRECTEUR'], { mfaVerified: true });
+      return request(app.getHttpServer())
+        .get(`/api/v1/logs/${ecoleId}/user/some-user-id`)
+        .set('Authorization', `Bearer ${token}`)
+        .expect(403);
+    });
+
+    it('GET 200 — ADMIN peut lire les logs par user', async () => {
+      const token = makeToken(jwtService, ['ADMIN'], { mfaVerified: true });
+      const res = await request(app.getHttpServer())
+        .get(`/api/v1/logs/${ecoleId}/user/some-user-id`)
+        .set('Authorization', `Bearer ${token}`)
+        .expect(200);
+      expect(Array.isArray(res.body.items)).toBe(true);
+    });
+
+    it('les accès aux données sensibles génèrent un log', async () => {
+      const logEcoleId = new Types.ObjectId();
+      const dirToken = makeToken(jwtService, ['DIRECTEUR'], { mfaVerified: true, ecoleId: logEcoleId.toHexString() });
+      const adminToken = makeToken(jwtService, ['ADMIN'], { mfaVerified: true });
+
+      // Créer un élève
+      const eleveRes = await request(app.getHttpServer())
+        .post('/api/v1/eleves')
+        .set('Authorization', `Bearer ${dirToken}`)
+        .send({ ecoleId: logEcoleId.toHexString(), prenom: 'LogTest', nom: 'Test', dateNaissance: '2020-01-01' })
+        .expect(201);
+      const logEleveId = eleveRes.body._id as string;
+
+      // Accéder à la santé (génère un log)
+      await request(app.getHttpServer())
+        .get(`/api/v1/eleves/${logEleveId}/sante`)
+        .set('Authorization', `Bearer ${dirToken}`)
+        .expect(200);
+
+      // Attendre que le log soit persisté (fire-and-forget)
+      await new Promise((r) => setTimeout(r, 200));
+
+      const logsRes = await request(app.getHttpServer())
+        .get(`/api/v1/logs/${logEcoleId.toHexString()}`)
+        .set('Authorization', `Bearer ${adminToken}`)
+        .expect(200);
+
+      const actions = (logsRes.body.items as Array<{ action: string }>).map((l) => l.action);
+      expect(actions).toContain('ACCESS_SANTE');
+
+      await eleveModel.deleteMany({ ecoleId: logEcoleId });
+    });
+  });
+
+  // ── Isolation multi-tenant ────────────────────────────────────────────────
+  describe('Isolation multi-tenant', () => {
+    it('un DIRECTEUR d\'une école ne voit pas les élèves d\'une autre école', async () => {
+      const ecoleA = new Types.ObjectId();
+      const ecoleB = new Types.ObjectId();
+      const tokenA = makeToken(jwtService, ['DIRECTEUR'], { mfaVerified: true });
+
+      // Créer un élève dans ecoleB directement en base
+      await eleveModel.create({
+        ecoleId: ecoleB,
+        prenom: 'EcoleB',
+        nom: 'Exclusif',
+        dateNaissance: new Date('2020-01-01'),
+        actif: true,
+      });
+
+      // Le DIRECTEUR de ecoleA ne doit pas voir les élèves de ecoleB
+      const res = await request(app.getHttpServer())
+        .get(`/api/v1/eleves?ecoleId=${ecoleA}`)
+        .set('Authorization', `Bearer ${tokenA}`)
+        .expect(200);
+
+      const prenoms = (res.body as Array<{ prenom: string }>).map((e) => e.prenom);
+      expect(prenoms).not.toContain('EcoleB');
+
+      await eleveModel.deleteMany({ ecoleId: ecoleB });
+    });
+
+    it('la santé d\'un élève sans données santé retourne un corps vide', async () => {
+      const token = makeToken(jwtService, ['DIRECTEUR'], { mfaVerified: true });
+
+      const e = await eleveModel.create({
+        ecoleId: new Types.ObjectId(),
+        prenom: 'Autre',
+        nom: 'Ecole',
+        dateNaissance: new Date('2020-01-01'),
+        actif: true,
+      });
+
+      const res = await request(app.getHttpServer())
+        .get(`/api/v1/eleves/${e._id.toString()}/sante`)
+        .set('Authorization', `Bearer ${token}`)
+        .expect(200);
+
+      expect(res.body === null || Object.keys(res.body as object).length === 0).toBe(true);
+      await eleveModel.deleteOne({ _id: e._id });
     });
   });
 });

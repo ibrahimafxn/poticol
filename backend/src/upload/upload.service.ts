@@ -19,9 +19,13 @@ export class UploadService implements OnModuleInit {
   }
 
   async onModuleInit() {
-    const exists = await this.client.bucketExists(this.bucket);
-    if (!exists) {
-      await this.client.makeBucket(this.bucket, 'eu-west-1');
+    try {
+      const exists = await this.client.bucketExists(this.bucket);
+      if (!exists) {
+        await this.client.makeBucket(this.bucket, 'eu-west-1');
+      }
+    } catch {
+      console.warn('[UploadService] MinIO non disponible — les uploads seront inactifs');
     }
   }
 

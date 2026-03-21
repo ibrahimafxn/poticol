@@ -61,7 +61,7 @@ export class AuthService {
         grant_type: 'refresh_token',
         client_id: this.clientId,
         client_secret: this.clientSecret,
-        refresh_token: dto.refresh_token,
+        refresh_token: dto.refresh_token as string,
       });
 
       const { data } = await axios.post<{
@@ -88,7 +88,7 @@ export class AuthService {
       const params = new URLSearchParams({
         client_id: this.clientId,
         client_secret: this.clientSecret,
-        refresh_token: refreshToken,
+        refresh_token: refreshToken as string,
       });
 
       await axios.post(logoutUrl, params.toString(), {

@@ -4,6 +4,54 @@ import { Document, Types } from 'mongoose';
 export type EleveDocument = Eleve & Document;
 
 @Schema({ _id: false })
+export class SanteSubdoc {
+  @Prop({ type: String, default: null })
+  allergies: string | null;       // chiffré AES-256
+
+  @Prop({ type: String, default: null })
+  pathologies: string | null;     // chiffré AES-256
+
+  @Prop({ type: String, default: null })
+  traitements: string | null;     // chiffré AES-256
+
+  @Prop({ type: String, default: null })
+  medecinContact: string | null;  // chiffré AES-256
+
+  @Prop({ type: Date, default: null })
+  updatedAt: Date | null;
+}
+
+export enum TypeResponsable {
+  PERE = 'pere',
+  MERE = 'mere',
+  TUTEUR = 'tuteur',
+}
+
+@Schema({ _id: false })
+export class ResponsableLegalSubdoc {
+  @Prop({ required: true, enum: TypeResponsable })
+  type: TypeResponsable;
+
+  @Prop({ required: true, trim: true })
+  prenom: string;
+
+  @Prop({ required: true, trim: true })
+  nom: string;
+
+  @Prop({ type: String, default: null })
+  telephone: string | null;
+
+  @Prop({ type: String, default: null })
+  email: string | null;
+
+  @Prop({ type: String, default: null })
+  situationFamiliale: string | null;  // chiffré AES-256
+
+  @Prop({ default: false })
+  autoriteParentale: boolean;
+}
+
+@Schema({ _id: false })
 class ConsentementImage {
   @Prop({ required: true })
   accord: boolean;
@@ -48,6 +96,12 @@ export class Eleve {
   // IDs des parents/tuteurs liés à cet élève (pour filtre RBAC PARENT)
   @Prop({ type: [Types.ObjectId], default: [] })
   parentIds: Types.ObjectId[];
+
+  @Prop({ type: [ResponsableLegalSubdoc], default: [] })
+  responsablesLegaux: ResponsableLegalSubdoc[];
+
+  @Prop({ type: SanteSubdoc, default: null })
+  sante: SanteSubdoc | null;
 
   @Prop({ type: ConsentementImage, default: null })
   consentementImage: ConsentementImage | null;
