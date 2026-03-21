@@ -9,6 +9,41 @@
     <p class="success">{{ success() }}</p>
   }
 
+  <!-- Récapitulatif par section -->
+  <div class="inscription-recap">
+    @for (entry of elevesBySection(); track entry.section._id) {
+      <div class="recap-section">
+        <div class="recap-section-header">
+          <span class="section-niveau">{{ entry.section.niveau }}</span>
+          <strong>{{ entry.section.nom }}</strong>
+          <span class="recap-count">{{ entry.eleves.length }} / {{ entry.section.capacite }}</span>
+        </div>
+        @if (entry.eleves.length > 0) {
+          <ul class="recap-eleves">
+            @for (e of entry.eleves; track e._id) {
+              <li>{{ e.prenom }} {{ e.nom }}</li>
+            }
+          </ul>
+        } @else {
+          <p class="empty">Aucun élève inscrit</p>
+        }
+      </div>
+    }
+    @if (elevesNonInscrits().length > 0) {
+      <div class="recap-section recap-section--non-inscrits">
+        <div class="recap-section-header">
+          <strong>Sans section</strong>
+          <span class="recap-count">{{ elevesNonInscrits().length }}</span>
+        </div>
+        <ul class="recap-eleves">
+          @for (e of elevesNonInscrits(); track e._id) {
+            <li>{{ e.prenom }} {{ e.nom }}</li>
+          }
+        </ul>
+      </div>
+    }
+  </div>
+
   <div class="inscription-section">
     <h2>Inscrire un élève dans une section</h2>
     <div class="form-group">

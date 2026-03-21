@@ -893,6 +893,58 @@ button, .btn-primary, .btn-secondary, .btn-danger, .btn-sm {
 /* ---------- Inscriptions ---------- */
 .inscriptions { }
 
+.inscription-recap {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+  gap: 1rem;
+  margin-bottom: 1.75rem;
+}
+
+.recap-section {
+  background: var(--color-surface);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow);
+  overflow: hidden;
+  border-top: 3px solid var(--color-primary);
+
+  &--non-inscrits { border-top-color: var(--color-warning); }
+}
+
+.recap-section-header {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.65rem 1rem;
+  background: var(--color-primary-light);
+  font-size: 0.875rem;
+
+  .recap-section--non-inscrits & { background: #fff3e0; }
+
+  strong { flex: 1; }
+}
+
+.recap-count {
+  font-size: 0.8rem;
+  font-weight: 700;
+  color: var(--color-primary-dark);
+  background: #fff;
+  padding: 0.1rem 0.45rem;
+  border-radius: 10px;
+}
+
+.recap-eleves {
+  padding: 0.5rem 1rem 0.75rem;
+
+  li {
+    font-size: 0.875rem;
+    padding: 0.2rem 0;
+    border-bottom: 1px solid var(--color-border);
+    color: var(--color-text);
+
+    &:last-child { border-bottom: none; }
+  }
+}
+
 .inscription-section {
   background: var(--color-surface);
   border-radius: var(--radius);
