@@ -31,7 +31,7 @@ export class RgpdController {
   async exportPortabilite(@Param('eleveId') eleveId: string, @Request() req: AuthRequest) {
     const data = await this.rgpdService.exportPortabilite(eleveId);
     this.logsService
-      .log(ActionLog.EXPORT, `rgpd-export:${eleveId}`, { userId: req.user.userId, ecoleId: req.user.ecoleId })
+      .log(ActionLog.EXPORT, `rgpd-export:${eleveId}`, { userId: req.user.userId, ecoleId: req.user.ecoleId ?? '' })
       .catch(() => {});
     return data;
   }
@@ -46,7 +46,7 @@ export class RgpdController {
   async effacer(@Param('eleveId') eleveId: string, @Request() req: AuthRequest) {
     const result = await this.rgpdService.effacer(eleveId);
     this.logsService
-      .log(ActionLog.DELETE, `rgpd-effacement:${eleveId}`, { userId: req.user.userId, ecoleId: req.user.ecoleId })
+      .log(ActionLog.DELETE, `rgpd-effacement:${eleveId}`, { userId: req.user.userId, ecoleId: req.user.ecoleId ?? '' })
       .catch(() => {});
     return result;
   }

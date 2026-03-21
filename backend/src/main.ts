@@ -1,24 +1,115 @@
 import { NestFactory } from '@nestjs/core';
-import { ValidationPipe } from '@nestjs/common';
+import { ValidationPipe, VersioningType } from '@nestjs/common';
+import { DocumentBuilder, SwaggerModule } from '@nestjs/swagger';
+import helmet from 'helmet';
 import { AppModule } from './app.module';
 
 async function bootstrap() {
-  const app = await NestFactory.create(AppModule);
+  const app = await NestFactory.create(AppModule, {
+    logger: ['error', 'warn', 'log'],
+  });
 
-  app.useGlobalPipes(
-    new ValidationPipe({
-      whitelist: true,
-      forbidNonWhitelisted: true,
-      transform: true,
+  // ── Sécurité HTTP — Helmet ──────────────────────────────────────────────
+  app.use(
+    helmet({
+      contentSecurityPolicy: {
+        directives: {
+          defaultSrc:     ["'self'"],
+          scriptSrc:      ["'self'"],
+          styleSrc:       ["'self'", "'unsafe-inline'"], // Swagger UI
+          imgSrc:         ["'self'", 'data:', 'https:'],
+          connectSrc:     ["'self'"],
+          frameSrc:       ["'none'"],
+          objectSrc:      ["'none'"],
+          upgradeInsecureRequests: [],
+        },
+      },
+      crossOriginEmbedderPolicy: false, // requis pour Swagger UI
+      hsts: {
+        maxAge:            31_536_000, // 1 an
+        includeSubDomains: true,
+        preload:           true,
+      },
     }),
   );
 
+  // ── CORS strict ────────────────────────────────────────────────────────
+  const allowedOrigins = (process.env.ALLOWED_ORIGINS ?? 'http://localhost:4200')
+    .split(',')
+    .map((o) => o.trim());
+
   app.enableCors({
-    origin: process.env.FRONTEND_URL ?? 'http://localhost:4200',
-    credentials: true,
+    origin: (origin: string | undefined, callback: (err: Error | null, allow?: boolean) => void) => {
+      // autoriser les appels sans origin (scripts, Postman, curl)
+      if (!origin) return callback(null, true);
+      if (allowedOrigins.includes(origin)) return callback(null, true);
+      callback(new Error(`CORS: origine non autorisée — ${origin}`));
+    },
+    methods:          ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'],
+    allowedHeaders:   ['Content-Type', 'Authorization', 'X-Request-ID'],
+    exposedHeaders:   ['Content-Disposition'],
+    credentials:      true,
+    maxAge:           86_400, // preflight mis en cache 24h
   });
+
+  // ── Validation globale ──────────────────────────────────────────────────
+  app.useGlobalPipes(
+    new ValidationPipe({
+      whitelist:            true,
+      forbidNonWhitelisted: true,
+      transform:            true,
+    }),
+  );
+
+  // ── Swagger / OpenAPI ───────────────────────────────────────────────────
+  if (process.env.NODE_ENV !== 'production') {
+    const config = new DocumentBuilder()
+      .setTitle('ENT Maternelle Bamako — API')
+      .setDescription(
+        'API REST de l\'ENT pour école maternelle (Bamako, Mali). ' +
+        'Toutes les routes sont protégées par JWT Bearer. ' +
+        'Données sensibles chiffrées AES-256-GCM.',
+      )
+      .setVersion('1.0')
+      .setContact('Direction technique', '', 'admin@ent-maternelle.ml')
+      .setLicense('Propriétaire', '')
+      .addBearerAuth(
+        { type: 'http', scheme: 'bearer', bearerFormat: 'JWT', in: 'header' },
+        'JWT',
+      )
+      .addTag('Auth',           'Authentification & MFA')
+      .addTag('Élèves',         'Gestion des dossiers élèves')
+      .addTag('Santé/PAI',      'Données de santé chiffrées')
+      .addTag('Famille',        'Responsables légaux')
+      .addTag('Consentements',  'Droits à l\'image')
+      .addTag('Présences',      'Vie scolaire quotidienne')
+      .addTag('Acquis',         'Suivi des compétences')
+      .addTag('Portfolio',      'Fichiers pédagogiques')
+      .addTag('Export',         'Export PDF dossier (Art.15 RGPD)')
+      .addTag('Messages',       'Messagerie école-famille')
+      .addTag('Notifications',  'Notifications in-app')
+      .addTag('RGPD',           'Droits des personnes (Art.15/17/20/21/30)')
+      .addTag('Sections',       'Classes PS/MS/GS')
+      .addTag('Agenda',         'Événements partagés')
+      .addTag('Dashboard',      'Statistiques directeur')
+      .addTag('Inscriptions',   'Affectation sections & clôture année')
+      .addTag('Logs',           'Journal d\'audit')
+      .addTag('Health',         'Healthchecks infrastructure')
+      .addTag('Métriques',      'Prometheus /metrics')
+      .build();
+
+    const document = SwaggerModule.createDocument(app, config);
+    SwaggerModule.setup('api/docs', app, document, {
+      swaggerOptions: {
+        persistAuthorization: true,
+        tagsSorter:           'alpha',
+        operationsSorter:     'alpha',
+      },
+    });
+  }
 
   const port = parseInt(process.env.NEST_PORT ?? '3000', 10);
   await app.listen(port);
 }
+
 bootstrap();

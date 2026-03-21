@@ -19,7 +19,7 @@
 
 ## En cours (In Progress)
 
-*(aucun sprint actif)*
+*(aucun sprint actif — Sprint 7 complété)*
 
 ---
 
@@ -63,6 +63,21 @@
 | S5-04 | Module Inscriptions (affectation, transfert, clôture année) | 2026-03-21 |
 | S5-05 | Tests unitaires Sprint 5 (210 tests, 97.2% stmts)     | 2026-03-21 |
 | S5-06 | Tests E2E Sprint 5 (138 tests, 348 au total)          | 2026-03-21 |
+| S6-01 | Helmet (CSP, HSTS, sécurité HTTP headers)             | 2026-03-21 |
+| S6-02 | CORS strict (allowlist ALLOWED_ORIGINS, preflight 24h)| 2026-03-21 |
+| S6-03 | Swagger/OpenAPI (18 tags, non-production uniquement)  | 2026-03-21 |
+| S6-04 | Health checks @nestjs/terminus (MongoDB, disk, RAM)   | 2026-03-21 |
+| S6-05 | Métriques Prometheus (http, auth, RGPD, histogramme)  | 2026-03-21 |
+| S6-06 | Correction erreurs TypeScript (main, messages, rgpd, purge) | 2026-03-21 |
+| S6-07 | docker-compose.prod.yml (Nginx TLS, Vault file, Keycloak+PG) | 2026-03-21 |
+| S6-08 | monitoring/prometheus.prod.yml                        | 2026-03-21 |
+| S6-09 | vault/config/vault.hcl (mode file, non-dev)           | 2026-03-21 |
+| S6-10 | .env.example mis à jour (NODE_ENV, ALLOWED_ORIGINS, Keycloak PG) | 2026-03-21 |
+| S6-11 | Tests E2E Sprint 6 (4 tests health+metrics, 142 total)| 2026-03-21 |
+| S7-01 | Dockerfile multi-stage NestJS (builder + production)  | 2026-03-21 |
+| S7-02 | nginx/nginx.prod.conf (TLS 1.2/1.3, rate-limit, gzip) | 2026-03-21 |
+| S7-03 | CI/CD GitHub Actions — job build-and-push GHCR (main) | 2026-03-21 |
+| S7-04 | CI/CD — suppression vars Keycloak, ajout tsc --noEmit  | 2026-03-21 |
 
 ---
 
@@ -76,3 +91,4 @@
 > - Backend E2E Sprint 4 : 117 tests (117 passés) — 285 tests au total ✅
 > - Backend unitaire Sprint 5 : 97.2% stmts, 82.68% branches, 96.15% funcs ✅
 > - Backend E2E Sprint 5 : 138 tests (138 passés) — 348 tests au total ✅
+> - Backend E2E Sprint 6 : 142 tests (142 passés) — 0 erreur TypeScript prod ✅

@@ -62,7 +62,7 @@ export class MessagesController {
   async findById(@Param('id') id: string, @Request() req: AuthRequest) {
     const msg = await this.messagesService.findById(id, req.user.userId);
     this.logsService
-      .log(ActionLog.ACCESS_SANTE, `message:${id}`, { userId: req.user.userId, ecoleId: req.user.ecoleId })
+      .log(ActionLog.ACCESS_SANTE, `message:${id}`, { userId: req.user.userId, ecoleId: req.user.ecoleId ?? '' })
       .catch(() => {});
     return msg;
   }

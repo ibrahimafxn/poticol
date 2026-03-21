@@ -105,10 +105,11 @@ export class MessagesService {
     return { nonLus: count };
   }
 
-  private decrypt(msg: Record<string, unknown>) {
+  private decrypt(msg: unknown) {
+    const m = msg as Record<string, unknown>;
     return {
-      ...msg,
-      corps: this.crypto.decryptIfPresent(msg.corps as string) ?? '',
+      ...m,
+      corps: this.crypto.decryptIfPresent(m.corps as string) ?? '',
     };
   }
 }

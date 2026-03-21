@@ -1,4 +1,4 @@
-name: CI — Lint, Tests & Coverage
+name: CI/CD — Tests, Coverage & Docker
 
 on:
   push:
@@ -6,9 +6,13 @@ on:
   pull_request:
     branches: ['main', 'claude/setup-docs-backlog-HonHT']
 
+env:
+  REGISTRY: ghcr.io
+  IMAGE_NAME: ${{ github.repository_owner }}/ent-backend
+
 jobs:
   # ============================================================
-  # JOB 1 : Backend NestJS
+  # JOB 1 : Backend NestJS — lint + tests unitaires + E2E
   # ============================================================
   backend:
     name: Backend — NestJS Tests
@@ -17,17 +21,6 @@ jobs:
       run:
         working-directory: backend
 
-    services:
-      mongodb:
-        image: mongo:7.0
-        ports:
-          - 27017:27017
-        options: >-
-          --health-cmd "mongosh --eval \"db.adminCommand('ping')\""
-          --health-interval 10s
-          --health-timeout 5s
-          --health-retries 5
-
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -35,7 +28,7 @@ jobs:
       - name: Setup Node.js
         uses: actions/setup-node@v4
         with:
-          node-version: '22'
+          node-version: '20'
           cache: 'npm'
           cache-dependency-path: backend/package-lock.json
 
@@ -45,17 +38,15 @@ jobs:
       - name: Lint
         run: npm run lint
 
+      - name: TypeScript check
+        run: npx tsc --noEmit
+
       - name: Unit Tests + Coverage
         run: npm run test:cov
         env:
           NODE_ENV: test
-          MONGO_URI: mongodb://localhost:27017/ent_test
-          JWT_SECRET: ${{ secrets.JWT_SECRET || 'ci-test-secret-256-bits-minimum-length-here' }}
-          KEYCLOAK_AUTH_SERVER_URL: http://localhost:8080
-          KEYCLOAK_REALM: ent-maternelle
-          KEYCLOAK_CLIENT_ID: ent-backend
-          KEYCLOAK_CLIENT_SECRET: ${{ secrets.KEYCLOAK_CLIENT_SECRET || 'ci-test-secret' }}
-          REDIS_URL: redis://localhost:6379
+          JWT_SECRET: ci-test-secret-256-bits-minimum-length-here
+          ENCRYPTION_KEY: 0000000000000000000000000000000000000000000000000000000000000000
           VAULT_ADDR: http://localhost:8200
           VAULT_TOKEN: ci-test-token
           MINIO_ENDPOINT: localhost
@@ -69,13 +60,8 @@ jobs:
         run: npm run test:e2e:cov
         env:
           NODE_ENV: test
-          MONGO_URI: mongodb://localhost:27017/ent_e2e_test
-          JWT_SECRET: ${{ secrets.JWT_SECRET || 'ci-test-secret-256-bits-minimum-length-here' }}
-          KEYCLOAK_AUTH_SERVER_URL: http://localhost:8080
-          KEYCLOAK_REALM: ent-maternelle
-          KEYCLOAK_CLIENT_ID: ent-backend
-          KEYCLOAK_CLIENT_SECRET: ci-test-secret
-          REDIS_URL: redis://localhost:6379
+          JWT_SECRET: ci-test-secret-256-bits-minimum-length-here
+          ENCRYPTION_KEY: 0000000000000000000000000000000000000000000000000000000000000000
           VAULT_ADDR: http://localhost:8200
           VAULT_TOKEN: ci-test-token
           MINIO_ENDPOINT: localhost
@@ -85,16 +71,24 @@ jobs:
           MINIO_SECRET_KEY: ci-test-secret
           MINIO_BUCKET_PHOTOS: ent-photos-test
 
-      - name: Upload Coverage — Backend
+      - name: Upload Coverage — Backend unitaire
         uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: coverage-backend
+          name: coverage-backend-unit
           path: backend/coverage/
           retention-days: 7
 
+      - name: Upload Coverage — Backend E2E
+        uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: coverage-backend-e2e
+          path: backend/coverage-e2e/
+          retention-days: 7
+
   # ============================================================
-  # JOB 2 : Frontend Angular
+  # JOB 2 : Frontend Angular — lint + tests
   # ============================================================
   frontend:
     name: Frontend — Angular Tests
@@ -110,7 +104,7 @@ jobs:
       - name: Setup Node.js
         uses: actions/setup-node@v4
         with:
-          node-version: '22'
+          node-version: '20'
           cache: 'npm'
           cache-dependency-path: frontend/package-lock.json
 
@@ -135,8 +129,6 @@ jobs:
 
   # ============================================================
   # JOB 3 : Coverage gate (bloquant)
-  # Les seuils sont configurés dans jest.config.json / jest.config.js
-  # Si un job précédent échoue à cause des seuils → pipeline rouge
   # ============================================================
   coverage-gate:
     name: Coverage Gate
@@ -146,5 +138,54 @@ jobs:
       - name: Coverage gate passed
         run: |
           echo "✅ Backend unitaire : >= 85% (jest.config.json)"
-          echo "✅ Backend API      : >= 90% (jest-e2e.config.json)"
+          echo "✅ Backend E2E      : >= 90% (jest-e2e.config.json)"
           echo "✅ Frontend         : >= 85% (jest.config.js)"
+
+  # ============================================================
+  # JOB 4 : Build & Push image Docker → GHCR
+  # Déclenché uniquement sur push vers main (pas sur PR)
+  # ============================================================
+  build-and-push:
+    name: Docker — Build & Push
+    needs: [coverage-gate]
+    runs-on: ubuntu-latest
+    if: github.ref == 'refs/heads/main' && github.event_name == 'push'
+
+    permissions:
+      contents: read
+      packages: write
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Log in to GitHub Container Registry
+        uses: docker/login-action@v3
+        with:
+          registry: ${{ env.REGISTRY }}
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Extract Docker metadata (tags & labels)
+        id: meta
+        uses: docker/metadata-action@v5
+        with:
+          images: ${{ env.REGISTRY }}/${{ env.IMAGE_NAME }}
+          tags: |
+            type=sha,prefix=sha-,format=short
+            type=raw,value=latest
+
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@v3
+
+      - name: Build and push
+        uses: docker/build-push-action@v5
+        with:
+          context: ./backend
+          file: ./backend/Dockerfile
+          target: production
+          push: true
+          tags: ${{ steps.meta.outputs.tags }}
+          labels: ${{ steps.meta.outputs.labels }}
+          cache-from: type=gha
+          cache-to: type=gha,mode=max

@@ -1943,4 +1943,39 @@ describe('AppController (e2e)', () => {
         .expect(403);
     });
   });
+
+  // ── Health checks ─────────────────────────────────────────────────────────
+  describe('Health', () => {
+    it('GET /api/health/liveness retourne 200 sans token', async () => {
+      const res = await request(app.getHttpServer())
+        .get('/api/health/liveness')
+        .expect(200);
+      expect(res.body).toHaveProperty('status', 'ok');
+      expect(res.body).toHaveProperty('timestamp');
+    });
+
+    it('GET /api/health/readiness retourne 200 (MongoDB ok)', async () => {
+      const res = await request(app.getHttpServer())
+        .get('/api/health/readiness')
+        .expect(200);
+      expect(res.body).toHaveProperty('status', 'ok');
+    });
+
+    it('GET /api/health retourne 200 avec détail des composants', async () => {
+      const res = await request(app.getHttpServer())
+        .get('/api/health')
+        .expect(200);
+      expect(res.body).toHaveProperty('status', 'ok');
+      expect(res.body).toHaveProperty('info');
+      expect(res.body.info).toHaveProperty('mongodb');
+    });
+
+    it('GET /metrics/status retourne { status: "ok" }', async () => {
+      const res = await request(app.getHttpServer())
+        .get('/metrics/status')
+        .expect(200);
+      expect(res.body).toHaveProperty('status', 'ok');
+      expect(res.body).toHaveProperty('collector', 'prometheus');
+    });
+  });
 });

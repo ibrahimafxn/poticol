@@ -24,6 +24,8 @@ import { SectionsModule } from './sections/sections.module';
 import { AgendaModule } from './agenda/agenda.module';
 import { DashboardModule } from './dashboard/dashboard.module';
 import { InscriptionsModule } from './inscriptions/inscriptions.module';
+import { HealthModule } from './health/health.module';
+import { MetricsModule } from './metrics/metrics.module';
 
 @Module({
   imports: [
@@ -56,6 +58,8 @@ import { InscriptionsModule } from './inscriptions/inscriptions.module';
     AgendaModule,
     DashboardModule,
     InscriptionsModule,
+    HealthModule,
+    MetricsModule,
   ],
   controllers: [AppController],
   providers: [AppService],

@@ -79,7 +79,7 @@ export class PurgeService {
       // Journal de purge
       await this.journalModel.create({
         ecoleId:   eleve.ecoleId,
-        userId:    eleveId,
+        userId:    eleveId.toString(),
         action:    'DELETE',
         ressource: `purge-annuelle:${eleveId.toHexString()}`,
         timestamp: new Date(),

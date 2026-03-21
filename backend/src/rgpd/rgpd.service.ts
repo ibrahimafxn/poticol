@@ -108,7 +108,7 @@ export class RgpdService {
     // Entrée de journal (obligatoire — conservation légale)
     await this.journalModel.create({
       ecoleId:   eleve.ecoleId,
-      userId:    id,
+      userId:    id.toString(),
       action:    'DELETE',
       ressource: `eleve:${eleveId}`,
       timestamp: new Date(),
@@ -126,7 +126,7 @@ export class RgpdService {
     // Enregistrement de l'opposition dans le journal
     await this.journalModel.create({
       ecoleId:   eleve.ecoleId,
-      userId:    new Types.ObjectId(userId),
+      userId:    userId,
       action:    'DELETE',
       ressource: `opposition:${dto.module}:${dto.eleveId}`,
       timestamp: new Date(),

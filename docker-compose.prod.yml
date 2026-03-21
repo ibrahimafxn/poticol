@@ -1,0 +1,213 @@
+# ============================================================
+# docker-compose.prod.yml — Stack production ENT Maternelle
+# Usage : docker compose -f docker-compose.prod.yml up -d
+# Prérequis :
+#   - Copier .env.example → .env et renseigner toutes les variables
+#   - Placer les certificats TLS dans ./nginx/certs/
+#       server.crt  — certificat (+ chaîne intermédiaire)
+#       server.key  — clé privée
+#   - Initialiser Vault (mode file) et fournir VAULT_TOKEN
+# Auth : JWT natif NestJS (pas de Keycloak en prod)
+# ============================================================
+
+version: '3.9'
+
+networks:
+  ent-internal:
+    driver: bridge
+    internal: true          # réseau fermé — pas d'accès direct Internet
+  ent-public:
+    driver: bridge           # seul Nginx est exposé sur ce réseau
+
+volumes:
+  mongo_data:
+  minio_data:
+  vault_data:
+  prometheus_data:
+  grafana_data:
+
+services:
+
+  # ----------------------------------------------------------
+  # NestJS Backend — build production multi-stage
+  # ----------------------------------------------------------
+  backend:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+      target: production
+    container_name: ent-backend
+    restart: unless-stopped
+    environment:
+      NODE_ENV: production
+      NEST_PORT: 3000
+      ALLOWED_ORIGINS: ${ALLOWED_ORIGINS}
+      MONGO_URI: ${MONGO_URI}
+      JWT_SECRET: ${JWT_SECRET}
+      ENCRYPTION_KEY: ${ENCRYPTION_KEY}
+      MINIO_ENDPOINT: minio
+      MINIO_PORT: 9000
+      MINIO_USE_SSL: "false"
+      MINIO_ACCESS_KEY: ${MINIO_ACCESS_KEY}
+      MINIO_SECRET_KEY: ${MINIO_SECRET_KEY}
+      MINIO_BUCKET_PHOTOS: ${MINIO_BUCKET_PHOTOS:-ent-photos}
+      VAULT_ADDR: http://vault:8200
+      VAULT_TOKEN: ${VAULT_TOKEN}
+    expose:
+      - "3000"
+    depends_on:
+      mongodb:
+        condition: service_healthy
+      minio:
+        condition: service_healthy
+    networks:
+      - ent-internal
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://localhost:3000/api/health/liveness || exit 1"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+      start_period: 30s
+
+  # ----------------------------------------------------------
+  # Nginx — reverse proxy TLS (terminaison SSL)
+  # ----------------------------------------------------------
+  nginx:
+    image: nginx:1.25-alpine
+    container_name: ent-nginx
+    restart: unless-stopped
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - ./nginx/nginx.prod.conf:/etc/nginx/nginx.conf:ro
+      - ./nginx/certs:/etc/nginx/certs:ro
+    depends_on:
+      backend:
+        condition: service_healthy
+    networks:
+      - ent-internal
+      - ent-public
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://localhost/api/health/liveness || exit 1"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+
+  # ----------------------------------------------------------
+  # MongoDB 7 — production (auth obligatoire)
+  # ----------------------------------------------------------
+  mongodb:
+    image: mongo:7.0
+    container_name: ent-mongodb
+    restart: unless-stopped
+    environment:
+      MONGO_INITDB_ROOT_USERNAME: ${MONGO_ROOT_USER}
+      MONGO_INITDB_ROOT_PASSWORD: ${MONGO_ROOT_PASSWORD}
+      MONGO_INITDB_DATABASE: ${MONGO_DB:-ent_maternelle}
+    volumes:
+      - mongo_data:/data/db
+    expose:
+      - "27017"
+    networks:
+      - ent-internal
+    healthcheck:
+      test: ["CMD", "mongosh", "--eval", "db.adminCommand('ping')"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  # ----------------------------------------------------------
+  # MinIO — stockage objets S3-compatible
+  # ----------------------------------------------------------
+  minio:
+    image: minio/minio:latest
+    container_name: ent-minio
+    restart: unless-stopped
+    environment:
+      MINIO_ROOT_USER: ${MINIO_ROOT_USER}
+      MINIO_ROOT_PASSWORD: ${MINIO_ROOT_PASSWORD}
+    command: server /data --console-address ":9001"
+    volumes:
+      - minio_data:/data
+    expose:
+      - "9000"
+      - "9001"
+    networks:
+      - ent-internal
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:9000/minio/health/live"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  # ----------------------------------------------------------
+  # HashiCorp Vault — mode file (persistant, non-dev)
+  # Init : docker exec ent-vault vault operator init
+  # Unseal : docker exec ent-vault vault operator unseal <key>
+  # ----------------------------------------------------------
+  vault:
+    image: hashicorp/vault:1.15
+    container_name: ent-vault
+    restart: unless-stopped
+    environment:
+      VAULT_ADDR: "http://0.0.0.0:8200"
+      VAULT_API_ADDR: "http://0.0.0.0:8200"
+    cap_add:
+      - IPC_LOCK
+    command: vault server -config=/vault/config/vault.hcl
+    volumes:
+      - vault_data:/vault/data
+      - ./vault/config:/vault/config:ro
+    expose:
+      - "8200"
+    networks:
+      - ent-internal
+    healthcheck:
+      test: ["CMD", "vault", "status", "-address=http://localhost:8200"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+      start_period: 20s
+
+  # ----------------------------------------------------------
+  # Prometheus — collecte métriques
+  # ----------------------------------------------------------
+  prometheus:
+    image: prom/prometheus:v2.50.0
+    container_name: ent-prometheus
+    restart: unless-stopped
+    volumes:
+      - ./monitoring/prometheus.prod.yml:/etc/prometheus/prometheus.yml:ro
+      - prometheus_data:/prometheus
+    command:
+      - '--config.file=/etc/prometheus/prometheus.yml'
+      - '--storage.tsdb.retention.time=90d'
+      - '--web.listen-address=0.0.0.0:9090'
+    expose:
+      - "9090"
+    networks:
+      - ent-internal
+
+  # ----------------------------------------------------------
+  # Grafana — dashboards monitoring (accès interne uniquement)
+  # ----------------------------------------------------------
+  grafana:
+    image: grafana/grafana:10.3.0
+    container_name: ent-grafana
+    restart: unless-stopped
+    environment:
+      GF_SECURITY_ADMIN_USER: ${GRAFANA_ADMIN_USER}
+      GF_SECURITY_ADMIN_PASSWORD: ${GRAFANA_ADMIN_PASSWORD}
+      GF_SERVER_ROOT_URL: "%(protocol)s://%(domain)s/grafana/"
+      GF_SERVER_SERVE_FROM_SUB_PATH: "true"
+      GF_SECURITY_COOKIE_SECURE: "true"
+      GF_SECURITY_COOKIE_SAMESITE: strict
+    volumes:
+      - grafana_data:/var/lib/grafana
+    expose:
+      - "3000"
+    depends_on:
+      - prometheus
+    networks:
+      - ent-internal
