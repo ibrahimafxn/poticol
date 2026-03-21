@@ -1,36 +1,106 @@
 <nav class="main-nav">
+
+  <!-- Logo + nom école -->
+  <div class="nav-brand">
+    <div class="nav-logo">🏫</div>
+    <div class="nav-brand-text">
+      <span class="nav-school-name">Ladoniso</span>
+      <span class="nav-school-sub">ENT Maternelle</span>
+    </div>
+  </div>
+
+  <!-- Utilisateur -->
+  <div class="nav-user">
+    <div class="nav-avatar" [style.background]="avatarColor">{{ initiales }}</div>
+    <div class="nav-user-info">
+      <span class="nav-user-email">{{ user?.email }}</span>
+      <span class="nav-user-role">{{ roleLabel }}</span>
+    </div>
+  </div>
+
+  <!-- Horloge -->
+  <div class="nav-clock">
+    <div class="nav-clock-time">{{ heureActuelle() }}</div>
+    <div class="nav-clock-date">{{ dateActuelle() }}</div>
+  </div>
+
+  <div class="nav-divider"></div>
+
+  <!-- Menus -->
   <ul class="nav-list">
     @if (isDirecteurOrAdmin()) {
-      <li><a routerLink="/dashboard" routerLinkActive="active">Tableau de bord</a></li>
+      <li>
+        <a routerLink="/dashboard" routerLinkActive="active">
+          <span class="nav-icon">📊</span> Tableau de bord
+        </a>
+      </li>
     }
     <li>
-      <a routerLink="/eleves" routerLinkActive="active">Élèves</a>
+      <a routerLink="/eleves" routerLinkActive="active">
+        <span class="nav-icon">👧</span> Élèves
+      </a>
     </li>
     @if (isDirecteurOrAdmin()) {
-      <li><a routerLink="/sections" routerLinkActive="active">Sections</a></li>
+      <li>
+        <a routerLink="/sections" routerLinkActive="active">
+          <span class="nav-icon">🏛️</span> Sections
+        </a>
+      </li>
     }
     @if (isStaff()) {
-      <li><a routerLink="/presences" routerLinkActive="active">Présences</a></li>
+      <li>
+        <a routerLink="/presences" routerLinkActive="active">
+          <span class="nav-icon">✅</span> Présences
+        </a>
+      </li>
     }
     <li>
-      <a routerLink="/acquis" routerLinkActive="active">Acquis</a>
+      <a routerLink="/acquis" routerLinkActive="active">
+        <span class="nav-icon">🎯</span> Acquis
+      </a>
     </li>
     <li>
-      <a routerLink="/portfolio" routerLinkActive="active">Portfolio</a>
+      <a routerLink="/portfolio" routerLinkActive="active">
+        <span class="nav-icon">📁</span> Portfolio
+      </a>
     </li>
     <li>
-      <a routerLink="/messages" routerLinkActive="active">Messages</a>
+      <a routerLink="/messages" routerLinkActive="active">
+        <span class="nav-icon">✉️</span> Messages
+        @if (unreadCount() > 0) {
+          <span class="nav-badge">{{ unreadCount() }}</span>
+        }
+      </a>
     </li>
     <li>
-      <a routerLink="/agenda" routerLinkActive="active">Agenda</a>
+      <a routerLink="/agenda" routerLinkActive="active">
+        <span class="nav-icon">📅</span> Agenda
+      </a>
     </li>
     @if (isDirecteurOrAdmin()) {
-      <li><a routerLink="/inscriptions" routerLinkActive="active">Inscriptions</a></li>
-      <li><a routerLink="/referentiel" routerLinkActive="active">Référentiel</a></li>
+      <li>
+        <a routerLink="/inscriptions" routerLinkActive="active">
+          <span class="nav-icon">📝</span> Inscriptions
+        </a>
+      </li>
+      <li>
+        <a routerLink="/referentiel" routerLinkActive="active">
+          <span class="nav-icon">📚</span> Référentiel
+        </a>
+      </li>
     }
     @if (isStaff()) {
-      <li><a routerLink="/sante" routerLinkActive="active">Santé</a></li>
+      <li>
+        <a routerLink="/sante" routerLinkActive="active">
+          <span class="nav-icon">🏥</span> Santé
+        </a>
+      </li>
     }
   </ul>
-  <button class="nav-logout" (click)="logout()">Déconnexion</button>
+
+  <!-- Déconnexion -->
+  <button class="nav-logout" (click)="logout()">
+    <span>🚪</span> Se déconnecter
+  </button>
+
 </nav>

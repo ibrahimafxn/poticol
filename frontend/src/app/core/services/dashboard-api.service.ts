@@ -2,24 +2,52 @@ import { Injectable, inject } from '@angular/core';
 import { HttpClient, HttpParams } from '@angular/common/http';
 import { environment } from '../../../environments/environment';
 
+export interface PresenceJour {
+  date: string;
+  present: number;
+  absent: number;
+  justifie: number;
+  cantine: number;
+  total: number;
+  tauxPresence: number;
+}
+
+export interface SectionStat {
+  sectionId: string;
+  nom: string;
+  niveau: string;
+  capacite: number;
+  nbEleves: number;
+  tauxRemplissage: number;
+}
+
+export interface EvenementResume {
+  _id: string;
+  titre: string;
+  type: string;
+  dateDebut: string;
+  dateFin: string;
+  destinataires: string;
+}
+
+export interface EleveResume {
+  _id: string;
+  prenom: string;
+  nom: string;
+  genre: string;
+  createdAt: string;
+  sectionId?: string;
+}
+
 export interface VueEnsemble {
-  compteurs: {
-    elevesActifs: number;
-    messagesNonLus: number;
-  };
-  presencesAujourdhui: {
-    date: string;
-    total: number;
-    present: number;
-    absent: number;
-    tauxPresence: number;
-  };
-  acquis: {
-    periode: string;
-    total: number;
-    parNiveau: Record<string, number>;
-    tauxAcquis: number;
-  };
+  compteurs: { elevesActifs: number; messagesNonLus: number; };
+  presencesAujourdhui: PresenceJour;
+  acquis: { periode: string; total: number; parNiveau: Record<string, number>; tauxAcquis: number; };
+  presences7jours: PresenceJour[];
+  elevesParSection: SectionStat[];
+  elevesArchives: number;
+  prochainsEvenements: EvenementResume[];
+  inscriptionsRecentes: EleveResume[];
 }
 
 @Injectable({ providedIn: 'root' })

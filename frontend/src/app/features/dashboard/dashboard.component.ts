@@ -1,14 +1,14 @@
-import { Component, inject, signal, OnInit } from '@angular/core';
+import { Component, inject, signal, computed, OnInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
+import { RouterLink } from '@angular/router';
 import { finalize } from 'rxjs';
-import { DashboardApiService, VueEnsemble } from '../../core/services/dashboard-api.service';
+import { DashboardApiService, VueEnsemble, PresenceJour } from '../../core/services/dashboard-api.service';
 import { AuthService } from '../../core/auth/auth.service';
-
 
 @Component({
   selector: 'app-dashboard',
   standalone: true,
-  imports: [CommonModule],
+  imports: [CommonModule, RouterLink],
   templateUrl: './dashboard.component.html',
 })
 export class DashboardComponent implements OnInit {
@@ -21,6 +21,64 @@ export class DashboardComponent implements OnInit {
   loading = signal(false);
   error = signal<string | null>(null);
 
+  // Graphique barres présences 7 jours
+  presenceMax = computed(() => {
+    const days = this.data()?.presences7jours ?? [];
+    return Math.max(...days.map((d) => d.total), 1);
+  });
+
+  barHeight(val: number): number {
+    return Math.round((val / this.presenceMax()) * 100);
+  }
+
+  // Donut SVG acquis
+  donutSegments = computed(() => {
+    const p = this.data()?.acquis.parNiveau ?? {};
+    const total = Object.values(p).reduce((s, v) => s + v, 0);
+    if (total === 0) return [];
+    const colors: Record<string, string> = {
+      acquis: '#2e7d32', depasse: '#1565c0', en_cours: '#fb8c00', non_acquis: '#e53935',
+    };
+    const labels: Record<string, string> = {
+      acquis: 'Acquis', depasse: 'Dépassé', en_cours: 'En cours', non_acquis: 'Non acquis',
+    };
+    let offset = 0;
+    return Object.entries(p).map(([key, count]) => {
+      const pct = (count / total) * 100;
+      const seg = { key, label: labels[key] ?? key, count, pct: Math.round(pct), color: colors[key] ?? '#bbb', offset };
+      offset += pct;
+      return seg;
+    });
+  });
+
+  typeLabel(type: string): string {
+    const map: Record<string, string> = {
+      ACTIVITE: 'Activité', SORTIE: 'Sortie', REUNION: 'Réunion',
+      RAPPEL: 'Rappel', CONGE: 'Congé', INTERVENANT: 'Intervenant',
+      RYTHME: 'Rythme', AUTRE: 'Autre',
+    };
+    return map[type] ?? type;
+  }
+
+  typeColor(type: string): string {
+    const map: Record<string, string> = {
+      SORTIE: '#1565c0', REUNION: '#6a1b9a', CONGE: '#e53935',
+      ACTIVITE: '#2e7d32', RAPPEL: '#fb8c00', INTERVENANT: '#00838f',
+      RYTHME: '#546e7a', AUTRE: '#757575',
+    };
+    return map[type] ?? '#757575';
+  }
+
+  niveauColor(niveau: string): string {
+    const map: Record<string, string> = { TPS: '#7b1fa2', PS: '#1565c0', MS: '#2e7d32', GS: '#e65100' };
+    return map[niveau] ?? '#546e7a';
+  }
+
+  dayLabel(dateStr: string): string {
+    const d = new Date(dateStr);
+    return d.toLocaleDateString('fr-FR', { weekday: 'short', day: 'numeric' });
+  }
+
   ngOnInit(): void {
     this.loadVueEnsemble();
   }
@@ -28,7 +86,6 @@ export class DashboardComponent implements OnInit {
   loadVueEnsemble(): void {
     this.loading.set(true);
     this.error.set(null);
-
     this.dashboardApi
       .getVueEnsemble(this.ecoleId, this.periode())
       .pipe(finalize(() => this.loading.set(false)))

@@ -1,39 +1,207 @@
 <div class="dashboard">
-  <h1>Tableau de bord</h1>
 
-  @if (loading()) {
-    <p class="loading">Chargement...</p>
-  }
+  <div class="dashboard-top">
+    <h1>Tableau de bord</h1>
+    <span class="periode-badge">{{ periode() }}</span>
+  </div>
 
-  @if (error()) {
-    <p class="error">{{ error() }}</p>
-  }
+  @if (loading()) { <p class="loading">Chargement...</p> }
+  @if (error()) { <p class="error">{{ error() }}</p> }
 
   @if (data(); as d) {
-    <div class="dashboard-grid">
-      <div class="dashboard-card">
-        <h2>Compteurs</h2>
-        <p>Élèves actifs : <strong>{{ d.compteurs.elevesActifs }}</strong></p>
-        <p>Messages non lus : <strong>{{ d.compteurs.messagesNonLus }}</strong></p>
+
+    <!-- KPI row -->
+    <div class="kpi-row">
+      <a class="kpi-card" routerLink="/eleves">
+        <div class="kpi-icon" style="background:#e3f2fd">🧒</div>
+        <div class="kpi-content">
+          <span class="kpi-value">{{ d.compteurs.elevesActifs }}</span>
+          <span class="kpi-label">Élèves actifs</span>
+        </div>
+      </a>
+      <div class="kpi-card">
+        <div class="kpi-icon" style="background:#fce4ec">📦</div>
+        <div class="kpi-content">
+          <span class="kpi-value" style="color:#c62828">{{ d.elevesArchives }}</span>
+          <span class="kpi-label">Élèves archivés</span>
+        </div>
+      </div>
+      <a class="kpi-card" routerLink="/messages">
+        <div class="kpi-icon" style="background:#f3e5f5">✉️</div>
+        <div class="kpi-content">
+          <span class="kpi-value" [style.color]="d.compteurs.messagesNonLus > 0 ? '#6a1b9a' : 'inherit'">{{ d.compteurs.messagesNonLus }}</span>
+          <span class="kpi-label">Messages non lus</span>
+        </div>
+      </a>
+      <div class="kpi-card">
+        <div class="kpi-icon" style="background:#e8f5e9">✅</div>
+        <div class="kpi-content">
+          <span class="kpi-value" [style.color]="d.presencesAujourdhui.tauxPresence >= 80 ? '#2e7d32' : '#e53935'">
+            {{ d.presencesAujourdhui.tauxPresence }}%
+          </span>
+          <span class="kpi-label">Présence aujourd'hui</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- Présences détail aujourd'hui -->
+    <div class="dash-section">
+      <h2 class="section-title">Présences — {{ d.presencesAujourdhui.date | date:'EEEE d MMMM':'':'fr' }}</h2>
+      <div class="presence-detail-row">
+        <div class="presence-badge present">
+          <span class="pd-val">{{ d.presencesAujourdhui.present }}</span>
+          <span class="pd-lbl">Présents</span>
+        </div>
+        <div class="presence-badge absent">
+          <span class="pd-val">{{ d.presencesAujourdhui.absent }}</span>
+          <span class="pd-lbl">Absents</span>
+        </div>
+        <div class="presence-badge justifie">
+          <span class="pd-val">{{ d.presencesAujourdhui.justifie }}</span>
+          <span class="pd-lbl">Justifiés</span>
+        </div>
+        <div class="presence-badge cantine">
+          <span class="pd-val">{{ d.presencesAujourdhui.cantine }}</span>
+          <span class="pd-lbl">Cantine</span>
+        </div>
+        <div class="presence-badge total">
+          <span class="pd-val">{{ d.presencesAujourdhui.total }}</span>
+          <span class="pd-lbl">Total saisi</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- Graphique barres 7 jours -->
+    <div class="dash-card">
+      <h2 class="section-title">Présences — 7 derniers jours</h2>
+      <div class="bar-chart">
+        @for (day of d.presences7jours; track day.date) {
+          <div class="bar-col">
+            <span class="bar-pct">{{ day.tauxPresence }}%</span>
+            <div class="bar-stack">
+              <div class="bar-absent" [style.height.%]="barHeight(day.absent + day.justifie)"></div>
+              <div class="bar-present" [style.height.%]="barHeight(day.present)"></div>
+            </div>
+            <span class="bar-label">{{ dayLabel(day.date) }}</span>
+          </div>
+        }
+      </div>
+      <div class="bar-legend">
+        <span class="legend-item"><span class="legend-dot" style="background:#4caf50"></span>Présents</span>
+        <span class="legend-item"><span class="legend-dot" style="background:#ef5350"></span>Absents/Justifiés</span>
+      </div>
+    </div>
+
+    <!-- Acquis + Sections -->
+    <div class="dash-two-col">
+
+      <!-- Donut acquis -->
+      <div class="dash-card">
+        <h2 class="section-title">Répartition des acquis</h2>
+        @if (d.acquis.total > 0) {
+          <div class="donut-wrap">
+            <svg viewBox="0 0 36 36" class="donut-svg">
+              <circle cx="18" cy="18" r="15.9155" fill="none" stroke="#eee" stroke-width="3.8"/>
+              @for (seg of donutSegments(); track seg.key) {
+                <circle cx="18" cy="18" r="15.9155" fill="none"
+                  [attr.stroke]="seg.color"
+                  stroke-width="3.8"
+                  [attr.stroke-dasharray]="seg.pct + ' ' + (100 - seg.pct)"
+                  [attr.stroke-dashoffset]="25 - seg.offset"
+                  stroke-linecap="butt"/>
+              }
+              <text x="18" y="19" text-anchor="middle" class="donut-center">{{ d.acquis.tauxAcquis }}%</text>
+            </svg>
+            <div class="donut-legend">
+              @for (seg of donutSegments(); track seg.key) {
+                <div class="donut-leg-item">
+                  <span class="legend-dot" [style.background]="seg.color"></span>
+                  <span>{{ seg.label }}</span>
+                  <strong>{{ seg.count }}</strong>
+                </div>
+              }
+              <div class="donut-leg-item" style="margin-top:0.5rem;border-top:1px solid #eee;padding-top:0.5rem">
+                <span>Total évalué</span><strong>{{ d.acquis.total }}</strong>
+              </div>
+            </div>
+          </div>
+        } @else {
+          <p class="empty">Aucune évaluation enregistrée.</p>
+        }
       </div>
 
-      <div class="dashboard-card">
-        <h2>Présences aujourd'hui</h2>
-        <p>Date : {{ d.presencesAujourdhui.date }}</p>
-        <p>Total : {{ d.presencesAujourdhui.total }}</p>
-        <p>Présents : {{ d.presencesAujourdhui.present }}</p>
-        <p>Absents : {{ d.presencesAujourdhui.absent }}</p>
-        <p>Taux de présence : {{ d.presencesAujourdhui.tauxPresence }}%</p>
-      </div>
-
-      <div class="dashboard-card">
-        <h2>Acquis — {{ d.acquis.periode }}</h2>
-        <p>Total évalué : {{ d.acquis.total }}</p>
-        <p>Taux d'acquis : {{ d.acquis.tauxAcquis }}%</p>
-        @for (entry of d.acquis.parNiveau | keyvalue; track entry.key) {
-          <p>{{ entry.key }} : {{ entry.value }}</p>
+      <!-- Sections -->
+      <div class="dash-card">
+        <h2 class="section-title">Sections</h2>
+        @if (d.elevesParSection.length > 0) {
+          <div class="sections-list">
+            @for (s of d.elevesParSection; track s.sectionId) {
+              <div class="section-stat-item">
+                <div class="section-stat-header">
+                  <span class="niveau-badge" [style.background]="niveauColor(s.niveau)">{{ s.niveau }}</span>
+                  <span class="section-stat-nom">{{ s.nom }}</span>
+                  <span class="section-stat-count">{{ s.nbEleves }} / {{ s.capacite }}</span>
+                </div>
+                <div class="fill-bar-bg">
+                  <div class="fill-bar-fg" [style.width.%]="s.tauxRemplissage"
+                    [style.background]="s.tauxRemplissage >= 90 ? '#e53935' : s.tauxRemplissage >= 70 ? '#fb8c00' : '#2e7d32'">
+                  </div>
+                </div>
+              </div>
+            }
+          </div>
+        } @else {
+          <p class="empty">Aucune section configurée.</p>
         }
       </div>
     </div>
+
+    <!-- Agenda + Inscrits récents -->
+    <div class="dash-two-col">
+
+      <!-- Prochains événements -->
+      <div class="dash-card">
+        <h2 class="section-title">Prochains événements</h2>
+        @if (d.prochainsEvenements.length > 0) {
+          <ul class="event-list">
+            @for (ev of d.prochainsEvenements; track ev._id) {
+              <li class="event-item">
+                <span class="event-type-badge" [style.background]="typeColor(ev.type)">{{ typeLabel(ev.type) }}</span>
+                <div class="event-body">
+                  <span class="event-titre">{{ ev.titre }}</span>
+                  <span class="event-date">{{ ev.dateDebut | date:'EEE d MMM':'':'fr' }}</span>
+                </div>
+              </li>
+            }
+          </ul>
+        } @else {
+          <p class="empty">Aucun événement à venir.</p>
+        }
+      </div>
+
+      <!-- Derniers inscrits -->
+      <div class="dash-card">
+        <h2 class="section-title">Derniers inscrits</h2>
+        @if (d.inscriptionsRecentes.length > 0) {
+          <ul class="inscrits-list">
+            @for (e of d.inscriptionsRecentes; track e._id) {
+              <li class="inscrit-item">
+                <div class="inscrit-avatar" [style.background]="e.genre === 'Garçon' ? '#bbdefb' : '#f8bbd0'">
+                  {{ e.prenom[0] }}
+                </div>
+                <div class="inscrit-info">
+                  <span class="inscrit-nom">{{ e.prenom }} {{ e.nom }}</span>
+                  <span class="inscrit-date">{{ e.createdAt | date:'dd/MM/yyyy' }}</span>
+                </div>
+                <span class="genre-tag small" [style.background]="e.genre === 'Garçon' ? '#1565c0' : '#880e4f'">{{ e.genre }}</span>
+              </li>
+            }
+          </ul>
+        } @else {
+          <p class="empty">Aucune inscription récente.</p>
+        }
+      </div>
+    </div>
+
   }
 </div>

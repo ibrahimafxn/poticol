@@ -6,14 +6,18 @@ import { Eleve, EleveSchema } from '../eleves/eleve.schema';
 import { Presence, PresenceSchema } from '../presences/presence.schema';
 import { Acquis, AcquisSchema } from '../acquis/acquis.schema';
 import { Message, MessageSchema } from '../messages/message.schema';
+import { Section, SectionSchema } from '../sections/section.schema';
+import { Evenement, EvenementSchema } from '../agenda/evenement.schema';
 
 @Module({
   imports: [
     MongooseModule.forFeature([
-      { name: Eleve.name,    schema: EleveSchema },
-      { name: Presence.name, schema: PresenceSchema },
-      { name: Acquis.name,   schema: AcquisSchema },
-      { name: Message.name,  schema: MessageSchema },
+      { name: Eleve.name,     schema: EleveSchema },
+      { name: Presence.name,  schema: PresenceSchema },
+      { name: Acquis.name,    schema: AcquisSchema },
+      { name: Message.name,   schema: MessageSchema },
+      { name: Section.name,   schema: SectionSchema },
+      { name: Evenement.name, schema: EvenementSchema },
     ]),
   ],
   controllers: [DashboardController],

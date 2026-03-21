@@ -5,14 +5,18 @@ import { Eleve, EleveDocument } from '../eleves/eleve.schema';
 import { Presence, PresenceDocument, StatutPresence } from '../presences/presence.schema';
 import { Acquis, AcquisDocument, NiveauMaitrise } from '../acquis/acquis.schema';
 import { Message, MessageDocument } from '../messages/message.schema';
+import { Section, SectionDocument } from '../sections/section.schema';
+import { Evenement, EvenementDocument } from '../agenda/evenement.schema';
 
 @Injectable()
 export class DashboardService {
   constructor(
-    @InjectModel(Eleve.name)    private eleveModel:    Model<EleveDocument>,
-    @InjectModel(Presence.name) private presenceModel: Model<PresenceDocument>,
-    @InjectModel(Acquis.name)   private acquisModel:   Model<AcquisDocument>,
-    @InjectModel(Message.name)  private messageModel:  Model<MessageDocument>,
+    @InjectModel(Eleve.name)     private eleveModel:     Model<EleveDocument>,
+    @InjectModel(Presence.name)  private presenceModel:  Model<PresenceDocument>,
+    @InjectModel(Acquis.name)    private acquisModel:    Model<AcquisDocument>,
+    @InjectModel(Message.name)   private messageModel:   Model<MessageDocument>,
+    @InjectModel(Section.name)   private sectionModel:   Model<SectionDocument>,
+    @InjectModel(Evenement.name) private evenementModel: Model<EvenementDocument>,
   ) {}
 
   /** Compteurs généraux de l'école */
@@ -27,32 +31,47 @@ export class DashboardService {
 
   /** Taux de présence pour une date donnée */
   async getPresencesJour(ecoleId: string, date: string) {
-    const id        = new Types.ObjectId(ecoleId);
-    const dateObj   = new Date(date);
+    const id      = new Types.ObjectId(ecoleId);
+    const dateObj = new Date(date);
 
     const presences = await this.presenceModel.find({
       ecoleId: id,
       date:    dateObj,
     }).lean().exec();
 
-    const total   = presences.length;
-    const present = presences.filter((p) => p.statut === StatutPresence.PRESENT).length;
-    const absent  = presences.filter((p) => [StatutPresence.ABSENT, StatutPresence.JUSTIFIE].includes(p.statut)).length;
-    const cantine = presences.filter((p) => p.statut === StatutPresence.CANTINE).length;
+    const total    = presences.length;
+    const present  = presences.filter((p) => p.statut === StatutPresence.PRESENT).length;
+    const justifie = presences.filter((p) => p.statut === StatutPresence.JUSTIFIE).length;
+    const absent   = presences.filter((p) => p.statut === StatutPresence.ABSENT).length;
+    const cantine  = presences.filter((p) => p.statut === StatutPresence.CANTINE).length;
 
     return {
       date,
       total,
       present,
       absent,
+      justifie,
       cantine,
       tauxPresence: total > 0 ? Math.round((present / total) * 100) : 0,
     };
   }
 
+  /** Présences sur les 7 derniers jours */
+  async getPresences7Jours(ecoleId: string) {
+    const days = [];
+    for (let i = 6; i >= 0; i--) {
+      const d = new Date();
+      d.setDate(d.getDate() - i);
+      const dateStr = d.toISOString().slice(0, 10);
+      const p = await this.getPresencesJour(ecoleId, dateStr);
+      days.push(p);
+    }
+    return days;
+  }
+
   /** Synthèse des acquis par niveau pour une école et une période */
   async getSyntheseAcquis(ecoleId: string, periode: string) {
-    const id     = new Types.ObjectId(ecoleId);
+    const id = new Types.ObjectId(ecoleId);
 
     const acquis = await this.acquisModel.find({
       ecoleId: id,
@@ -80,14 +99,37 @@ export class DashboardService {
     };
   }
 
+  /** Élèves par section active */
+  async getElevesParSection(ecoleId: string, anneeScol: string) {
+    const id = new Types.ObjectId(ecoleId);
+    const sections = await this.sectionModel.find({ ecoleId: id, anneeScol, active: true }).lean().exec();
+    return Promise.all(sections.map(async (s) => {
+      const nbEleves = await this.eleveModel.countDocuments({ ecoleId: id, sectionId: s._id, actif: true }).exec();
+      return {
+        sectionId: s._id.toString(),
+        nom: s.nom,
+        niveau: s.niveau,
+        capacite: s.capacite,
+        nbEleves,
+        tauxRemplissage: Math.round((nbEleves / s.capacite) * 100),
+      };
+    }));
+  }
+
   /** Vue d'ensemble pour le directeur */
   async getVueEnsemble(ecoleId: string, periode: string) {
     const today = new Date().toISOString().slice(0, 10);
-    const [compteurs, presences, acquis] = await Promise.all([
+    const id = new Types.ObjectId(ecoleId);
+    const [compteurs, presencesAujourdhui, acquis, presences7jours, elevesParSection, elevesArchives, prochainsEvenements, inscriptionsRecentes] = await Promise.all([
       this.getCompteurs(ecoleId),
       this.getPresencesJour(ecoleId, today),
       this.getSyntheseAcquis(ecoleId, periode),
+      this.getPresences7Jours(ecoleId),
+      this.getElevesParSection(ecoleId, periode),
+      this.eleveModel.countDocuments({ ecoleId: id, actif: false }).exec(),
+      this.evenementModel.find({ ecoleId: id, dateDebut: { $gte: new Date() } }).sort({ dateDebut: 1 }).limit(5).select('titre type dateDebut dateFin destinataires').lean().exec(),
+      this.eleveModel.find({ ecoleId: id, actif: true }).sort({ createdAt: -1 }).limit(5).select('prenom nom genre createdAt sectionId').lean().exec(),
     ]);
-    return { compteurs, presencesAujourdhui: presences, acquis };
+    return { compteurs, presencesAujourdhui, acquis, presences7jours, elevesParSection, elevesArchives, prochainsEvenements, inscriptionsRecentes };
   }
 }
