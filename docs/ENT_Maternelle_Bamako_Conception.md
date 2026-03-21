@@ -11,10 +11,10 @@
 |---|---|
 | **Nom du projet** | ENT Maternelle Bamako |
 | **Client** | École maternelle — Bamako, Mali |
-| **Version doc** | 1.0 |
+| **Version doc** | 1.3 |
 | **Date création** | 20/03/2026 |
 | **Responsable technique** | À définir |
-| **Statut** | Initialisation |
+| **Statut** | MVP fonctionnel |
 
 ---
 
@@ -644,6 +644,62 @@ keycloak_data/
 
 ---
 
+## Sprint 8 — MVP Fonctionnel (21/03/2026)
+
+### Changements majeurs
+
+#### Authentification — Remplacement de Keycloak
+Keycloak a été remplacé par une authentification **JWT native NestJS + MongoDB + bcrypt** (Option B). Raison : éliminer la dépendance PostgreSQL et simplifier le déploiement.
+
+- `backend/src/auth/user.schema.ts` — Modèle User (email, passwordHash, roles, ecoleId, mfaSecret)
+- `backend/src/auth/auth.service.ts` — `login()`, `register()`, `refresh()`, `issueTokens()`
+- Claims JWT : `sub`, `email`, `realm_access.roles`, `mfa_verified`, `ecole_id`
+- MFA opt-in : `mfa_verified = !user.mfaSecret` (vrai si MFA non configurée)
+- Script d'amorçage : `backend/scripts/seed-admin.ts`
+
+#### Frontend Angular — 10 modules implémentés
+
+| Module | Composant | Fonctionnalités |
+|--------|-----------|-----------------|
+| Élèves | `eleves-list`, `eleve-detail` | CRUD complet (liste, création, édition, archivage) |
+| Messages | `messages` | Inbox/envoyés, compteur non-lus, composition, suppression |
+| Présences | `presences` | Saisie bulk par date, radio PRESENT/ABSENT/JUSTIFIÉ/CANTINE, stats |
+| Acquis | `acquis` | Sélection élève, upsert compétence/niveau/période |
+| Portfolio | `portfolio` | Upload fichiers MinIO, liste par élève, suppression |
+| Santé | `sante` | Consultation et édition PAI (allergies, pathologies, traitements) |
+| Sections | `sections` | CRUD sections PS/MS/GS/TPS, capacité, année scolaire |
+| Agenda | `agenda` | CRUD événements typés (REUNION, SORTIE, CONGÉ…), visibilité parents |
+| Dashboard | `dashboard` | Compteurs élèves actifs, présences du jour, taux d'acquis |
+| Inscriptions | `inscriptions` | Inscription élève dans une section, changement de section |
+
+#### Design system (styles.scss)
+Fichier global créé de zéro couvrant :
+- Variables CSS (couleurs, ombres, typographie)
+- Layout nav latérale fixe (`--nav-width: 220px`) + contenu principal
+- Boutons : `btn-primary`, `btn-secondary`, `btn-danger`, `btn-sm`
+- Formulaires : `form-group`, `form-card`, `form-actions`, `form-check`
+- États : `loading`, `error`, `success`, `empty`, `badge`
+- Composants spécifiques : élèves grid, messages onglets, tableau présences, cards agenda/sections/portfolio
+- Responsive mobile (breakpoint 768px)
+
+#### Corrections de bugs
+
+| Bug | Cause | Fix |
+|-----|-------|-----|
+| 403 Forbidden sur toutes les routes ADMIN | `Role.ADMIN` absent des `@Roles()` dans 7 controllers | Ajout `Role.ADMIN` à messages, acquis, portfolio, presences, consentements, sante, famille |
+| `[Symbol.iterator] is not a function` sur messages | Backend renvoie `{ items, total, page, limit }`, frontend attendait `Message[]` | `.pipe(map(r => r.items))` dans `MessagesApiService` |
+| `400 Bad Request` création section | `enseignantId: ''` envoyé — échoue `@IsMongoId()` | Champ omis du payload (`@IsOptional()` côté backend) |
+| `mfa_verified: false` bloque toutes les routes | `issueTokens()` forçait `false` | `mfa_verified = !user.mfaSecret` (opt-in) |
+| BSONError invalid ObjectId | `ecoleId` non mappé depuis le JWT | `decodeUser()` extrait `ecole_id` du JWT → `User.ecoleId` |
+
+#### Règle UX — Confirmation avant mutation
+Toutes les actions destructives ou irréversibles déclenchent un `confirm()` natif :
+- **Ajout** : créer élève, section, événement, acquis, inscription, envoi message, upload portfolio
+- **Modification** : sauvegarder élève, informations de santé, présences, changement de section
+- **Suppression** : archiver élève, supprimer section/événement/message/élément portfolio
+
+---
+
 ## Historique des versions
 
 | Version | Date | Auteur | Modifications |
@@ -651,6 +707,7 @@ keycloak_data/
 | 1.0 | 20/03/2026 | Direction projet | Création initiale |
 | 1.1 | 20/03/2026 | Direction projet | Stack mise à jour : Angular (front) + MongoDB/Mongoose (BD) |
 | 1.2 | 20/03/2026 | Direction projet | Angular version portée à 21+ (Signals, standalone par défaut) |
+| 1.3 | 21/03/2026 | Direction projet | Sprint 8 : MVP fonctionnel — auth native, 10 modules Angular, design system, corrections RBAC et bugs |
 
 ---
 

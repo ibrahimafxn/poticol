@@ -19,7 +19,7 @@
 
 ## En cours (In Progress)
 
-*(aucun sprint actif — Sprint 7 complété)*
+*(aucun sprint actif — Sprint 8 complété)*
 
 ---
 
@@ -78,6 +78,13 @@
 | S7-02 | nginx/nginx.prod.conf (TLS 1.2/1.3, rate-limit, gzip) | 2026-03-21 |
 | S7-03 | CI/CD GitHub Actions — job build-and-push GHCR (main) | 2026-03-21 |
 | S7-04 | CI/CD — suppression vars Keycloak, ajout tsc --noEmit  | 2026-03-21 |
+| S8-01 | Remplacement Keycloak par auth JWT native MongoDB+bcrypt | 2026-03-21 |
+| S8-02 | Frontend Angular : 10 modules (Messages, Présences, Acquis, Portfolio, Santé, Sections, Agenda, Dashboard, Inscriptions, Élèves CRUD) | 2026-03-21 |
+| S8-03 | Design system global Angular (styles.scss — layout, composants, responsive) | 2026-03-21 |
+| S8-04 | Correction RBAC : Role.ADMIN ajouté à tous les @Roles guards backend | 2026-03-21 |
+| S8-05 | Fix messages : extraction items[] de la réponse paginée | 2026-03-21 |
+| S8-06 | Fix sections : omission enseignantId vide (400 Bad Request) | 2026-03-21 |
+| S8-07 | UX : confirmation (confirm()) avant toute mutation (ajout, modification, suppression) | 2026-03-21 |
 
 ---
 
@@ -92,3 +99,4 @@
 > - Backend unitaire Sprint 5 : 97.2% stmts, 82.68% branches, 96.15% funcs ✅
 > - Backend E2E Sprint 5 : 138 tests (138 passés) — 348 tests au total ✅
 > - Backend E2E Sprint 6 : 142 tests (142 passés) — 0 erreur TypeScript prod ✅
+> - Sprint 8 : MVP fonctionnel — auth native JWT, 10 modules Angular, design system, RBAC corrigé, confirmations UX ✅
