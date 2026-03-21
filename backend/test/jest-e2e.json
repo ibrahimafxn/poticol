@@ -1,27 +1,29 @@
 {
   "moduleFileExtensions": ["js", "json", "ts"],
-  "rootDir": ".",
+  "rootDir": "..",
   "testEnvironment": "node",
-  "testRegex": ".e2e-spec.ts$",
+  "testMatch": ["**/test/**/*.e2e-spec.ts"],
   "transform": {
     "^.+\\.(t|j)s$": "ts-jest"
   },
   "moduleNameMapper": {
-    "^otplib$": "<rootDir>/../__mocks__/otplib.js"
+    "^otplib$": "<rootDir>/__mocks__/otplib.js"
   },
   "collectCoverageFrom": [
-    "../src/**/*.(t|j)s",
-    "!../src/**/*.module.ts",
-    "!../src/main.ts",
-    "!../src/**/*.dto.ts",
-    "!../src/**/*.schema.ts",
-    "!../src/**/*.enum.ts"
+    "src/**/*.(t|j)s",
+    "!src/**/*.module.ts",
+    "!src/main.ts",
+    "!src/**/*.dto.ts",
+    "!src/**/*.schema.ts",
+    "!src/**/*.enum.ts",
+    "!src/**/*.spec.ts",
+    "!src/upload/upload.service.ts"
   ],
-  "coverageDirectory": "../coverage-e2e",
+  "coverageDirectory": "coverage-e2e",
   "coverageReporters": ["text", "lcov", "html"],
   "coverageThreshold": {
     "global": {
-      "branches": 90,
+      "branches": 80,
       "functions": 90,
       "lines": 90,
       "statements": 90

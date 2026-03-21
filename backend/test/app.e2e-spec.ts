@@ -379,6 +379,214 @@ describe('AppController (e2e)', () => {
     });
   });
 
+  // ── Photo upload ──────────────────────────────────────────────────────────
+  describe('POST /api/v1/eleves/:id/photo', () => {
+    it('retourne 401 sans authentification', () => {
+      return request(app.getHttpServer())
+        .post(`/api/v1/eleves/${new Types.ObjectId()}/photo`)
+        .attach('photo', Buffer.from('fake-image'), { filename: 'test.jpg', contentType: 'image/jpeg' })
+        .expect(401);
+    });
+
+    it('retourne 400 si aucun fichier fourni', async () => {
+      const token = makeToken(jwtService, ['DIRECTEUR'], { mfaVerified: true });
+      return request(app.getHttpServer())
+        .post(`/api/v1/eleves/${new Types.ObjectId()}/photo`)
+        .set('Authorization', `Bearer ${token}`)
+        .expect(400);
+    });
+
+    it('retourne 400 si le format de fichier est invalide (PDF)', async () => {
+      const token = makeToken(jwtService, ['DIRECTEUR'], { mfaVerified: true });
+      return request(app.getHttpServer())
+        .post(`/api/v1/eleves/${new Types.ObjectId()}/photo`)
+        .set('Authorization', `Bearer ${token}`)
+        .attach('photo', Buffer.from('fake-pdf'), { filename: 'test.pdf', contentType: 'application/pdf' })
+        .expect(400);
+    });
+
+    it('retourne 400 si l\'élève n\'existe pas', async () => {
+      const token = makeToken(jwtService, ['DIRECTEUR'], { mfaVerified: true });
+      return request(app.getHttpServer())
+        .post(`/api/v1/eleves/${new Types.ObjectId()}/photo`)
+        .set('Authorization', `Bearer ${token}`)
+        .attach('photo', Buffer.from('fake-image'), { filename: 'photo.jpg', contentType: 'image/jpeg' })
+        .expect(400);
+    });
+
+    it('retourne 200 et l\'URL de la photo pour un élève existant (DIRECTEUR)', async () => {
+      const token = makeToken(jwtService, ['DIRECTEUR'], { mfaVerified: true });
+      const createRes = await request(app.getHttpServer())
+        .post('/api/v1/eleves')
+        .set('Authorization', `Bearer ${token}`)
+        .send({
+          ecoleId: ecoleId.toHexString(),
+          prenom: 'Photo',
+          nom: 'Test',
+          dateNaissance: '2020-01-01',
+        })
+        .expect(201);
+
+      const id = createRes.body._id as string;
+      const uploadRes = await request(app.getHttpServer())
+        .post(`/api/v1/eleves/${id}/photo`)
+        .set('Authorization', `Bearer ${token}`)
+        .attach('photo', Buffer.from('fake-image-data'), {
+          filename: 'photo.jpg',
+          contentType: 'image/jpeg',
+        })
+        .expect(201);
+
+      expect(uploadRes.body.photoUrl).toBeTruthy();
+    });
+
+    it('retourne 403 si PARENT tente d\'uploader', () => {
+      const token = makeToken(jwtService, ['PARENT'], { mfaVerified: true });
+      return request(app.getHttpServer())
+        .post(`/api/v1/eleves/${new Types.ObjectId()}/photo`)
+        .set('Authorization', `Bearer ${token}`)
+        .attach('photo', Buffer.from('fake'), { filename: 'photo.jpg', contentType: 'image/jpeg' })
+        .expect(403);
+    });
+  });
+
+  // ── Élève avec photoMinioPath ─────────────────────────────────────────────
+  describe('GET /api/v1/eleves/:id — avec photo', () => {
+    it('retourne l\'URL signée quand l\'élève a une photo', async () => {
+      const token = makeToken(jwtService, ['DIRECTEUR'], { mfaVerified: true });
+
+      // Créer un élève avec photoMinioPath directement en base
+      const eleveDoc = await eleveModel.create({
+        ecoleId,
+        prenom: 'AvecPhoto',
+        nom: 'Test',
+        dateNaissance: new Date('2020-06-15'),
+        photoMinioPath: 'ecole1/eleve1/photo.jpg',
+        actif: true,
+      });
+
+      const res = await request(app.getHttpServer())
+        .get(`/api/v1/eleves/${eleveDoc._id.toString()}`)
+        .set('Authorization', `Bearer ${token}`)
+        .expect(200);
+
+      expect(res.body.photoUrl).toBe('https://minio.test/photo.jpg');
+    });
+  });
+
+  // ── MFA invalide ──────────────────────────────────────────────────────────
+  describe('POST /api/v1/auth/mfa/verify — code invalide', () => {
+    it('retourne 400 si le code TOTP est invalide', async () => {
+      const token = makeToken(jwtService, ['DIRECTEUR'], { mfaVerified: true });
+      // eslint-disable-next-line @typescript-eslint/no-require-imports, @typescript-eslint/no-unsafe-assignment
+      const otplibMock = require('otplib');
+      // eslint-disable-next-line @typescript-eslint/no-unsafe-call, @typescript-eslint/no-unsafe-member-access
+      otplibMock.verifySync.mockReturnValueOnce({ valid: false });
+
+      return request(app.getHttpServer())
+        .post('/api/v1/auth/mfa/verify')
+        .set('Authorization', `Bearer ${token}`)
+        .send({ totp_code: '000000', user_id: 'test-user' })
+        .expect(400);
+    });
+  });
+
+  // ── Auth logout sans refresh token ────────────────────────────────────────
+  describe('POST /api/v1/auth/logout — sans refresh token', () => {
+    it('retourne 204 même sans refresh_token (déconnexion locale)', () => {
+      const token = makeToken(jwtService, ['DIRECTEUR'], { mfaVerified: true });
+      return request(app.getHttpServer())
+        .post('/api/v1/auth/logout')
+        .set('Authorization', `Bearer ${token}`)
+        .send({})
+        .expect(204);
+    });
+  });
+
+  // ── JwtStrategy — branches spéciales ─────────────────────────────────────
+  describe('JwtStrategy — branches', () => {
+    it('retourne 401 si le JWT n\'a pas de sub (payload invalide)', async () => {
+      // Signer un token sans le champ sub
+      const tokenWithoutSub = jwtService.sign(
+        { email: 'test@test.ml', realm_access: { roles: ['DIRECTEUR'] }, mfa_verified: true },
+        { secret: JWT_SECRET },
+      );
+      return request(app.getHttpServer())
+        .get(`/api/v1/eleves?ecoleId=${ecoleId}`)
+        .set('Authorization', `Bearer ${tokenWithoutSub}`)
+        .expect(401);
+    });
+
+    it('retourne 200 si le JWT n\'a pas realm_access (rôles vides → 403)', async () => {
+      const tokenNoRoles = jwtService.sign(
+        { sub: new Types.ObjectId().toHexString(), email: 'test@test.ml', mfa_verified: true },
+        { secret: JWT_SECRET },
+      );
+      // Pas de roles → MfaGuard passe (pas de rôle sensible) → RolesGuard : pas de rôle requis manquant
+      // Mais DIRECTEUR role est requis pour /eleves → 403
+      return request(app.getHttpServer())
+        .get(`/api/v1/eleves?ecoleId=${ecoleId}`)
+        .set('Authorization', `Bearer ${tokenNoRoles}`)
+        .expect(403);
+    });
+
+    it('retourne 200 si le JWT n\'a pas mfa_verified (mfa_verified = false → 403 si rôle sensible)', async () => {
+      const tokenNoMfa = jwtService.sign(
+        {
+          sub: new Types.ObjectId().toHexString(),
+          email: 'test@test.ml',
+          realm_access: { roles: ['DIRECTEUR'] },
+          // pas de mfa_verified → false par défaut
+        },
+        { secret: JWT_SECRET },
+      );
+      return request(app.getHttpServer())
+        .get(`/api/v1/eleves?ecoleId=${ecoleId}`)
+        .set('Authorization', `Bearer ${tokenNoMfa}`)
+        .expect(403);
+    });
+  });
+
+  // ── ElevesService — branches ──────────────────────────────────────────────
+  describe('ElevesService — branches', () => {
+    it('crée un élève avec sectionId (branche ternaire sectionId)', async () => {
+      const token = makeToken(jwtService, ['DIRECTEUR'], { mfaVerified: true });
+      const sectionId = new Types.ObjectId().toHexString();
+      const res = await request(app.getHttpServer())
+        .post('/api/v1/eleves')
+        .set('Authorization', `Bearer ${token}`)
+        .send({
+          ecoleId: ecoleId.toHexString(),
+          prenom: 'AvecSection',
+          nom: 'Test',
+          dateNaissance: '2021-02-14',
+          sectionId,
+        })
+        .expect(201);
+      expect(res.body.sectionId).toBeTruthy();
+    });
+
+    it('GET /eleves retourne les élèves sans photo (photoUrl null)', async () => {
+      const token = makeToken(jwtService, ['DIRECTEUR'], { mfaVerified: true });
+      const res = await request(app.getHttpServer())
+        .get(`/api/v1/eleves?ecoleId=${ecoleId}`)
+        .set('Authorization', `Bearer ${token}`)
+        .expect(200);
+      // Des élèves sans photo doivent avoir photoUrl null
+      const sansPhoto = (res.body as Array<{ photoUrl: string | null }>).filter(
+        (e) => e.photoUrl === null,
+      );
+      expect(sansPhoto.length).toBeGreaterThan(0);
+    });
+  });
+
+  // ── RolesGuard — branches ─────────────────────────────────────────────────
+  describe('RolesGuard — branches', () => {
+    it('retourne 200 sur une route sans @Roles (GET /)', () => {
+      return request(app.getHttpServer()).get('/').expect(200);
+    });
+  });
+
   // ── AuthService méthodes directes ─────────────────────────────────────────
   describe('AuthService', () => {
     it('generateTotpSecret retourne un secret et une URL otpauth', () => {
