@@ -53,6 +53,7 @@ export class ElevesListComponent implements OnInit {
 
   createEleve() {
     if (!this.prenom() || !this.nom() || !this.dateNaissance()) return;
+    if (!confirm(`Créer l'élève ${this.prenom()} ${this.nom()} ?`)) return;
     this.saving.set(true);
     const payload: CreateElevePayload = {
       ecoleId:       this.auth.currentUser()?.ecoleId ?? '',

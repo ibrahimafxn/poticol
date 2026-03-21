@@ -58,6 +58,7 @@ export class AgendaComponent implements OnInit {
 
   createEvenement(): void {
     if (!this.titre() || !this.dateDebut() || !this.dateFin()) return;
+    if (!confirm(`Créer l'événement "${this.titre()}" ?`)) return;
 
     this.loading.set(true);
     this.error.set(null);
@@ -89,6 +90,7 @@ export class AgendaComponent implements OnInit {
   }
 
   removeEvenement(id: string): void {
+    if (!confirm('Supprimer cet événement ?')) return;
     this.agendaApi.remove(id).subscribe({
       next: () => this.evenements.update((evs) => evs.filter((e) => e._id !== id)),
       error: () => this.error.set("Impossible de supprimer l'événement."),

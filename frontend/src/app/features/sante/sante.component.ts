@@ -91,6 +91,7 @@ export class SanteComponent implements OnInit {
   saveSante(): void {
     const eleveId = this.selectedEleveId();
     if (!eleveId) return;
+    if (!confirm('Sauvegarder les informations de santé ?')) return;
 
     this.loading.set(true);
     this.error.set(null);

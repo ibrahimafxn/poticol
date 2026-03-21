@@ -50,6 +50,7 @@ export class SectionsComponent implements OnInit {
 
   createSection(): void {
     if (!this.nom()) return;
+    if (!confirm(`Créer la section "${this.nom()}" (${this.niveau()}) ?`)) return;
 
     this.loading.set(true);
     this.error.set(null);
@@ -76,6 +77,7 @@ export class SectionsComponent implements OnInit {
   }
 
   removeSection(id: string): void {
+    if (!confirm('Supprimer cette section ?')) return;
     this.sectionsApi.remove(id).subscribe({
       next: () => this.sections.update((s) => s.filter((sec) => sec._id !== id)),
       error: () => this.error.set('Impossible de supprimer la section.'),

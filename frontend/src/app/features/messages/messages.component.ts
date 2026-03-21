@@ -82,6 +82,7 @@ export class MessagesComponent implements OnInit {
     if (!this.newDestinataire() || !this.newSujet() || !this.newCorps()) {
       return;
     }
+    if (!confirm(`Envoyer le message "${this.newSujet()}" ?`)) return;
 
     this.loading.set(true);
     this.error.set(null);
@@ -121,6 +122,7 @@ export class MessagesComponent implements OnInit {
   }
 
   deleteMsg(id: string): void {
+    if (!confirm('Supprimer ce message ?')) return;
     this.messagesApi.deleteMessage(id).subscribe({
       next: () => {
         this.inbox.update((msgs) => msgs.filter((m) => m._id !== id));

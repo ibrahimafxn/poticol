@@ -79,6 +79,7 @@ export class PortfolioComponent implements OnInit {
     const file = this.selectedFile();
     const eleveId = this.selectedEleveId();
     if (!file || !eleveId || !this.newTitre()) return;
+    if (!confirm(`Ajouter "${this.newTitre()}" au portfolio ?`)) return;
 
     this.uploading.set(true);
     this.error.set(null);
@@ -99,6 +100,7 @@ export class PortfolioComponent implements OnInit {
   }
 
   deleteItem(id: string): void {
+    if (!confirm('Supprimer cet élément du portfolio ?')) return;
     this.portfolioApi.deleteItem(id).subscribe({
       next: () => this.items.update((items) => items.filter((i) => i._id !== id)),
       error: () => this.error.set("Impossible de supprimer l'élément."),

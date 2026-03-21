@@ -79,6 +79,7 @@ export class AcquisComponent implements OnInit {
   submitAcquis(): void {
     const eleveId = this.selectedEleveId();
     if (!eleveId || !this.newCompetence()) return;
+    if (!confirm(`Enregistrer l'acquis "${this.newCompetence()}" (${this.newNiveau()}) ?`)) return;
 
     this.loading.set(true);
     this.error.set(null);

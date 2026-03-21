@@ -53,6 +53,7 @@ export class EleveDetailComponent implements OnInit {
   }
 
   saveEdit() {
+    if (!confirm('Sauvegarder les modifications ?')) return;
     this.saving.set(true);
     this.elevesApi
       .updateEleve(this.id, {

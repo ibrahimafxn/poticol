@@ -63,6 +63,7 @@ export class PresencesComponent implements OnInit {
       statut: (presencesMap[e._id] ?? 'PRESENT') as 'PRESENT' | 'ABSENT' | 'JUSTIFIE' | 'CANTINE',
       date: this.selectedDate(),
     }));
+    if (!confirm(`Enregistrer les présences du ${this.selectedDate()} pour ${entries.length} élève(s) ?`)) return;
 
     this.loading.set(true);
     this.error.set(null);

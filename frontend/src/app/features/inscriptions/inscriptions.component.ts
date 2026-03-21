@@ -60,6 +60,7 @@ export class InscriptionsComponent implements OnInit {
 
   inscrire(): void {
     if (!this.eleveId() || !this.sectionId() || !this.anneeScol()) return;
+    if (!confirm('Confirmer l\'inscription de cet élève dans cette section ?')) return;
 
     this.loading.set(true);
     this.error.set(null);
@@ -80,6 +81,7 @@ export class InscriptionsComponent implements OnInit {
 
   changerSection(): void {
     if (!this.changerEleveId() || !this.nouvelleSectionId()) return;
+    if (!confirm('Confirmer le changement de section ?')) return;
 
     this.loading.set(true);
     this.error.set(null);
