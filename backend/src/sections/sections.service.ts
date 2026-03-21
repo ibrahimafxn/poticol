@@ -1,0 +1,81 @@
+import { Injectable, NotFoundException, ConflictException } from '@nestjs/common';
+import { InjectModel } from '@nestjs/mongoose';
+import { Model, Types } from 'mongoose';
+import { Section, SectionDocument } from './section.schema';
+import { Eleve, EleveDocument } from '../eleves/eleve.schema';
+import { CreateSectionDto } from './dto/create-section.dto';
+import { UpdateSectionDto } from './dto/update-section.dto';
+
+@Injectable()
+export class SectionsService {
+  constructor(
+    @InjectModel(Section.name) private sectionModel: Model<SectionDocument>,
+    @InjectModel(Eleve.name)   private eleveModel: Model<EleveDocument>,
+  ) {}
+
+  async findByEcole(ecoleId: string, anneeScol?: string) {
+    const filter: Record<string, unknown> = { ecoleId: new Types.ObjectId(ecoleId) };
+    if (anneeScol) filter.anneeScol = anneeScol;
+    return this.sectionModel.find(filter).sort({ niveau: 1, nom: 1 }).lean().exec();
+  }
+
+  async findById(id: string) {
+    const section = await this.sectionModel.findById(id).lean().exec();
+    if (!section) throw new NotFoundException('Section introuvable');
+    return section;
+  }
+
+  async create(dto: CreateSectionDto) {
+    const exists = await this.sectionModel.findOne({
+      ecoleId:   new Types.ObjectId(dto.ecoleId),
+      nom:       dto.nom,
+      anneeScol: dto.anneeScol,
+    }).lean().exec();
+    if (exists) throw new ConflictException(`Une section "${dto.nom}" existe déjà pour ${dto.anneeScol}`);
+
+    return this.sectionModel.create({
+      ecoleId:      new Types.ObjectId(dto.ecoleId),
+      nom:          dto.nom,
+      niveau:       dto.niveau,
+      enseignantId: dto.enseignantId ? new Types.ObjectId(dto.enseignantId) : null,
+      capacite:     dto.capacite ?? 25,
+      anneeScol:    dto.anneeScol,
+      active:       true,
+    });
+  }
+
+  async update(id: string, dto: UpdateSectionDto) {
+    const update: Record<string, unknown> = {};
+    if (dto.nom          !== undefined) update.nom          = dto.nom;
+    if (dto.enseignantId !== undefined) update.enseignantId = new Types.ObjectId(dto.enseignantId);
+    if (dto.capacite     !== undefined) update.capacite     = dto.capacite;
+    if (dto.active       !== undefined) update.active       = dto.active;
+
+    const section = await this.sectionModel
+      .findByIdAndUpdate(id, update, { new: true })
+      .lean()
+      .exec();
+    if (!section) throw new NotFoundException('Section introuvable');
+    return section;
+  }
+
+  async remove(id: string) {
+    const section = await this.sectionModel.findByIdAndDelete(id).lean().exec();
+    if (!section) throw new NotFoundException('Section introuvable');
+    // Désaffecter les élèves
+    await this.eleveModel.updateMany(
+      { sectionId: new Types.ObjectId(id) },
+      { $unset: { sectionId: '' } },
+    );
+    return { message: 'Section supprimée' };
+  }
+
+  async findElevesBySection(id: string) {
+    const section = await this.sectionModel.findById(id).lean().exec();
+    if (!section) throw new NotFoundException('Section introuvable');
+    return this.eleveModel
+      .find({ sectionId: new Types.ObjectId(id), actif: true })
+      .lean()
+      .exec();
+  }
+}

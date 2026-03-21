@@ -20,6 +20,10 @@ import { MessagesModule } from './messages/messages.module';
 import { NotificationsModule } from './notifications/notifications.module';
 import { RgpdModule } from './rgpd/rgpd.module';
 import { PurgeModule } from './purge/purge.module';
+import { SectionsModule } from './sections/sections.module';
+import { AgendaModule } from './agenda/agenda.module';
+import { DashboardModule } from './dashboard/dashboard.module';
+import { InscriptionsModule } from './inscriptions/inscriptions.module';
 
 @Module({
   imports: [
@@ -48,6 +52,10 @@ import { PurgeModule } from './purge/purge.module';
     NotificationsModule,
     RgpdModule,
     PurgeModule,
+    SectionsModule,
+    AgendaModule,
+    DashboardModule,
+    InscriptionsModule,
   ],
   controllers: [AppController],
   providers: [AppService],

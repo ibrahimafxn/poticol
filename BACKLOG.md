@@ -57,6 +57,12 @@
 | S4-04 | Purges automatiques (cron @nestjs/schedule)           | 2026-03-21 |
 | S4-05 | Tests unitaires Sprint 4 (168 tests, 97.72% stmts)    | 2026-03-21 |
 | S4-06 | Tests E2E Sprint 4 (117 tests, 285 au total)          | 2026-03-21 |
+| S5-01 | Module Sections PS/MS/GS (CRUD, capacité, année scol) | 2026-03-21 |
+| S5-02 | Module Agenda (événements école-famille, RBAC créateur)| 2026-03-21 |
+| S5-03 | Module Dashboard (compteurs, présences, acquis, vue d'ensemble) | 2026-03-21 |
+| S5-04 | Module Inscriptions (affectation, transfert, clôture année) | 2026-03-21 |
+| S5-05 | Tests unitaires Sprint 5 (210 tests, 97.2% stmts)     | 2026-03-21 |
+| S5-06 | Tests E2E Sprint 5 (138 tests, 348 au total)          | 2026-03-21 |
 
 ---
 
@@ -68,3 +74,5 @@
 > - Backend E2E Sprint 3 : 97 tests (97 passés) — 230 tests au total ✅
 > - Backend unitaire Sprint 4 : 97.72% stmts, 83.51% branches, 95.19% funcs ✅
 > - Backend E2E Sprint 4 : 117 tests (117 passés) — 285 tests au total ✅
+> - Backend unitaire Sprint 5 : 97.2% stmts, 82.68% branches, 96.15% funcs ✅
+> - Backend E2E Sprint 5 : 138 tests (138 passés) — 348 tests au total ✅

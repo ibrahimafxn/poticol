@@ -18,6 +18,10 @@ import { NiveauMaitrise } from './../src/acquis/acquis.schema';
 import { TypeFichier } from './../src/portfolio/portfolio-item.schema';
 import { Message } from './../src/messages/message.schema';
 import { Notification } from './../src/notifications/notification.schema';
+import { Section } from './../src/sections/section.schema';
+import { Evenement } from './../src/agenda/evenement.schema';
+import { NiveauSection } from './../src/sections/section.schema';
+import { TypeEvenement } from './../src/agenda/evenement.schema';
 
 // ── Variables d'environnement pour les tests ──────────────────────────────
 const JWT_SECRET = 'ci-test-secret-256-bits-minimum-length-here';
@@ -67,6 +71,8 @@ describe('AppController (e2e)', () => {
   let acquisModel: Model<InstanceType<typeof Acquis>>;
   let messageModel: Model<InstanceType<typeof Message>>;
   let notifModel: Model<InstanceType<typeof Notification>>;
+  let sectionModel: Model<InstanceType<typeof Section>>;
+  let evenementModel: Model<InstanceType<typeof Evenement>>;
 
   const ecoleId = new Types.ObjectId();
 
@@ -108,6 +114,12 @@ describe('AppController (e2e)', () => {
     notifModel = moduleFixture.get<Model<InstanceType<typeof Notification>>>(
       getModelToken(Notification.name),
     );
+    sectionModel = moduleFixture.get<Model<InstanceType<typeof Section>>>(
+      getModelToken(Section.name),
+    );
+    evenementModel = moduleFixture.get<Model<InstanceType<typeof Evenement>>>(
+      getModelToken(Evenement.name),
+    );
     await eleveModel.deleteMany({});
     await journalModel.deleteMany({});
     await presenceModel.deleteMany({});
@@ -125,6 +137,8 @@ describe('AppController (e2e)', () => {
     await acquisModel.deleteMany({});
     await messageModel.deleteMany({});
     await notifModel.deleteMany({});
+    await sectionModel.deleteMany({});
+    await evenementModel.deleteMany({});
     await app.close();
   });
 
@@ -1683,6 +1697,250 @@ describe('AppController (e2e)', () => {
         .expect(200);
       expect(res.body.module).toBe('sante');
       await eleveModel.deleteOne({ _id: eleve._id });
+    });
+  });
+
+  // ── Sections ──────────────────────────────────────────────────────────────
+  describe('Sections', () => {
+    const secEcoleId = new Types.ObjectId();
+
+    afterEach(async () => {
+      await sectionModel.deleteMany({ ecoleId: secEcoleId });
+    });
+
+    it('GET /api/v1/sections retourne 401 sans token', () => {
+      return request(app.getHttpServer())
+        .get(`/api/v1/sections?ecoleId=${secEcoleId}`)
+        .expect(401);
+    });
+
+    it('GET /api/v1/sections retourne 403 pour PARENT', () => {
+      const token = makeToken(jwtService, ['PARENT'], { mfaVerified: true });
+      return request(app.getHttpServer())
+        .get(`/api/v1/sections?ecoleId=${secEcoleId}`)
+        .set('Authorization', `Bearer ${token}`)
+        .expect(403);
+    });
+
+    it('GET /api/v1/sections retourne 200 et liste vide', async () => {
+      const token = makeToken(jwtService, ['DIRECTEUR'], { mfaVerified: true });
+      const res = await request(app.getHttpServer())
+        .get(`/api/v1/sections?ecoleId=${secEcoleId}`)
+        .set('Authorization', `Bearer ${token}`)
+        .expect(200);
+      expect(Array.isArray(res.body)).toBe(true);
+    });
+
+    it('POST /api/v1/sections crée une section', async () => {
+      const token = makeToken(jwtService, ['DIRECTEUR'], { mfaVerified: true });
+      const res = await request(app.getHttpServer())
+        .post('/api/v1/sections')
+        .set('Authorization', `Bearer ${token}`)
+        .send({
+          ecoleId:   secEcoleId.toHexString(),
+          nom:       'PS Baobab',
+          niveau:    NiveauSection.PS,
+          anneeScol: '2025-2026',
+        })
+        .expect(201);
+      expect(res.body).toHaveProperty('nom', 'PS Baobab');
+    });
+
+    it('POST /api/v1/sections retourne 409 si doublon', async () => {
+      const token = makeToken(jwtService, ['DIRECTEUR'], { mfaVerified: true });
+      const body = { ecoleId: secEcoleId.toHexString(), nom: 'MS A', niveau: NiveauSection.MS, anneeScol: '2025-2026' };
+      await request(app.getHttpServer())
+        .post('/api/v1/sections')
+        .set('Authorization', `Bearer ${token}`)
+        .send(body)
+        .expect(201);
+      await request(app.getHttpServer())
+        .post('/api/v1/sections')
+        .set('Authorization', `Bearer ${token}`)
+        .send(body)
+        .expect(409);
+    });
+
+    it('GET /api/v1/sections/:id/eleves retourne les élèves de la section', async () => {
+      const token = makeToken(jwtService, ['DIRECTEUR'], { mfaVerified: true });
+      const sec = await sectionModel.create({
+        ecoleId: secEcoleId, nom: 'GS C', niveau: NiveauSection.GS,
+        capacite: 25, anneeScol: '2025-2026', active: true,
+      });
+      const res = await request(app.getHttpServer())
+        .get(`/api/v1/sections/${sec._id.toString()}/eleves`)
+        .set('Authorization', `Bearer ${token}`)
+        .expect(200);
+      expect(Array.isArray(res.body)).toBe(true);
+    });
+  });
+
+  // ── Agenda ────────────────────────────────────────────────────────────────
+  describe('Agenda', () => {
+    const agEcoleId = new Types.ObjectId();
+    const agUserId  = new Types.ObjectId();
+
+    afterEach(async () => {
+      await evenementModel.deleteMany({ ecoleId: agEcoleId });
+    });
+
+    it('GET /api/v1/agenda retourne 401 sans token', () => {
+      return request(app.getHttpServer())
+        .get(`/api/v1/agenda?ecoleId=${agEcoleId}`)
+        .expect(401);
+    });
+
+    it('GET /api/v1/agenda retourne 200 et liste vide pour PARENT', async () => {
+      const token = makeToken(jwtService, ['PARENT'], { mfaVerified: true });
+      const res = await request(app.getHttpServer())
+        .get(`/api/v1/agenda?ecoleId=${agEcoleId}`)
+        .set('Authorization', `Bearer ${token}`)
+        .expect(200);
+      expect(Array.isArray(res.body)).toBe(true);
+    });
+
+    it('POST /api/v1/agenda crée un événement', async () => {
+      const token = makeToken(jwtService, ['ENSEIGNANT'], { mfaVerified: true, userId: agUserId.toHexString() });
+      const res = await request(app.getHttpServer())
+        .post('/api/v1/agenda')
+        .set('Authorization', `Bearer ${token}`)
+        .send({
+          ecoleId:   agEcoleId.toHexString(),
+          titre:     'Réunion parents',
+          dateDebut: '2026-05-01T17:00:00Z',
+          dateFin:   '2026-05-01T19:00:00Z',
+          type:      TypeEvenement.REUNION,
+        })
+        .expect(201);
+      expect(res.body).toHaveProperty('titre', 'Réunion parents');
+    });
+
+    it('POST /api/v1/agenda retourne 403 pour PARENT', () => {
+      const token = makeToken(jwtService, ['PARENT'], { mfaVerified: true });
+      return request(app.getHttpServer())
+        .post('/api/v1/agenda')
+        .set('Authorization', `Bearer ${token}`)
+        .send({
+          ecoleId: agEcoleId.toHexString(), titre: 'Test',
+          dateDebut: '2026-05-01T17:00:00Z', dateFin: '2026-05-01T19:00:00Z',
+          type: TypeEvenement.AUTRE,
+        })
+        .expect(403);
+    });
+
+    it('DELETE /api/v1/agenda/:id retourne 404 si inexistant', () => {
+      const token = makeToken(jwtService, ['DIRECTEUR'], { mfaVerified: true });
+      return request(app.getHttpServer())
+        .delete(`/api/v1/agenda/${new Types.ObjectId().toHexString()}`)
+        .set('Authorization', `Bearer ${token}`)
+        .expect(404);
+    });
+  });
+
+  // ── Dashboard ─────────────────────────────────────────────────────────────
+  describe('Dashboard', () => {
+    const dashEcoleId = new Types.ObjectId();
+
+    it('GET /api/v1/dashboard/compteurs retourne 401 sans token', () => {
+      return request(app.getHttpServer())
+        .get(`/api/v1/dashboard/compteurs?ecoleId=${dashEcoleId}`)
+        .expect(401);
+    });
+
+    it('GET /api/v1/dashboard/compteurs retourne 403 pour ENSEIGNANT', () => {
+      const token = makeToken(jwtService, ['ENSEIGNANT'], { mfaVerified: true });
+      return request(app.getHttpServer())
+        .get(`/api/v1/dashboard/compteurs?ecoleId=${dashEcoleId}`)
+        .set('Authorization', `Bearer ${token}`)
+        .expect(403);
+    });
+
+    it('GET /api/v1/dashboard/compteurs retourne les compteurs pour DIRECTEUR', async () => {
+      const token = makeToken(jwtService, ['DIRECTEUR'], { mfaVerified: true });
+      const res = await request(app.getHttpServer())
+        .get(`/api/v1/dashboard/compteurs?ecoleId=${dashEcoleId}`)
+        .set('Authorization', `Bearer ${token}`)
+        .expect(200);
+      expect(res.body).toHaveProperty('elevesActifs');
+      expect(res.body).toHaveProperty('messagesNonLus');
+    });
+
+    it('GET /api/v1/dashboard/presences retourne le taux du jour', async () => {
+      const token = makeToken(jwtService, ['DIRECTEUR'], { mfaVerified: true });
+      const res = await request(app.getHttpServer())
+        .get(`/api/v1/dashboard/presences?ecoleId=${dashEcoleId}&date=2026-04-01`)
+        .set('Authorization', `Bearer ${token}`)
+        .expect(200);
+      expect(res.body).toHaveProperty('tauxPresence');
+      expect(res.body).toHaveProperty('total');
+    });
+
+    it('GET /api/v1/dashboard/acquis retourne la synthèse', async () => {
+      const token = makeToken(jwtService, ['DIRECTEUR'], { mfaVerified: true });
+      const res = await request(app.getHttpServer())
+        .get(`/api/v1/dashboard/acquis?ecoleId=${dashEcoleId}&periode=2026-S1`)
+        .set('Authorization', `Bearer ${token}`)
+        .expect(200);
+      expect(res.body).toHaveProperty('tauxAcquis');
+      expect(res.body).toHaveProperty('parNiveau');
+    });
+
+    it('GET /api/v1/dashboard/vue-ensemble retourne les trois sections', async () => {
+      const token = makeToken(jwtService, ['DIRECTEUR'], { mfaVerified: true });
+      const res = await request(app.getHttpServer())
+        .get(`/api/v1/dashboard/vue-ensemble?ecoleId=${dashEcoleId}&periode=2026-S1`)
+        .set('Authorization', `Bearer ${token}`)
+        .expect(200);
+      expect(res.body).toHaveProperty('compteurs');
+      expect(res.body).toHaveProperty('presencesAujourdhui');
+      expect(res.body).toHaveProperty('acquis');
+    });
+  });
+
+  // ── Inscriptions ──────────────────────────────────────────────────────────
+  describe('Inscriptions', () => {
+    const insEcoleId = new Types.ObjectId();
+
+    afterEach(async () => {
+      await sectionModel.deleteMany({ ecoleId: insEcoleId });
+    });
+
+    it('POST /api/v1/inscriptions retourne 401 sans token', () => {
+      return request(app.getHttpServer())
+        .post('/api/v1/inscriptions')
+        .send({ eleveId: new Types.ObjectId(), sectionId: new Types.ObjectId(), anneeScol: '2025-2026' })
+        .expect(401);
+    });
+
+    it('POST /api/v1/inscriptions retourne 403 pour ENSEIGNANT', () => {
+      const token = makeToken(jwtService, ['ENSEIGNANT'], { mfaVerified: true });
+      return request(app.getHttpServer())
+        .post('/api/v1/inscriptions')
+        .set('Authorization', `Bearer ${token}`)
+        .send({ eleveId: new Types.ObjectId(), sectionId: new Types.ObjectId(), anneeScol: '2025-2026' })
+        .expect(403);
+    });
+
+    it('POST /api/v1/inscriptions retourne 404 si élève inexistant', () => {
+      const token = makeToken(jwtService, ['DIRECTEUR'], { mfaVerified: true });
+      return request(app.getHttpServer())
+        .post('/api/v1/inscriptions')
+        .set('Authorization', `Bearer ${token}`)
+        .send({
+          eleveId:   new Types.ObjectId().toHexString(),
+          sectionId: new Types.ObjectId().toHexString(),
+          anneeScol: '2025-2026',
+        })
+        .expect(404);
+    });
+
+    it('POST /api/v1/inscriptions/cloture-annee retourne 403 pour DIRECTEUR', () => {
+      const token = makeToken(jwtService, ['DIRECTEUR'], { mfaVerified: true });
+      return request(app.getHttpServer())
+        .post('/api/v1/inscriptions/cloture-annee')
+        .set('Authorization', `Bearer ${token}`)
+        .send({ ecoleId: insEcoleId.toHexString(), anneeScol: '2025-2026' })
+        .expect(403);
     });
   });
 });
