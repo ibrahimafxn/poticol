@@ -19,8 +19,7 @@ export class PortfolioApiService {
   private base = `${environment.apiUrl}/portfolio`;
 
   getByEleve(eleveId: string) {
-    const params = new HttpParams().set('eleveId', eleveId);
-    return this.http.get<PortfolioItem[]>(this.base, { params });
+    return this.http.get<PortfolioItem[]>(`${this.base}/${eleveId}`);
   }
 
   upload(eleveId: string, ecoleId: string, file: File, titre: string) {
