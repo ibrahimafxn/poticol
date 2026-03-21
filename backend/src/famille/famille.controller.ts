@@ -1,9 +1,12 @@
 import {
   Controller,
   Get,
+  Post,
   Put,
+  Delete,
   Param,
   Body,
+  Query,
   UseGuards,
   HttpCode,
   HttpStatus,
@@ -11,12 +14,37 @@ import {
 } from '@nestjs/common';
 import { FamilleService } from './famille.service';
 import { UpdateFamilleDto } from './dto/update-famille.dto';
+import { CreateParentDto } from './dto/create-parent.dto';
 import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
 import { RolesGuard } from '../auth/guards/roles.guard';
 import { Roles } from '../auth/decorators/roles.decorator';
 import { Role } from '../common/enums/roles.enum';
 import { LogsService } from '../logs/logs.service';
 import { ActionLog } from '../logs/journal-acces.schema';
+
+@Controller('api/v1/parents')
+@UseGuards(JwtAuthGuard, RolesGuard)
+export class AllParentsController {
+  constructor(private readonly familleService: FamilleService) {}
+
+  @Get()
+  @Roles(Role.DIRECTEUR, Role.ADMIN)
+  listAllParents(@Request() req: AuthRequest) {
+    return this.familleService.listAllParents(req.user.ecoleId ?? '');
+  }
+}
+
+@Controller('api/v1/users')
+@UseGuards(JwtAuthGuard, RolesGuard)
+export class UsersListController {
+  constructor(private readonly familleService: FamilleService) {}
+
+  @Get()
+  @Roles(Role.DIRECTEUR, Role.ADMIN, Role.ENSEIGNANT, Role.ATSEM)
+  listUsers(@Request() req: AuthRequest, @Query('role') role?: string) {
+    return this.familleService.listUsersByRole(req.user.ecoleId ?? '', role);
+  }
+}
 
 interface AuthRequest {
   user: { userId: string; ecoleId?: string };
@@ -63,5 +91,29 @@ export class FamilleController {
       userAgent: req.headers['user-agent'],
     }).catch(() => {/* non-bloquant */});
     return result;
+  }
+
+  /** GET /parents — comptes parents liés */
+  @Get('parents')
+  @Roles(Role.DIRECTEUR, Role.ADMIN)
+  getParents(@Param('id') id: string) {
+    return this.familleService.getParents(id);
+  }
+
+  /** POST /parents — créer un compte parent et le lier */
+  @Post('parents')
+  @Roles(Role.DIRECTEUR, Role.ADMIN)
+  @HttpCode(HttpStatus.CREATED)
+  createParent(@Param('id') id: string, @Body() dto: CreateParentDto, @Request() req: AuthRequest) {
+    const ecoleId = req.user.ecoleId ?? '';
+    return this.familleService.createParent(id, dto, ecoleId);
+  }
+
+  /** DELETE /parents/:userId — délier un compte parent */
+  @Delete('parents/:userId')
+  @Roles(Role.DIRECTEUR, Role.ADMIN)
+  @HttpCode(HttpStatus.OK)
+  unlinkParent(@Param('id') id: string, @Param('userId') userId: string) {
+    return this.familleService.unlinkParent(id, userId);
   }
 }

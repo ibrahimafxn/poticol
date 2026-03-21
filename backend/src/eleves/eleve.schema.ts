@@ -45,6 +45,9 @@ export class ResponsableLegalSubdoc {
   email: string | null;
 
   @Prop({ type: String, default: null })
+  adresse: string | null;
+
+  @Prop({ type: String, default: null })
   situationFamiliale: string | null;  // chiffré AES-256
 
   @Prop({ default: false })

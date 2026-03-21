@@ -31,6 +31,175 @@
     </div>
   }
 
+  <!-- Section responsables légaux -->
+  @if (eleve() && !editMode()) {
+    <div class="parents-section">
+      <div class="parents-section-header">
+        <h3>Responsables légaux</h3>
+        <button class="btn-secondary btn-sm" (click)="showResponsableForm.set(!showResponsableForm())">
+          {{ showResponsableForm() ? 'Annuler' : '+ Ajouter' }}
+        </button>
+      </div>
+
+      @if (respSuccess()) { <p class="success">{{ respSuccess() }}</p> }
+
+      @if (showResponsableForm()) {
+        <div class="parent-form">
+          <div class="form-row">
+            <div class="form-group">
+              <label>Lien</label>
+              <select [value]="respType()" (change)="respType.set($any($event.target).value)">
+                @for (opt of typeResponsableOptions; track opt.value) {
+                  <option [value]="opt.value">{{ opt.label }}</option>
+                }
+              </select>
+            </div>
+            <div class="form-group">
+              <label>Prénom *</label>
+              <input type="text" [value]="respPrenom()" (input)="respPrenom.set($any($event.target).value)" />
+            </div>
+            <div class="form-group">
+              <label>Nom *</label>
+              <input type="text" [value]="respNom()" (input)="respNom.set($any($event.target).value)" />
+            </div>
+          </div>
+          <div class="form-row">
+            <div class="form-group">
+              <label>Téléphone</label>
+              <input type="tel" [value]="respTelephone()" (input)="respTelephone.set($any($event.target).value)" placeholder="+223 XX XX XX XX" />
+            </div>
+            <div class="form-group">
+              <label>Email</label>
+              <input type="email" [value]="respEmail()" (input)="respEmail.set($any($event.target).value)" />
+            </div>
+          </div>
+          <div class="form-row">
+            <div class="form-group" style="flex:1 1 100%">
+              <label>Adresse</label>
+              <input type="text" [value]="respAdresse()" (input)="respAdresse.set($any($event.target).value)" placeholder="Rue, quartier, ville..." />
+            </div>
+          </div>
+          <div class="form-row">
+            <div class="form-group">
+              <label>Situation familiale</label>
+              <select [value]="respSituation()" (change)="respSituation.set($any($event.target).value)">
+                @for (opt of situationFamilialeOptions; track opt) {
+                  <option [value]="opt">{{ opt || '— Non renseigné —' }}</option>
+                }
+              </select>
+            </div>
+            <div class="form-group form-check" style="align-self:flex-end">
+              <label>
+                <input type="checkbox" [checked]="respAutorite()" (change)="respAutorite.set($any($event.target).checked)" />
+                Autorité parentale
+              </label>
+            </div>
+          </div>
+          <button class="btn-primary" (click)="addResponsable()" [disabled]="respLoading()">
+            {{ respLoading() ? 'Enregistrement...' : 'Ajouter' }}
+          </button>
+        </div>
+      }
+
+      @if (responsables().length > 0) {
+        <ul class="parents-list">
+          @for (r of responsables(); track $index) {
+            <li class="parent-item">
+              <div class="parent-info">
+                <span class="parent-name">
+                  <span class="genre-tag">{{ typeLabel(r.type) }}</span>
+                  {{ r.prenom }} {{ r.nom }}
+                  @if (r.autoriteParentale) { <span class="badge-autorite">Autorité parentale</span> }
+                </span>
+                @if (r.telephone) { <span class="parent-email">📞 {{ r.telephone }}</span> }
+                @if (r.email) { <span class="parent-email">✉ {{ r.email }}</span> }
+                @if (r.adresse) { <span class="parent-email">📍 {{ r.adresse }}</span> }
+                @if (r.situationFamiliale) { <span class="parent-email">👨‍👩‍👧 {{ r.situationFamiliale }}</span> }
+              </div>
+              <button class="btn-sm btn-danger" (click)="removeResponsable($index)">Supprimer</button>
+            </li>
+          }
+        </ul>
+      } @else {
+        <p class="empty">Aucun responsable légal enregistré.</p>
+      }
+    </div>
+  }
+
+  <!-- Section comptes parents -->
+  @if (eleve() && !editMode()) {
+    <div class="parents-section">
+      <div class="parents-section-header">
+        <h3>Comptes parents</h3>
+        <button class="btn-secondary btn-sm" (click)="openParentForm()">
+          {{ showParentForm() ? 'Annuler' : '+ Ajouter un compte' }}
+        </button>
+      </div>
+
+      @if (parentSuccess()) { <p class="success">{{ parentSuccess() }}</p> }
+
+      @if (showParentForm()) {
+        <div class="parent-form">
+          <div class="form-group">
+            <label>Sélectionner un parent</label>
+            <input type="text" [value]="parentSearch()" (input)="parentSearch.set($any($event.target).value)"
+              placeholder="Rechercher par nom ou email..." />
+          </div>
+
+          <div class="parent-picker">
+            @for (p of filteredParents(); track p._id) {
+              <div class="parent-pick-item" [class.selected]="selectedParentId() === p._id"
+                (click)="selectedParentId.set(p._id)">
+                <span class="parent-name">{{ p.prenom }} {{ p.nom }}</span>
+                <span class="parent-email">{{ p.email }}</span>
+              </div>
+            }
+            @if (filteredParents().length === 0 && parentSearch().length > 0) {
+              <div class="parent-pick-item" style="color:var(--color-text-light);cursor:default">Aucun résultat</div>
+            }
+            <div class="parent-pick-item" [class.selected]="selectedParentId() === 'new'"
+              (click)="selectedParentId.set('new')">
+              <span class="parent-name">+ Créer un nouveau compte</span>
+            </div>
+          </div>
+
+          @if (isNewParent()) {
+            <div class="form-row" style="margin-top:0.75rem">
+              <div class="form-group">
+                <label>Email</label>
+                <input type="email" [value]="parentEmail()" (input)="parentEmail.set($any($event.target).value)" placeholder="parent@exemple.com" />
+              </div>
+              <div class="form-group">
+                <label>Mot de passe provisoire</label>
+                <input type="password" [value]="parentPassword()" (input)="parentPassword.set($any($event.target).value)" placeholder="Min. 8 caractères" />
+              </div>
+            </div>
+          }
+
+          <button class="btn-primary" (click)="createParent()" [disabled]="parentLoading() || !selectedParentId()">
+            {{ parentLoading() ? 'En cours...' : (isNewParent() ? 'Créer et lier' : 'Lier ce parent') }}
+          </button>
+        </div>
+      }
+
+      @if (parents().length > 0) {
+        <ul class="parents-list">
+          @for (p of parents(); track p._id) {
+            <li class="parent-item">
+              <div class="parent-info">
+                <span class="parent-name">{{ p.prenom }} {{ p.nom }}</span>
+                <span class="parent-email">{{ p.email }}</span>
+              </div>
+              <button class="btn-sm btn-danger" (click)="unlinkParent(p._id, p.email)">Délier</button>
+            </li>
+          }
+        </ul>
+      } @else {
+        <p class="empty">Aucun compte parent lié à cet élève.</p>
+      }
+    </div>
+  }
+
   @if (editMode()) {
     <h3>Modifier l'élève</h3>
     <div class="form-card">

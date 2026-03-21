@@ -1,7 +1,7 @@
 <div class="messages">
   <div class="messages-header">
     <h1>Messages <span class="badge">{{ unreadCount() }}</span></h1>
-    <button class="btn-primary" (click)="showCompose.set(!showCompose())">
+    <button class="btn-primary" (click)="openCompose()">
       {{ showCompose() ? 'Annuler' : 'Nouveau message' }}
     </button>
   </div>
@@ -17,11 +17,47 @@
   @if (showCompose()) {
     <div class="compose-form">
       <h2>Nouveau message</h2>
+
+      <!-- Sélection du groupe -->
       <div class="form-group">
-        <label>Destinataire (ID)</label>
-        <input type="text" [value]="newDestinataire()" (input)="newDestinataire.set($any($event.target).value)" placeholder="ID du destinataire" />
+        <label>Destinataire</label>
+        <div class="dest-mode-tabs">
+          @for (opt of destModeOptions; track opt.value) {
+            <button class="tab-btn" [class.active]="destMode() === opt.value"
+              (click)="setDestMode(opt.value)">{{ opt.label }}</button>
+          }
+        </div>
       </div>
+
+      <!-- Recherche dans la liste -->
       <div class="form-group">
+        <input type="text" [value]="destSearch()" (input)="destSearch.set($any($event.target).value)"
+          placeholder="Rechercher par nom ou email..." />
+      </div>
+
+      @if (usersLoading()) {
+        <p class="loading" style="font-size:0.85rem">Chargement...</p>
+      } @else {
+        <div class="parent-picker" style="max-height:180px">
+          @for (u of filteredUsers(); track u._id) {
+            <div class="parent-pick-item" [class.selected]="newDestinataire() === u._id"
+              (click)="newDestinataire.set(u._id)">
+              <span class="parent-name">{{ u.prenom }} {{ u.nom }}</span>
+              <span class="parent-email">{{ u.email }}</span>
+            </div>
+          } @empty {
+            <div class="parent-pick-item" style="color:var(--color-text-light);cursor:default">Aucun utilisateur trouvé</div>
+          }
+        </div>
+      }
+
+      @if (selectedUser()) {
+        <p style="font-size:0.85rem;color:var(--color-secondary);margin-top:0.35rem">
+          ✓ Destinataire : <strong>{{ selectedUser()!.prenom }} {{ selectedUser()!.nom }}</strong> ({{ selectedUser()!.email }})
+        </p>
+      }
+
+      <div class="form-group" style="margin-top:0.75rem">
         <label>Sujet</label>
         <input type="text" [value]="newSujet()" (input)="newSujet.set($any($event.target).value)" placeholder="Sujet" />
       </div>
@@ -29,7 +65,7 @@
         <label>Message</label>
         <textarea [value]="newCorps()" (input)="newCorps.set($any($event.target).value)" rows="5" placeholder="Votre message..."></textarea>
       </div>
-      <button class="btn-primary" (click)="sendMessage()" [disabled]="loading()">Envoyer</button>
+      <button class="btn-primary" (click)="sendMessage()" [disabled]="loading() || !newDestinataire()">Envoyer</button>
     </div>
   }
 
@@ -47,7 +83,7 @@
       @for (msg of inbox(); track msg._id) {
         <div class="message-item" [class.unread]="!msg.lu">
           <div class="message-meta">
-            <span class="message-from">De : {{ msg.expediteurId }}</span>
+            <span class="message-from">De : {{ msg.expediteurId === auth.currentUser()?.userId ? 'Moi' : msg.expediteurId }}</span>
             <span class="message-date">{{ msg.createdAt | date:'dd/MM/yyyy HH:mm' }}</span>
           </div>
           <div class="message-subject">{{ msg.sujet }}</div>

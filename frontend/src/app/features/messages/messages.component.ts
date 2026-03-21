@@ -1,10 +1,12 @@
-import { Component, inject, signal, OnInit } from '@angular/core';
+import { Component, inject, signal, computed, OnInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { finalize } from 'rxjs';
 import { MessagesApiService, Message } from '../../core/services/messages-api.service';
+import { FamilleApiService, ParentCompte } from '../../core/services/famille-api.service';
 import { AuthService } from '../../core/auth/auth.service';
 import { ConfirmService } from '../../core/services/confirm.service';
 
+type DestMode = 'PARENT' | 'ENSEIGNANT' | 'tous';
 
 @Component({
   selector: 'app-messages',
@@ -14,8 +16,9 @@ import { ConfirmService } from '../../core/services/confirm.service';
 })
 export class MessagesComponent implements OnInit {
   private messagesApi = inject(MessagesApiService);
-  readonly auth = inject(AuthService);
-  private confirmSvc = inject(ConfirmService);
+  private familleApi  = inject(FamilleApiService);
+  readonly auth       = inject(AuthService);
+  private confirmSvc  = inject(ConfirmService);
 
   readonly ecoleId = this.auth.currentUser()?.ecoleId ?? '';
 
@@ -25,17 +28,71 @@ export class MessagesComponent implements OnInit {
   unreadCount = signal(0);
   showCompose = signal(false);
 
-  newSujet = signal('');
-  newCorps = signal('');
-  newDestinataire = signal('');
+  newSujet        = signal('');
+  newCorps        = signal('');
+  newDestinataire = signal('');   // userId sélectionné
+
+  // Sélecteur de destinataire
+  destMode    = signal<DestMode>('PARENT');
+  destSearch  = signal('');
+  usersList   = signal<ParentCompte[]>([]);
+  usersLoading = signal(false);
+
+  readonly destModeOptions: { value: DestMode; label: string }[] = [
+    { value: 'PARENT',     label: 'Parents' },
+    { value: 'ENSEIGNANT', label: 'Enseignants' },
+    { value: 'tous',       label: 'Tous les utilisateurs' },
+  ];
+
+  filteredUsers = computed(() => {
+    const q = this.destSearch().toLowerCase();
+    return this.usersList().filter((u) =>
+      !q ||
+      u.email.toLowerCase().includes(q) ||
+      (u.nom ?? '').toLowerCase().includes(q) ||
+      (u.prenom ?? '').toLowerCase().includes(q),
+    );
+  });
+
+  selectedUser = computed(() =>
+    this.usersList().find((u) => u._id === this.newDestinataire()) ?? null,
+  );
 
   loading = signal(false);
-  error = signal<string | null>(null);
+  error   = signal<string | null>(null);
   success = signal<string | null>(null);
 
   ngOnInit(): void {
     this.loadInbox();
     this.loadUnread();
+  }
+
+  openCompose(): void {
+    this.showCompose.set(!this.showCompose());
+    if (this.showCompose()) {
+      this.loadUsers(this.destMode());
+    } else {
+      this.newDestinataire.set('');
+      this.newSujet.set('');
+      this.newCorps.set('');
+      this.destSearch.set('');
+    }
+  }
+
+  setDestMode(mode: DestMode): void {
+    this.destMode.set(mode);
+    this.newDestinataire.set('');
+    this.destSearch.set('');
+    this.loadUsers(mode);
+  }
+
+  loadUsers(mode: DestMode): void {
+    this.usersLoading.set(true);
+    const role = mode === 'tous' ? undefined : mode;
+    this.familleApi.listUsers(role).subscribe({
+      next: (data) => { this.usersList.set(data); this.usersLoading.set(false); },
+      error: () => this.usersLoading.set(false),
+    });
   }
 
   loadInbox(): void {

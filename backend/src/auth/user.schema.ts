@@ -19,6 +19,12 @@ export class User {
   ecoleId: string;
 
   @Prop({ type: String, default: null })
+  nom: string | null;
+
+  @Prop({ type: String, default: null })
+  prenom: string | null;
+
+  @Prop({ type: String, default: null })
   mfaSecret: string | null;
 }
 

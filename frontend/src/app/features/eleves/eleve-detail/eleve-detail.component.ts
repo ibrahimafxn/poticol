@@ -1,8 +1,9 @@
-import { Component, inject, signal, OnInit, Input } from '@angular/core';
+import { Component, inject, signal, computed, OnInit, Input } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { Router, RouterLink } from '@angular/router';
 import { finalize } from 'rxjs';
 import { ElevesApiService, Eleve, Genre } from '../../../core/services/eleves-api.service';
+import { FamilleApiService, ParentCompte, ResponsableLegal, TypeResponsable } from '../../../core/services/famille-api.service';
 import { AuthService } from '../../../core/auth/auth.service';
 import { ConfirmService } from '../../../core/services/confirm.service';
 
@@ -16,6 +17,7 @@ export class EleveDetailComponent implements OnInit {
   @Input() id!: string;
 
   private elevesApi  = inject(ElevesApiService);
+  private familleApi = inject(FamilleApiService);
   private router     = inject(Router);
   readonly auth      = inject(AuthService);
   private confirmSvc = inject(ConfirmService);
@@ -26,6 +28,56 @@ export class EleveDetailComponent implements OnInit {
   deleting = signal(false);
   error    = signal<string | null>(null);
   editMode = signal(false);
+
+  // Responsables légaux
+  responsables       = signal<ResponsableLegal[]>([]);
+  showResponsableForm = signal(false);
+  respType           = signal<TypeResponsable>('pere');
+  respPrenom         = signal('');
+  respNom            = signal('');
+  respTelephone      = signal('');
+  respEmail          = signal('');
+  respAdresse        = signal('');
+  respSituation      = signal('');
+  respAutorite       = signal(true);
+
+  readonly situationFamilialeOptions = [
+    '', 'Marié(e)', 'Célibataire', 'Divorcé(e)', 'Séparé(e)', 'Veuf/Veuve', 'Union libre',
+  ];
+  respLoading        = signal(false);
+  respSuccess        = signal<string | null>(null);
+
+  readonly typeResponsableOptions: { value: TypeResponsable; label: string }[] = [
+    { value: 'pere',   label: 'Père' },
+    { value: 'mere',   label: 'Mère' },
+    { value: 'tuteur', label: 'Tuteur / Tutrice' },
+  ];
+
+  // Gestion des comptes parents
+  parents          = signal<ParentCompte[]>([]);
+  allParents       = signal<ParentCompte[]>([]);
+  showParentForm   = signal(false);
+  parentSearch     = signal('');
+  selectedParentId = signal<string | null>(null);
+  parentEmail      = signal('');
+  parentPassword   = signal('');
+  parentLoading    = signal(false);
+  parentSuccess    = signal<string | null>(null);
+
+  filteredParents = computed(() => {
+    const q = this.parentSearch().toLowerCase();
+    const linked = new Set(this.parents().map((p) => p._id));
+    return this.allParents()
+      .filter((p) => !linked.has(p._id))
+      .filter((p) =>
+        !q ||
+        p.email.toLowerCase().includes(q) ||
+        (p.nom ?? '').toLowerCase().includes(q) ||
+        (p.prenom ?? '').toLowerCase().includes(q),
+      );
+  });
+
+  isNewParent = computed(() => this.selectedParentId() === 'new');
 
   // Champs d'édition
   prenom        = signal('');
@@ -43,8 +95,153 @@ export class EleveDetailComponent implements OnInit {
     if (!this.id) return;
     this.loading.set(true);
     this.elevesApi.getEleve(this.id).subscribe({
-      next: (data) => { this.eleve.set(data); this.loading.set(false); },
+      next: (data) => {
+        this.eleve.set(data);
+        this.loading.set(false);
+        this.loadParents();
+        this.loadResponsables();
+      },
       error: () => { this.error.set('Impossible de charger le dossier.'); this.loading.set(false); },
+    });
+  }
+
+  loadResponsables() {
+    this.familleApi.getResponsables(this.id).subscribe({
+      next: (data) => this.responsables.set(data),
+      error: () => {},
+    });
+  }
+
+  typeLabel(type: TypeResponsable): string {
+    return this.typeResponsableOptions.find((o) => o.value === type)?.label ?? type;
+  }
+
+  async addResponsable(): Promise<void> {
+    if (!this.respPrenom() || !this.respNom()) return;
+    const ok = await this.confirmSvc.confirm({
+      title: 'Ajouter un responsable',
+      message: `Ajouter ${this.typeLabel(this.respType())} ${this.respPrenom()} ${this.respNom()} ?`,
+    });
+    if (!ok) return;
+
+    const liste = [
+      ...this.responsables(),
+      {
+        type:              this.respType(),
+        prenom:            this.respPrenom(),
+        nom:               this.respNom(),
+        telephone:         this.respTelephone() || null,
+        email:             this.respEmail() || null,
+        adresse:           this.respAdresse() || null,
+        situationFamiliale: this.respSituation() || null,
+        autoriteParentale: this.respAutorite(),
+      } as ResponsableLegal,
+    ];
+
+    this.respLoading.set(true);
+    this.familleApi.updateResponsables(this.id, liste).subscribe({
+      next: (data) => {
+        this.responsables.set(data);
+        this.respSuccess.set('Responsable ajouté.');
+        this.showResponsableForm.set(false);
+        this.respPrenom.set(''); this.respNom.set('');
+        this.respTelephone.set(''); this.respEmail.set('');
+        this.respAdresse.set(''); this.respSituation.set('');
+        this.respAutorite.set(true);
+        this.respLoading.set(false);
+      },
+      error: () => { this.error.set("Impossible d'ajouter le responsable."); this.respLoading.set(false); },
+    });
+  }
+
+  async removeResponsable(index: number): Promise<void> {
+    const r = this.responsables()[index];
+    const ok = await this.confirmSvc.confirm({
+      title: 'Supprimer le responsable',
+      message: `Supprimer ${this.typeLabel(r.type)} ${r.prenom} ${r.nom} ?`,
+      confirmLabel: 'Supprimer',
+      type: 'danger',
+    });
+    if (!ok) return;
+    const liste = this.responsables().filter((_, i) => i !== index);
+    this.familleApi.updateResponsables(this.id, liste).subscribe({
+      next: (data) => this.responsables.set(data),
+      error: () => this.error.set('Impossible de supprimer le responsable.'),
+    });
+  }
+
+  loadParents() {
+    this.familleApi.getParents(this.id).subscribe({
+      next: (data) => this.parents.set(data),
+      error: () => {},
+    });
+  }
+
+  openParentForm() {
+    this.showParentForm.set(!this.showParentForm());
+    if (this.showParentForm() && this.allParents().length === 0) {
+      this.familleApi.listAllParents().subscribe({ next: (data) => this.allParents.set(data), error: () => {} });
+    }
+    this.selectedParentId.set(null);
+    this.parentSearch.set('');
+    this.parentEmail.set('');
+    this.parentPassword.set('');
+  }
+
+  async createParent() {
+    const sel = this.selectedParentId();
+    if (!sel) return;
+
+    let email: string;
+    let label: string;
+
+    if (sel === 'new') {
+      if (!this.parentEmail() || !this.parentPassword()) return;
+      email = this.parentEmail();
+      label = email;
+    } else {
+      const p = this.allParents().find((p) => p._id === sel);
+      if (!p) return;
+      email = p.email;
+      label = `${p.prenom ?? ''} ${p.nom ?? ''} (${p.email})`.trim();
+    }
+
+    const ok = await this.confirmSvc.confirm({
+      title: sel === 'new' ? 'Créer un compte parent' : 'Lier le compte parent',
+      message: `${sel === 'new' ? 'Créer et lier' : 'Lier'} ${label} à cet élève ?`,
+    });
+    if (!ok) return;
+
+    this.parentLoading.set(true);
+    const dto = sel === 'new'
+      ? { email: this.parentEmail(), password: this.parentPassword() }
+      : { email };
+
+    this.familleApi.createParent(this.id, dto).subscribe({
+      next: (res) => {
+        this.parentSuccess.set(res.linked ? 'Compte existant lié.' : 'Compte créé et lié.');
+        this.showParentForm.set(false);
+        this.selectedParentId.set(null);
+        this.parentEmail.set(''); this.parentPassword.set('');
+        this.loadParents();
+        this.allParents.set([]);
+        this.parentLoading.set(false);
+      },
+      error: () => { this.error.set('Impossible de lier le compte parent.'); this.parentLoading.set(false); },
+    });
+  }
+
+  async unlinkParent(userId: string, email: string) {
+    const ok = await this.confirmSvc.confirm({
+      title: 'Délier le compte parent',
+      message: `Supprimer l'accès de ${email} à cet élève ?`,
+      confirmLabel: 'Délier',
+      type: 'danger',
+    });
+    if (!ok) return;
+    this.familleApi.unlinkParent(this.id, userId).subscribe({
+      next: () => this.loadParents(),
+      error: () => this.error.set('Impossible de délier le compte.'),
     });
   }
 

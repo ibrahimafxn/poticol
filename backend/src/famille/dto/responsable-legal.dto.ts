@@ -30,6 +30,10 @@ export class ResponsableLegalDto {
 
   @IsOptional()
   @IsString()
+  adresse?: string;
+
+  @IsOptional()
+  @IsString()
   situationFamiliale?: string;
 
   @IsOptional()

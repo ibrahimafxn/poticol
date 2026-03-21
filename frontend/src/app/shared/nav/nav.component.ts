@@ -16,6 +16,14 @@ export class NavComponent {
     return this.auth.hasRole('DIRECTEUR') || this.auth.hasRole('ADMIN');
   }
 
+  isParent(): boolean {
+    return this.auth.hasRole('PARENT');
+  }
+
+  isStaff(): boolean {
+    return !this.isParent();
+  }
+
   logout(): void {
     this.auth.logout();
   }

@@ -1,15 +1,20 @@
-import { Injectable, NotFoundException } from '@nestjs/common';
+import { Injectable, NotFoundException, ConflictException } from '@nestjs/common';
 import { InjectModel } from '@nestjs/mongoose';
-import { Model } from 'mongoose';
+import { Model, Types } from 'mongoose';
 import { Eleve, EleveDocument, ResponsableLegalSubdoc } from '../eleves/eleve.schema';
+import { User, UserDocument } from '../auth/user.schema';
 import { CryptoService } from '../crypto/crypto.service';
 import { UpdateFamilleDto } from './dto/update-famille.dto';
 import { ResponsableLegalDto } from './dto/responsable-legal.dto';
+import { CreateParentDto } from './dto/create-parent.dto';
+import { Role } from '../common/enums/roles.enum';
+import { hash } from 'bcryptjs';
 
 @Injectable()
 export class FamilleService {
   constructor(
     @InjectModel(Eleve.name) private eleveModel: Model<EleveDocument>,
+    @InjectModel(User.name)  private userModel:  Model<UserDocument>,
     private crypto: CryptoService,
   ) {}
 
@@ -30,6 +35,80 @@ export class FamilleService {
     return eleve.responsablesLegaux.map((r) => this.decrypt(r));
   }
 
+  async getParents(eleveId: string) {
+    const eleve = await this.eleveModel.findById(eleveId).lean().exec();
+    if (!eleve) throw new NotFoundException('Élève introuvable');
+
+    const parents = await this.userModel
+      .find({ _id: { $in: eleve.parentIds ?? [] } })
+      .select('_id email nom prenom roles createdAt')
+      .lean()
+      .exec();
+
+    return parents;
+  }
+
+  async createParent(eleveId: string, dto: CreateParentDto, ecoleId: string) {
+    const eleve = await this.eleveModel.findById(eleveId).exec();
+    if (!eleve) throw new NotFoundException('Élève introuvable');
+
+    const existing = await this.userModel.findOne({ email: dto.email.toLowerCase() });
+    if (existing) {
+      // Le compte existe déjà : on le lie simplement s'il ne l'est pas encore
+      const uid = existing._id as Types.ObjectId;
+      if (!eleve.parentIds.some((id) => id.equals(uid))) {
+        eleve.parentIds.push(uid);
+        await eleve.save();
+      }
+      return { userId: uid.toString(), email: existing.email, nom: existing.nom, prenom: existing.prenom, linked: true };
+    }
+
+    if (!dto.password) throw new ConflictException('Un mot de passe est requis pour créer un nouveau compte.');
+
+    const passwordHash = await hash(dto.password, 12);
+    const user = await this.userModel.create({
+      email:    dto.email.toLowerCase(),
+      passwordHash,
+      roles:    [Role.PARENT],
+      ecoleId,
+      nom:      dto.nom ?? null,
+      prenom:   dto.prenom ?? null,
+      mfaSecret: null,
+    });
+
+    eleve.parentIds.push(user._id as Types.ObjectId);
+    await eleve.save();
+
+    return { userId: user._id.toString(), email: user.email, nom: user.nom, prenom: user.prenom, linked: false };
+  }
+
+  async listAllParents(ecoleId: string) {
+    return this.userModel
+      .find({ ecoleId, roles: Role.PARENT })
+      .select('_id email nom prenom roles createdAt')
+      .lean()
+      .exec();
+  }
+
+  async listUsersByRole(ecoleId: string, role?: string) {
+    const filter: Record<string, unknown> = { ecoleId };
+    if (role) filter.roles = role;
+    return this.userModel
+      .find(filter)
+      .select('_id email nom prenom roles createdAt')
+      .lean()
+      .exec();
+  }
+
+  async unlinkParent(eleveId: string, userId: string) {
+    const eleve = await this.eleveModel.findById(eleveId).exec();
+    if (!eleve) throw new NotFoundException('Élève introuvable');
+
+    eleve.parentIds = eleve.parentIds.filter((id) => !id.equals(new Types.ObjectId(userId)));
+    await eleve.save();
+    return { message: 'Compte parent délié.' };
+  }
+
   private encrypt(r: ResponsableLegalDto): ResponsableLegalSubdoc {
     return {
       type:               r.type,
@@ -37,6 +116,7 @@ export class FamilleService {
       nom:                r.nom,
       telephone:          r.telephone ?? null,
       email:              r.email ?? null,
+      adresse:            r.adresse ?? null,
       situationFamiliale: this.crypto.encryptIfPresent(r.situationFamiliale ?? null),
       autoriteParentale:  r.autoriteParentale ?? false,
     };
@@ -49,6 +129,7 @@ export class FamilleService {
       nom:                r.nom,
       telephone:          r.telephone,
       email:              r.email,
+      adresse:            r.adresse,
       situationFamiliale: this.crypto.decryptIfPresent(r.situationFamiliale),
       autoriteParentale:  r.autoriteParentale,
     };
