@@ -2,9 +2,9 @@ import { Component, inject, signal, OnInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { finalize } from 'rxjs';
 import { PresencesApiService, PresenceStats } from '../../core/services/presences-api.service';
+import { AuthService } from '../../core/auth/auth.service';
 import { ElevesApiService, Eleve } from '../../core/services/eleves-api.service';
 
-const ECOLE_ID_PLACEHOLDER = 'ecole-id-from-jwt';
 
 @Component({
   selector: 'app-presences',
@@ -14,9 +14,10 @@ const ECOLE_ID_PLACEHOLDER = 'ecole-id-from-jwt';
 })
 export class PresencesComponent implements OnInit {
   private presencesApi = inject(PresencesApiService);
+  readonly auth = inject(AuthService);
   private elevesApi = inject(ElevesApiService);
 
-  readonly ecoleId = ECOLE_ID_PLACEHOLDER;
+  readonly ecoleId = this.auth.currentUser()?.ecoleId ?? '';
 
   selectedDate = signal(new Date().toISOString().slice(0, 10));
   eleves = signal<Eleve[]>([]);

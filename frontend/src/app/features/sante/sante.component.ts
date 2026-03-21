@@ -4,8 +4,8 @@ import { finalize } from 'rxjs';
 import { SanteApiService, SanteDto } from '../../core/services/sante-api.service';
 import { ElevesApiService, Eleve } from '../../core/services/eleves-api.service';
 
-const ECOLE_ID_PLACEHOLDER = 'ecole-id-from-jwt';
 
+import { AuthService } from '../../core/auth/auth.service';
 @Component({
   selector: 'app-sante',
   standalone: true,
@@ -14,9 +14,10 @@ const ECOLE_ID_PLACEHOLDER = 'ecole-id-from-jwt';
 })
 export class SanteComponent implements OnInit {
   private santeApi = inject(SanteApiService);
+  readonly auth = inject(AuthService);
   private elevesApi = inject(ElevesApiService);
 
-  readonly ecoleId = ECOLE_ID_PLACEHOLDER;
+  readonly ecoleId = this.auth.currentUser()?.ecoleId ?? '';
 
   eleves = signal<Eleve[]>([]);
   selectedEleveId = signal('');

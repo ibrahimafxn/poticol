@@ -2,8 +2,8 @@ import { Component, inject, signal, OnInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { finalize } from 'rxjs';
 import { DashboardApiService, VueEnsemble } from '../../core/services/dashboard-api.service';
+import { AuthService } from '../../core/auth/auth.service';
 
-const ECOLE_ID_PLACEHOLDER = 'ecole-id-from-jwt';
 
 @Component({
   selector: 'app-dashboard',
@@ -13,8 +13,9 @@ const ECOLE_ID_PLACEHOLDER = 'ecole-id-from-jwt';
 })
 export class DashboardComponent implements OnInit {
   private dashboardApi = inject(DashboardApiService);
+  readonly auth = inject(AuthService);
 
-  readonly ecoleId = ECOLE_ID_PLACEHOLDER;
+  readonly ecoleId = this.auth.currentUser()?.ecoleId ?? '';
   periode = signal('2025-2026');
   data = signal<VueEnsemble | null>(null);
   loading = signal(false);

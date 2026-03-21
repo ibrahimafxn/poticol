@@ -4,8 +4,8 @@ import { finalize } from 'rxjs';
 import { AcquisApiService, Acquis } from '../../core/services/acquis-api.service';
 import { ElevesApiService, Eleve } from '../../core/services/eleves-api.service';
 
-const ECOLE_ID_PLACEHOLDER = 'ecole-id-from-jwt';
 
+import { AuthService } from '../../core/auth/auth.service';
 @Component({
   selector: 'app-acquis',
   standalone: true,
@@ -14,9 +14,10 @@ const ECOLE_ID_PLACEHOLDER = 'ecole-id-from-jwt';
 })
 export class AcquisComponent implements OnInit {
   private acquisApi = inject(AcquisApiService);
+  readonly auth = inject(AuthService);
   private elevesApi = inject(ElevesApiService);
 
-  readonly ecoleId = ECOLE_ID_PLACEHOLDER;
+  readonly ecoleId = this.auth.currentUser()?.ecoleId ?? '';
 
   selectedEleveId = signal('');
   eleves = signal<Eleve[]>([]);

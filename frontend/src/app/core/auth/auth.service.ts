@@ -12,6 +12,7 @@ interface JwtPayload {
   email: string;
   realm_access?: { roles: string[] };
   mfa_verified?: boolean;
+  ecole_id?: string;
 }
 
 @Injectable({ providedIn: 'root' })
@@ -75,10 +76,11 @@ export class AuthService {
     try {
       const payload = jwtDecode<JwtPayload>(token);
       return {
-        userId: payload.sub,
-        email: payload.email,
-        roles: (payload.realm_access?.roles ?? []) as User['roles'],
+        userId:     payload.sub,
+        email:      payload.email,
+        roles:      (payload.realm_access?.roles ?? []) as User['roles'],
         mfaVerified: payload.mfa_verified ?? false,
+        ecoleId:    payload.ecole_id ?? '',
       };
     } catch {
       return null;

@@ -2,8 +2,8 @@ import { Component, inject, signal, OnInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { finalize } from 'rxjs';
 import { AgendaApiService, Evenement } from '../../core/services/agenda-api.service';
+import { AuthService } from '../../core/auth/auth.service';
 
-const ECOLE_ID_PLACEHOLDER = 'ecole-id-from-jwt';
 
 @Component({
   selector: 'app-agenda',
@@ -13,8 +13,9 @@ const ECOLE_ID_PLACEHOLDER = 'ecole-id-from-jwt';
 })
 export class AgendaComponent implements OnInit {
   private agendaApi = inject(AgendaApiService);
+  readonly auth = inject(AuthService);
 
-  readonly ecoleId = ECOLE_ID_PLACEHOLDER;
+  readonly ecoleId = this.auth.currentUser()?.ecoleId ?? '';
 
   evenements = signal<Evenement[]>([]);
   showForm = signal(false);

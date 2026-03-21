@@ -2,8 +2,8 @@ import { Component, inject, signal, OnInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { finalize } from 'rxjs';
 import { SectionsApiService, Section } from '../../core/services/sections-api.service';
+import { AuthService } from '../../core/auth/auth.service';
 
-const ECOLE_ID_PLACEHOLDER = 'ecole-id-from-jwt';
 
 @Component({
   selector: 'app-sections',
@@ -13,8 +13,9 @@ const ECOLE_ID_PLACEHOLDER = 'ecole-id-from-jwt';
 })
 export class SectionsComponent implements OnInit {
   private sectionsApi = inject(SectionsApiService);
+  readonly auth = inject(AuthService);
 
-  readonly ecoleId = ECOLE_ID_PLACEHOLDER;
+  readonly ecoleId = this.auth.currentUser()?.ecoleId ?? '';
 
   sections = signal<Section[]>([]);
   showForm = signal(false);

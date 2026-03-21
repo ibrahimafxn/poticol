@@ -6,7 +6,6 @@ import { ElevesApiService, Eleve } from '../../../core/services/eleves-api.servi
 import { AuthService } from '../../../core/auth/auth.service';
 
 // TODO Sprint 1 : récupérer ecoleId depuis le profil utilisateur (JWT claim)
-const ECOLE_ID_PLACEHOLDER = 'ecole-id-from-jwt';
 
 @Component({
   selector: 'app-eleves-list',
@@ -33,7 +32,7 @@ export class ElevesListComponent implements OnInit {
     this.error.set(null);
 
     this.elevesApi
-      .getEleves(ECOLE_ID_PLACEHOLDER)
+      .getEleves(this.auth.currentUser()?.ecoleId ?? '')
       .pipe(finalize(() => this.loading.set(false)))
       .subscribe({
         next: (data) => this.eleves.set(data),

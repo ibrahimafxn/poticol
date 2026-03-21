@@ -5,8 +5,8 @@ import { InscriptionsApiService } from '../../core/services/inscriptions-api.ser
 import { ElevesApiService, Eleve } from '../../core/services/eleves-api.service';
 import { SectionsApiService, Section } from '../../core/services/sections-api.service';
 
-const ECOLE_ID_PLACEHOLDER = 'ecole-id-from-jwt';
 
+import { AuthService } from '../../core/auth/auth.service';
 @Component({
   selector: 'app-inscriptions',
   standalone: true,
@@ -15,10 +15,11 @@ const ECOLE_ID_PLACEHOLDER = 'ecole-id-from-jwt';
 })
 export class InscriptionsComponent implements OnInit {
   private inscriptionsApi = inject(InscriptionsApiService);
+  readonly auth = inject(AuthService);
   private elevesApi = inject(ElevesApiService);
   private sectionsApi = inject(SectionsApiService);
 
-  readonly ecoleId = ECOLE_ID_PLACEHOLDER;
+  readonly ecoleId = this.auth.currentUser()?.ecoleId ?? '';
 
   eleves = signal<Eleve[]>([]);
   sections = signal<Section[]>([]);

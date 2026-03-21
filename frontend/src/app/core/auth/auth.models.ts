@@ -5,6 +5,7 @@ export interface User {
   email: string;
   roles: Role[];
   mfaVerified: boolean;
+  ecoleId: string;
 }
 
 export interface TokenResponse {

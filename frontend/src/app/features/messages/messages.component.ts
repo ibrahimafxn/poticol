@@ -2,8 +2,8 @@ import { Component, inject, signal, OnInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { finalize } from 'rxjs';
 import { MessagesApiService, Message } from '../../core/services/messages-api.service';
+import { AuthService } from '../../core/auth/auth.service';
 
-const ECOLE_ID_PLACEHOLDER = 'ecole-id-from-jwt';
 
 @Component({
   selector: 'app-messages',
@@ -13,8 +13,9 @@ const ECOLE_ID_PLACEHOLDER = 'ecole-id-from-jwt';
 })
 export class MessagesComponent implements OnInit {
   private messagesApi = inject(MessagesApiService);
+  readonly auth = inject(AuthService);
 
-  readonly ecoleId = ECOLE_ID_PLACEHOLDER;
+  readonly ecoleId = this.auth.currentUser()?.ecoleId ?? '';
 
   activeTab = signal<'inbox' | 'sent'>('inbox');
   inbox = signal<Message[]>([]);
