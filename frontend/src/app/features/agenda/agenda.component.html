@@ -1,7 +1,9 @@
 <div class="agenda">
   <div class="agenda-header">
     <h1>Agenda</h1>
-    <button class="btn-primary" (click)="openForm()">Nouvel événement</button>
+    @if (!auth.hasRole('PARENT')) {
+      <button class="btn-primary" (click)="openForm()">Nouvel événement</button>
+    }
   </div>
 
   @if (error()) { <p class="error">{{ error() }}</p> }
@@ -115,10 +117,12 @@
                   <p class="evenement-description">{{ ev.description }}</p>
                 }
               </div>
-              <div class="evenement-actions">
-                <button class="btn-icon" (click)="startEdit(ev)" title="Modifier">✏️</button>
-                <button class="btn-icon btn-icon--danger" (click)="removeEvenement(ev._id, ev.titre)" title="Supprimer">🗑️</button>
-              </div>
+              @if (!auth.hasRole('PARENT')) {
+                <div class="evenement-actions">
+                  <button class="btn-icon" (click)="startEdit(ev)" title="Modifier">✏️</button>
+                  <button class="btn-icon btn-icon--danger" (click)="removeEvenement(ev._id, ev.titre)" title="Supprimer">🗑️</button>
+                </div>
+              }
             </div>
           }
         </div>
