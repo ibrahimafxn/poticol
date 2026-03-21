@@ -17,7 +17,7 @@ export interface CreateSectionDto {
   ecoleId: string;
   nom: string;
   niveau: 'PS' | 'MS' | 'GS' | 'TPS';
-  enseignantId: string;
+  enseignantId?: string;
   capacite: number;
   anneeScol: string;
 }

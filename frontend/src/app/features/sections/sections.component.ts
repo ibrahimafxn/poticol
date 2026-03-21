@@ -60,7 +60,6 @@ export class SectionsComponent implements OnInit {
         ecoleId: this.ecoleId,
         nom: this.nom(),
         niveau: this.niveau(),
-        enseignantId: '',
         capacite: this.capacite(),
         anneeScol: this.anneeScol(),
       })
