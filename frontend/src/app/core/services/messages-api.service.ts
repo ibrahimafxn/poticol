@@ -1,6 +1,9 @@
 import { Injectable, inject } from '@angular/core';
 import { HttpClient, HttpParams } from '@angular/common/http';
+import { map } from 'rxjs';
 import { environment } from '../../../environments/environment';
+
+interface PagedMessages { items: Message[]; total: number; page: number; limit: number; }
 
 export interface Message {
   _id: string;
@@ -26,12 +29,12 @@ export class MessagesApiService {
 
   getInbox(ecoleId: string, page = 1) {
     const params = new HttpParams().set('ecoleId', ecoleId).set('page', page);
-    return this.http.get<Message[]>(`${this.base}/inbox`, { params });
+    return this.http.get<PagedMessages>(`${this.base}/inbox`, { params }).pipe(map((r) => r.items));
   }
 
   getSent(ecoleId: string, page = 1) {
     const params = new HttpParams().set('ecoleId', ecoleId).set('page', page);
-    return this.http.get<Message[]>(`${this.base}/envoyes`, { params });
+    return this.http.get<PagedMessages>(`${this.base}/envoyes`, { params }).pipe(map((r) => r.items));
   }
 
   countUnread(ecoleId: string) {
