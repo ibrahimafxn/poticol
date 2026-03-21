@@ -24,6 +24,17 @@ interface AuthRequest { user: { userId: string } }
 export class AcquisController {
   constructor(private readonly acquisService: AcquisService) {}
 
+  /** GET /synthese-section — synthèse par section */
+  @Get('synthese-section')
+  @Roles(Role.ENSEIGNANT, Role.DIRECTEUR, Role.ADMIN, Role.ATSEM)
+  getSyntheseSection(
+    @Query('ecoleId')   ecoleId: string,
+    @Query('periode')   periode: string,
+    @Query('sectionId') sectionId?: string,
+  ) {
+    return this.acquisService.getSyntheseSection(ecoleId, periode, sectionId);
+  }
+
   /** GET /:eleveId — PARENT, ENSEIGNANT, DIRECTEUR */
   @Get(':eleveId')
   @Roles(Role.PARENT, Role.ENSEIGNANT, Role.DIRECTEUR, Role.ADMIN)

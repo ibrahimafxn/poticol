@@ -2,12 +2,14 @@ import { Injectable } from '@nestjs/common';
 import { InjectModel } from '@nestjs/mongoose';
 import { Model, Types } from 'mongoose';
 import { Acquis, AcquisDocument, NiveauMaitrise } from './acquis.schema';
+import { Eleve, EleveDocument } from '../eleves/eleve.schema';
 import { UpsertAcquisDto } from './dto/upsert-acquis.dto';
 
 @Injectable()
 export class AcquisService {
   constructor(
     @InjectModel(Acquis.name) private acquisModel: Model<AcquisDocument>,
+    @InjectModel(Eleve.name)  private eleveModel:  Model<EleveDocument>,
   ) {}
 
   async findByEleve(eleveId: string, periode?: string) {
@@ -69,6 +71,60 @@ export class AcquisService {
       },
     }));
     return this.acquisModel.bulkWrite(ops);
+  }
+
+  async getSyntheseSection(ecoleId: string, periode: string, sectionId?: string) {
+    const ecoleObjId = new Types.ObjectId(ecoleId);
+
+    // 1. Elèves actifs (filtrés par section si fournie)
+    const eleveFilter: Record<string, unknown> = { ecoleId: ecoleObjId, actif: true };
+    if (sectionId) eleveFilter.sectionId = new Types.ObjectId(sectionId);
+    const eleves = await this.eleveModel.find(eleveFilter).select('_id prenom nom sectionId').lean().exec();
+    if (eleves.length === 0) return { eleves: [], totaux: { acquis: 0, enCours: 0, nonAcquis: 0, nonSaisi: 0, total: 0 } };
+
+    const eleveIds = eleves.map((e) => e._id);
+
+    // 2. Tous les acquis de ces élèves pour la période
+    const allAcquis = await this.acquisModel
+      .find({ eleveId: { $in: eleveIds }, periode })
+      .lean()
+      .exec();
+
+    // 3. Regrouper par élève
+    const acquisParEleve = new Map<string, typeof allAcquis>();
+    for (const a of allAcquis) {
+      const key = a.eleveId.toString();
+      if (!acquisParEleve.has(key)) acquisParEleve.set(key, []);
+      acquisParEleve.get(key)!.push(a);
+    }
+
+    const rows = eleves.map((eleve) => {
+      const list = acquisParEleve.get(eleve._id.toString()) ?? [];
+      const acquis    = list.filter((a) => a.niveau === NiveauMaitrise.ACQUIS || a.niveau === NiveauMaitrise.DEPASSE).length;
+      const enCours   = list.filter((a) => a.niveau === NiveauMaitrise.EN_COURS).length;
+      const nonAcquis = list.filter((a) => a.niveau === NiveauMaitrise.NON_ACQUIS).length;
+      const total     = list.length;
+      const pct       = total > 0 ? Math.round((acquis / total) * 100) : 0;
+      return {
+        eleveId:    eleve._id.toString(),
+        prenom:     eleve.prenom,
+        nom:        eleve.nom,
+        sectionId:  eleve.sectionId?.toString() ?? null,
+        acquis, enCours, nonAcquis, total, pct,
+      };
+    });
+
+    const totaux = rows.reduce(
+      (acc, r) => ({
+        acquis:    acc.acquis    + r.acquis,
+        enCours:   acc.enCours   + r.enCours,
+        nonAcquis: acc.nonAcquis + r.nonAcquis,
+        total:     acc.total     + r.total,
+      }),
+      { acquis: 0, enCours: 0, nonAcquis: 0, total: 0 },
+    );
+
+    return { eleves: rows, totaux };
   }
 
   async getSynthese(eleveId: string, periode: string) {

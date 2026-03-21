@@ -1,84 +1,324 @@
 <div class="acquis">
-  <h1>Acquis scolaires</h1>
 
-  @if (error()) {
-    <p class="error">{{ error() }}</p>
-  }
+  @if (error()) { <p class="error">{{ error() }}</p> }
+  @if (success()) { <p class="success">{{ success() }}</p> }
+  @if (loading()) { <p class="loading">Chargement...</p> }
 
-  @if (success()) {
-    <p class="success">{{ success() }}</p>
-  }
+  <!-- ═══════════════════════════════════════════
+       VUE PARENT : cards KPI par enfant
+  ═══════════════════════════════════════════ -->
+  @if (isParent()) {
 
-  <div class="form-group">
-    <label>Sélectionner un élève</label>
-    <select [value]="selectedEleveId()" (change)="selectEleve($any($event.target).value)">
-      <option value="">-- Choisir un élève --</option>
-      @for (eleve of eleves(); track eleve._id) {
-        <option [value]="eleve._id">{{ eleve.prenom }} {{ eleve.nom }}</option>
-      }
-    </select>
-  </div>
+    <div class="acquis-parent-header">
+      <h1>Suivi scolaire de mes enfants</h1>
+      <p class="acquis-parent-subtitle">Retrouvez ici les compétences et acquis de chacun de vos enfants.</p>
+    </div>
 
-  @if (selectedEleveId()) {
-    <div class="acquis-list">
-      <h2>Acquis de l'élève</h2>
+    <div class="child-cards-grid">
+      @for (card of childCards(); track card.eleve._id; let i = $index) {
 
-      @if (loading()) {
-        <p class="loading">Chargement...</p>
-      }
+        @let stats = computeStats(card.acquisList, card.competences);
 
-      @for (acquis of acquisList(); track acquis._id) {
-        <div class="acquis-item"
-          [class.acquis-item--acquis]="acquis.niveau === 'acquis'"
-          [class.acquis-item--depasse]="acquis.niveau === 'depasse'">
-          <span class="acquis-competence">{{ acquis.competence }}</span>
-          @if (editingId() === acquis._id) {
-            <div class="niveau-choices">
-              @for (n of niveauOptions; track n) {
-                <button
-                  class="btn-niveau-choice"
-                  [class.active]="n === acquis.niveau"
-                  [disabled]="loading()"
-                  (click)="saveNiveau(acquis, n)">
-                  {{ { non_acquis: 'Non acquis', en_cours: 'En cours', acquis: 'Acquis', depasse: 'Dépassé' }[n] }}
-                </button>
+        <div class="child-card" [class.child-card--expanded]="card.expanded">
+
+          <!-- En-tête de la card -->
+          <div class="child-card-header" (click)="toggleCard(i)">
+            <div class="child-avatar" [style.background]="avatarColor(card.eleve)">
+              {{ initiales(card.eleve) }}
+            </div>
+            <div class="child-card-info">
+              <div class="child-name">{{ card.eleve.prenom }} {{ card.eleve.nom }}</div>
+              <div class="child-meta">
+                @if (card.section) {
+                  <span class="child-section-badge">{{ card.section.nom }} · {{ card.section.niveau }}</span>
+                }
+                <span class="child-age">{{ age(card.eleve.dateNaissance) }}</span>
+              </div>
+            </div>
+            <div class="child-card-toggle">{{ card.expanded ? '▲' : '▼' }}</div>
+          </div>
+
+          <!-- KPIs -->
+          <div class="child-kpis">
+            <div class="child-kpi child-kpi--acquis">
+              <span class="child-kpi-val">{{ stats.acquis }}</span>
+              <span class="child-kpi-lbl">Acquis</span>
+            </div>
+            <div class="child-kpi child-kpi--encours">
+              <span class="child-kpi-val">{{ stats.enCours }}</span>
+              <span class="child-kpi-lbl">En cours</span>
+            </div>
+            <div class="child-kpi child-kpi--non">
+              <span class="child-kpi-val">{{ stats.nonAcquis }}</span>
+              <span class="child-kpi-lbl">Non acquis</span>
+            </div>
+            <div class="child-kpi child-kpi--total">
+              <span class="child-kpi-val">{{ stats.total }}</span>
+              <span class="child-kpi-lbl">Compétences</span>
+            </div>
+          </div>
+
+          <!-- Barre de progression -->
+          @if (stats.total > 0) {
+            <div class="child-progress-wrap">
+              <div class="child-progress-label">
+                Progression : <strong>{{ stats.pct }} %</strong>
+                <span style="color:var(--color-text-light);font-size:0.8rem"> ({{ stats.acquis }}/{{ stats.total }})</span>
+              </div>
+              <div class="child-progress-bar">
+                <div class="child-progress-fill" [style.width.%]="stats.pct"></div>
+              </div>
+            </div>
+          }
+
+          <!-- Détail des acquis (expandable) -->
+          @if (card.expanded) {
+            <div class="child-acquis-list">
+              @for (acquis of card.acquisList; track acquis._id) {
+                <div class="acquis-item"
+                  [class.acquis-item--acquis]="acquis.niveau === 'acquis'"
+                  [class.acquis-item--depasse]="acquis.niveau === 'depasse'">
+                  <span class="acquis-competence">{{ acquis.competence }}</span>
+                  <span class="acquis-niveau niveau-{{ acquis.niveau }}">
+                    {{ niveauLabels[acquis.niveau] }}
+                  </span>
+                  <span class="acquis-periode">{{ acquis.periode }}</span>
+                </div>
+              } @empty {
+                <p class="empty">Aucun acquis enregistré pour l'instant.</p>
               }
             </div>
-            <button class="btn-secondary btn-sm" (click)="editingId.set(null)">✕</button>
-          } @else {
-            <span class="acquis-niveau niveau-{{ acquis.niveau }}">{{ { non_acquis: 'Non acquis', en_cours: 'En cours', acquis: 'Acquis', depasse: 'Dépassé' }[acquis.niveau] }}</span>
-            <span class="acquis-periode">{{ acquis.periode }}</span>
-            <button class="btn-edit-acquis" (click)="startEditNiveau(acquis)" title="Modifier le niveau">✏️</button>
           }
+
         </div>
       } @empty {
         @if (!loading()) {
-          <p class="empty">Aucun acquis enregistré pour cet élève.</p>
+          <p class="empty">Aucun enfant associé à votre compte.</p>
         }
       }
     </div>
 
-    <div class="acquis-referentiel">
-      <h2>Appliquer le référentiel</h2>
-      <p class="hint">Importe automatiquement toutes les compétences d'un niveau. Les acquis déjà saisis ne sont pas modifiés.</p>
-      <div class="form-row">
+  } @else {
+
+  <!-- ═══════════════════════════════════════════
+       VUE STAFF : dropdown + liste
+  ═══════════════════════════════════════════ -->
+
+    <div class="page-header">
+      <h1>Acquis scolaires</h1>
+    </div>
+
+    <!-- Onglets -->
+    <div class="tabs" style="margin-bottom:1.25rem">
+      <button class="tab-btn" [class.active]="activeTab() === 'eleve'" (click)="activeTab.set('eleve')">Par élève</button>
+      <button class="tab-btn" [class.active]="activeTab() === 'synthese'" (click)="activeTab.set('synthese')">Synthèse classe</button>
+    </div>
+
+    <!-- ── Onglet par élève ── -->
+    @if (activeTab() === 'eleve') {
+    <div class="form-group">
+      <label>Sélectionner un élève</label>
+      <select [value]="selectedEleveId()" (change)="selectEleve($any($event.target).value)">
+        <option value="">-- Choisir un élève --</option>
+        @for (eleve of eleves(); track eleve._id) {
+          <option [value]="eleve._id">{{ eleve.prenom }} {{ eleve.nom }} — {{ sectionLabel(eleve) }}</option>
+        }
+      </select>
+    </div>
+
+    @if (selectedEleveId()) {
+
+      @if (statsSection(); as s) {
+        <div class="acquis-stats-section">
+          <div class="acquis-stat-item acquis-stat--acquis">
+            <span class="acquis-stat-val">{{ s.acquis }}</span>
+            <span class="acquis-stat-lbl">Acquis</span>
+          </div>
+          <div class="acquis-stat-item acquis-stat--encours">
+            <span class="acquis-stat-val">{{ s.enCours }}</span>
+            <span class="acquis-stat-lbl">En cours</span>
+          </div>
+          <div class="acquis-stat-item acquis-stat--non">
+            <span class="acquis-stat-val">{{ s.nonAcquis }}</span>
+            <span class="acquis-stat-lbl">Non acquis</span>
+          </div>
+          <div class="acquis-stat-item acquis-stat--vide">
+            <span class="acquis-stat-val">{{ s.nonSaisi }}</span>
+            <span class="acquis-stat-lbl">Non saisi</span>
+          </div>
+          <div class="acquis-stat-progress">
+            <div class="acquis-stat-progress-label">{{ s.acquis }} / {{ s.total }} compétences maîtrisées ({{ s.pct }} %)</div>
+            <div class="acquis-progress-bar">
+              <div class="acquis-progress-fill" [style.width.%]="s.pct"></div>
+            </div>
+          </div>
+        </div>
+      }
+
+      <div class="acquis-list">
+        <h2>Acquis de l'élève</h2>
+        @if (loading()) { <p class="loading">Chargement...</p> }
+
+        @for (acquis of acquisList(); track acquis._id) {
+          <div class="acquis-item"
+            [class.acquis-item--acquis]="acquis.niveau === 'acquis'"
+            [class.acquis-item--depasse]="acquis.niveau === 'depasse'">
+            <span class="acquis-competence">{{ acquis.competence }}</span>
+            @if (editingId() === acquis._id) {
+              <div class="niveau-choices">
+                @for (n of niveauOptions; track n) {
+                  <button class="btn-niveau-choice" [class.active]="n === acquis.niveau"
+                    [disabled]="loading()" (click)="saveNiveau(acquis, n)">
+                    {{ niveauLabels[n] }}
+                  </button>
+                }
+              </div>
+              <button class="btn-secondary btn-sm" (click)="editingId.set(null)">✕</button>
+            } @else {
+              <span class="acquis-niveau niveau-{{ acquis.niveau }}">{{ niveauLabels[acquis.niveau] }}</span>
+              <span class="acquis-periode">{{ acquis.periode }}</span>
+              <button class="btn-edit-acquis" (click)="startEditNiveau(acquis)" title="Modifier">✏️</button>
+            }
+          </div>
+        } @empty {
+          @if (!loading()) { <p class="empty">Aucun acquis enregistré pour cet élève.</p> }
+        }
+      </div>
+
+      <div class="acquis-referentiel">
+        <h2>Appliquer le référentiel</h2>
+        <p class="hint">Importe automatiquement toutes les compétences d'un niveau. Les acquis déjà saisis ne sont pas modifiés.</p>
+        <div class="form-row">
+          <div class="form-group">
+            <label>Niveau de section</label>
+            <select [value]="refNiveau()" (change)="refNiveau.set($any($event.target).value)">
+              @for (n of niveauxSection; track n) { <option [value]="n">{{ n }}</option> }
+            </select>
+          </div>
+          <div class="form-group">
+            <label>Période</label>
+            <input type="text" [value]="newPeriode()" (input)="newPeriode.set($any($event.target).value)" placeholder="Ex: 2025-2026" />
+          </div>
+        </div>
+        <button class="btn-secondary" (click)="applyReferentiel()" [disabled]="applyLoading() || loading()">
+          @if (applyLoading()) { Application en cours... } @else { Appliquer le référentiel }
+        </button>
+      </div>
+
+    } <!-- fin @if selectedEleveId -->
+    } <!-- fin @if activeTab eleve -->
+
+    <!-- ── Onglet Synthèse ── -->
+    @if (activeTab() === 'synthese') {
+
+      <!-- Filtres -->
+      <div class="synthese-filters">
         <div class="form-group">
-          <label>Niveau de section</label>
-          <select [value]="refNiveau()" (change)="refNiveau.set($any($event.target).value)">
-            @for (n of niveauxSection; track n) {
-              <option [value]="n">{{ n }}</option>
+          <label>Section</label>
+          <select [value]="synthSectionId()" (change)="synthSectionId.set($any($event.target).value)">
+            <option value="">Toutes les sections</option>
+            @for (s of sections(); track s._id) {
+              <option [value]="s._id">{{ s.nom }} ({{ s.niveau }})</option>
             }
           </select>
         </div>
         <div class="form-group">
           <label>Période</label>
-          <input type="text" [value]="newPeriode()" (input)="newPeriode.set($any($event.target).value)" placeholder="Ex: 2025-2026" />
+          <input type="text" [value]="synthPeriode()" (input)="synthPeriode.set($any($event.target).value)" placeholder="2025-2026" />
         </div>
+        <button class="btn-primary" (click)="loadSynthese()" [disabled]="synthLoading()">
+          {{ synthLoading() ? 'Chargement...' : 'Afficher la synthèse' }}
+        </button>
       </div>
-      <button class="btn-secondary" (click)="applyReferentiel()" [disabled]="applyLoading() || loading()">
-        @if (applyLoading()) { Application en cours... } @else { Appliquer le référentiel }
-      </button>
-    </div>
+
+      @if (synthSection(); as s) {
+
+        <!-- KPI totaux -->
+        <div class="acquis-stats-section" style="margin-bottom:1.5rem">
+          <div class="acquis-stat-item acquis-stat--acquis">
+            <span class="acquis-stat-val">{{ s.totaux.acquis }}</span>
+            <span class="acquis-stat-lbl">Acquis</span>
+          </div>
+          <div class="acquis-stat-item acquis-stat--encours">
+            <span class="acquis-stat-val">{{ s.totaux.enCours }}</span>
+            <span class="acquis-stat-lbl">En cours</span>
+          </div>
+          <div class="acquis-stat-item acquis-stat--non">
+            <span class="acquis-stat-val">{{ s.totaux.nonAcquis }}</span>
+            <span class="acquis-stat-lbl">Non acquis</span>
+          </div>
+          <div class="acquis-stat-item acquis-stat--vide">
+            <span class="acquis-stat-val">{{ s.eleves.length }}</span>
+            <span class="acquis-stat-lbl">Élèves</span>
+          </div>
+          <div class="acquis-stat-progress">
+            <div class="acquis-stat-progress-label">
+              Total évalué : {{ s.totaux.total }} entrées
+            </div>
+          </div>
+        </div>
+
+        <!-- Tableau -->
+        @if (s.eleves.length > 0) {
+          <div class="synthese-table-wrap">
+            <table class="synthese-table">
+              <thead>
+                <tr>
+                  <th (click)="sortSynthese('nom')" class="sortable">
+                    Élève {{ synthSortField() === 'nom' ? (synthSortAsc() ? '↑' : '↓') : '' }}
+                  </th>
+                  <th>Section</th>
+                  <th (click)="sortSynthese('acquis')" class="sortable">
+                    Acquis {{ synthSortField() === 'acquis' ? (synthSortAsc() ? '↑' : '↓') : '' }}
+                  </th>
+                  <th (click)="sortSynthese('enCours')" class="sortable">
+                    En cours {{ synthSortField() === 'enCours' ? (synthSortAsc() ? '↑' : '↓') : '' }}
+                  </th>
+                  <th (click)="sortSynthese('nonAcquis')" class="sortable">
+                    Non acquis {{ synthSortField() === 'nonAcquis' ? (synthSortAsc() ? '↑' : '↓') : '' }}
+                  </th>
+                  <th (click)="sortSynthese('total')" class="sortable">
+                    Total {{ synthSortField() === 'total' ? (synthSortAsc() ? '↑' : '↓') : '' }}
+                  </th>
+                  <th (click)="sortSynthese('pct')" class="sortable">
+                    Progression {{ synthSortField() === 'pct' ? (synthSortAsc() ? '↑' : '↓') : '' }}
+                  </th>
+                </tr>
+              </thead>
+              <tbody>
+                @for (row of synthRows(); track row.eleveId) {
+                  <tr>
+                    <td class="eleve-cell">
+                      <span class="eleve-initiales" [style.background]="AVATAR_COLORS[row.prenom.charCodeAt(0) % AVATAR_COLORS.length]">
+                        {{ row.prenom[0] }}{{ row.nom[0] }}
+                      </span>
+                      {{ row.prenom }} {{ row.nom }}
+                    </td>
+                    <td>{{ sectionNom(row.sectionId) }}</td>
+                    <td class="cell-acquis">{{ row.acquis }}</td>
+                    <td class="cell-encours">{{ row.enCours }}</td>
+                    <td class="cell-non">{{ row.nonAcquis }}</td>
+                    <td>{{ row.total }}</td>
+                    <td>
+                      <div class="mini-progress">
+                        <div class="mini-progress-fill"
+                          [style.width.%]="row.pct"
+                          [style.background]="row.pct >= 80 ? '#2e7d32' : row.pct >= 50 ? '#fb8c00' : '#e53935'">
+                        </div>
+                        <span class="mini-pct">{{ row.pct }} %</span>
+                      </div>
+                    </td>
+                  </tr>
+                }
+              </tbody>
+            </table>
+          </div>
+        } @else {
+          <p class="empty">Aucun élève trouvé pour cette sélection.</p>
+        }
+      }
+
+    } <!-- fin @if activeTab synthese -->
 
   }
 </div>
