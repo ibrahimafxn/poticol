@@ -24,7 +24,7 @@ async function seed() {
 
   const email    = 'admin@ecole-bamako.ml';
   const password = 'Admin1234!';
-  const ecoleId  = 'ecole-bamako-001';
+  const ecoleId  = '65f0000000000000000ec01e'; // ObjectId 24 hex valide
 
   const exists = await UserModel.findOne({ email });
   if (exists) {

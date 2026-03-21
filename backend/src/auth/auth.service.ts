@@ -107,7 +107,7 @@ export class AuthService {
       sub:           userId,
       email:         user.email,
       realm_access:  { roles: user.roles },   // compat JwtStrategy existant
-      mfa_verified:  false,                    // MFA vérifiée via /mfa/verify
+      mfa_verified:  !user.mfaSecret,         // true si MFA non configurée
       ecole_id:      user.ecoleId,
     };
 
