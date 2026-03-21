@@ -6,6 +6,7 @@ import { ElevesApiService, Eleve } from '../../core/services/eleves-api.service'
 
 
 import { AuthService } from '../../core/auth/auth.service';
+import { ConfirmService } from '../../core/services/confirm.service';
 @Component({
   selector: 'app-acquis',
   standalone: true,
@@ -15,6 +16,7 @@ import { AuthService } from '../../core/auth/auth.service';
 export class AcquisComponent implements OnInit {
   private acquisApi = inject(AcquisApiService);
   readonly auth = inject(AuthService);
+  private confirmSvc = inject(ConfirmService);
   private elevesApi = inject(ElevesApiService);
 
   readonly ecoleId = this.auth.currentUser()?.ecoleId ?? '';
@@ -76,10 +78,11 @@ export class AcquisComponent implements OnInit {
     this.loadAcquis();
   }
 
-  submitAcquis(): void {
+  async submitAcquis(): Promise<void> {
     const eleveId = this.selectedEleveId();
     if (!eleveId || !this.newCompetence()) return;
-    if (!confirm(`Enregistrer l'acquis "${this.newCompetence()}" (${this.newNiveau()}) ?`)) return;
+    const ok = await this.confirmSvc.confirm({ title: 'Enregistrer l'acquis', message: `Enregistrer "${this.newCompetence()}" — niveau ${this.newNiveau()} ?` });
+    if (!ok) return;
 
     this.loading.set(true);
     this.error.set(null);

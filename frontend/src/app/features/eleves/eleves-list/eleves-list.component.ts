@@ -4,6 +4,7 @@ import { CommonModule } from '@angular/common';
 import { finalize } from 'rxjs';
 import { ElevesApiService, Eleve, CreateElevePayload, Genre } from '../../../core/services/eleves-api.service';
 import { AuthService } from '../../../core/auth/auth.service';
+import { ConfirmService } from '../../../core/services/confirm.service';
 
 @Component({
   selector: 'app-eleves-list',
@@ -14,6 +15,7 @@ import { AuthService } from '../../../core/auth/auth.service';
 export class ElevesListComponent implements OnInit {
   private elevesApi = inject(ElevesApiService);
   readonly auth = inject(AuthService);
+  private confirmSvc = inject(ConfirmService);
 
   eleves    = signal<Eleve[]>([]);
   loading   = signal(false);
@@ -55,9 +57,13 @@ export class ElevesListComponent implements OnInit {
     this.showForm.set(true);
   }
 
-  createEleve() {
+  async createEleve() {
     if (!this.prenom() || !this.nom() || !this.dateNaissance()) return;
-    if (!confirm(`Créer l'élève ${this.prenom()} ${this.nom()} ?`)) return;
+    const ok = await this.confirmSvc.confirm({
+      title: 'Créer un élève',
+      message: `Créer le dossier de ${this.prenom()} ${this.nom()} ?`,
+    });
+    if (!ok) return;
     this.saving.set(true);
     const payload: CreateElevePayload = {
       ecoleId:       this.auth.currentUser()?.ecoleId ?? '',

@@ -3,6 +3,7 @@ import { CommonModule } from '@angular/common';
 import { finalize } from 'rxjs';
 import { MessagesApiService, Message } from '../../core/services/messages-api.service';
 import { AuthService } from '../../core/auth/auth.service';
+import { ConfirmService } from '../../core/services/confirm.service';
 
 
 @Component({
@@ -14,6 +15,7 @@ import { AuthService } from '../../core/auth/auth.service';
 export class MessagesComponent implements OnInit {
   private messagesApi = inject(MessagesApiService);
   readonly auth = inject(AuthService);
+  private confirmSvc = inject(ConfirmService);
 
   readonly ecoleId = this.auth.currentUser()?.ecoleId ?? '';
 
@@ -78,11 +80,12 @@ export class MessagesComponent implements OnInit {
     }
   }
 
-  sendMessage(): void {
+  async sendMessage(): Promise<void> {
     if (!this.newDestinataire() || !this.newSujet() || !this.newCorps()) {
       return;
     }
-    if (!confirm(`Envoyer le message "${this.newSujet()}" ?`)) return;
+    const ok = await this.confirmSvc.confirm({ title: 'Envoyer le message', message: `Envoyer "${this.newSujet()}" ?` });
+    if (!ok) return;
 
     this.loading.set(true);
     this.error.set(null);
@@ -121,8 +124,9 @@ export class MessagesComponent implements OnInit {
     });
   }
 
-  deleteMsg(id: string): void {
-    if (!confirm('Supprimer ce message ?')) return;
+  async deleteMsg(id: string): Promise<void> {
+    const ok = await this.confirmSvc.confirm({ title: 'Supprimer le message', message: 'Supprimer définitivement ce message ?', confirmLabel: 'Supprimer', type: 'danger' });
+    if (!ok) return;
     this.messagesApi.deleteMessage(id).subscribe({
       next: () => {
         this.inbox.update((msgs) => msgs.filter((m) => m._id !== id));

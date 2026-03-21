@@ -3,6 +3,7 @@ import { CommonModule } from '@angular/common';
 import { finalize } from 'rxjs';
 import { PresencesApiService, PresenceStats } from '../../core/services/presences-api.service';
 import { AuthService } from '../../core/auth/auth.service';
+import { ConfirmService } from '../../core/services/confirm.service';
 import { ElevesApiService, Eleve } from '../../core/services/eleves-api.service';
 
 
@@ -15,6 +16,7 @@ import { ElevesApiService, Eleve } from '../../core/services/eleves-api.service'
 export class PresencesComponent implements OnInit {
   private presencesApi = inject(PresencesApiService);
   readonly auth = inject(AuthService);
+  private confirmSvc = inject(ConfirmService);
   private elevesApi = inject(ElevesApiService);
 
   readonly ecoleId = this.auth.currentUser()?.ecoleId ?? '';
@@ -56,14 +58,15 @@ export class PresencesComponent implements OnInit {
     this.presences.update((p) => ({ ...p, [eleveId]: statut }));
   }
 
-  submitPresences(): void {
+  async submitPresences(): Promise<void> {
     const presencesMap = this.presences();
     const entries = this.eleves().map((e) => ({
       eleveId: e._id,
       statut: (presencesMap[e._id] ?? 'PRESENT') as 'PRESENT' | 'ABSENT' | 'JUSTIFIE' | 'CANTINE',
       date: this.selectedDate(),
     }));
-    if (!confirm(`Enregistrer les présences du ${this.selectedDate()} pour ${entries.length} élève(s) ?`)) return;
+    const ok = await this.confirmSvc.confirm({ title: 'Enregistrer les présences', message: `Enregistrer les présences du ${this.selectedDate()} pour ${entries.length} élève(s) ?` });
+    if (!ok) return;
 
     this.loading.set(true);
     this.error.set(null);

@@ -3,6 +3,7 @@ import { CommonModule } from '@angular/common';
 import { finalize } from 'rxjs';
 import { SectionsApiService, Section } from '../../core/services/sections-api.service';
 import { AuthService } from '../../core/auth/auth.service';
+import { ConfirmService } from '../../core/services/confirm.service';
 
 
 @Component({
@@ -14,6 +15,7 @@ import { AuthService } from '../../core/auth/auth.service';
 export class SectionsComponent implements OnInit {
   private sectionsApi = inject(SectionsApiService);
   readonly auth = inject(AuthService);
+  private confirmSvc = inject(ConfirmService);
 
   readonly ecoleId = this.auth.currentUser()?.ecoleId ?? '';
 
@@ -48,9 +50,13 @@ export class SectionsComponent implements OnInit {
       });
   }
 
-  createSection(): void {
+  async createSection(): Promise<void> {
     if (!this.nom()) return;
-    if (!confirm(`Créer la section "${this.nom()}" (${this.niveau()}) ?`)) return;
+    const ok = await this.confirmSvc.confirm({
+      title: 'Créer une section',
+      message: `Créer la section "${this.nom()}" (${this.niveau()}) ?`,
+    });
+    if (!ok) return;
 
     this.loading.set(true);
     this.error.set(null);
@@ -76,8 +82,14 @@ export class SectionsComponent implements OnInit {
       });
   }
 
-  removeSection(id: string): void {
-    if (!confirm('Supprimer cette section ?')) return;
+  async removeSection(id: string): Promise<void> {
+    const ok = await this.confirmSvc.confirm({
+      title: 'Supprimer la section',
+      message: 'Supprimer définitivement cette section ?',
+      confirmLabel: 'Supprimer',
+      type: 'danger',
+    });
+    if (!ok) return;
     this.sectionsApi.remove(id).subscribe({
       next: () => this.sections.update((s) => s.filter((sec) => sec._id !== id)),
       error: () => this.error.set('Impossible de supprimer la section.'),

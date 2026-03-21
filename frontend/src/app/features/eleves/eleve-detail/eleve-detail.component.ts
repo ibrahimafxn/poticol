@@ -4,6 +4,7 @@ import { Router, RouterLink } from '@angular/router';
 import { finalize } from 'rxjs';
 import { ElevesApiService, Eleve, Genre } from '../../../core/services/eleves-api.service';
 import { AuthService } from '../../../core/auth/auth.service';
+import { ConfirmService } from '../../../core/services/confirm.service';
 
 @Component({
   selector: 'app-eleve-detail',
@@ -14,9 +15,10 @@ import { AuthService } from '../../../core/auth/auth.service';
 export class EleveDetailComponent implements OnInit {
   @Input() id!: string;
 
-  private elevesApi = inject(ElevesApiService);
-  private router    = inject(Router);
-  readonly auth     = inject(AuthService);
+  private elevesApi  = inject(ElevesApiService);
+  private router     = inject(Router);
+  readonly auth      = inject(AuthService);
+  private confirmSvc = inject(ConfirmService);
 
   eleve    = signal<Eleve | null>(null);
   loading  = signal(false);
@@ -56,8 +58,12 @@ export class EleveDetailComponent implements OnInit {
     this.editMode.set(true);
   }
 
-  saveEdit() {
-    if (!confirm('Sauvegarder les modifications ?')) return;
+  async saveEdit() {
+    const ok = await this.confirmSvc.confirm({
+      title: 'Sauvegarder les modifications',
+      message: `Modifier le dossier de ${this.prenom()} ${this.nom()} ?`,
+    });
+    if (!ok) return;
     this.saving.set(true);
     this.elevesApi
       .updateEleve(this.id, {
@@ -73,8 +79,15 @@ export class EleveDetailComponent implements OnInit {
       });
   }
 
-  archiver() {
-    if (!confirm(`Archiver ${this.eleve()?.prenom} ${this.eleve()?.nom} ?`)) return;
+  async archiver() {
+    const e = this.eleve();
+    const ok = await this.confirmSvc.confirm({
+      title: 'Archiver l\'élève',
+      message: `Archiver le dossier de ${e?.prenom} ${e?.nom} ? Cette action est irréversible.`,
+      confirmLabel: 'Archiver',
+      type: 'danger',
+    });
+    if (!ok) return;
     this.deleting.set(true);
     this.elevesApi
       .archiveEleve(this.id)

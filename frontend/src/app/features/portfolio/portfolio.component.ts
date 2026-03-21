@@ -6,6 +6,7 @@ import { ElevesApiService, Eleve } from '../../core/services/eleves-api.service'
 
 
 import { AuthService } from '../../core/auth/auth.service';
+import { ConfirmService } from '../../core/services/confirm.service';
 @Component({
   selector: 'app-portfolio',
   standalone: true,
@@ -15,6 +16,7 @@ import { AuthService } from '../../core/auth/auth.service';
 export class PortfolioComponent implements OnInit {
   private portfolioApi = inject(PortfolioApiService);
   readonly auth = inject(AuthService);
+  private confirmSvc = inject(ConfirmService);
   private elevesApi = inject(ElevesApiService);
 
   readonly ecoleId = this.auth.currentUser()?.ecoleId ?? '';
@@ -75,11 +77,12 @@ export class PortfolioComponent implements OnInit {
     this.selectedFile.set(file);
   }
 
-  uploadFile(): void {
+  async uploadFile(): Promise<void> {
     const file = this.selectedFile();
     const eleveId = this.selectedEleveId();
     if (!file || !eleveId || !this.newTitre()) return;
-    if (!confirm(`Ajouter "${this.newTitre()}" au portfolio ?`)) return;
+    const ok = await this.confirmSvc.confirm({ title: 'Ajouter au portfolio', message: `Ajouter "${this.newTitre()}" au portfolio ?` });
+    if (!ok) return;
 
     this.uploading.set(true);
     this.error.set(null);
@@ -99,8 +102,9 @@ export class PortfolioComponent implements OnInit {
       });
   }
 
-  deleteItem(id: string): void {
-    if (!confirm('Supprimer cet élément du portfolio ?')) return;
+  async deleteItem(id: string): Promise<void> {
+    const ok = await this.confirmSvc.confirm({ title: 'Supprimer du portfolio', message: 'Supprimer définitivement cet élément ?', confirmLabel: 'Supprimer', type: 'danger' });
+    if (!ok) return;
     this.portfolioApi.deleteItem(id).subscribe({
       next: () => this.items.update((items) => items.filter((i) => i._id !== id)),
       error: () => this.error.set("Impossible de supprimer l'élément."),

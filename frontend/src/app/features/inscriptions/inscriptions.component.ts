@@ -7,6 +7,7 @@ import { SectionsApiService, Section } from '../../core/services/sections-api.se
 
 
 import { AuthService } from '../../core/auth/auth.service';
+import { ConfirmService } from '../../core/services/confirm.service';
 @Component({
   selector: 'app-inscriptions',
   standalone: true,
@@ -16,6 +17,7 @@ import { AuthService } from '../../core/auth/auth.service';
 export class InscriptionsComponent implements OnInit {
   private inscriptionsApi = inject(InscriptionsApiService);
   readonly auth = inject(AuthService);
+  private confirmSvc = inject(ConfirmService);
   private elevesApi = inject(ElevesApiService);
   private sectionsApi = inject(SectionsApiService);
 
@@ -58,9 +60,10 @@ export class InscriptionsComponent implements OnInit {
       });
   }
 
-  inscrire(): void {
+  async inscrire(): Promise<void> {
     if (!this.eleveId() || !this.sectionId() || !this.anneeScol()) return;
-    if (!confirm('Confirmer l\'inscription de cet élève dans cette section ?')) return;
+    const ok = await this.confirmSvc.confirm({ title: 'Inscrire l\'élève', message: 'Confirmer l\'inscription de cet élève dans cette section ?' });
+    if (!ok) return;
 
     this.loading.set(true);
     this.error.set(null);
@@ -79,9 +82,10 @@ export class InscriptionsComponent implements OnInit {
       });
   }
 
-  changerSection(): void {
+  async changerSection(): Promise<void> {
     if (!this.changerEleveId() || !this.nouvelleSectionId()) return;
-    if (!confirm('Confirmer le changement de section ?')) return;
+    const ok2 = await this.confirmSvc.confirm({ title: 'Changer de section', message: 'Confirmer le changement de section pour cet élève ?' });
+    if (!ok2) return;
 
     this.loading.set(true);
     this.error.set(null);

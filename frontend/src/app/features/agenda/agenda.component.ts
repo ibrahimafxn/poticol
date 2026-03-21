@@ -3,6 +3,7 @@ import { CommonModule } from '@angular/common';
 import { finalize } from 'rxjs';
 import { AgendaApiService, Evenement } from '../../core/services/agenda-api.service';
 import { AuthService } from '../../core/auth/auth.service';
+import { ConfirmService } from '../../core/services/confirm.service';
 
 
 @Component({
@@ -14,6 +15,7 @@ import { AuthService } from '../../core/auth/auth.service';
 export class AgendaComponent implements OnInit {
   private agendaApi = inject(AgendaApiService);
   readonly auth = inject(AuthService);
+  private confirmSvc = inject(ConfirmService);
 
   readonly ecoleId = this.auth.currentUser()?.ecoleId ?? '';
 
@@ -56,9 +58,13 @@ export class AgendaComponent implements OnInit {
       });
   }
 
-  createEvenement(): void {
+  async createEvenement(): Promise<void> {
     if (!this.titre() || !this.dateDebut() || !this.dateFin()) return;
-    if (!confirm(`Créer l'événement "${this.titre()}" ?`)) return;
+    const ok = await this.confirmSvc.confirm({
+      title: 'Créer un événement',
+      message: `Créer l'événement "${this.titre()}" ?`,
+    });
+    if (!ok) return;
 
     this.loading.set(true);
     this.error.set(null);
@@ -89,8 +95,14 @@ export class AgendaComponent implements OnInit {
       });
   }
 
-  removeEvenement(id: string): void {
-    if (!confirm('Supprimer cet événement ?')) return;
+  async removeEvenement(id: string): Promise<void> {
+    const ok = await this.confirmSvc.confirm({
+      title: 'Supprimer l\'événement',
+      message: 'Supprimer définitivement cet événement ?',
+      confirmLabel: 'Supprimer',
+      type: 'danger',
+    });
+    if (!ok) return;
     this.agendaApi.remove(id).subscribe({
       next: () => this.evenements.update((evs) => evs.filter((e) => e._id !== id)),
       error: () => this.error.set("Impossible de supprimer l'événement."),

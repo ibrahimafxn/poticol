@@ -6,6 +6,7 @@ import { ElevesApiService, Eleve } from '../../core/services/eleves-api.service'
 
 
 import { AuthService } from '../../core/auth/auth.service';
+import { ConfirmService } from '../../core/services/confirm.service';
 @Component({
   selector: 'app-sante',
   standalone: true,
@@ -15,6 +16,7 @@ import { AuthService } from '../../core/auth/auth.service';
 export class SanteComponent implements OnInit {
   private santeApi = inject(SanteApiService);
   readonly auth = inject(AuthService);
+  private confirmSvc = inject(ConfirmService);
   private elevesApi = inject(ElevesApiService);
 
   readonly ecoleId = this.auth.currentUser()?.ecoleId ?? '';
@@ -88,10 +90,11 @@ export class SanteComponent implements OnInit {
     this.medecinContact.set(data.medecinContact);
   }
 
-  saveSante(): void {
+  async saveSante(): Promise<void> {
     const eleveId = this.selectedEleveId();
     if (!eleveId) return;
-    if (!confirm('Sauvegarder les informations de santé ?')) return;
+    const ok = await this.confirmSvc.confirm({ title: 'Sauvegarder la santé', message: 'Sauvegarder les informations de santé de cet élève ?' });
+    if (!ok) return;
 
     this.loading.set(true);
     this.error.set(null);
