@@ -90,6 +90,14 @@ export class FamilleService {
       .exec();
   }
 
+  async deleteUser(userId: string, requestingUserId: string) {
+    if (userId === requestingUserId) {
+      throw new ConflictException('Impossible de supprimer son propre compte.');
+    }
+    await this.userModel.findByIdAndDelete(userId).exec();
+    return { message: 'Compte supprimé.' };
+  }
+
   async listUsersByRole(ecoleId: string, role?: string) {
     const filter: Record<string, unknown> = { ecoleId };
     if (role) filter.roles = role;

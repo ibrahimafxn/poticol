@@ -44,6 +44,13 @@ export class UsersListController {
   listUsers(@Request() req: AuthRequest, @Query('role') role?: string) {
     return this.familleService.listUsersByRole(req.user.ecoleId ?? '', role);
   }
+
+  @Delete(':userId')
+  @Roles(Role.DIRECTEUR, Role.ADMIN)
+  @HttpCode(HttpStatus.OK)
+  deleteUser(@Param('userId') userId: string, @Request() req: AuthRequest) {
+    return this.familleService.deleteUser(userId, req.user.userId);
+  }
 }
 
 interface AuthRequest {

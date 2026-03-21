@@ -90,5 +90,11 @@ export const routes: Routes = [
     loadComponent: () =>
       import('./features/referentiel/referentiel.component').then((m) => m.ReferentielComponent),
   },
+  {
+    path: 'utilisateurs',
+    canActivate: [authGuard],
+    loadComponent: () =>
+      import('./features/utilisateurs/utilisateurs.component').then((m) => m.UtilisateursComponent),
+  },
   { path: '**', redirectTo: 'dashboard' },
 ];

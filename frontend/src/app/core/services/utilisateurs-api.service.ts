@@ -1,0 +1,44 @@
+import { Injectable, inject } from '@angular/core';
+import { HttpClient } from '@angular/common/http';
+import { environment } from '../../../environments/environment';
+
+export type RoleStaff = 'ENSEIGNANT' | 'ATSEM' | 'DIRECTEUR';
+
+export interface UtilisateurStaff {
+  _id: string;
+  email: string;
+  nom: string | null;
+  prenom: string | null;
+  roles: string[];
+  createdAt: string;
+}
+
+export interface CreateUtilisateurDto {
+  email: string;
+  password: string;
+  nom?: string;
+  prenom?: string;
+  roles: RoleStaff[];
+  ecoleId: string;
+}
+
+@Injectable({ providedIn: 'root' })
+export class UtilisateursApiService {
+  private http = inject(HttpClient);
+
+  list(role?: string) {
+    const url = `${environment.apiUrl}/users${role ? '?role=' + role : ''}`;
+    return this.http.get<UtilisateurStaff[]>(url);
+  }
+
+  create(dto: CreateUtilisateurDto) {
+    return this.http.post<{ userId: string; email: string; roles: string[] }>(
+      `${environment.apiUrl}/auth/register`,
+      dto,
+    );
+  }
+
+  delete(userId: string) {
+    return this.http.delete(`${environment.apiUrl}/users/${userId}`);
+  }
+}

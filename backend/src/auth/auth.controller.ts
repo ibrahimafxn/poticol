@@ -15,10 +15,10 @@ import { Role } from '../common/enums/roles.enum';
 export class AuthController {
   constructor(private readonly authService: AuthService) {}
 
-  /** POST /register — créer un compte (ADMIN uniquement) */
+  /** POST /register — créer un compte (ADMIN ou DIRECTEUR) */
   @Post('register')
   @UseGuards(JwtAuthGuard, RolesGuard)
-  @Roles(Role.ADMIN)
+  @Roles(Role.ADMIN, Role.DIRECTEUR)
   @HttpCode(HttpStatus.CREATED)
   register(@Body() dto: RegisterDto) {
     return this.authService.register(dto);

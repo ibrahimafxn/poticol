@@ -42,6 +42,8 @@ export class AuthService {
       passwordHash,
       roles:        dto.roles,
       ecoleId:      dto.ecoleId,
+      nom:          dto.nom ?? null,
+      prenom:       dto.prenom ?? null,
       mfaSecret:    null,
     });
 
