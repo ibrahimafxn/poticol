@@ -47,7 +47,7 @@ export class PresencesController {
    * Accès : ENSEIGNANT, ATSEM, DIRECTEUR
    */
   @Post('bulk')
-  @Roles(Role.ENSEIGNANT, Role.ATSEM, Role.DIRECTEUR)
+  @Roles(Role.ENSEIGNANT, Role.ATSEM, Role.DIRECTEUR, Role.ADMIN)
   @HttpCode(HttpStatus.OK)
   bulkUpsert(@Body() dto: BulkPresenceDto, @Request() req: AuthRequest) {
     return this.presencesService.bulkUpsert(dto, req.user.userId);
@@ -72,7 +72,7 @@ export class PresencesController {
    * Accès : ENSEIGNANT, DIRECTEUR
    */
   @Put(':id')
-  @Roles(Role.ENSEIGNANT, Role.DIRECTEUR)
+  @Roles(Role.ENSEIGNANT, Role.DIRECTEUR, Role.ADMIN)
   @HttpCode(HttpStatus.OK)
   update(@Param('id') id: string, @Body() dto: UpdatePresenceDto) {
     return this.presencesService.update(id, dto);

@@ -26,7 +26,7 @@ export class AcquisController {
 
   /** GET /:eleveId — PARENT, ENSEIGNANT, DIRECTEUR */
   @Get(':eleveId')
-  @Roles(Role.PARENT, Role.ENSEIGNANT, Role.DIRECTEUR)
+  @Roles(Role.PARENT, Role.ENSEIGNANT, Role.DIRECTEUR, Role.ADMIN)
   findByEleve(
     @Param('eleveId') eleveId: string,
     @Query('periode') periode?: string,
@@ -36,7 +36,7 @@ export class AcquisController {
 
   /** GET /:eleveId/synthese — ENSEIGNANT, DIRECTEUR */
   @Get(':eleveId/synthese')
-  @Roles(Role.ENSEIGNANT, Role.DIRECTEUR)
+  @Roles(Role.ENSEIGNANT, Role.DIRECTEUR, Role.ADMIN)
   getSynthese(
     @Param('eleveId') eleveId: string,
     @Query('periode') periode: string,
@@ -46,7 +46,7 @@ export class AcquisController {
 
   /** POST — ENSEIGNANT, DIRECTEUR */
   @Post()
-  @Roles(Role.ENSEIGNANT, Role.DIRECTEUR)
+  @Roles(Role.ENSEIGNANT, Role.DIRECTEUR, Role.ADMIN)
   @HttpCode(HttpStatus.OK)
   upsert(@Body() dto: UpsertAcquisDto, @Request() req: AuthRequest) {
     return this.acquisService.upsert(dto, req.user.userId);

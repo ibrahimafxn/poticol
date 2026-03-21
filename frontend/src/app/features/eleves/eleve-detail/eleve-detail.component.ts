@@ -1,7 +1,9 @@
 import { Component, inject, signal, OnInit, Input } from '@angular/core';
 import { CommonModule } from '@angular/common';
-import { RouterLink } from '@angular/router';
+import { Router, RouterLink } from '@angular/router';
+import { finalize } from 'rxjs';
 import { ElevesApiService, Eleve } from '../../../core/services/eleves-api.service';
+import { AuthService } from '../../../core/auth/auth.service';
 
 @Component({
   selector: 'app-eleve-detail',
@@ -13,10 +15,20 @@ export class EleveDetailComponent implements OnInit {
   @Input() id!: string;
 
   private elevesApi = inject(ElevesApiService);
+  private router    = inject(Router);
+  readonly auth     = inject(AuthService);
 
-  eleve = signal<Eleve | null>(null);
-  loading = signal(false);
-  error = signal<string | null>(null);
+  eleve    = signal<Eleve | null>(null);
+  loading  = signal(false);
+  saving   = signal(false);
+  deleting = signal(false);
+  error    = signal<string | null>(null);
+  editMode = signal(false);
+
+  // Champs d'édition
+  prenom        = signal('');
+  nom           = signal('');
+  dateNaissance = signal('');
 
   ngOnInit() {
     this.loadEleve();
@@ -24,19 +36,46 @@ export class EleveDetailComponent implements OnInit {
 
   loadEleve() {
     if (!this.id) return;
-
     this.loading.set(true);
-    this.error.set(null);
-
     this.elevesApi.getEleve(this.id).subscribe({
-      next: (data) => {
-        this.eleve.set(data);
-        this.loading.set(false);
-      },
-      error: () => {
-        this.error.set('Impossible de charger le dossier de cet élève.');
-        this.loading.set(false);
-      },
+      next: (data) => { this.eleve.set(data); this.loading.set(false); },
+      error: () => { this.error.set('Impossible de charger le dossier.'); this.loading.set(false); },
     });
+  }
+
+  startEdit() {
+    const e = this.eleve();
+    if (!e) return;
+    this.prenom.set(e.prenom);
+    this.nom.set(e.nom);
+    this.dateNaissance.set(e.dateNaissance.slice(0, 10));
+    this.editMode.set(true);
+  }
+
+  saveEdit() {
+    this.saving.set(true);
+    this.elevesApi
+      .updateEleve(this.id, {
+        prenom:        this.prenom(),
+        nom:           this.nom(),
+        dateNaissance: this.dateNaissance(),
+      })
+      .pipe(finalize(() => this.saving.set(false)))
+      .subscribe({
+        next: (updated) => { this.eleve.set(updated); this.editMode.set(false); },
+        error: () => this.error.set('Erreur lors de la modification.'),
+      });
+  }
+
+  archiver() {
+    if (!confirm(`Archiver ${this.eleve()?.prenom} ${this.eleve()?.nom} ?`)) return;
+    this.deleting.set(true);
+    this.elevesApi
+      .archiveEleve(this.id)
+      .pipe(finalize(() => this.deleting.set(false)))
+      .subscribe({
+        next: () => void this.router.navigate(['/eleves']),
+        error: () => this.error.set('Erreur lors de l\'archivage.'),
+      });
   }
 }

@@ -29,14 +29,14 @@ export class PortfolioController {
 
   /** GET /:eleveId — PARENT, ENSEIGNANT, DIRECTEUR */
   @Get(':eleveId')
-  @Roles(Role.PARENT, Role.ENSEIGNANT, Role.DIRECTEUR)
+  @Roles(Role.PARENT, Role.ENSEIGNANT, Role.DIRECTEUR, Role.ADMIN)
   findByEleve(@Param('eleveId') eleveId: string) {
     return this.portfolioService.findByEleve(eleveId);
   }
 
   /** POST — ENSEIGNANT, DIRECTEUR */
   @Post()
-  @Roles(Role.ENSEIGNANT, Role.DIRECTEUR)
+  @Roles(Role.ENSEIGNANT, Role.DIRECTEUR, Role.ADMIN)
   @UseInterceptors(FileInterceptor('fichier'))
   @HttpCode(HttpStatus.CREATED)
   addItem(
@@ -49,7 +49,7 @@ export class PortfolioController {
 
   /** DELETE /:id — ENSEIGNANT, DIRECTEUR */
   @Delete(':id')
-  @Roles(Role.ENSEIGNANT, Role.DIRECTEUR)
+  @Roles(Role.ENSEIGNANT, Role.DIRECTEUR, Role.ADMIN)
   @HttpCode(HttpStatus.OK)
   deleteItem(@Param('id') id: string) {
     return this.portfolioService.deleteItem(id);

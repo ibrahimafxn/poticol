@@ -37,7 +37,7 @@ export class ConsentsController {
    * GET — Parent (son enfant), Enseignant, Directeur
    */
   @Get(':eleveId')
-  @Roles(Role.PARENT, Role.ENSEIGNANT, Role.DIRECTEUR)
+  @Roles(Role.PARENT, Role.ENSEIGNANT, Role.DIRECTEUR, Role.ADMIN)
   async getConsentement(@Param('eleveId') eleveId: string, @Request() req: AuthRequest) {
     const result = await this.consentsService.getConsentement(eleveId);
     this.logsService.log(ActionLog.ACCESS_CONSENTEMENT, `eleve:${eleveId}`, {
@@ -53,7 +53,7 @@ export class ConsentsController {
    * POST — Enseignant, Directeur (saisie du consentement)
    */
   @Post()
-  @Roles(Role.ENSEIGNANT, Role.DIRECTEUR)
+  @Roles(Role.ENSEIGNANT, Role.DIRECTEUR, Role.ADMIN)
   @HttpCode(HttpStatus.CREATED)
   async createConsentement(@Body() dto: CreateConsentementDto, @Request() req: AuthRequest) {
     const result = await this.consentsService.createConsentement(dto);
@@ -70,7 +70,7 @@ export class ConsentsController {
    * DELETE — Directeur uniquement (retrait immédiat + suppression photo)
    */
   @Delete(':eleveId')
-  @Roles(Role.DIRECTEUR)
+  @Roles(Role.DIRECTEUR, Role.ADMIN)
   @HttpCode(HttpStatus.OK)
   async revoquerConsentement(@Param('eleveId') eleveId: string, @Request() req: AuthRequest) {
     const result = await this.consentsService.revoquerConsentement(eleveId);

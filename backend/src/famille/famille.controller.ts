@@ -36,7 +36,7 @@ export class FamilleController {
    * GET — Directeur uniquement
    */
   @Get()
-  @Roles(Role.DIRECTEUR)
+  @Roles(Role.DIRECTEUR, Role.ADMIN)
   async getFamille(@Param('id') id: string, @Request() req: AuthRequest) {
     const result = await this.familleService.getFamille(id);
     this.logsService.log(ActionLog.ACCESS_FAMILLE, `eleve:${id}`, {
@@ -52,7 +52,7 @@ export class FamilleController {
    * PUT — Directeur uniquement
    */
   @Put()
-  @Roles(Role.DIRECTEUR)
+  @Roles(Role.DIRECTEUR, Role.ADMIN)
   @HttpCode(HttpStatus.OK)
   async updateFamille(@Param('id') id: string, @Body() dto: UpdateFamilleDto, @Request() req: AuthRequest) {
     const result = await this.familleService.updateFamille(id, dto);

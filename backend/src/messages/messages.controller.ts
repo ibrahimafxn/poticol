@@ -24,7 +24,7 @@ export class MessagesController {
 
   /** GET /inbox — boîte de réception */
   @Get('inbox')
-  @Roles(Role.PARENT, Role.ENSEIGNANT, Role.ATSEM, Role.DIRECTEUR)
+  @Roles(Role.PARENT, Role.ENSEIGNANT, Role.ATSEM, Role.DIRECTEUR, Role.ADMIN)
   findInbox(
     @Query('ecoleId') ecoleId: string,
     @Query('page') page = '1',
@@ -36,7 +36,7 @@ export class MessagesController {
 
   /** GET /envoyes — messages envoyés */
   @Get('envoyes')
-  @Roles(Role.PARENT, Role.ENSEIGNANT, Role.ATSEM, Role.DIRECTEUR)
+  @Roles(Role.PARENT, Role.ENSEIGNANT, Role.ATSEM, Role.DIRECTEUR, Role.ADMIN)
   findSent(
     @Query('ecoleId') ecoleId: string,
     @Query('page') page = '1',
@@ -48,7 +48,7 @@ export class MessagesController {
 
   /** GET /non-lus — compteur */
   @Get('non-lus')
-  @Roles(Role.PARENT, Role.ENSEIGNANT, Role.ATSEM, Role.DIRECTEUR)
+  @Roles(Role.PARENT, Role.ENSEIGNANT, Role.ATSEM, Role.DIRECTEUR, Role.ADMIN)
   countUnread(
     @Query('ecoleId') ecoleId: string,
     @Request() req: AuthRequest,
@@ -58,7 +58,7 @@ export class MessagesController {
 
   /** GET /:id — détail */
   @Get(':id')
-  @Roles(Role.PARENT, Role.ENSEIGNANT, Role.ATSEM, Role.DIRECTEUR)
+  @Roles(Role.PARENT, Role.ENSEIGNANT, Role.ATSEM, Role.DIRECTEUR, Role.ADMIN)
   async findById(@Param('id') id: string, @Request() req: AuthRequest) {
     const msg = await this.messagesService.findById(id, req.user.userId);
     this.logsService
@@ -69,7 +69,7 @@ export class MessagesController {
 
   /** POST / — envoyer */
   @Post()
-  @Roles(Role.PARENT, Role.ENSEIGNANT, Role.ATSEM, Role.DIRECTEUR)
+  @Roles(Role.PARENT, Role.ENSEIGNANT, Role.ATSEM, Role.DIRECTEUR, Role.ADMIN)
   @HttpCode(HttpStatus.CREATED)
   send(@Body() dto: SendMessageDto, @Request() req: AuthRequest) {
     return this.messagesService.send(dto, req.user.userId);
@@ -77,7 +77,7 @@ export class MessagesController {
 
   /** PATCH /:id/lu — marquer lu */
   @Patch(':id/lu')
-  @Roles(Role.PARENT, Role.ENSEIGNANT, Role.ATSEM, Role.DIRECTEUR)
+  @Roles(Role.PARENT, Role.ENSEIGNANT, Role.ATSEM, Role.DIRECTEUR, Role.ADMIN)
   @HttpCode(HttpStatus.OK)
   markAsRead(@Param('id') id: string, @Request() req: AuthRequest) {
     return this.messagesService.markAsRead(id, req.user.userId);
@@ -85,7 +85,7 @@ export class MessagesController {
 
   /** DELETE /:id */
   @Delete(':id')
-  @Roles(Role.PARENT, Role.ENSEIGNANT, Role.ATSEM, Role.DIRECTEUR)
+  @Roles(Role.PARENT, Role.ENSEIGNANT, Role.ATSEM, Role.DIRECTEUR, Role.ADMIN)
   @HttpCode(HttpStatus.OK)
   delete(@Param('id') id: string, @Request() req: AuthRequest) {
     return this.messagesService.delete(id, req.user.userId);

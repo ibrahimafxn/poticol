@@ -36,7 +36,7 @@ export class SanteController {
    * GET — Directeur et Enseignant uniquement
    */
   @Get()
-  @Roles(Role.DIRECTEUR, Role.ENSEIGNANT)
+  @Roles(Role.DIRECTEUR, Role.ENSEIGNANT, Role.ADMIN)
   async getSante(@Param('id') id: string, @Request() req: AuthRequest) {
     const result = await this.santeService.getSante(id);
     this.logsService.log(ActionLog.ACCESS_SANTE, `eleve:${id}`, {
@@ -52,7 +52,7 @@ export class SanteController {
    * PUT — Directeur uniquement
    */
   @Put()
-  @Roles(Role.DIRECTEUR)
+  @Roles(Role.DIRECTEUR, Role.ADMIN)
   @HttpCode(HttpStatus.OK)
   async updateSante(@Param('id') id: string, @Body() dto: UpdateSanteDto, @Request() req: AuthRequest) {
     const result = await this.santeService.updateSante(id, dto);
