@@ -26,6 +26,14 @@
         <label>Date de naissance</label>
         <input type="date" [value]="dateNaissance()" (input)="dateNaissance.set($any($event.target).value)" />
       </div>
+      <div class="form-group">
+        <label>Genre</label>
+        <select [value]="genre()" (change)="genre.set($any($event.target).value)">
+          @for (g of genreOptions; track g) {
+            <option [value]="g">{{ g }}</option>
+          }
+        </select>
+      </div>
       <div class="form-actions">
         <button class="btn-primary" (click)="createEleve()" [disabled]="saving()">
           {{ saving() ? 'Enregistrement...' : 'Créer' }}

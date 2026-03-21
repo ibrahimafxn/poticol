@@ -17,6 +17,8 @@
     <dl class="eleve-infos">
       <dt>Date de naissance</dt>
       <dd>{{ eleve()!.dateNaissance | date:'dd/MM/yyyy' }}</dd>
+      <dt>Genre</dt>
+      <dd>{{ eleve()!.genre }}</dd>
       <dt>Statut</dt>
       <dd>{{ eleve()!.actif ? 'Actif' : 'Archivé' }}</dd>
     </dl>
@@ -43,6 +45,14 @@
       <div class="form-group">
         <label>Date de naissance</label>
         <input type="date" [value]="dateNaissance()" (input)="dateNaissance.set($any($event.target).value)" />
+      </div>
+      <div class="form-group">
+        <label>Genre</label>
+        <select [value]="genre()" (change)="genre.set($any($event.target).value)">
+          @for (g of genreOptions; track g) {
+            <option [value]="g">{{ g }}</option>
+          }
+        </select>
       </div>
       <div class="form-actions">
         <button class="btn-primary" (click)="saveEdit()" [disabled]="saving()">

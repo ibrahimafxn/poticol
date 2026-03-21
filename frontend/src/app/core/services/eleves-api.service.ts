@@ -2,12 +2,15 @@ import { Injectable, inject } from '@angular/core';
 import { HttpClient, HttpParams } from '@angular/common/http';
 import { environment } from '../../../environments/environment';
 
+export type Genre = 'Garçon' | 'Fille';
+
 export interface Eleve {
   _id: string;
   ecoleId: string;
   prenom: string;
   nom: string;
   dateNaissance: string;
+  genre: Genre;
   sectionId?: string;
   photoUrl?: string | null;
   actif: boolean;
@@ -18,6 +21,7 @@ export interface CreateElevePayload {
   prenom: string;
   nom: string;
   dateNaissance: string;
+  genre: Genre;
   sectionId?: string;
 }
 

@@ -2,7 +2,7 @@ import { Component, inject, signal, OnInit, Input } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { Router, RouterLink } from '@angular/router';
 import { finalize } from 'rxjs';
-import { ElevesApiService, Eleve } from '../../../core/services/eleves-api.service';
+import { ElevesApiService, Eleve, Genre } from '../../../core/services/eleves-api.service';
 import { AuthService } from '../../../core/auth/auth.service';
 
 @Component({
@@ -29,6 +29,9 @@ export class EleveDetailComponent implements OnInit {
   prenom        = signal('');
   nom           = signal('');
   dateNaissance = signal('');
+  genre         = signal<Genre>('Garçon');
+
+  readonly genreOptions: Genre[] = ['Garçon', 'Fille'];
 
   ngOnInit() {
     this.loadEleve();
@@ -49,6 +52,7 @@ export class EleveDetailComponent implements OnInit {
     this.prenom.set(e.prenom);
     this.nom.set(e.nom);
     this.dateNaissance.set(e.dateNaissance.slice(0, 10));
+    this.genre.set(e.genre);
     this.editMode.set(true);
   }
 
@@ -60,6 +64,7 @@ export class EleveDetailComponent implements OnInit {
         prenom:        this.prenom(),
         nom:           this.nom(),
         dateNaissance: this.dateNaissance(),
+        genre:         this.genre(),
       })
       .pipe(finalize(() => this.saving.set(false)))
       .subscribe({

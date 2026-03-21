@@ -2,7 +2,7 @@ import { Component, inject, signal, computed, OnInit } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { CommonModule } from '@angular/common';
 import { finalize } from 'rxjs';
-import { ElevesApiService, Eleve, CreateElevePayload } from '../../../core/services/eleves-api.service';
+import { ElevesApiService, Eleve, CreateElevePayload, Genre } from '../../../core/services/eleves-api.service';
 import { AuthService } from '../../../core/auth/auth.service';
 
 @Component({
@@ -25,6 +25,9 @@ export class ElevesListComponent implements OnInit {
   prenom        = signal('');
   nom           = signal('');
   dateNaissance = signal('');
+  genre         = signal<Genre>('Garçon');
+
+  readonly genreOptions: Genre[] = ['Garçon', 'Fille'];
 
   elevesActifs = computed(() => this.eleves().filter((e) => e.actif));
 
@@ -48,6 +51,7 @@ export class ElevesListComponent implements OnInit {
     this.prenom.set('');
     this.nom.set('');
     this.dateNaissance.set('');
+    this.genre.set('Garçon');
     this.showForm.set(true);
   }
 
@@ -60,6 +64,7 @@ export class ElevesListComponent implements OnInit {
       prenom:        this.prenom(),
       nom:           this.nom(),
       dateNaissance: this.dateNaissance(),
+      genre:         this.genre(),
     };
     this.elevesApi
       .createEleve(payload)

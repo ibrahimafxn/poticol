@@ -1,4 +1,4 @@
-import { IsString, IsDateString, IsOptional, IsMongoId } from 'class-validator';
+import { IsString, IsDateString, IsOptional, IsMongoId, IsEnum } from 'class-validator';
 
 export class CreateEleveDto {
   @IsMongoId()
@@ -12,6 +12,9 @@ export class CreateEleveDto {
 
   @IsDateString()
   dateNaissance: string;
+
+  @IsEnum(['Garçon', 'Fille'])
+  genre: 'Garçon' | 'Fille';
 
   @IsOptional()
   @IsMongoId()

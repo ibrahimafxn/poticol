@@ -83,6 +83,9 @@ export class Eleve {
   @Prop({ required: true })
   dateNaissance: Date;
 
+  @Prop({ required: true, enum: ['Garçon', 'Fille'] })
+  genre: 'Garçon' | 'Fille';
+
   @Prop({ type: Types.ObjectId })
   sectionId?: Types.ObjectId;
 
