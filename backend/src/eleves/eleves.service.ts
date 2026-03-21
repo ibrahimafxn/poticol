@@ -64,7 +64,7 @@ export class ElevesService {
 
   async update(id: string, dto: UpdateEleveDto) {
     const eleve = await this.eleveModel
-      .findByIdAndUpdate(id, dto, { new: true })
+      .findByIdAndUpdate(id, dto, { returnDocument: 'after' })
       .lean()
       .exec();
     if (!eleve) throw new NotFoundException('Élève introuvable');
@@ -73,7 +73,7 @@ export class ElevesService {
 
   async archive(id: string) {
     const eleve = await this.eleveModel
-      .findByIdAndUpdate(id, { actif: false }, { new: true })
+      .findByIdAndUpdate(id, { actif: false }, { returnDocument: 'after' })
       .lean()
       .exec();
     if (!eleve) throw new NotFoundException('Élève introuvable');

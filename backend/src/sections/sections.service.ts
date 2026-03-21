@@ -52,7 +52,7 @@ export class SectionsService {
     if (dto.active       !== undefined) update.active       = dto.active;
 
     const section = await this.sectionModel
-      .findByIdAndUpdate(id, update, { new: true })
+      .findByIdAndUpdate(id, update, { returnDocument: 'after' })
       .lean()
       .exec();
     if (!section) throw new NotFoundException('Section introuvable');

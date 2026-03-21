@@ -53,7 +53,7 @@ export class PresencesService {
 
   async update(id: string, dto: UpdatePresenceDto) {
     const presence = await this.presenceModel
-      .findByIdAndUpdate(id, dto, { new: true, returnDocument: 'after' })
+      .findByIdAndUpdate(id, dto, { returnDocument: 'after' })
       .lean()
       .exec();
     if (!presence) throw new NotFoundException('Présence introuvable');

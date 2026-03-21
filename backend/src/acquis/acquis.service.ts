@@ -35,7 +35,7 @@ export class AcquisService {
           periode:     dto.periode,
         },
       },
-      { upsert: true, new: true, returnDocument: 'after' },
+      { upsert: true, returnDocument: 'after' },
     ).lean().exec();
   }
 

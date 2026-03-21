@@ -76,7 +76,7 @@ export class AgendaService {
     if (dto.visibleParents !== undefined) update.visibleParents = dto.visibleParents;
 
     return this.evenementModel
-      .findByIdAndUpdate(id, update, { new: true })
+      .findByIdAndUpdate(id, update, { returnDocument: 'after' })
       .lean()
       .exec();
   }
