@@ -1,0 +1,142 @@
+import { Component } from '@angular/core';
+import { TestBed } from '@angular/core/testing';
+import { provideHttpClient } from '@angular/common/http';
+import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
+import { provideRouter } from '@angular/router';
+import { AuthService } from './auth.service';
+import { TokenStorageService } from './token-storage.service';
+
+@Component({ template: '', standalone: true })
+class StubComponent {}
+
+// JWT minimal encodé (payload: { sub: 'uid1', email: 'test@test.com', realm_access: { roles: ['DIRECTEUR'] } })
+const MOCK_JWT =
+  'eyJhbGciOiJIUzI1NiJ9.' +
+  btoa(JSON.stringify({ sub: 'uid1', email: 'test@test.com', realm_access: { roles: ['DIRECTEUR'] } })).replace(/=/g, '') +
+  '.signature';
+
+describe('AuthService', () => {
+  let service: AuthService;
+  let httpMock: HttpTestingController;
+  let tokenStorage: TokenStorageService;
+
+  beforeEach(() => {
+    TestBed.configureTestingModule({
+      providers: [
+        provideHttpClient(),
+        provideHttpClientTesting(),
+        provideRouter([{ path: 'login', component: StubComponent }, { path: 'eleves', component: StubComponent }]),
+        AuthService,
+        TokenStorageService,
+      ],
+    });
+
+    service = TestBed.inject(AuthService);
+    httpMock = TestBed.inject(HttpTestingController);
+    tokenStorage = TestBed.inject(TokenStorageService);
+    tokenStorage.clearTokens();
+  });
+
+  afterEach(() => {
+    httpMock.verify();
+    tokenStorage.clearTokens();
+  });
+
+  it('isAuthenticated est false au démarrage sans token', () => {
+    expect(service.isAuthenticated()).toBe(false);
+  });
+
+  describe('login', () => {
+    it('stocke les tokens et met à jour currentUser', () => {
+      service.login('test@test.com', 'pass').subscribe();
+
+      const req = httpMock.expectOne((r) => r.url.includes('/auth/login'));
+      req.flush({
+        access_token: MOCK_JWT,
+        refresh_token: 'ref-token',
+        expires_in: 28800,
+      });
+
+      expect(tokenStorage.getAccessToken()).toBe(MOCK_JWT);
+      expect(service.isAuthenticated()).toBe(true);
+      expect(service.currentUser()?.email).toBe('test@test.com');
+    });
+  });
+
+  describe('logout', () => {
+    it('efface les tokens et currentUser', () => {
+      tokenStorage.setTokens(MOCK_JWT, 'ref-token');
+      service.logout();
+
+      const req = httpMock.expectOne((r) => r.url.includes('/auth/logout'));
+      req.flush({});
+
+      expect(tokenStorage.getAccessToken()).toBeNull();
+      expect(service.isAuthenticated()).toBe(false);
+    });
+  });
+
+  describe('refreshToken', () => {
+    it('retourne une erreur si pas de refresh token', (done) => {
+      service.refreshToken().subscribe({
+        error: (err: Error) => {
+          expect(err.message).toBe('No refresh token');
+          done();
+        },
+      });
+    });
+
+    it('met à jour les tokens en cas de succès', () => {
+      tokenStorage.setTokens(MOCK_JWT, 'ref-token');
+      service.refreshToken().subscribe();
+
+      const req = httpMock.expectOne((r) => r.url.includes('/auth/refresh'));
+      req.flush({ access_token: MOCK_JWT, refresh_token: 'new-ref', expires_in: 3600 });
+
+      expect(tokenStorage.getAccessToken()).toBe(MOCK_JWT);
+    });
+
+    it('appelle logout et propage l\'erreur si le refresh échoue', (done) => {
+      tokenStorage.setTokens(MOCK_JWT, 'ref-token');
+      service.refreshToken().subscribe({
+        error: () => {
+          expect(tokenStorage.getAccessToken()).toBeNull();
+          done();
+        },
+      });
+
+      const req = httpMock.expectOne((r) => r.url.includes('/auth/refresh'));
+      req.flush('Unauthorized', { status: 401, statusText: 'Unauthorized' });
+
+      // logout envoie une requête de déconnexion — il faut la consommer
+      const logoutReq = httpMock.expectOne((r) => r.url.includes('/auth/logout'));
+      logoutReq.flush({});
+    });
+  });
+
+  describe('hasRole', () => {
+    it('retourne true si l\'utilisateur a le rôle', () => {
+      tokenStorage.setTokens(MOCK_JWT, 'ref');
+      // Recharger le service avec le token en place
+      service['_currentUser'].set(service['decodeUser'](MOCK_JWT));
+      expect(service.hasRole('DIRECTEUR')).toBe(true);
+    });
+
+    it('retourne false si l\'utilisateur n\'a pas le rôle', () => {
+      tokenStorage.setTokens(MOCK_JWT, 'ref');
+      service['_currentUser'].set(service['decodeUser'](MOCK_JWT));
+      expect(service.hasRole('ADMIN')).toBe(false);
+    });
+
+    it('retourne false si aucun utilisateur connecté', () => {
+      expect(service.hasRole('ADMIN')).toBe(false);
+    });
+  });
+
+  describe('decodeUser', () => {
+    it('retourne null si le token est invalide', () => {
+      const result = service['decodeUser']('not-a-valid-jwt');
+      expect(result).toBeNull();
+    });
+  });
+});

@@ -1,0 +1,27 @@
+<div class="eleve-detail">
+  <a [routerLink]="['/eleves']" class="back-link">← Retour à la liste</a>
+
+  @if (loading()) {
+    <p class="loading">Chargement du dossier...</p>
+  }
+
+  @if (error()) {
+    <div class="error-message" role="alert">{{ error() }}</div>
+  }
+
+  @if (eleve()) {
+    <div class="eleve-header">
+      @if (eleve()!.photoUrl) {
+        <img [src]="eleve()!.photoUrl" [alt]="eleve()!.prenom + ' ' + eleve()!.nom" class="eleve-photo-large" />
+      } @else {
+        <div class="eleve-photo-placeholder-large">{{ eleve()!.prenom[0] }}</div>
+      }
+      <h2>{{ eleve()!.prenom }} {{ eleve()!.nom }}</h2>
+    </div>
+
+    <dl class="eleve-infos">
+      <dt>Date de naissance</dt>
+      <dd>{{ eleve()!.dateNaissance | date:'dd/MM/yyyy' }}</dd>
+    </dl>
+  }
+</div>

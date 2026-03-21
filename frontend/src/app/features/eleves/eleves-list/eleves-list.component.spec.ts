@@ -1,0 +1,62 @@
+import { TestBed } from '@angular/core/testing';
+import { provideRouter } from '@angular/router';
+import { of, throwError } from 'rxjs';
+import { ElevesListComponent } from './eleves-list.component';
+import { ElevesApiService, Eleve } from '../../../core/services/eleves-api.service';
+import { AuthService } from '../../../core/auth/auth.service';
+
+const ELEVES: Eleve[] = [
+  { _id: '1', ecoleId: 'e1', prenom: 'Awa', nom: 'Diallo', dateNaissance: '2020-01-01', actif: true },
+  { _id: '2', ecoleId: 'e1', prenom: 'Moussa', nom: 'Keita', dateNaissance: '2021-03-15', actif: false },
+];
+
+describe('ElevesListComponent', () => {
+  let elevesApi: { getEleves: jest.Mock };
+  let authService: Partial<AuthService>;
+
+  beforeEach(async () => {
+    elevesApi = { getEleves: jest.fn().mockReturnValue(of([])) };
+    authService = { hasRole: jest.fn().mockReturnValue(false) };
+
+    await TestBed.configureTestingModule({
+      imports: [ElevesListComponent],
+      providers: [
+        provideRouter([]),
+        { provide: ElevesApiService, useValue: elevesApi },
+        { provide: AuthService, useValue: authService },
+      ],
+    }).compileComponents();
+  });
+
+  it('crée le composant', () => {
+    const fixture = TestBed.createComponent(ElevesListComponent);
+    expect(fixture.componentInstance).toBeTruthy();
+  });
+
+  it('charge les élèves au démarrage', () => {
+    elevesApi.getEleves.mockReturnValue(of(ELEVES));
+    const fixture = TestBed.createComponent(ElevesListComponent);
+    fixture.detectChanges();
+
+    expect(elevesApi.getEleves).toHaveBeenCalled();
+    expect(fixture.componentInstance.eleves()).toEqual(ELEVES);
+  });
+
+  it('elevesActifs ne retourne que les élèves actifs', () => {
+    elevesApi.getEleves.mockReturnValue(of(ELEVES));
+    const fixture = TestBed.createComponent(ElevesListComponent);
+    fixture.detectChanges();
+
+    expect(fixture.componentInstance.elevesActifs()).toHaveLength(1);
+    expect(fixture.componentInstance.elevesActifs()[0].prenom).toBe('Awa');
+  });
+
+  it('affiche une erreur si le chargement échoue', () => {
+    elevesApi.getEleves.mockReturnValue(throwError(() => new Error('500')));
+    const fixture = TestBed.createComponent(ElevesListComponent);
+    fixture.detectChanges();
+
+    expect(fixture.componentInstance.error()).toBe('Impossible de charger la liste des élèves.');
+    expect(fixture.componentInstance.loading()).toBe(false);
+  });
+});

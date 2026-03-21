@@ -1,0 +1,35 @@
+<div class="eleves-list">
+  <h2>Liste des élèves</h2>
+
+  @if (loading()) {
+    <p class="loading">Chargement...</p>
+  }
+
+  @if (error()) {
+    <div class="error-message" role="alert">
+      {{ error() }}
+      <button (click)="loadEleves()">Réessayer</button>
+    </div>
+  }
+
+  @if (!loading() && !error()) {
+    @if (elevesActifs().length === 0) {
+      <p class="empty">Aucun élève inscrit.</p>
+    } @else {
+      <ul class="eleves-grid">
+        @for (eleve of elevesActifs(); track eleve._id) {
+          <li class="eleve-card">
+            <a [routerLink]="['/eleves', eleve._id]">
+              @if (eleve.photoUrl) {
+                <img [src]="eleve.photoUrl" [alt]="eleve.prenom + ' ' + eleve.nom" class="eleve-photo" />
+              } @else {
+                <div class="eleve-photo-placeholder">{{ eleve.prenom[0] }}</div>
+              }
+              <span class="eleve-nom">{{ eleve.prenom }} {{ eleve.nom }}</span>
+            </a>
+          </li>
+        }
+      </ul>
+    }
+  }
+</div>

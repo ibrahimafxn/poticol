@@ -1,0 +1,92 @@
+import { Injectable, inject, signal, computed } from '@angular/core';
+import { HttpClient } from '@angular/common/http';
+import { Router } from '@angular/router';
+import { tap, catchError, throwError } from 'rxjs';
+import { environment } from '../../../environments/environment';
+import { TokenStorageService } from './token-storage.service';
+import { User, TokenResponse } from './auth.models';
+import { jwtDecode } from 'jwt-decode';
+
+interface JwtPayload {
+  sub: string;
+  email: string;
+  realm_access?: { roles: string[] };
+  mfa_verified?: boolean;
+}
+
+@Injectable({ providedIn: 'root' })
+export class AuthService {
+  private http = inject(HttpClient);
+  private router = inject(Router);
+  private tokenStorage = inject(TokenStorageService);
+
+  private _currentUser = signal<User | null>(this.loadUserFromToken());
+  readonly currentUser = this._currentUser.asReadonly();
+  readonly isAuthenticated = computed(() => this._currentUser() !== null);
+
+  login(email: string, password: string) {
+    return this.http
+      .post<TokenResponse>(`${environment.apiUrl}/auth/login`, { email, password })
+      .pipe(
+        tap((tokens) => {
+          this.tokenStorage.setTokens(tokens.access_token, tokens.refresh_token);
+          this._currentUser.set(this.decodeUser(tokens.access_token));
+        }),
+      );
+  }
+
+  refreshToken() {
+    const refreshToken = this.tokenStorage.getRefreshToken();
+    if (!refreshToken) return throwError(() => new Error('No refresh token'));
+
+    return this.http
+      .post<TokenResponse>(`${environment.apiUrl}/auth/refresh`, {
+        refresh_token: refreshToken,
+      })
+      .pipe(
+        tap((tokens) => {
+          this.tokenStorage.setTokens(tokens.access_token, tokens.refresh_token);
+          this._currentUser.set(this.decodeUser(tokens.access_token));
+        }),
+        catchError((err) => {
+          this.logout();
+          return throwError(() => err);
+        }),
+      );
+  }
+
+  logout(): void {
+    const refreshToken = this.tokenStorage.getRefreshToken();
+    if (refreshToken) {
+      this.http
+        .post(`${environment.apiUrl}/auth/logout`, { refresh_token: refreshToken })
+        .subscribe({ error: () => {} });
+    }
+    this.tokenStorage.clearTokens();
+    this._currentUser.set(null);
+    void this.router.navigate(['/login']);
+  }
+
+  hasRole(role: string): boolean {
+    return this._currentUser()?.roles.includes(role as User['roles'][number]) ?? false;
+  }
+
+  private decodeUser(token: string): User | null {
+    try {
+      const payload = jwtDecode<JwtPayload>(token);
+      return {
+        userId: payload.sub,
+        email: payload.email,
+        roles: (payload.realm_access?.roles ?? []) as User['roles'],
+        mfaVerified: payload.mfa_verified ?? false,
+      };
+    } catch {
+      return null;
+    }
+  }
+
+  private loadUserFromToken(): User | null {
+    const token = this.tokenStorage.getAccessToken();
+    return token ? this.decodeUser(token) : null;
+  }
+}

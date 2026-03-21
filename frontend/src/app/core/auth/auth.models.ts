@@ -1,0 +1,14 @@
+export type Role = 'PARENT' | 'ENSEIGNANT' | 'ATSEM' | 'DIRECTEUR' | 'ADMIN';
+
+export interface User {
+  userId: string;
+  email: string;
+  roles: Role[];
+  mfaVerified: boolean;
+}
+
+export interface TokenResponse {
+  access_token: string;
+  refresh_token: string;
+  expires_in: number;
+}

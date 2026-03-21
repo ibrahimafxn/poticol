@@ -1,0 +1,150 @@
+name: CI — Lint, Tests & Coverage
+
+on:
+  push:
+    branches: ['**']
+  pull_request:
+    branches: ['main', 'claude/setup-docs-backlog-HonHT']
+
+jobs:
+  # ============================================================
+  # JOB 1 : Backend NestJS
+  # ============================================================
+  backend:
+    name: Backend — NestJS Tests
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: backend
+
+    services:
+      mongodb:
+        image: mongo:7.0
+        ports:
+          - 27017:27017
+        options: >-
+          --health-cmd "mongosh --eval \"db.adminCommand('ping')\""
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: 'npm'
+          cache-dependency-path: backend/package-lock.json
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Lint
+        run: npm run lint
+
+      - name: Unit Tests + Coverage
+        run: npm run test:cov
+        env:
+          NODE_ENV: test
+          MONGO_URI: mongodb://localhost:27017/ent_test
+          JWT_SECRET: ${{ secrets.JWT_SECRET || 'ci-test-secret-256-bits-minimum-length-here' }}
+          KEYCLOAK_AUTH_SERVER_URL: http://localhost:8080
+          KEYCLOAK_REALM: ent-maternelle
+          KEYCLOAK_CLIENT_ID: ent-backend
+          KEYCLOAK_CLIENT_SECRET: ${{ secrets.KEYCLOAK_CLIENT_SECRET || 'ci-test-secret' }}
+          REDIS_URL: redis://localhost:6379
+          VAULT_ADDR: http://localhost:8200
+          VAULT_TOKEN: ci-test-token
+          MINIO_ENDPOINT: localhost
+          MINIO_PORT: '9000'
+          MINIO_USE_SSL: 'false'
+          MINIO_ACCESS_KEY: minioadmin
+          MINIO_SECRET_KEY: ci-test-secret
+          MINIO_BUCKET_PHOTOS: ent-photos-test
+
+      - name: API Tests (E2E) + Coverage
+        run: npm run test:e2e:cov
+        env:
+          NODE_ENV: test
+          MONGO_URI: mongodb://localhost:27017/ent_e2e_test
+          JWT_SECRET: ${{ secrets.JWT_SECRET || 'ci-test-secret-256-bits-minimum-length-here' }}
+          KEYCLOAK_AUTH_SERVER_URL: http://localhost:8080
+          KEYCLOAK_REALM: ent-maternelle
+          KEYCLOAK_CLIENT_ID: ent-backend
+          KEYCLOAK_CLIENT_SECRET: ci-test-secret
+          REDIS_URL: redis://localhost:6379
+          VAULT_ADDR: http://localhost:8200
+          VAULT_TOKEN: ci-test-token
+          MINIO_ENDPOINT: localhost
+          MINIO_PORT: '9000'
+          MINIO_USE_SSL: 'false'
+          MINIO_ACCESS_KEY: minioadmin
+          MINIO_SECRET_KEY: ci-test-secret
+          MINIO_BUCKET_PHOTOS: ent-photos-test
+
+      - name: Upload Coverage — Backend
+        uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: coverage-backend
+          path: backend/coverage/
+          retention-days: 7
+
+  # ============================================================
+  # JOB 2 : Frontend Angular
+  # ============================================================
+  frontend:
+    name: Frontend — Angular Tests
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: frontend
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: 'npm'
+          cache-dependency-path: frontend/package-lock.json
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Lint
+        run: npm run lint
+
+      - name: Unit Tests + Coverage
+        run: npm run test:cov
+        env:
+          CI: 'true'
+
+      - name: Upload Coverage — Frontend
+        uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: coverage-frontend
+          path: frontend/coverage/
+          retention-days: 7
+
+  # ============================================================
+  # JOB 3 : Coverage gate (bloquant)
+  # Les seuils sont configurés dans jest.config.json / jest.config.js
+  # Si un job précédent échoue à cause des seuils → pipeline rouge
+  # ============================================================
+  coverage-gate:
+    name: Coverage Gate
+    needs: [backend, frontend]
+    runs-on: ubuntu-latest
+    steps:
+      - name: Coverage gate passed
+        run: |
+          echo "✅ Backend unitaire : >= 85% (jest.config.json)"
+          echo "✅ Backend API      : >= 90% (jest-e2e.config.json)"
+          echo "✅ Frontend         : >= 85% (jest.config.js)"

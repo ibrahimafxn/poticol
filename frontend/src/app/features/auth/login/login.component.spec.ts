@@ -1,0 +1,69 @@
+import { TestBed } from '@angular/core/testing';
+import { provideRouter } from '@angular/router';
+import { Router } from '@angular/router';
+import { of, throwError } from 'rxjs';
+import { LoginComponent } from './login.component';
+import { AuthService } from '../../../core/auth/auth.service';
+
+describe('LoginComponent', () => {
+  let authService: { login: jest.Mock };
+  let router: Router;
+
+  beforeEach(async () => {
+    authService = { login: jest.fn() };
+    await TestBed.configureTestingModule({
+      imports: [LoginComponent],
+      providers: [
+        provideRouter([{ path: 'eleves', component: LoginComponent }]),
+        { provide: AuthService, useValue: authService },
+      ],
+    }).compileComponents();
+    router = TestBed.inject(Router);
+  });
+
+  it('crée le composant', () => {
+    const fixture = TestBed.createComponent(LoginComponent);
+    expect(fixture.componentInstance).toBeTruthy();
+  });
+
+  it('onSubmit ne fait rien si email ou mot de passe vide', () => {
+    const fixture = TestBed.createComponent(LoginComponent);
+    const comp = fixture.componentInstance;
+
+    comp.email.set('');
+    comp.password.set('');
+    comp.onSubmit();
+
+    expect(authService.login).not.toHaveBeenCalled();
+  });
+
+  it('onSubmit appelle login et navigue vers /eleves en cas de succès', async () => {
+    authService.login.mockReturnValue(of({}));
+    const navigateSpy = jest.spyOn(router, 'navigate').mockResolvedValue(true);
+
+    const fixture = TestBed.createComponent(LoginComponent);
+    const comp = fixture.componentInstance;
+
+    comp.email.set('test@test.com');
+    comp.password.set('pass');
+    comp.onSubmit();
+
+    expect(authService.login).toHaveBeenCalledWith('test@test.com', 'pass');
+    await fixture.whenStable();
+    expect(navigateSpy).toHaveBeenCalledWith(['/eleves']);
+  });
+
+  it('onSubmit affiche une erreur en cas d\'échec', () => {
+    authService.login.mockReturnValue(throwError(() => new Error('401')));
+
+    const fixture = TestBed.createComponent(LoginComponent);
+    const comp = fixture.componentInstance;
+
+    comp.email.set('test@test.com');
+    comp.password.set('wrong');
+    comp.onSubmit();
+
+    expect(comp.error()).toBe('Identifiants invalides. Veuillez réessayer.');
+    expect(comp.loading()).toBe(false);
+  });
+});

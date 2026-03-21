@@ -1,0 +1,144 @@
+import { Component } from '@angular/core';
+import { TestBed } from '@angular/core/testing';
+import {
+  HttpClient,
+  provideHttpClient,
+  withInterceptors,
+} from '@angular/common/http';
+import {
+  HttpTestingController,
+  provideHttpClientTesting,
+} from '@angular/common/http/testing';
+import { provideRouter } from '@angular/router';
+import { jwtInterceptor } from './jwt.interceptor';
+import { TokenStorageService } from '../auth/token-storage.service';
+import { AuthService } from '../auth/auth.service';
+
+@Component({ template: '', standalone: true })
+class StubComponent {}
+
+const MOCK_JWT =
+  'eyJhbGciOiJIUzI1NiJ9.' +
+  btoa(
+    JSON.stringify({
+      sub: 'uid1',
+      email: 'a@b.com',
+      realm_access: { roles: ['ENSEIGNANT'] },
+    }),
+  ).replace(/=/g, '') +
+  '.sig';
+
+describe('jwtInterceptor', () => {
+  let http: HttpClient;
+  let httpMock: HttpTestingController;
+  let tokenStorage: TokenStorageService;
+  let authService: AuthService;
+
+  beforeEach(() => {
+    TestBed.configureTestingModule({
+      providers: [
+        provideRouter([
+          { path: 'login', component: StubComponent },
+          { path: 'eleves', component: StubComponent },
+        ]),
+        provideHttpClient(withInterceptors([jwtInterceptor])),
+        provideHttpClientTesting(),
+        TokenStorageService,
+        AuthService,
+      ],
+    });
+
+    http = TestBed.inject(HttpClient);
+    httpMock = TestBed.inject(HttpTestingController);
+    tokenStorage = TestBed.inject(TokenStorageService);
+    authService = TestBed.inject(AuthService);
+    tokenStorage.clearTokens();
+  });
+
+  afterEach(() => {
+    httpMock.verify();
+    tokenStorage.clearTokens();
+  });
+
+  it('ajoute le header Authorization sur les requêtes protégées', () => {
+    tokenStorage.setTokens(MOCK_JWT, 'ref');
+
+    http.get('/api/v1/eleves').subscribe();
+
+    const req = httpMock.expectOne('/api/v1/eleves');
+    expect(req.request.headers.get('Authorization')).toBe(`Bearer ${MOCK_JWT}`);
+    req.flush([]);
+  });
+
+  it('n\'ajoute pas de header si pas de token', () => {
+    http.get('/api/v1/eleves').subscribe();
+
+    const req = httpMock.expectOne('/api/v1/eleves');
+    expect(req.request.headers.has('Authorization')).toBe(false);
+    req.flush([]);
+  });
+
+  it('ne modifie pas les requêtes vers les endpoints d\'auth', () => {
+    tokenStorage.setTokens(MOCK_JWT, 'ref');
+
+    http.post('http://localhost:3000/api/v1/auth/login', {}).subscribe();
+
+    const req = httpMock.expectOne('http://localhost:3000/api/v1/auth/login');
+    expect(req.request.headers.has('Authorization')).toBe(false);
+    req.flush({});
+  });
+
+  it('propage les erreurs non-401', () => {
+    tokenStorage.setTokens(MOCK_JWT, 'ref');
+    let error: unknown;
+
+    http.get('/api/v1/eleves').subscribe({ error: (e) => (error = e) });
+
+    const req = httpMock.expectOne('/api/v1/eleves');
+    req.flush('Forbidden', { status: 403, statusText: 'Forbidden' });
+
+    expect((error as { status: number }).status).toBe(403);
+  });
+
+  it('tente un refresh sur 401 puis rejoue la requête', () => {
+    tokenStorage.setTokens(MOCK_JWT, 'ref');
+
+    http.get('/api/v1/eleves').subscribe();
+
+    // Première requête → 401
+    const req1 = httpMock.expectOne('/api/v1/eleves');
+    req1.flush('Unauthorized', { status: 401, statusText: 'Unauthorized' });
+
+    // Appel refresh
+    const refreshReq = httpMock.expectOne((r) => r.url.includes('/auth/refresh'));
+    refreshReq.flush({
+      access_token: MOCK_JWT,
+      refresh_token: 'new-ref',
+      expires_in: 3600,
+    });
+
+    // Requête rejouée
+    const req2 = httpMock.expectOne('/api/v1/eleves');
+    req2.flush([]);
+  });
+
+  it('propage l\'erreur si le refresh échoue sur 401', (done) => {
+    tokenStorage.setTokens(MOCK_JWT, 'ref');
+
+    http.get('/api/v1/eleves').subscribe({
+      error: () => done(),
+    });
+
+    // Première requête → 401
+    const req1 = httpMock.expectOne('/api/v1/eleves');
+    req1.flush('Unauthorized', { status: 401, statusText: 'Unauthorized' });
+
+    // Refresh échoue → logout déclenché
+    const refreshReq = httpMock.expectOne((r) => r.url.includes('/auth/refresh'));
+    refreshReq.flush('Unauthorized', { status: 401, statusText: 'Unauthorized' });
+
+    // logout envoie une requête de déconnexion — il faut la consommer
+    const logoutReq = httpMock.expectOne((r) => r.url.includes('/auth/logout'));
+    logoutReq.flush({});
+  });
+});
