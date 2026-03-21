@@ -45,6 +45,14 @@ export class ReferentielController {
     return this.referentielService.create(dto);
   }
 
+  /** POST /seed — insérer le référentiel standard maternelle (DIRECTEUR, ADMIN) */
+  @Post('seed')
+  @Roles(Role.DIRECTEUR, Role.ADMIN)
+  @HttpCode(HttpStatus.OK)
+  seed(@Query('ecoleId') ecoleId: string) {
+    return this.referentielService.seed(ecoleId);
+  }
+
   /** POST /apply — appliquer le référentiel à un élève (ENSEIGNANT, DIRECTEUR, ADMIN) */
   @Post('apply')
   @Roles(Role.ENSEIGNANT, Role.DIRECTEUR, Role.ADMIN)

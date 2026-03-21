@@ -45,6 +45,102 @@ export class ReferentielService {
     return { deleted: true };
   }
 
+  async seed(ecoleId: string) {
+    const existing = await this.model.countDocuments({ ecoleId: new Types.ObjectId(ecoleId) });
+    if (existing > 0) {
+      return { skipped: true, count: existing };
+    }
+
+    const oid = new Types.ObjectId(ecoleId);
+
+    const competences = [
+      // ── TPS ──
+      { ecoleId: oid, niveau: 'TPS', domaine: 'Langage', libelle: "S'exprime par des phrases simples", ordre: 1 },
+      { ecoleId: oid, niveau: 'TPS', domaine: 'Langage', libelle: 'Comprend une consigne simple', ordre: 2 },
+      { ecoleId: oid, niveau: 'TPS', domaine: 'Langage', libelle: 'Nomme des objets courants', ordre: 3 },
+      { ecoleId: oid, niveau: 'TPS', domaine: 'Mathématiques', libelle: 'Distingue les quantités (beaucoup/peu)', ordre: 1 },
+      { ecoleId: oid, niveau: 'TPS', domaine: 'Mathématiques', libelle: 'Reconnaît les formes simples (rond, carré)', ordre: 2 },
+      { ecoleId: oid, niveau: 'TPS', domaine: 'Activités artistiques', libelle: 'Explore les matières et les outils', ordre: 1 },
+      { ecoleId: oid, niveau: 'TPS', domaine: 'Activités artistiques', libelle: 'Produit des traces graphiques', ordre: 2 },
+      { ecoleId: oid, niveau: 'TPS', domaine: 'Éducation physique', libelle: 'Court, saute, grimpe avec plaisir', ordre: 1 },
+      { ecoleId: oid, niveau: 'TPS', domaine: 'Éducation physique', libelle: 'Coordonne ses gestes simples', ordre: 2 },
+      { ecoleId: oid, niveau: 'TPS', domaine: 'Découverte du monde', libelle: "S'intéresse aux êtres vivants", ordre: 1 },
+      { ecoleId: oid, niveau: 'TPS', domaine: 'Découverte du monde', libelle: 'Manipule et explore des objets', ordre: 2 },
+      { ecoleId: oid, niveau: 'TPS', domaine: 'Comportement / Vie de classe', libelle: "S'adapte à la séparation", ordre: 1 },
+      { ecoleId: oid, niveau: 'TPS', domaine: 'Comportement / Vie de classe', libelle: 'Participe aux rituels de classe', ordre: 2 },
+
+      // ── PS ──
+      { ecoleId: oid, niveau: 'PS', domaine: 'Langage', libelle: 'Raconte un événement vécu', ordre: 1 },
+      { ecoleId: oid, niveau: 'PS', domaine: 'Langage', libelle: 'Comprend une histoire courte', ordre: 2 },
+      { ecoleId: oid, niveau: 'PS', domaine: 'Langage', libelle: 'Pose des questions', ordre: 3 },
+      { ecoleId: oid, niveau: 'PS', domaine: 'Langage', libelle: "Utilise le 'je'", ordre: 4 },
+      { ecoleId: oid, niveau: 'PS', domaine: 'Mathématiques', libelle: "Compte jusqu'à 5", ordre: 1 },
+      { ecoleId: oid, niveau: 'PS', domaine: 'Mathématiques', libelle: 'Compare des quantités', ordre: 2 },
+      { ecoleId: oid, niveau: 'PS', domaine: 'Mathématiques', libelle: 'Reconnaît cercle, carré, triangle', ordre: 3 },
+      { ecoleId: oid, niveau: 'PS', domaine: 'Activités artistiques', libelle: 'Utilise peinture, crayon, collage', ordre: 1 },
+      { ecoleId: oid, niveau: 'PS', domaine: 'Activités artistiques', libelle: 'Chante des comptines', ordre: 2 },
+      { ecoleId: oid, niveau: 'PS', domaine: 'Activités artistiques', libelle: "Participe à des jeux d'imitation", ordre: 3 },
+      { ecoleId: oid, niveau: 'PS', domaine: 'Éducation physique', libelle: 'Lance et attrape un ballon', ordre: 1 },
+      { ecoleId: oid, niveau: 'PS', domaine: 'Éducation physique', libelle: "Se déplace en équilibre", ordre: 2 },
+      { ecoleId: oid, niveau: 'PS', domaine: 'Éducation physique', libelle: "Respecte les règles d'un jeu collectif", ordre: 3 },
+      { ecoleId: oid, niveau: 'PS', domaine: 'Découverte du monde', libelle: 'Observe et décrit la nature', ordre: 1 },
+      { ecoleId: oid, niveau: 'PS', domaine: 'Découverte du monde', libelle: 'Distingue le passé et le présent', ordre: 2 },
+      { ecoleId: oid, niveau: 'PS', domaine: 'Découverte du monde', libelle: 'Nomme les parties du corps', ordre: 3 },
+      { ecoleId: oid, niveau: 'PS', domaine: 'Comportement / Vie de classe', libelle: 'Respecte les règles de vie', ordre: 1 },
+      { ecoleId: oid, niveau: 'PS', domaine: 'Comportement / Vie de classe', libelle: 'Aide ses camarades', ordre: 2 },
+      { ecoleId: oid, niveau: 'PS', domaine: 'Comportement / Vie de classe', libelle: 'Range le matériel', ordre: 3 },
+
+      // ── MS ──
+      { ecoleId: oid, niveau: 'MS', domaine: 'Langage', libelle: 'Décrit une image en détail', ordre: 1 },
+      { ecoleId: oid, niveau: 'MS', domaine: 'Langage', libelle: 'Comprend et reformule un texte lu', ordre: 2 },
+      { ecoleId: oid, niveau: 'MS', domaine: 'Langage', libelle: 'Invente une histoire simple', ordre: 3 },
+      { ecoleId: oid, niveau: 'MS', domaine: 'Langage', libelle: 'Distingue réel et imaginaire', ordre: 4 },
+      { ecoleId: oid, niveau: 'MS', domaine: 'Mathématiques', libelle: "Compte jusqu'à 10", ordre: 1 },
+      { ecoleId: oid, niveau: 'MS', domaine: 'Mathématiques', libelle: 'Résout des problèmes simples', ordre: 2 },
+      { ecoleId: oid, niveau: 'MS', domaine: 'Mathématiques', libelle: 'Compare et classe par taille/masse', ordre: 3 },
+      { ecoleId: oid, niveau: 'MS', domaine: 'Mathématiques', libelle: 'Reconnaît les solides simples', ordre: 4 },
+      { ecoleId: oid, niveau: 'MS', domaine: 'Activités artistiques', libelle: 'Réalise un dessin expressif', ordre: 1 },
+      { ecoleId: oid, niveau: 'MS', domaine: 'Activités artistiques', libelle: 'Joue un rôle dans un jeu dramatique', ordre: 2 },
+      { ecoleId: oid, niveau: 'MS', domaine: 'Activités artistiques', libelle: 'Compose une image en choisissant couleurs et formes', ordre: 3 },
+      { ecoleId: oid, niveau: 'MS', domaine: 'Éducation physique', libelle: "Maîtrise des enchaînements de mouvements", ordre: 1 },
+      { ecoleId: oid, niveau: 'MS', domaine: 'Éducation physique', libelle: "Nage ou s'initie à l'eau", ordre: 2 },
+      { ecoleId: oid, niveau: 'MS', domaine: 'Éducation physique', libelle: "Coopère dans un jeu d'équipe", ordre: 3 },
+      { ecoleId: oid, niveau: 'MS', domaine: 'Découverte du monde', libelle: 'Classe des êtres vivants', ordre: 1 },
+      { ecoleId: oid, niveau: 'MS', domaine: 'Découverte du monde', libelle: 'Comprend le cycle des saisons', ordre: 2 },
+      { ecoleId: oid, niveau: 'MS', domaine: 'Découverte du monde', libelle: 'Utilise des outils numériques simples', ordre: 3 },
+      { ecoleId: oid, niveau: 'MS', domaine: 'Comportement / Vie de classe', libelle: 'Gère ses émotions', ordre: 1 },
+      { ecoleId: oid, niveau: 'MS', domaine: 'Comportement / Vie de classe', libelle: 'Résout un conflit par la parole', ordre: 2 },
+      { ecoleId: oid, niveau: 'MS', domaine: 'Comportement / Vie de classe', libelle: 'Prend des responsabilités dans la classe', ordre: 3 },
+
+      // ── GS ──
+      { ecoleId: oid, niveau: 'GS', domaine: 'Langage', libelle: 'Produit des phrases complexes', ordre: 1 },
+      { ecoleId: oid, niveau: 'GS', domaine: 'Langage', libelle: 'Comprend des textes variés', ordre: 2 },
+      { ecoleId: oid, niveau: 'GS', domaine: 'Langage', libelle: 'Discrimine les sons (phonologie)', ordre: 3 },
+      { ecoleId: oid, niveau: 'GS', domaine: 'Langage', libelle: 'Reconnaît et écrit son prénom', ordre: 4 },
+      { ecoleId: oid, niveau: 'GS', domaine: 'Langage', libelle: 'Associe lettres et sons', ordre: 5 },
+      { ecoleId: oid, niveau: 'GS', domaine: 'Mathématiques', libelle: "Compte jusqu'à 30 et au-delà", ordre: 1 },
+      { ecoleId: oid, niveau: 'GS', domaine: 'Mathématiques', libelle: "Connaît les nombres en chiffres jusqu'à 10", ordre: 2 },
+      { ecoleId: oid, niveau: 'GS', domaine: 'Mathématiques', libelle: 'Résout des problèmes à deux étapes', ordre: 3 },
+      { ecoleId: oid, niveau: 'GS', domaine: 'Mathématiques', libelle: 'Mesure avec des unités non standards', ordre: 4 },
+      { ecoleId: oid, niveau: 'GS', domaine: 'Mathématiques', libelle: "Repère dans l'espace et le temps", ordre: 5 },
+      { ecoleId: oid, niveau: 'GS', domaine: 'Activités artistiques', libelle: 'Réalise une œuvre personnelle aboutie', ordre: 1 },
+      { ecoleId: oid, niveau: 'GS', domaine: 'Activités artistiques', libelle: 'Interprète un texte chanté ou parlé', ordre: 2 },
+      { ecoleId: oid, niveau: 'GS', domaine: 'Activités artistiques', libelle: 'Apprécie et commente des œuvres', ordre: 3 },
+      { ecoleId: oid, niveau: 'GS', domaine: 'Éducation physique', libelle: 'Réalise un parcours complexe', ordre: 1 },
+      { ecoleId: oid, niveau: 'GS', domaine: 'Éducation physique', libelle: 'Pratique une activité artistique (danse)', ordre: 2 },
+      { ecoleId: oid, niveau: 'GS', domaine: 'Éducation physique', libelle: "Respecte l'arbitrage dans un jeu", ordre: 3 },
+      { ecoleId: oid, niveau: 'GS', domaine: 'Découverte du monde', libelle: 'Comprend les grandes étapes de sa croissance', ordre: 1 },
+      { ecoleId: oid, niveau: 'GS', domaine: 'Découverte du monde', libelle: 'Utilise une règle et un compas', ordre: 2 },
+      { ecoleId: oid, niveau: 'GS', domaine: 'Découverte du monde', libelle: 'S\'initie au codage simple (algorithme)', ordre: 3 },
+      { ecoleId: oid, niveau: 'GS', domaine: 'Comportement / Vie de classe', libelle: "Fait preuve d'empathie", ordre: 1 },
+      { ecoleId: oid, niveau: 'GS', domaine: 'Comportement / Vie de classe', libelle: 'Contribue à la vie collective', ordre: 2 },
+      { ecoleId: oid, niveau: 'GS', domaine: 'Comportement / Vie de classe', libelle: "S'organise de façon autonome", ordre: 3 },
+    ];
+
+    const result = await this.model.insertMany(competences, { ordered: false });
+    return { inserted: result.length };
+  }
+
   async apply(dto: ApplyReferentielDto, saisiPar: string) {
     const competences = await this.model
       .find({ ecoleId: new Types.ObjectId(dto.ecoleId), niveau: dto.niveau })

@@ -33,6 +33,8 @@ export class ReferentielComponent implements OnInit {
   error = signal<string | null>(null);
   success = signal<string | null>(null);
 
+  seeding = signal(false);
+
   // Form création
   newNiveau = signal<NiveauSection>('PS');
   newDomaine = signal('');
@@ -147,6 +149,26 @@ export class ReferentielComponent implements OnInit {
         },
         error: () => this.error.set('Impossible de modifier la compétence.'),
       });
+  }
+
+  async seedReferentiel(): Promise<void> {
+    const ok = await this.confirmSvc.confirm({
+      title: 'Importer le référentiel standard',
+      message: 'Importer toutes les compétences maternelle (TPS, PS, MS, GS) ? Cette action ne modifie pas les compétences existantes.',
+    });
+    if (!ok) return;
+    this.seeding.set(true);
+    this.api.seed(this.ecoleId).pipe(finalize(() => this.seeding.set(false))).subscribe({
+      next: (res) => {
+        if (res.skipped) {
+          this.success.set(`Le référentiel contient déjà ${res.count} compétences.`);
+        } else {
+          this.success.set(`${res.inserted} compétences importées avec succès.`);
+          this.load();
+        }
+      },
+      error: () => this.error.set("Impossible d'importer le référentiel."),
+    });
   }
 
   async remove(c: CompetenceRef): Promise<void> {

@@ -45,7 +45,7 @@ export class SectionsComponent implements OnInit {
   onFilterNiveau(n: string): void      { this.filterNiveau.set(n); }
 
   // Recherche dans les élèves d'une section (par sectionId)
-  eleveSearch = signal<Record<string, string>>({});
+  eleveSearch = signal<Record<string, string | undefined>>({});
   elevesFiltres(sectionId: string) {
     const q = this.eleveSearch()[sectionId] ?? '';
     return smartFilter(this.detailEleves(), q, ['prenom', 'nom']);

@@ -71,6 +71,15 @@
   <app-pagination [total]="filtered().length" [page]="refPage()" [pageSize]="PAGE_SIZE"
     (pageChange)="refPage.set($event)" />
 
+  <!-- Import référentiel standard -->
+  @if (auth.hasRole('DIRECTEUR') || auth.hasRole('ADMIN')) {
+    <div class="ref-seed-section">
+      <button class="btn-secondary" (click)="seedReferentiel()" [disabled]="seeding()">
+        {{ seeding() ? 'Import en cours…' : 'Importer le référentiel standard' }}
+      </button>
+    </div>
+  }
+
   <!-- Formulaire d'ajout -->
   <div class="ref-add-form">
     <h2>Ajouter une compétence</h2>

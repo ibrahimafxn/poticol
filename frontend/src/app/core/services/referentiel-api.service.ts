@@ -54,4 +54,10 @@ export class ReferentielApiService {
   apply(payload: ApplyReferentielPayload) {
     return this.http.post<{ inserted: number; total: number }>(`${this.base}/apply`, payload);
   }
+
+  seed(ecoleId: string) {
+    return this.http.post<{ inserted: number; skipped?: boolean; count?: number }>(
+      `${environment.apiUrl}/referentiel/seed?ecoleId=${ecoleId}`, {}
+    );
+  }
 }

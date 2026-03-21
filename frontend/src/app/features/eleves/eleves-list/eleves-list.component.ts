@@ -1,8 +1,9 @@
 import { Component, inject, signal, computed, OnInit } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { CommonModule } from '@angular/common';
-import { finalize } from 'rxjs';
+import { finalize, forkJoin } from 'rxjs';
 import { ElevesApiService, Eleve, CreateElevePayload, Genre } from '../../../core/services/eleves-api.service';
+import { SectionsApiService, Section } from '../../../core/services/sections-api.service';
 import { AuthService } from '../../../core/auth/auth.service';
 import { ConfirmService } from '../../../core/services/confirm.service';
 import { PaginationComponent } from '../../../shared/pagination/pagination.component';
@@ -15,11 +16,13 @@ import { smartFilter, paginate } from '../../../shared/utils/smart-filter';
   templateUrl: './eleves-list.component.html',
 })
 export class ElevesListComponent implements OnInit {
-  private elevesApi = inject(ElevesApiService);
-  readonly auth = inject(AuthService);
-  private confirmSvc = inject(ConfirmService);
+  private elevesApi   = inject(ElevesApiService);
+  private sectionsApi = inject(SectionsApiService);
+  readonly auth       = inject(AuthService);
+  private confirmSvc  = inject(ConfirmService);
 
   eleves    = signal<Eleve[]>([]);
+  sections  = signal<Section[]>([]);
   loading   = signal(false);
   saving    = signal(false);
   error     = signal<string | null>(null);
@@ -39,6 +42,27 @@ export class ElevesListComponent implements OnInit {
 
   elevesActifs = computed(() => this.eleves().filter((e) => e.actif));
 
+  // Groupement par section (utilisé quand pas de recherche active)
+  elevesParSection = computed(() => {
+    const sectionMap = new Map(this.sections().map((s) => [s._id, s]));
+    const groups = new Map<string, { section: Section | null; eleves: Eleve[] }>();
+
+    for (const eleve of this.elevesActifs()) {
+      const key    = eleve.sectionId ?? '__sans_section__';
+      const section = eleve.sectionId ? (sectionMap.get(eleve.sectionId) ?? null) : null;
+      if (!groups.has(key)) groups.set(key, { section, eleves: [] });
+      groups.get(key)!.eleves.push(eleve);
+    }
+
+    // Trier : sections actives d'abord (par niveau), puis sans section
+    return [...groups.values()].sort((a, b) => {
+      if (!a.section) return 1;
+      if (!b.section) return -1;
+      const ordre = ['TPS', 'PS', 'MS', 'GS'];
+      return ordre.indexOf(a.section.niveau) - ordre.indexOf(b.section.niveau);
+    });
+  });
+
   filtered = computed(() => smartFilter(this.elevesActifs(), this.searchQuery(), ['prenom', 'nom']));
   paged    = computed(() => paginate(this.filtered(), this.page(), this.PAGE_SIZE));
 
@@ -51,11 +75,17 @@ export class ElevesListComponent implements OnInit {
   loadEleves() {
     this.loading.set(true);
     this.error.set(null);
-    this.elevesApi
-      .getEleves(this.auth.currentUser()?.ecoleId ?? '')
+    const ecoleId = this.auth.currentUser()?.ecoleId ?? '';
+    forkJoin({
+      eleves:   this.elevesApi.getEleves(ecoleId),
+      sections: this.sectionsApi.getByEcole(ecoleId),
+    })
       .pipe(finalize(() => this.loading.set(false)))
       .subscribe({
-        next: (data) => this.eleves.set(data),
+        next: ({ eleves, sections }) => {
+          this.eleves.set(eleves);
+          this.sections.set(sections);
+        },
         error: () => this.error.set('Impossible de charger la liste des élèves.'),
       });
   }
