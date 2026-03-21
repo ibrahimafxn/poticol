@@ -48,6 +48,17 @@ export class UploadService implements OnModuleInit {
     }
   }
 
+  async uploadFile(objectPath: string, buffer: Buffer, mimeType: string): Promise<string> {
+    try {
+      await this.client.putObject(this.bucket, objectPath, buffer, buffer.length, {
+        'Content-Type': mimeType,
+      });
+      return objectPath;
+    } catch {
+      throw new InternalServerErrorException("Erreur lors de l'upload du fichier");
+    }
+  }
+
   async getSignedUrl(objectPath: string, expirySeconds = 604800): Promise<string> {
     return this.client.presignedGetObject(this.bucket, objectPath, expirySeconds);
   }

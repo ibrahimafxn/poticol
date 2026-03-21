@@ -1,0 +1,80 @@
+import {
+  Controller,
+  Get,
+  Post,
+  Put,
+  Param,
+  Body,
+  Query,
+  UseGuards,
+  Request,
+  HttpCode,
+  HttpStatus,
+} from '@nestjs/common';
+import { PresencesService } from './presences.service';
+import { BulkPresenceDto } from './dto/bulk-presence.dto';
+import { UpdatePresenceDto } from './dto/update-presence.dto';
+import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
+import { RolesGuard } from '../auth/guards/roles.guard';
+import { Roles } from '../auth/decorators/roles.decorator';
+import { Role } from '../common/enums/roles.enum';
+
+interface AuthRequest {
+  user: { userId: string };
+}
+
+@Controller('api/v1/presences')
+@UseGuards(JwtAuthGuard, RolesGuard)
+export class PresencesController {
+  constructor(private readonly presencesService: PresencesService) {}
+
+  /**
+   * GET — Liste par école + date (+ sectionId optionnel)
+   * Accès : tous les rôles sauf PARENT (qui accède via son enfant)
+   */
+  @Get()
+  @Roles(Role.ENSEIGNANT, Role.ATSEM, Role.DIRECTEUR, Role.ADMIN)
+  findByClasseAndDate(
+    @Query('ecoleId') ecoleId: string,
+    @Query('date') date: string,
+    @Query('sectionId') sectionId?: string,
+  ) {
+    return this.presencesService.findByClasseAndDate(ecoleId, date, sectionId);
+  }
+
+  /**
+   * POST /bulk — Saisie groupée
+   * Accès : ENSEIGNANT, ATSEM, DIRECTEUR
+   */
+  @Post('bulk')
+  @Roles(Role.ENSEIGNANT, Role.ATSEM, Role.DIRECTEUR)
+  @HttpCode(HttpStatus.OK)
+  bulkUpsert(@Body() dto: BulkPresenceDto, @Request() req: AuthRequest) {
+    return this.presencesService.bulkUpsert(dto, req.user.userId);
+  }
+
+  /**
+   * GET /stats — Statistiques anonymisées
+   * Accès : DIRECTEUR, ADMIN
+   */
+  @Get('stats')
+  @Roles(Role.DIRECTEUR, Role.ADMIN)
+  getStats(
+    @Query('ecoleId') ecoleId: string,
+    @Query('dateDebut') dateDebut: string,
+    @Query('dateFin') dateFin: string,
+  ) {
+    return this.presencesService.getStats(ecoleId, dateDebut, dateFin);
+  }
+
+  /**
+   * PUT /:id — Correction d'une présence
+   * Accès : ENSEIGNANT, DIRECTEUR
+   */
+  @Put(':id')
+  @Roles(Role.ENSEIGNANT, Role.DIRECTEUR)
+  @HttpCode(HttpStatus.OK)
+  update(@Param('id') id: string, @Body() dto: UpdatePresenceDto) {
+    return this.presencesService.update(id, dto);
+  }
+}

@@ -5,11 +5,15 @@ import { ThrottlerModule } from '@nestjs/throttler';
 import { AppController } from './app.controller';
 import { AppService } from './app.service';
 import { AuthModule } from './auth/auth.module';
+import { AcquisModule } from './acquis/acquis.module';
 import { ConsentsModule } from './consentements/consentements.module';
 import { CryptoModule } from './crypto/crypto.module';
 import { ElevesModule } from './eleves/eleves.module';
+import { ExportModule } from './export/export.module';
 import { FamilleModule } from './famille/famille.module';
 import { LogsModule } from './logs/logs.module';
+import { PortfolioModule } from './portfolio/portfolio.module';
+import { PresencesModule } from './presences/presences.module';
 import { SanteModule } from './sante/sante.module';
 import { UploadModule } from './upload/upload.module';
 
@@ -25,11 +29,15 @@ import { UploadModule } from './upload/upload.module';
     }),
     ThrottlerModule.forRoot([{ ttl: 60000, limit: 100 }]),
     AuthModule,
+    AcquisModule,
     ConsentsModule,
     CryptoModule,
     ElevesModule,
+    ExportModule,
     FamilleModule,
     LogsModule,
+    PortfolioModule,
+    PresencesModule,
     SanteModule,
     UploadModule,
   ],

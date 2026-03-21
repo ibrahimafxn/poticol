@@ -17,21 +17,9 @@
 
 ---
 
-## Sprint 3 (À planifier)
-
-| ID  | Titre                              | Priorité | Description                                        |
-|-----|------------------------------------|----------|----------------------------------------------------|
-| S3-01 | Saisie présences/absences (bulk) | 🔴 Haute  | Saisie groupée par classe + date                   |
-| S3-02 | Gestion cantine                  | 🟠 Moyenne | Statut cantine dans les présences                  |
-| S3-03 | Portfolio enfant (upload)        | 🟠 Moyenne | Upload fichiers pédagogiques (images, docs)        |
-| S3-04 | Suivi des acquis                 | 🟠 Moyenne | Compétences maternelle par enfant                  |
-| S3-05 | Export PDF dossier élève         | 🔴 Haute  | Droit d'accès Art.15 RGPD                          |
-
----
-
 ## En cours (In Progress)
 
-*(sprint 3 à démarrer)*
+*(aucun sprint actif)*
 
 ---
 
@@ -56,6 +44,13 @@
 | S2-05 | Module Logs d'accès (TTL 12 mois, audit trail)        | 2026-03-21 |
 | S2-06 | Tests unitaires Sprint 2 (102 tests, 99.3% stmts)     | 2026-03-21 |
 | S2-07 | Tests E2E Sprint 2 (73 tests, 97.0% stmts)            | 2026-03-21 |
+| S3-01 | Saisie présences/absences (bulk + stats)              | 2026-03-21 |
+| S3-02 | Gestion cantine (statut CANTINE dans présences)       | 2026-03-21 |
+| S3-03 | Portfolio enfant (upload images/docs, MinIO)          | 2026-03-21 |
+| S3-04 | Suivi des acquis (compétences maternelle, synthèse)   | 2026-03-21 |
+| S3-05 | Export PDF dossier élève (Art.15 RGPD, PDFKit)        | 2026-03-21 |
+| S3-06 | Tests unitaires Sprint 3 (133 tests, 97.98% stmts)   | 2026-03-21 |
+| S3-07 | Tests E2E Sprint 3 (97 tests, 98.41% lines)           | 2026-03-21 |
 
 ---
 
@@ -63,3 +58,5 @@
 > Seuils de couverture atteints :
 > - Backend unitaire Sprint 2 : 99.3% stmts, 86.6% branches, 100% funcs ✅
 > - Backend E2E Sprint 2 : 97.0% stmts, 80.3% branches, 90.5% funcs ✅
+> - Backend unitaire Sprint 3 : 97.98% stmts, 85.03% branches, 98.64% funcs ✅
+> - Backend E2E Sprint 3 : 97 tests (97 passés) — 230 tests au total ✅

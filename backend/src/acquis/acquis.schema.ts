@@ -1,0 +1,42 @@
+import { Prop, Schema, SchemaFactory } from '@nestjs/mongoose';
+import { Document, Types } from 'mongoose';
+
+export type AcquisDocument = Acquis & Document;
+
+export enum NiveauMaitrise {
+  NON_ACQUIS      = 'non_acquis',
+  EN_COURS        = 'en_cours',
+  ACQUIS          = 'acquis',
+  DEPASSE         = 'depasse',
+}
+
+@Schema({ timestamps: true, collection: 'acquis' })
+export class Acquis {
+  @Prop({ type: Types.ObjectId, required: true, index: true })
+  ecoleId: Types.ObjectId;
+
+  @Prop({ type: Types.ObjectId, required: true, index: true })
+  eleveId: Types.ObjectId;
+
+  @Prop({ required: true })
+  competence: string; // ex: "Reconnaît les lettres de l'alphabet"
+
+  @Prop({ type: String, default: null })
+  domaine: string | null; // ex: "Langage", "Mathématiques", "Motricité"
+
+  @Prop({ required: true, enum: NiveauMaitrise })
+  niveau: NiveauMaitrise;
+
+  @Prop({ type: String, default: null })
+  commentaire: string | null;
+
+  @Prop({ required: true })
+  saisiPar: string; // userId
+
+  @Prop({ required: true })
+  periode: string; // ex: "2025-S1", "2025-S2", "2026-S1"
+}
+
+export const AcquisSchema = SchemaFactory.createForClass(Acquis);
+AcquisSchema.index({ ecoleId: 1, eleveId: 1, periode: 1 });
+AcquisSchema.index({ eleveId: 1, competence: 1, periode: 1 }, { unique: true });

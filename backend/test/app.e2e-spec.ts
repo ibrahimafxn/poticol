@@ -10,6 +10,12 @@ import { AuthService } from './../src/auth/auth.service';
 import { UploadService } from './../src/upload/upload.service';
 import { Eleve, EleveDocument } from './../src/eleves/eleve.schema';
 import { JournalAcces } from './../src/logs/journal-acces.schema';
+import { Presence } from './../src/presences/presence.schema';
+import { PortfolioItem } from './../src/portfolio/portfolio-item.schema';
+import { Acquis } from './../src/acquis/acquis.schema';
+import { StatutPresence } from './../src/presences/presence.schema';
+import { NiveauMaitrise } from './../src/acquis/acquis.schema';
+import { TypeFichier } from './../src/portfolio/portfolio-item.schema';
 
 // ── Variables d'environnement pour les tests ──────────────────────────────
 const JWT_SECRET = 'ci-test-secret-256-bits-minimum-length-here';
@@ -54,6 +60,9 @@ describe('AppController (e2e)', () => {
   let jwtService: JwtService;
   let eleveModel: Model<EleveDocument>;
   let journalModel: Model<InstanceType<typeof JournalAcces>>;
+  let presenceModel: Model<InstanceType<typeof Presence>>;
+  let portfolioModel: Model<InstanceType<typeof PortfolioItem>>;
+  let acquisModel: Model<InstanceType<typeof Acquis>>;
 
   const ecoleId = new Types.ObjectId();
 
@@ -67,6 +76,7 @@ describe('AppController (e2e)', () => {
         uploadPhoto: jest.fn().mockResolvedValue('ecole/eleve/photo.jpg'),
         getSignedUrl: jest.fn().mockResolvedValue('https://minio.test/photo.jpg'),
         deletePhoto: jest.fn().mockResolvedValue(undefined),
+        uploadFile: jest.fn().mockResolvedValue('portfolio/test-file.jpg'),
       })
       .compile();
 
@@ -79,13 +89,28 @@ describe('AppController (e2e)', () => {
     journalModel = moduleFixture.get<Model<InstanceType<typeof JournalAcces>>>(
       getModelToken(JournalAcces.name),
     );
+    presenceModel = moduleFixture.get<Model<InstanceType<typeof Presence>>>(
+      getModelToken(Presence.name),
+    );
+    portfolioModel = moduleFixture.get<Model<InstanceType<typeof PortfolioItem>>>(
+      getModelToken(PortfolioItem.name),
+    );
+    acquisModel = moduleFixture.get<Model<InstanceType<typeof Acquis>>>(
+      getModelToken(Acquis.name),
+    );
     await eleveModel.deleteMany({});
     await journalModel.deleteMany({});
+    await presenceModel.deleteMany({});
+    await portfolioModel.deleteMany({});
+    await acquisModel.deleteMany({});
   });
 
   afterAll(async () => {
     await eleveModel.deleteMany({});
     await journalModel.deleteMany({});
+    await presenceModel.deleteMany({});
+    await portfolioModel.deleteMany({});
+    await acquisModel.deleteMany({});
     await app.close();
   });
 
@@ -1072,6 +1097,324 @@ describe('AppController (e2e)', () => {
 
       expect(res.body === null || Object.keys(res.body as object).length === 0).toBe(true);
       await eleveModel.deleteOne({ _id: e._id });
+    });
+  });
+
+  // ── Présences ─────────────────────────────────────────────────────────────
+  describe('Présences', () => {
+    const presEcoleId = new Types.ObjectId();
+    const presEleveId = new Types.ObjectId();
+
+    afterEach(async () => {
+      await presenceModel.deleteMany({ ecoleId: presEcoleId });
+    });
+
+    it('GET /api/v1/presences retourne 401 sans token', () => {
+      return request(app.getHttpServer())
+        .get(`/api/v1/presences?ecoleId=${presEcoleId}&date=2026-01-15`)
+        .expect(401);
+    });
+
+    it('GET /api/v1/presences retourne 403 pour PARENT', () => {
+      const token = makeToken(jwtService, ['PARENT'], { mfaVerified: true });
+      return request(app.getHttpServer())
+        .get(`/api/v1/presences?ecoleId=${presEcoleId}&date=2026-01-15`)
+        .set('Authorization', `Bearer ${token}`)
+        .expect(403);
+    });
+
+    it('GET /api/v1/presences retourne 200 et liste vide', async () => {
+      const token = makeToken(jwtService, ['DIRECTEUR'], { mfaVerified: true });
+      const res = await request(app.getHttpServer())
+        .get(`/api/v1/presences?ecoleId=${presEcoleId}&date=2026-01-15`)
+        .set('Authorization', `Bearer ${token}`)
+        .expect(200);
+      expect(Array.isArray(res.body)).toBe(true);
+    });
+
+    it('POST /api/v1/presences/bulk crée des présences', async () => {
+      const token = makeToken(jwtService, ['ENSEIGNANT'], { mfaVerified: true });
+      const res = await request(app.getHttpServer())
+        .post('/api/v1/presences/bulk')
+        .set('Authorization', `Bearer ${token}`)
+        .send({
+          ecoleId: presEcoleId.toHexString(),
+          date: '2026-01-15',
+          presences: [
+            { eleveId: presEleveId.toHexString(), statut: StatutPresence.PRESENT },
+            { eleveId: new Types.ObjectId().toHexString(), statut: StatutPresence.ABSENT },
+          ],
+        })
+        .expect(200);
+      expect(res.body).toHaveProperty('total', 2);
+      expect(typeof res.body.upserted).toBe('number');
+    });
+
+    it('POST /api/v1/presences/bulk retourne 400 si date invalide', () => {
+      const token = makeToken(jwtService, ['ENSEIGNANT'], { mfaVerified: true });
+      return request(app.getHttpServer())
+        .post('/api/v1/presences/bulk')
+        .set('Authorization', `Bearer ${token}`)
+        .send({ ecoleId: presEcoleId.toHexString(), date: 'pas-une-date', presences: [] })
+        .expect(400);
+    });
+
+    it('GET /api/v1/presences/stats retourne 403 pour ENSEIGNANT', () => {
+      const token = makeToken(jwtService, ['ENSEIGNANT'], { mfaVerified: true });
+      return request(app.getHttpServer())
+        .get(`/api/v1/presences/stats?ecoleId=${presEcoleId}&dateDebut=2026-01-01&dateFin=2026-01-31`)
+        .set('Authorization', `Bearer ${token}`)
+        .expect(403);
+    });
+
+    it('GET /api/v1/presences/stats retourne 200 pour DIRECTEUR', async () => {
+      const token = makeToken(jwtService, ['DIRECTEUR'], { mfaVerified: true });
+      const res = await request(app.getHttpServer())
+        .get(`/api/v1/presences/stats?ecoleId=${presEcoleId}&dateDebut=2026-01-01&dateFin=2026-01-31`)
+        .set('Authorization', `Bearer ${token}`)
+        .expect(200);
+      expect(res.body).toHaveProperty('total');
+      expect(res.body).toHaveProperty('dateDebut');
+      expect(typeof res.body[StatutPresence.PRESENT]).toBe('number');
+    });
+
+    it('PUT /api/v1/presences/:id retourne 404 si présence inexistante', () => {
+      const token = makeToken(jwtService, ['DIRECTEUR'], { mfaVerified: true });
+      return request(app.getHttpServer())
+        .put(`/api/v1/presences/${new Types.ObjectId().toHexString()}`)
+        .set('Authorization', `Bearer ${token}`)
+        .send({ statut: StatutPresence.JUSTIFIE })
+        .expect(404);
+    });
+  });
+
+  // ── Acquis ────────────────────────────────────────────────────────────────
+  describe('Acquis', () => {
+    const acqEcoleId = new Types.ObjectId();
+    const acqEleveId = new Types.ObjectId();
+
+    afterEach(async () => {
+      await acquisModel.deleteMany({ ecoleId: acqEcoleId });
+    });
+
+    it('GET /api/v1/acquis/:eleveId retourne 401 sans token', () => {
+      return request(app.getHttpServer())
+        .get(`/api/v1/acquis/${acqEleveId}`)
+        .expect(401);
+    });
+
+    it('GET /api/v1/acquis/:eleveId retourne 403 pour ATSEM', () => {
+      const token = makeToken(jwtService, ['ATSEM'], { mfaVerified: true });
+      return request(app.getHttpServer())
+        .get(`/api/v1/acquis/${acqEleveId}`)
+        .set('Authorization', `Bearer ${token}`)
+        .expect(403);
+    });
+
+    it('GET /api/v1/acquis/:eleveId retourne 200 et liste vide', async () => {
+      const token = makeToken(jwtService, ['PARENT'], { mfaVerified: true });
+      const res = await request(app.getHttpServer())
+        .get(`/api/v1/acquis/${acqEleveId}`)
+        .set('Authorization', `Bearer ${token}`)
+        .expect(200);
+      expect(Array.isArray(res.body)).toBe(true);
+    });
+
+    it('POST /api/v1/acquis crée un acquis', async () => {
+      const token = makeToken(jwtService, ['ENSEIGNANT'], { mfaVerified: true });
+      const res = await request(app.getHttpServer())
+        .post('/api/v1/acquis')
+        .set('Authorization', `Bearer ${token}`)
+        .send({
+          ecoleId: acqEcoleId.toHexString(),
+          eleveId: acqEleveId.toHexString(),
+          competence: 'Reconnaître les lettres',
+          domaine: 'Langage',
+          niveau: NiveauMaitrise.EN_COURS,
+          periode: '2026-S1',
+        })
+        .expect(200);
+      expect(res.body).toHaveProperty('niveau', NiveauMaitrise.EN_COURS);
+    });
+
+    it('POST /api/v1/acquis met à jour si même compétence + période', async () => {
+      const token = makeToken(jwtService, ['ENSEIGNANT'], { mfaVerified: true });
+      const body = {
+        ecoleId: acqEcoleId.toHexString(),
+        eleveId: acqEleveId.toHexString(),
+        competence: 'Compter jusqu\'à 10',
+        niveau: NiveauMaitrise.NON_ACQUIS,
+        periode: '2026-S1',
+      };
+      await request(app.getHttpServer())
+        .post('/api/v1/acquis')
+        .set('Authorization', `Bearer ${token}`)
+        .send(body)
+        .expect(200);
+      const res2 = await request(app.getHttpServer())
+        .post('/api/v1/acquis')
+        .set('Authorization', `Bearer ${token}`)
+        .send({ ...body, niveau: NiveauMaitrise.ACQUIS })
+        .expect(200);
+      expect(res2.body.niveau).toBe(NiveauMaitrise.ACQUIS);
+    });
+
+    it('GET /api/v1/acquis/:eleveId/synthese retourne les totaux', async () => {
+      const token = makeToken(jwtService, ['ENSEIGNANT'], { mfaVerified: true });
+      const res = await request(app.getHttpServer())
+        .get(`/api/v1/acquis/${acqEleveId}/synthese?periode=2026-S1`)
+        .set('Authorization', `Bearer ${token}`)
+        .expect(200);
+      expect(res.body).toHaveProperty('total');
+      expect(res.body).toHaveProperty('parDomaine');
+    });
+  });
+
+  // ── Portfolio ─────────────────────────────────────────────────────────────
+  describe('Portfolio', () => {
+    const portEcoleId = new Types.ObjectId();
+    const portEleveId = new Types.ObjectId();
+
+    afterEach(async () => {
+      await portfolioModel.deleteMany({ ecoleId: portEcoleId });
+    });
+
+    it('GET /api/v1/portfolio/:eleveId retourne 401 sans token', () => {
+      return request(app.getHttpServer())
+        .get(`/api/v1/portfolio/${portEleveId}`)
+        .expect(401);
+    });
+
+    it('GET /api/v1/portfolio/:eleveId retourne 200 et liste vide', async () => {
+      const token = makeToken(jwtService, ['PARENT'], { mfaVerified: true });
+      const res = await request(app.getHttpServer())
+        .get(`/api/v1/portfolio/${portEleveId}`)
+        .set('Authorization', `Bearer ${token}`)
+        .expect(200);
+      expect(Array.isArray(res.body)).toBe(true);
+    });
+
+    it('POST /api/v1/portfolio crée un item avec un fichier image', async () => {
+      const token = makeToken(jwtService, ['ENSEIGNANT'], { mfaVerified: true });
+      const res = await request(app.getHttpServer())
+        .post('/api/v1/portfolio')
+        .set('Authorization', `Bearer ${token}`)
+        .field('eleveId', portEleveId.toHexString())
+        .field('ecoleId', portEcoleId.toHexString())
+        .field('titre', 'Dessin du printemps')
+        .field('typeFichier', TypeFichier.IMAGE)
+        .attach('fichier', Buffer.from('fake-image-data'), { filename: 'dessin.jpg', contentType: 'image/jpeg' })
+        .expect(201);
+      expect(res.body).toHaveProperty('titre', 'Dessin du printemps');
+    });
+
+    it('POST /api/v1/portfolio retourne 400 pour un MIME non autorisé', async () => {
+      const token = makeToken(jwtService, ['ENSEIGNANT'], { mfaVerified: true });
+      return request(app.getHttpServer())
+        .post('/api/v1/portfolio')
+        .set('Authorization', `Bearer ${token}`)
+        .field('eleveId', portEleveId.toHexString())
+        .field('ecoleId', portEcoleId.toHexString())
+        .field('titre', 'Fichier malveillant')
+        .field('typeFichier', TypeFichier.DOCUMENT)
+        .attach('fichier', Buffer.from('fake'), { filename: 'virus.exe', contentType: 'application/exe' })
+        .expect(400);
+    });
+
+    it('DELETE /api/v1/portfolio/:id retourne 404 si item inexistant', () => {
+      const token = makeToken(jwtService, ['ENSEIGNANT'], { mfaVerified: true });
+      return request(app.getHttpServer())
+        .delete(`/api/v1/portfolio/${new Types.ObjectId().toHexString()}`)
+        .set('Authorization', `Bearer ${token}`)
+        .expect(404);
+    });
+  });
+
+  // ── Export PDF ────────────────────────────────────────────────────────────
+  describe('Export PDF', () => {
+    it('GET /api/v1/eleves/:id/export retourne 401 sans token', async () => {
+      const eleve = await eleveModel.create({
+        ecoleId: new Types.ObjectId(),
+        prenom: 'Export',
+        nom: 'Test',
+        dateNaissance: new Date('2021-03-10'),
+        actif: true,
+      });
+      await request(app.getHttpServer())
+        .get(`/api/v1/eleves/${eleve._id.toString()}/export`)
+        .expect(401);
+      await eleveModel.deleteOne({ _id: eleve._id });
+    });
+
+    it('GET /api/v1/eleves/:id/export retourne 403 pour ENSEIGNANT', async () => {
+      const eleve = await eleveModel.create({
+        ecoleId: new Types.ObjectId(),
+        prenom: 'Export',
+        nom: 'Test2',
+        dateNaissance: new Date('2021-03-10'),
+        actif: true,
+      });
+      const token = makeToken(jwtService, ['ENSEIGNANT'], { mfaVerified: true });
+      await request(app.getHttpServer())
+        .get(`/api/v1/eleves/${eleve._id.toString()}/export`)
+        .set('Authorization', `Bearer ${token}`)
+        .expect(403);
+      await eleveModel.deleteOne({ _id: eleve._id });
+    });
+
+    it('GET /api/v1/eleves/:id/export retourne 404 si élève inexistant', () => {
+      const token = makeToken(jwtService, ['DIRECTEUR'], { mfaVerified: true });
+      return request(app.getHttpServer())
+        .get(`/api/v1/eleves/${new Types.ObjectId().toHexString()}/export`)
+        .set('Authorization', `Bearer ${token}`)
+        .expect(404);
+    });
+
+    it('GET /api/v1/eleves/:id/export retourne un PDF valide pour DIRECTEUR', async () => {
+      const eleve = await eleveModel.create({
+        ecoleId: new Types.ObjectId(),
+        prenom: 'Aminata',
+        nom: 'Diallo',
+        dateNaissance: new Date('2021-01-15'),
+        actif: true,
+      });
+      const token = makeToken(jwtService, ['DIRECTEUR'], { mfaVerified: true });
+      const res = await request(app.getHttpServer())
+        .get(`/api/v1/eleves/${eleve._id.toString()}/export`)
+        .set('Authorization', `Bearer ${token}`)
+        .buffer(true)
+        .parse((res, callback) => {
+          const chunks: Buffer[] = [];
+          res.on('data', (chunk: Buffer) => chunks.push(chunk));
+          res.on('end', () => callback(null, Buffer.concat(chunks)));
+        })
+        .expect(200);
+      expect(res.headers['content-type']).toContain('application/pdf');
+      expect(res.body.toString('ascii', 0, 4)).toBe('%PDF');
+      await eleveModel.deleteOne({ _id: eleve._id });
+    });
+
+    it('GET /api/v1/eleves/:id/export retourne un PDF valide pour PARENT', async () => {
+      const eleve = await eleveModel.create({
+        ecoleId: new Types.ObjectId(),
+        prenom: 'Kofi',
+        nom: 'Mensah',
+        dateNaissance: new Date('2020-05-20'),
+        actif: true,
+      });
+      const token = makeToken(jwtService, ['PARENT'], { mfaVerified: true });
+      const res = await request(app.getHttpServer())
+        .get(`/api/v1/eleves/${eleve._id.toString()}/export`)
+        .set('Authorization', `Bearer ${token}`)
+        .buffer(true)
+        .parse((res, callback) => {
+          const chunks: Buffer[] = [];
+          res.on('data', (chunk: Buffer) => chunks.push(chunk));
+          res.on('end', () => callback(null, Buffer.concat(chunks)));
+        })
+        .expect(200);
+      expect(res.body.length).toBeGreaterThan(500);
+      await eleveModel.deleteOne({ _id: eleve._id });
     });
   });
 });

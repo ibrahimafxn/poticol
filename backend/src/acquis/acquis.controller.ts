@@ -1,0 +1,54 @@
+import {
+  Controller,
+  Get,
+  Post,
+  Param,
+  Body,
+  Query,
+  UseGuards,
+  Request,
+  HttpCode,
+  HttpStatus,
+} from '@nestjs/common';
+import { AcquisService } from './acquis.service';
+import { UpsertAcquisDto } from './dto/upsert-acquis.dto';
+import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
+import { RolesGuard } from '../auth/guards/roles.guard';
+import { Roles } from '../auth/decorators/roles.decorator';
+import { Role } from '../common/enums/roles.enum';
+
+interface AuthRequest { user: { userId: string } }
+
+@Controller('api/v1/acquis')
+@UseGuards(JwtAuthGuard, RolesGuard)
+export class AcquisController {
+  constructor(private readonly acquisService: AcquisService) {}
+
+  /** GET /:eleveId — PARENT, ENSEIGNANT, DIRECTEUR */
+  @Get(':eleveId')
+  @Roles(Role.PARENT, Role.ENSEIGNANT, Role.DIRECTEUR)
+  findByEleve(
+    @Param('eleveId') eleveId: string,
+    @Query('periode') periode?: string,
+  ) {
+    return this.acquisService.findByEleve(eleveId, periode);
+  }
+
+  /** GET /:eleveId/synthese — ENSEIGNANT, DIRECTEUR */
+  @Get(':eleveId/synthese')
+  @Roles(Role.ENSEIGNANT, Role.DIRECTEUR)
+  getSynthese(
+    @Param('eleveId') eleveId: string,
+    @Query('periode') periode: string,
+  ) {
+    return this.acquisService.getSynthese(eleveId, periode);
+  }
+
+  /** POST — ENSEIGNANT, DIRECTEUR */
+  @Post()
+  @Roles(Role.ENSEIGNANT, Role.DIRECTEUR)
+  @HttpCode(HttpStatus.OK)
+  upsert(@Body() dto: UpsertAcquisDto, @Request() req: AuthRequest) {
+    return this.acquisService.upsert(dto, req.user.userId);
+  }
+}
