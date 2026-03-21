@@ -81,7 +81,7 @@ export class AcquisComponent implements OnInit {
   async submitAcquis(): Promise<void> {
     const eleveId = this.selectedEleveId();
     if (!eleveId || !this.newCompetence()) return;
-    const ok = await this.confirmSvc.confirm({ title: 'Enregistrer l'acquis', message: `Enregistrer "${this.newCompetence()}" — niveau ${this.newNiveau()} ?` });
+    const ok = await this.confirmSvc.confirm({ title: "Enregistrer l'acquis", message: `Enregistrer "${this.newCompetence()}" — niveau ${this.newNiveau()} ?` });
     if (!ok) return;
 
     this.loading.set(true);
