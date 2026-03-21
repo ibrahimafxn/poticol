@@ -27,6 +27,9 @@ import { InscriptionsModule } from './inscriptions/inscriptions.module';
 import { HealthModule } from './health/health.module';
 import { MetricsModule } from './metrics/metrics.module';
 import { ReferentielModule } from './referentiel/referentiel.module';
+import { AppreciationsModule } from './appreciations/appreciations.module';
+import { EmploiDuTempsModule } from './emploi-du-temps/emploi-du-temps.module';
+import { GalerieModule } from './galerie/galerie.module';
 
 @Module({
   imports: [
@@ -62,6 +65,9 @@ import { ReferentielModule } from './referentiel/referentiel.module';
     HealthModule,
     MetricsModule,
     ReferentielModule,
+    AppreciationsModule,
+    EmploiDuTempsModule,
+    GalerieModule,
   ],
   controllers: [AppController],
   providers: [AppService],

@@ -2,6 +2,7 @@ import { Component, inject, signal, computed, OnInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { finalize, forkJoin } from 'rxjs';
 import { PresencesApiService, PresenceStats } from '../../core/services/presences-api.service';
+import { exportCsv } from '../../shared/utils/export-csv';
 import { AuthService } from '../../core/auth/auth.service';
 import { ConfirmService } from '../../core/services/confirm.service';
 import { ElevesApiService, Eleve } from '../../core/services/eleves-api.service';
@@ -92,6 +93,15 @@ export class PresencesComponent implements OnInit {
     this.presences.update((p) => ({ ...p, [eleveId]: statut }));
   }
 
+  setAllStatut(statut: string, eleveIds?: string[]): void {
+    const ids = eleveIds ?? this.eleves().map((e) => e._id);
+    this.presences.update((p) => {
+      const updated = { ...p };
+      ids.forEach((id) => (updated[id] = statut));
+      return updated;
+    });
+  }
+
   setNote(eleveId: string, note: string): void {
     this.notes.update((n) => ({ ...n, [eleveId]: note }));
   }
@@ -162,5 +172,22 @@ export class PresencesComponent implements OnInit {
   eleveNom(eleveId: string): string {
     const e = this.eleves().find((el) => el._id === eleveId);
     return e ? `${e.prenom} ${e.nom}` : eleveId;
+  }
+
+  exportHistory(): void {
+    const sectionMap = new Map(this.sections().map((s) => [s._id, s.nom]));
+    const eleveMap   = new Map(this.eleves().map((e) => [e._id, e]));
+    const rows = this.historyRecords().map((r) => {
+      const eleve = eleveMap.get(r.eleveId);
+      return {
+        Date:    r.date,
+        Prénom:  eleve?.prenom ?? '',
+        Nom:     eleve?.nom ?? '',
+        Section: eleve?.sectionId ? (sectionMap.get(eleve.sectionId) ?? '') : '',
+        Statut:  this.statutLabel(r.statut),
+        Note:    r.note ?? '',
+      };
+    });
+    exportCsv(`presences_${this.historyDate()}.csv`, rows);
   }
 }

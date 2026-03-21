@@ -90,6 +90,16 @@ export class FamilleService {
       .exec();
   }
 
+  async resetPassword(userId: string, newPassword: string) {
+    if (!newPassword || newPassword.length < 8) {
+      throw new ConflictException('Le mot de passe doit contenir au moins 8 caractères.');
+    }
+    const hashed = await hash(newPassword, 10);
+    const updated = await this.userModel.findByIdAndUpdate(userId, { $set: { password: hashed } }, { new: true }).lean().exec();
+    if (!updated) throw new NotFoundException('Utilisateur introuvable');
+    return { message: 'Mot de passe réinitialisé.' };
+  }
+
   async updateUser(userId: string, dto: { nom?: string; prenom?: string; email?: string; roles?: string[] }) {
     const update: Record<string, unknown> = {};
     if (dto.nom   !== undefined) update.nom   = dto.nom;

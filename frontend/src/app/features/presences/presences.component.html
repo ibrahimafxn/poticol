@@ -32,9 +32,25 @@
   }
 
   @if (eleves().length > 0) {
+
+    <!-- Actions en masse globales -->
+    <div class="bulk-actions">
+      <span class="bulk-label">Tout marquer :</span>
+      <button class="btn-bulk btn-bulk--present"  (click)="setAllStatut('present')">✅ Tous présents</button>
+      <button class="btn-bulk btn-bulk--absent"   (click)="setAllStatut('absent')">❌ Tous absents</button>
+      <button class="btn-bulk btn-bulk--cantine"  (click)="setAllStatut('cantine')">🍽️ Tous cantine</button>
+    </div>
+
     @for (groupe of elevesParSection(); track groupe.label) {
       <div class="presence-group">
-        <div class="presence-group-header">{{ groupe.label }}</div>
+        <div class="presence-group-header">
+          {{ groupe.label }}
+          <!-- Actions en masse par section -->
+          <div class="bulk-actions-inline">
+            <button class="btn-bulk-sm" (click)="setAllStatut('present', groupe.eleves.map(e => e._id))">✅ Tous présents</button>
+            <button class="btn-bulk-sm" (click)="setAllStatut('absent',  groupe.eleves.map(e => e._id))">❌ Tous absents</button>
+          </div>
+        </div>
         <table class="presences-table">
           <thead>
             <tr>
@@ -95,6 +111,7 @@
         <input type="date" #historyInput [value]="historyDate()" (change)="loadHistory(historyInput.value)" />
       </label>
       <button class="btn-secondary" (click)="loadHistory(historyInput.value)">Filtrer</button>
+      <button class="btn-secondary" (click)="exportHistory()" [disabled]="historyRecords().length === 0">⬇ Export CSV</button>
     </div>
 
     @if (historyError()) {

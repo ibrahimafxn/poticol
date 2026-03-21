@@ -1,0 +1,127 @@
+import { Component, inject, signal, computed, OnInit } from '@angular/core';
+import { CommonModule } from '@angular/common';
+import { ActivatedRoute, RouterLink } from '@angular/router';
+import { forkJoin } from 'rxjs';
+import { ElevesApiService, Eleve } from '../../core/services/eleves-api.service';
+import { SectionsApiService, Section } from '../../core/services/sections-api.service';
+import { AcquisApiService, Acquis } from '../../core/services/acquis-api.service';
+import { PresencesApiService, PresenceStats } from '../../core/services/presences-api.service';
+import { AppreciationsApiService, Appreciation } from '../../core/services/appreciations-api.service';
+import { AuthService } from '../../core/auth/auth.service';
+
+interface DomaineBlock {
+  domaine: string;
+  items: Acquis[];
+  acquis: number;
+  enCours: number;
+  nonAcquis: number;
+}
+
+@Component({
+  selector: 'app-bulletin',
+  standalone: true,
+  imports: [CommonModule, RouterLink],
+  templateUrl: './bulletin.component.html',
+})
+export class BulletinComponent implements OnInit {
+  private route           = inject(ActivatedRoute);
+  private elevesApi       = inject(ElevesApiService);
+  private sectionsApi     = inject(SectionsApiService);
+  private acquisApi       = inject(AcquisApiService);
+  private presencesApi    = inject(PresencesApiService);
+  private appreciationsApi = inject(AppreciationsApiService);
+  readonly auth           = inject(AuthService);
+
+  readonly ecoleId = this.auth.currentUser()?.ecoleId ?? '';
+  readonly today   = new Date().toLocaleDateString('fr-FR', { day: 'numeric', month: 'long', year: 'numeric' });
+
+  eleveId  = signal('');
+  periode  = signal('2025-2026');
+
+  eleve        = signal<Eleve | null>(null);
+  section      = signal<Section | null>(null);
+  acquisList   = signal<Acquis[]>([]);
+  stats        = signal<PresenceStats | null>(null);
+  appreciation = signal<Appreciation | null>(null);
+  loading      = signal(false);
+  error        = signal<string | null>(null);
+
+  // Acquis regroupés par domaine
+  parDomaine = computed((): DomaineBlock[] => {
+    const map = new Map<string, Acquis[]>();
+    for (const a of this.acquisList()) {
+      const d = a.domaine ?? 'Général';
+      if (!map.has(d)) map.set(d, []);
+      map.get(d)!.push(a);
+    }
+    return [...map.entries()].map(([domaine, items]) => ({
+      domaine,
+      items,
+      acquis:    items.filter((i) => i.niveau === 'acquis' || i.niveau === 'depasse').length,
+      enCours:   items.filter((i) => i.niveau === 'en_cours').length,
+      nonAcquis: items.filter((i) => i.niveau === 'non_acquis').length,
+    }));
+  });
+
+  totalAcquis = computed(() => this.parDomaine().reduce((s, d) => s + d.acquis, 0));
+  totalItems  = computed(() => this.acquisList().length);
+  pct         = computed(() => this.totalItems() > 0 ? Math.round((this.totalAcquis() / this.totalItems()) * 100) : 0);
+
+  niveauLabel(n: string): string {
+    const m: Record<string, string> = { acquis: 'Acquis', depasse: 'Dépassé', en_cours: 'En cours', non_acquis: 'Non acquis' };
+    return m[n] ?? n;
+  }
+
+  niveauClass(n: string): string {
+    const m: Record<string, string> = { acquis: 'niveau-acquis', depasse: 'niveau-depasse', en_cours: 'niveau-encours', non_acquis: 'niveau-non' };
+    return m[n] ?? '';
+  }
+
+  ngOnInit(): void {
+    const id = this.route.snapshot.paramMap.get('eleveId') ?? '';
+    const p  = this.route.snapshot.queryParamMap.get('periode') ?? '2025-2026';
+    this.eleveId.set(id);
+    this.periode.set(p);
+    this.load();
+  }
+
+  load(): void {
+    const id      = this.eleveId();
+    const periode = this.periode();
+    if (!id) return;
+
+    this.loading.set(true);
+    this.error.set(null);
+
+    // dateDebut / dateFin pour l'année scolaire (ex: 2025-2026 → sept 2025 – juin 2026)
+    const annee = periode.split('-');
+    const dateDebut = `${annee[0]}-09-01`;
+    const dateFin   = `${annee[1] ?? String(+annee[0] + 1)}-07-01`;
+
+    forkJoin({
+      eleves:       this.elevesApi.getEleves(this.ecoleId),
+      sections:     this.sectionsApi.getByEcole(this.ecoleId),
+      acquis:       this.acquisApi.getByEleve(id, periode),
+      stats:        this.presencesApi.getStats(this.ecoleId, dateDebut, dateFin, [id]),
+      appreciations: this.appreciationsApi.getByEleve(id, periode),
+    }).subscribe({
+      next: ({ eleves, sections, acquis, stats, appreciations }) => {
+        const e = eleves.find((x) => x._id === id) ?? null;
+        this.eleve.set(e);
+        this.section.set(e?.sectionId ? (sections.find((s) => s._id === e.sectionId) ?? null) : null);
+        this.acquisList.set(acquis);
+        this.stats.set(stats);
+        this.appreciation.set(appreciations[0] ?? null);
+        this.loading.set(false);
+      },
+      error: () => {
+        this.error.set('Impossible de charger les données du bulletin.');
+        this.loading.set(false);
+      },
+    });
+  }
+
+  print(): void {
+    window.print();
+  }
+}

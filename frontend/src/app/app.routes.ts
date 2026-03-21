@@ -96,5 +96,29 @@ export const routes: Routes = [
     loadComponent: () =>
       import('./features/utilisateurs/utilisateurs.component').then((m) => m.UtilisateursComponent),
   },
+  {
+    path: 'emploi-du-temps',
+    canActivate: [authGuard],
+    loadComponent: () =>
+      import('./features/emploi-du-temps/emploi-du-temps.component').then((m) => m.EmploiDuTempsComponent),
+  },
+  {
+    path: 'galerie',
+    canActivate: [authGuard],
+    loadComponent: () =>
+      import('./features/galerie/galerie.component').then((m) => m.GalerieComponent),
+  },
+  {
+    path: 'bulletin/:eleveId',
+    canActivate: [authGuard],
+    loadComponent: () =>
+      import('./features/bulletin/bulletin.component').then((m) => m.BulletinComponent),
+  },
+  {
+    path: 'recherche',
+    canActivate: [authGuard],
+    loadComponent: () =>
+      import('./features/recherche/recherche.component').then((m) => m.RechercheComponent),
+  },
   { path: '**', redirectTo: 'dashboard' },
 ];

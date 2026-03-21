@@ -8,9 +8,10 @@ export interface Acquis {
   _id: string;
   eleveId: string;
   competence: string;
+  domaine: string | null;
   niveau: NiveauMaitrise;
   periode: string;
-  enseignantId: string;
+  commentaire?: string | null;
 }
 
 export interface SyntheseEleveRow {
@@ -43,8 +44,11 @@ export class AcquisApiService {
   private http = inject(HttpClient);
   private base = `${environment.apiUrl}/acquis`;
 
-  getByEleve(eleveId: string) {
-    return this.http.get<Acquis[]>(`${this.base}/${eleveId}`);
+  getByEleve(eleveId: string, periode?: string) {
+    const url = periode
+      ? `${this.base}/${eleveId}?periode=${encodeURIComponent(periode)}`
+      : `${this.base}/${eleveId}`;
+    return this.http.get<Acquis[]>(url);
   }
 
   upsert(dto: UpsertAcquisDto) {

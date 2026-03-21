@@ -1,7 +1,10 @@
 <div class="eleves-list">
   <div class="list-header">
     <h2>Liste des élèves</h2>
-    <button class="btn-primary" (click)="openForm()">+ Nouvel élève</button>
+    <div class="header-actions">
+      <button class="btn-secondary" (click)="exportEleves()">⬇ Export CSV</button>
+      <button class="btn-primary" (click)="openForm()">+ Nouvel élève</button>
+    </div>
   </div>
 
   @if (error()) {

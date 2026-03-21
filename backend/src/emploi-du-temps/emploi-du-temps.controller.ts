@@ -1,0 +1,47 @@
+import {
+  Controller, Get, Post, Patch, Delete,
+  Param, Body, Query, UseGuards,
+  HttpCode, HttpStatus,
+} from '@nestjs/common';
+import { EmploiDuTempsService } from './emploi-du-temps.service';
+import type { CreateCreneauDto } from './emploi-du-temps.service';
+import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
+import { RolesGuard } from '../auth/guards/roles.guard';
+import { Roles } from '../auth/decorators/roles.decorator';
+import { Role } from '../common/enums/roles.enum';
+
+@Controller('api/v1/emploi-du-temps')
+@UseGuards(JwtAuthGuard, RolesGuard)
+export class EmploiDuTempsController {
+  constructor(private readonly svc: EmploiDuTempsService) {}
+
+  @Get()
+  @Roles(Role.ENSEIGNANT, Role.ATSEM, Role.DIRECTEUR, Role.ADMIN, Role.PARENT)
+  findBySection(
+    @Query('ecoleId') ecoleId: string,
+    @Query('sectionId') sectionId: string,
+  ) {
+    return this.svc.findBySection(ecoleId, sectionId);
+  }
+
+  @Post()
+  @Roles(Role.DIRECTEUR, Role.ADMIN, Role.ENSEIGNANT)
+  @HttpCode(HttpStatus.CREATED)
+  create(@Body() dto: CreateCreneauDto) {
+    return this.svc.create(dto);
+  }
+
+  @Patch(':id')
+  @Roles(Role.DIRECTEUR, Role.ADMIN, Role.ENSEIGNANT)
+  @HttpCode(HttpStatus.OK)
+  update(@Param('id') id: string, @Body() dto: Partial<CreateCreneauDto>) {
+    return this.svc.update(id, dto);
+  }
+
+  @Delete(':id')
+  @Roles(Role.DIRECTEUR, Role.ADMIN, Role.ENSEIGNANT)
+  @HttpCode(HttpStatus.OK)
+  remove(@Param('id') id: string) {
+    return this.svc.remove(id);
+  }
+}

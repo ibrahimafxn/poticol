@@ -1,0 +1,66 @@
+import {
+  Controller, Get, Post, Delete,
+  Param, Body, Query, Request,
+  UseGuards, UseInterceptors, UploadedFile,
+  BadRequestException, HttpCode, HttpStatus,
+} from '@nestjs/common';
+import { FileInterceptor } from '@nestjs/platform-express';
+import { GalerieService } from './galerie.service';
+import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
+import { RolesGuard } from '../auth/guards/roles.guard';
+import { Roles } from '../auth/decorators/roles.decorator';
+import { Role } from '../common/enums/roles.enum';
+
+interface AuthRequest { user: { userId: string } }
+
+@Controller('api/v1/galerie')
+@UseGuards(JwtAuthGuard, RolesGuard)
+export class GalerieController {
+  constructor(private readonly svc: GalerieService) {}
+
+  @Get()
+  @Roles(Role.ENSEIGNANT, Role.ATSEM, Role.DIRECTEUR, Role.ADMIN, Role.PARENT)
+  findByEcole(
+    @Query('ecoleId') ecoleId: string,
+    @Query('sectionId') sectionId?: string,
+  ) {
+    return this.svc.findByEcole(ecoleId, sectionId);
+  }
+
+  @Post()
+  @Roles(Role.ENSEIGNANT, Role.DIRECTEUR, Role.ADMIN)
+  @UseInterceptors(
+    FileInterceptor('photo', {
+      limits: { fileSize: 10 * 1024 * 1024 },
+      fileFilter: (_: unknown, file: { mimetype: string }, cb: (e: Error | null, ok: boolean) => void) => {
+        if (!file.mimetype.match(/^image\/(jpeg|png|webp|gif)$/)) {
+          return cb(new BadRequestException('Format accepté : JPEG, PNG, WebP, GIF'), false);
+        }
+        cb(null, true);
+      },
+    }),
+  )
+  @HttpCode(HttpStatus.CREATED)
+  addPhoto(
+    @UploadedFile() file: Express.Multer.File,
+    @Body() body: { ecoleId: string; album: string; sectionId?: string; legende?: string },
+    @Request() req: AuthRequest,
+  ) {
+    if (!file) throw new BadRequestException('Aucun fichier fourni');
+    return this.svc.addPhoto(
+      body.ecoleId,
+      body.album,
+      file,
+      req.user.userId,
+      body.sectionId,
+      body.legende,
+    );
+  }
+
+  @Delete(':id')
+  @Roles(Role.ENSEIGNANT, Role.DIRECTEUR, Role.ADMIN)
+  @HttpCode(HttpStatus.OK)
+  remove(@Param('id') id: string) {
+    return this.svc.remove(id);
+  }
+}

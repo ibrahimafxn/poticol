@@ -8,6 +8,22 @@
   @if (loading()) { <p class="loading">Chargement...</p> }
   @if (error()) { <p class="error">{{ error() }}</p> }
 
+  <!-- Alertes absences répétées -->
+  @if (alertes().length > 0) {
+    <div class="alertes-banner">
+      <div class="alertes-banner-title">
+        ⚠️ Absences répétées — {{ alertes().length }} élève(s) absents 3x ou plus ces 14 derniers jours
+      </div>
+      <div class="alertes-list">
+        @for (a of alertes(); track a.eleveId) {
+          <a [routerLink]="['/eleves', a.eleveId]" class="alerte-badge">
+            {{ a.nom }} ({{ a.absences }}j)
+          </a>
+        }
+      </div>
+    </div>
+  }
+
   @if (data(); as d) {
 
     <!-- KPI row -->

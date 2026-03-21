@@ -1,0 +1,126 @@
+<div class="page-container">
+
+  <div class="page-header">
+    <h1>🖼️ Galerie photos</h1>
+    @if (isEditor()) {
+      <button class="btn-primary" (click)="showForm.set(!showForm())">
+        {{ showForm() ? 'Annuler' : '+ Ajouter des photos' }}
+      </button>
+    }
+  </div>
+
+  @if (error()) { <div class="error-message">{{ error() }}</div> }
+
+  <!-- Formulaire upload -->
+  @if (showForm()) {
+    <div class="form-card" style="margin-bottom:1.5rem">
+      <h3>Ajouter une photo</h3>
+      <div class="form-row">
+        <div class="form-group" style="flex:2">
+          <label>Album *</label>
+          <input type="text" [value]="formAlbum()" (input)="formAlbum.set($any($event.target).value)"
+            placeholder="Ex: Sortie parc, Fête de Noël…" list="albums-list" />
+          <datalist id="albums-list">
+            @for (a of albums(); track a) { <option [value]="a">{{ a }}</option> }
+          </datalist>
+        </div>
+        <div class="form-group">
+          <label>Section (optionnel)</label>
+          <select [value]="formSection()" (change)="formSection.set($any($event.target).value)">
+            <option value="">— Toute l'école —</option>
+            @for (s of sections(); track s._id) {
+              <option [value]="s._id">{{ s.nom }} ({{ s.niveau }})</option>
+            }
+          </select>
+        </div>
+      </div>
+      <div class="form-row">
+        <div class="form-group" style="flex:2">
+          <label>Légende</label>
+          <input type="text" [value]="formLegende()" (input)="formLegende.set($any($event.target).value)"
+            placeholder="Description de la photo…" />
+        </div>
+      </div>
+      <div class="form-group">
+        <label>Photo * (JPEG, PNG, WebP — max 10 Mo)</label>
+        <input type="file" accept="image/jpeg,image/png,image/webp,image/gif" (change)="onFileSelect($event)" />
+      </div>
+      @if (previewUrl()) {
+        <img [src]="previewUrl()" alt="Aperçu" class="galerie-preview" />
+      }
+      <div class="form-actions">
+        <button class="btn-primary" (click)="uploadPhoto()"
+          [disabled]="uploading() || !selectedFile() || !formAlbum().trim()">
+          {{ uploading() ? 'Upload en cours…' : 'Ajouter la photo' }}
+        </button>
+      </div>
+    </div>
+  }
+
+  <!-- Filtres -->
+  <div class="search-row" style="margin-bottom:1rem">
+    <div class="filter-tabs">
+      <button class="tab-btn" [class.active]="filterAlbum() === ''" (click)="filterAlbum.set('')">Tous les albums</button>
+      @for (a of albums(); track a) {
+        <button class="tab-btn" [class.active]="filterAlbum() === a" (click)="filterAlbum.set(a)">{{ a }}</button>
+      }
+    </div>
+    @if (sections().length > 1) {
+      <select [value]="filterSection()" (change)="filterSection.set($any($event.target).value)" style="font-size:0.85rem">
+        <option value="">Toutes les sections</option>
+        @for (s of sections(); track s._id) {
+          <option [value]="s._id">{{ s.nom }}</option>
+        }
+      </select>
+    }
+  </div>
+
+  @if (loading()) { <p class="loading">Chargement…</p> }
+
+  <!-- Albums -->
+  @for (group of photosByAlbum(); track group.album) {
+    <section class="galerie-album">
+      <div class="galerie-album-header">
+        <h2 class="galerie-album-title">📁 {{ group.album }}</h2>
+        <span class="result-count">{{ group.photos.length }} photo(s)</span>
+      </div>
+      <div class="galerie-grid">
+        @for (p of group.photos; track p._id) {
+          <div class="galerie-item" (click)="openLightbox(p)">
+            <img [src]="p.url" [alt]="p.legende ?? p.album" class="galerie-thumb" loading="lazy" />
+            @if (p.legende) {
+              <div class="galerie-legende">{{ p.legende }}</div>
+            }
+            @if (isEditor()) {
+              <button class="galerie-delete-btn" (click)="$event.stopPropagation(); deletePhoto(p)" title="Supprimer">×</button>
+            }
+          </div>
+        }
+      </div>
+    </section>
+  }
+
+  @if (!loading() && photosByAlbum().length === 0) {
+    <p class="empty">Aucune photo dans la galerie. {{ isEditor() ? 'Commencez par en ajouter !' : '' }}</p>
+  }
+
+</div>
+
+<!-- Lightbox -->
+@if (lightboxPhoto()) {
+  <div class="lightbox-overlay" (click)="closeLightbox()">
+    <div class="lightbox-content" (click)="$event.stopPropagation()">
+      <button class="lightbox-close" (click)="closeLightbox()">×</button>
+      <img [src]="lightboxPhoto()!.url" [alt]="lightboxPhoto()!.legende ?? ''" class="lightbox-img" />
+      @if (lightboxPhoto()!.legende) {
+        <p class="lightbox-legende">{{ lightboxPhoto()!.legende }}</p>
+      }
+      <p class="lightbox-meta">
+        Album : <strong>{{ lightboxPhoto()!.album }}</strong>
+        @if (sectionNom(lightboxPhoto()!.sectionId)) {
+          · {{ sectionNom(lightboxPhoto()!.sectionId) }}
+        }
+      </p>
+    </div>
+  </div>
+}

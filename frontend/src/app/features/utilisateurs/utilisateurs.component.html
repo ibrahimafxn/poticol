@@ -123,8 +123,22 @@
             <span class="role-badge" [style.background]="roleColor(u.roles)">{{ roleLabel(u.roles) }}</span>
             <span class="user-since">Depuis le {{ u.createdAt | date:'dd/MM/yyyy' }}</span>
           </div>
+          @if (resetPasswordId() === u._id) {
+            <div class="reset-password-form">
+              <input type="password" [value]="newPassword()" (input)="newPassword.set($any($event.target).value)"
+                placeholder="Nouveau mot de passe (min. 8 car.)" />
+              <div class="form-actions" style="margin-top:0.5rem">
+                <button class="btn-primary btn-sm" (click)="saveResetPassword()"
+                  [disabled]="saving() || newPassword().length < 8">
+                  {{ saving() ? '...' : 'Confirmer' }}
+                </button>
+                <button class="btn-secondary btn-sm" (click)="cancelResetPassword()">Annuler</button>
+              </div>
+            </div>
+          }
           <div class="user-card-actions">
             <button class="btn-sm btn-secondary" (click)="startEdit(u)">✏️ Modifier</button>
+            <button class="btn-sm btn-secondary" (click)="openResetPassword(u)">🔑 Mot de passe</button>
             <button class="btn-sm btn-danger" (click)="deleteUser(u)">Supprimer</button>
           </div>
         }

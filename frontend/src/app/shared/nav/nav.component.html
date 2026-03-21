@@ -36,6 +36,12 @@
 
   <div class="nav-divider"></div>
 
+  <!-- Recherche rapide -->
+  <form class="nav-search" (submit)="goSearch($event)">
+    <input type="search" placeholder="Rechercher…" class="nav-search-input" />
+    <button type="submit" class="nav-search-btn">🔍</button>
+  </form>
+
   <!-- Menus -->
   <ul class="nav-list" (click)="closeNav()">
     @if (isDirecteurOrAdmin()) {
@@ -104,6 +110,16 @@
         </a>
       </li>
     }
+    <li>
+      <a routerLink="/galerie" routerLinkActive="active">
+        <span class="nav-icon">🖼️</span> Galerie
+      </a>
+    </li>
+    <li>
+      <a routerLink="/emploi-du-temps" routerLinkActive="active">
+        <span class="nav-icon">🗓️</span> Emploi du temps
+      </a>
+    </li>
     @if (isStaff()) {
       <li>
         <a routerLink="/sante" routerLinkActive="active">
@@ -112,6 +128,16 @@
       </li>
     }
   </ul>
+
+  <!-- Langue -->
+  <button class="nav-dark-toggle" (click)="toggleLang()">
+    {{ ts.lang() === 'fr' ? '🌐 العربية' : '🌐 Français' }}
+  </button>
+
+  <!-- Mode sombre -->
+  <button class="nav-dark-toggle" (click)="toggleDark()">
+    {{ darkMode() ? '☀️ Mode clair' : '🌙 Mode sombre' }}
+  </button>
 
   <!-- Déconnexion -->
   <button class="nav-logout" (click)="logout()">

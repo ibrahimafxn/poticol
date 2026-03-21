@@ -6,6 +6,7 @@ import { ElevesApiService, Eleve, Genre } from '../../../core/services/eleves-ap
 import { FamilleApiService, ParentCompte, ResponsableLegal, TypeResponsable } from '../../../core/services/famille-api.service';
 import { AuthService } from '../../../core/auth/auth.service';
 import { ConfirmService } from '../../../core/services/confirm.service';
+import { AppreciationsApiService, Appreciation } from '../../../core/services/appreciations-api.service';
 
 @Component({
   selector: 'app-eleve-detail',
@@ -16,11 +17,12 @@ import { ConfirmService } from '../../../core/services/confirm.service';
 export class EleveDetailComponent implements OnInit {
   @Input() id!: string;
 
-  private elevesApi  = inject(ElevesApiService);
-  private familleApi = inject(FamilleApiService);
-  private router     = inject(Router);
-  readonly auth      = inject(AuthService);
-  private confirmSvc = inject(ConfirmService);
+  private elevesApi        = inject(ElevesApiService);
+  private familleApi       = inject(FamilleApiService);
+  private router           = inject(Router);
+  readonly auth            = inject(AuthService);
+  private confirmSvc       = inject(ConfirmService);
+  private appreciationsApi = inject(AppreciationsApiService);
 
   eleve    = signal<Eleve | null>(null);
   loading  = signal(false);
@@ -87,6 +89,40 @@ export class EleveDetailComponent implements OnInit {
 
   readonly genreOptions: Genre[] = ['Garçon', 'Fille'];
 
+  // Appréciations
+  appreciations      = signal<Appreciation[]>([]);
+  appreciationPeriode = signal('2025-2026');
+  appreciationTexte  = signal('');
+  appreciationSaving = signal(false);
+  showAppreciationForm = signal(false);
+
+  loadAppreciations(): void {
+    this.appreciationsApi.getByEleve(this.id, this.appreciationPeriode()).subscribe({
+      next: (list) => {
+        this.appreciations.set(list);
+        this.appreciationTexte.set(list[0]?.texte ?? '');
+      },
+    });
+  }
+
+  saveAppreciation(): void {
+    if (!this.appreciationTexte().trim()) return;
+    this.appreciationSaving.set(true);
+    this.appreciationsApi.upsert({
+      eleveId: this.id,
+      ecoleId: this.auth.currentUser()?.ecoleId ?? '',
+      periode: this.appreciationPeriode(),
+      texte:   this.appreciationTexte(),
+    }).subscribe({
+      next: (saved) => {
+        this.appreciations.set([saved]);
+        this.showAppreciationForm.set(false);
+        this.appreciationSaving.set(false);
+      },
+      error: () => this.appreciationSaving.set(false),
+    });
+  }
+
   ngOnInit() {
     this.loadEleve();
   }
@@ -100,6 +136,7 @@ export class EleveDetailComponent implements OnInit {
         this.loading.set(false);
         this.loadParents();
         this.loadResponsables();
+        this.loadAppreciations();
       },
       error: () => { this.error.set('Impossible de charger le dossier.'); this.loading.set(false); },
     });

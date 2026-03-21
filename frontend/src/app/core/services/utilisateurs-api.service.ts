@@ -38,6 +38,10 @@ export class UtilisateursApiService {
     );
   }
 
+  resetPassword(userId: string, password: string) {
+    return this.http.patch(`${environment.apiUrl}/users/${userId}/reset-password`, { password });
+  }
+
   update(userId: string, dto: { nom?: string; prenom?: string; email?: string; roles?: string[] }) {
     return this.http.patch<UtilisateurStaff>(`${environment.apiUrl}/users/${userId}`, dto);
   }

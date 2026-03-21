@@ -1,0 +1,128 @@
+<div class="page-container">
+
+  <div class="page-header">
+    <h1>Emploi du temps</h1>
+    @if (isEditor() && selectedSection()) {
+      <button class="btn-primary" (click)="openForm()">+ Créneau</button>
+    }
+  </div>
+
+  @if (error()) { <div class="error-message">{{ error() }}</div> }
+
+  <!-- Sélecteur de section -->
+  <div class="filter-tabs" style="margin-bottom:1rem">
+    @for (s of sections(); track s._id) {
+      <button class="tab-btn" [class.active]="selectedSection()?._id === s._id" (click)="selectSection(s)">
+        <span class="niveau-badge niveau-{{ s.niveau | lowercase }}">{{ s.niveau }}</span>
+        {{ s.nom }}
+      </button>
+    }
+  </div>
+
+  @if (loading()) { <p class="loading">Chargement…</p> }
+
+  <!-- Formulaire ajout/édition -->
+  @if (showForm()) {
+    <div class="form-card edt-form">
+      <h3>{{ editingId() ? 'Modifier le créneau' : 'Nouveau créneau' }}</h3>
+      <div class="form-row">
+        <div class="form-group">
+          <label>Jour</label>
+          <select [value]="formJour()" (change)="formJour.set(+$any($event.target).value)">
+            @for (j of JOURS; track j; let i = $index) {
+              <option [value]="i">{{ j }}</option>
+            }
+          </select>
+        </div>
+        <div class="form-group">
+          <label>Heure début</label>
+          <input type="time" [value]="formDebut()" (change)="formDebut.set($any($event.target).value)" />
+        </div>
+        <div class="form-group">
+          <label>Heure fin</label>
+          <input type="time" [value]="formFin()" (change)="formFin.set($any($event.target).value)" />
+        </div>
+      </div>
+      <div class="form-row">
+        <div class="form-group">
+          <label>Matière</label>
+          <select [value]="formMatiere()" (change)="onMatiereChange($any($event.target).value)">
+            @for (m of MATIERES; track m) {
+              <option [value]="m">{{ m }}</option>
+            }
+          </select>
+        </div>
+        <div class="form-group">
+          <label>Couleur</label>
+          <input type="color" [value]="formCouleur()" (input)="formCouleur.set($any($event.target).value)" style="height:2.2rem;padding:2px" />
+        </div>
+        <div class="form-group" style="flex:2">
+          <label>Description (optionnel)</label>
+          <input type="text" [value]="formDesc()" (input)="formDesc.set($any($event.target).value)" placeholder="Ex: Lecture en binôme…" />
+        </div>
+      </div>
+      <div class="form-actions">
+        <button class="btn-primary" (click)="saveCreneau()" [disabled]="saving()">
+          {{ saving() ? 'Enregistrement…' : (editingId() ? 'Mettre à jour' : 'Ajouter') }}
+        </button>
+        <button class="btn-secondary" (click)="showForm.set(false)">Annuler</button>
+      </div>
+    </div>
+  }
+
+  <!-- Grille hebdomadaire -->
+  @if (!loading() && selectedSection()) {
+    <div class="edt-grid-wrapper">
+      <table class="edt-grid">
+        <thead>
+          <tr>
+            <th class="edt-th-time"></th>
+            @for (j of JOURS; track j; let i = $index) {
+              <th class="edt-th-day">
+                {{ j }}
+                @if (isEditor()) {
+                  <button class="btn-sm edt-add-btn" (click)="openForm(i)" title="Ajouter">+</button>
+                }
+              </th>
+            }
+          </tr>
+        </thead>
+        <tbody>
+          @for (slot of SLOTS; track slot; let last = $last) {
+            @if (!last) {
+              <tr class="edt-row" [class.edt-row-hour]="slot.endsWith(':00')">
+                <td class="edt-time">{{ slot }}</td>
+                @for (jour of [0,1,2,3,4]; track jour) {
+                  <td class="edt-cell">
+                    @for (c of (grille()[jour][slot] ?? []); track c._id) {
+                      @if (c.heureDebut === slot || slot === SLOTS[0]) {
+                        <div class="edt-block"
+                             [style.background]="c.couleur + '22'"
+                             [style.border-left]="'3px solid ' + c.couleur"
+                             [title]="c.matiere + (c.description ? ' — ' + c.description : '')">
+                          <span class="edt-block-matiere" [style.color]="c.couleur">{{ c.matiere }}</span>
+                          <span class="edt-block-hours">{{ c.heureDebut }}–{{ c.heureFin }}</span>
+                          @if (isEditor()) {
+                            <div class="edt-block-actions">
+                              <button class="btn-sm" (click)="startEdit(c)" title="Modifier">✏️</button>
+                              <button class="btn-sm btn-danger" (click)="deleteCreneau(c)" title="Supprimer">×</button>
+                            </div>
+                          }
+                        </div>
+                      }
+                    }
+                  </td>
+                }
+              </tr>
+            }
+          }
+        </tbody>
+      </table>
+    </div>
+
+    @if (creneaux().length === 0) {
+      <p class="empty" style="margin-top:1rem">Aucun créneau pour cette section. Cliquez sur + pour commencer.</p>
+    }
+  }
+
+</div>

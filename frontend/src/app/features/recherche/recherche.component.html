@@ -1,0 +1,71 @@
+<div class="page-container">
+
+  <div class="page-header">
+    <h1>Recherche</h1>
+  </div>
+
+  <div class="recherche-bar">
+    <input
+      type="search"
+      [value]="query()"
+      (input)="onSearch($any($event.target).value)"
+      placeholder="Rechercher un élève, une section…"
+      class="recherche-input"
+    />
+  </div>
+
+  @if (loading()) { <p class="loading">Chargement...</p> }
+
+  @if (!loading()) {
+    @if (query()) {
+      <p class="result-count" style="margin-bottom:1rem;color:var(--color-text-light)">
+        {{ totalResults() }} résultat(s) pour "{{ query() }}"
+      </p>
+
+      @if (elevesMatches().length > 0) {
+        <section class="recherche-group">
+          <h2 class="recherche-group-title">
+            <span>👧</span> Élèves ({{ elevesMatches().length }})
+          </h2>
+          <ul class="recherche-results">
+            @for (e of elevesMatches(); track e._id) {
+              <li class="recherche-item">
+                <a [routerLink]="['/eleves', e._id]">
+                  <span class="recherche-item-main">{{ e.prenom }} {{ e.nom }}</span>
+                  <span class="recherche-item-sub">{{ e.genre }}</span>
+                </a>
+              </li>
+            }
+          </ul>
+        </section>
+      }
+
+      @if (sectionsMatches().length > 0) {
+        <section class="recherche-group">
+          <h2 class="recherche-group-title">
+            <span>🏛️</span> Sections ({{ sectionsMatches().length }})
+          </h2>
+          <ul class="recherche-results">
+            @for (s of sectionsMatches(); track s._id) {
+              <li class="recherche-item">
+                <a [routerLink]="['/sections']">
+                  <span class="recherche-item-main">{{ s.nom }}</span>
+                  <span class="recherche-item-sub">{{ s.niveau }} · {{ s.capacite }} places</span>
+                </a>
+              </li>
+            }
+          </ul>
+        </section>
+      }
+
+      @if (totalResults() === 0) {
+        <p class="empty">Aucun résultat pour "{{ query() }}".</p>
+      }
+    } @else {
+      <p class="empty" style="margin-top:2rem">
+        Tapez un nom d'élève ou de classe pour rechercher.
+      </p>
+    }
+  }
+
+</div>

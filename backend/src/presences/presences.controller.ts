@@ -28,6 +28,16 @@ interface AuthRequest {
 export class PresencesController {
   constructor(private readonly presencesService: PresencesService) {}
 
+  @Get('alertes')
+  @Roles(Role.ENSEIGNANT, Role.ATSEM, Role.DIRECTEUR, Role.ADMIN)
+  getAlertes(
+    @Query('ecoleId') ecoleId: string,
+    @Query('seuil') seuil = 3,
+    @Query('jours') jours = 14,
+  ) {
+    return this.presencesService.getAlertes(ecoleId, +seuil, +jours);
+  }
+
   /**
    * GET — Liste par école + date (+ sectionId optionnel)
    * Accès : tous les rôles sauf PARENT (qui accède via son enfant)
@@ -58,7 +68,7 @@ export class PresencesController {
    * Accès : DIRECTEUR, ADMIN
    */
   @Get('stats')
-  @Roles(Role.DIRECTEUR, Role.ADMIN)
+  @Roles(Role.ENSEIGNANT, Role.ATSEM, Role.DIRECTEUR, Role.ADMIN)
   getStats(
     @Query('ecoleId') ecoleId: string,
     @Query('dateDebut') dateDebut: string,

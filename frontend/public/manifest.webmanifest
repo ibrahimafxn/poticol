@@ -1,0 +1,27 @@
+{
+  "name": "Ladoniso ENT Maternelle",
+  "short_name": "Ladoniso",
+  "description": "Espace Numérique de Travail pour l'école maternelle Ladoniso",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#1a237e",
+  "theme_color": "#1a237e",
+  "lang": "fr",
+  "icons": [
+    {
+      "src": "assets/icons/ladoniso-logo.jpg",
+      "sizes": "192x192",
+      "type": "image/jpeg",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "assets/icons/ladoniso-logo.jpg",
+      "sizes": "512x512",
+      "type": "image/jpeg",
+      "purpose": "any maskable"
+    }
+  ],
+  "categories": ["education"],
+  "orientation": "portrait-primary",
+  "scope": "/"
+}

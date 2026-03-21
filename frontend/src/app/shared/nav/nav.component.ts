@@ -1,8 +1,9 @@
 import { Component, inject, signal, OnInit, OnDestroy } from '@angular/core';
-import { RouterLink, RouterLinkActive } from '@angular/router';
+import { RouterLink, RouterLinkActive, Router } from '@angular/router';
 import { CommonModule } from '@angular/common';
 import { AuthService } from '../../core/auth/auth.service';
 import { UnreadMessagesService } from '../../core/services/unread-messages.service';
+import { TranslationService } from '../../core/services/translation.service';
 
 const ROLE_LABELS: Record<string, string> = {
   ADMIN:      'Administrateur',
@@ -20,10 +21,25 @@ const ROLE_LABELS: Record<string, string> = {
 export class NavComponent implements OnInit, OnDestroy {
   readonly auth           = inject(AuthService);
   private unreadMessages  = inject(UnreadMessagesService);
+  private router          = inject(Router);
+  readonly ts             = inject(TranslationService);
 
-  navOpen = signal(false);
-  toggleNav(): void { this.navOpen.update(v => !v); }
-  closeNav(): void  { this.navOpen.set(false); }
+  navOpen  = signal(false);
+  darkMode = signal(localStorage.getItem('darkMode') === '1');
+
+  toggleNav(): void  { this.navOpen.update(v => !v); }
+  closeNav(): void   { this.navOpen.set(false); }
+
+  toggleLang(): void {
+    void this.ts.setLang(this.ts.lang() === 'fr' ? 'ar' : 'fr');
+  }
+
+  toggleDark(): void {
+    const next = !this.darkMode();
+    this.darkMode.set(next);
+    localStorage.setItem('darkMode', next ? '1' : '0');
+    document.documentElement.classList.toggle('dark', next);
+  }
 
   // Horloge
   heureActuelle  = signal('');
@@ -60,6 +76,7 @@ export class NavComponent implements OnInit, OnDestroy {
   isStaff(): boolean            { return !this.isParent(); }
 
   ngOnInit(): void {
+    document.documentElement.classList.toggle('dark', this.darkMode());
     this.tickClock();
     this.clockInterval = setInterval(() => this.tickClock(), 1000);
     this.loadUnread();
@@ -81,6 +98,18 @@ export class NavComponent implements OnInit, OnDestroy {
     const ecoleId = this.user?.ecoleId;
     if (!ecoleId) return;
     this.unreadMessages.refresh(ecoleId);
+  }
+
+  goSearch(event: Event): void {
+    event.preventDefault();
+    const form  = event.target as HTMLFormElement;
+    const input = form.querySelector('input') as HTMLInputElement;
+    const q     = input.value.trim();
+    if (q) {
+      void this.router.navigate(['/recherche'], { queryParams: { q } });
+      input.value = '';
+      this.closeNav();
+    }
   }
 
   logout(): void { this.auth.logout(); }

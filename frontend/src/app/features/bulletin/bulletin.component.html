@@ -1,0 +1,135 @@
+<div class="bulletin-toolbar no-print">
+  <a [routerLink]="['/eleves', eleveId()]" class="btn-secondary btn-sm">← Retour</a>
+  <select [value]="periode()" (change)="periode.set($any($event.target).value); load()" style="margin-left:auto">
+    <option value="2024-2025">2024-2025</option>
+    <option value="2025-2026">2025-2026</option>
+    <option value="2026-2027">2026-2027</option>
+  </select>
+  <button class="btn-primary" (click)="print()" [disabled]="loading()">🖨 Imprimer / PDF</button>
+</div>
+
+@if (loading()) { <p class="loading no-print">Chargement du bulletin…</p> }
+@if (error())   { <p class="error-message no-print">{{ error() }}</p> }
+
+@if (!loading() && eleve()) {
+  <div class="bulletin-page">
+
+    <!-- En-tête -->
+    <header class="bulletin-header">
+      <div class="bulletin-school">
+        <strong>École Ladoniso</strong>
+        <span>ENT Maternelle</span>
+      </div>
+      <div class="bulletin-title">
+        <h1>Bulletin scolaire</h1>
+        <span class="bulletin-periode">Année {{ periode() }}</span>
+      </div>
+      <div class="bulletin-date">
+        Édité le {{ today }}
+      </div>
+    </header>
+
+    <hr class="bulletin-hr" />
+
+    <!-- Identité de l'élève -->
+    <section class="bulletin-identity">
+      <div class="bulletin-identity-row">
+        <span class="bulletin-label">Élève :</span>
+        <span class="bulletin-value bulletin-name">{{ eleve()!.prenom }} {{ eleve()!.nom }}</span>
+      </div>
+      <div class="bulletin-identity-row">
+        <span class="bulletin-label">Section :</span>
+        <span class="bulletin-value">{{ section()?.nom ?? '—' }} ({{ section()?.niveau ?? '—' }})</span>
+      </div>
+      <div class="bulletin-identity-row">
+        <span class="bulletin-label">Né(e) le :</span>
+        <span class="bulletin-value">{{ eleve()!.dateNaissance | date:'dd/MM/yyyy' }}</span>
+      </div>
+    </section>
+
+    <hr class="bulletin-hr" />
+
+    <!-- Résumé présences -->
+    <section class="bulletin-section">
+      <h2 class="bulletin-section-title">Assiduité</h2>
+      @if (stats(); as s) {
+        <div class="bulletin-presences">
+          <div class="bulletin-pres-item bulletin-pres--present">
+            <span class="bulletin-pres-nb">{{ s.present }}</span>
+            <span class="bulletin-pres-lbl">Présent(s)</span>
+          </div>
+          <div class="bulletin-pres-item bulletin-pres--absent">
+            <span class="bulletin-pres-nb">{{ s.absent }}</span>
+            <span class="bulletin-pres-lbl">Absent(s)</span>
+          </div>
+          <div class="bulletin-pres-item bulletin-pres--justifie">
+            <span class="bulletin-pres-nb">{{ s.justifie }}</span>
+            <span class="bulletin-pres-lbl">Justifié(s)</span>
+          </div>
+          <div class="bulletin-pres-item bulletin-pres--cantine">
+            <span class="bulletin-pres-nb">{{ s.cantine }}</span>
+            <span class="bulletin-pres-lbl">Cantine</span>
+          </div>
+        </div>
+      }
+    </section>
+
+    <!-- Acquis par domaine -->
+    <section class="bulletin-section">
+      <h2 class="bulletin-section-title">
+        Compétences — {{ totalAcquis() }}/{{ totalItems() }} acquises ({{ pct() }}%)
+      </h2>
+
+      @if (totalItems() === 0) {
+        <p class="empty">Aucune compétence saisie pour cette période.</p>
+      }
+
+      @for (bloc of parDomaine(); track bloc.domaine) {
+        <div class="bulletin-domaine">
+          <h3 class="bulletin-domaine-title">
+            {{ bloc.domaine }}
+            <span class="bulletin-domaine-stats">
+              {{ bloc.acquis }}A · {{ bloc.enCours }}EC · {{ bloc.nonAcquis }}NA
+            </span>
+          </h3>
+          <table class="bulletin-table">
+            <tbody>
+              @for (item of bloc.items; track item._id) {
+                <tr>
+                  <td class="bulletin-competence">{{ item.competence }}</td>
+                  <td class="bulletin-niveau">
+                    <span class="niveau-badge {{ niveauClass(item.niveau) }}">
+                      {{ niveauLabel(item.niveau) }}
+                    </span>
+                  </td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      }
+    </section>
+
+    <!-- Appréciation -->
+    <section class="bulletin-section">
+      <h2 class="bulletin-section-title">Appréciation</h2>
+      @if (appreciation()?.texte) {
+        <p class="bulletin-appreciation">{{ appreciation()!.texte }}</p>
+      } @else {
+        <p class="bulletin-appreciation-empty">Aucune appréciation saisie.</p>
+      }
+    </section>
+
+    <footer class="bulletin-footer no-print-hide">
+      <div class="bulletin-signature">
+        <div class="bulletin-sig-box">
+          <span>Signature de l'enseignant(e)</span>
+        </div>
+        <div class="bulletin-sig-box">
+          <span>Signature des parents</span>
+        </div>
+      </div>
+    </footer>
+
+  </div>
+}

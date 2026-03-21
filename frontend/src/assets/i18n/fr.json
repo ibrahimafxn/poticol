@@ -1,0 +1,90 @@
+{
+  "nav": {
+    "dashboard": "Tableau de bord",
+    "eleves": "Élèves",
+    "sections": "Sections",
+    "presences": "Présences",
+    "acquis": "Acquis",
+    "portfolio": "Portfolio",
+    "messages": "Messages",
+    "agenda": "Agenda",
+    "inscriptions": "Inscriptions",
+    "utilisateurs": "Utilisateurs",
+    "referentiel": "Référentiel",
+    "sante": "Santé",
+    "galerie": "Galerie",
+    "emploiDuTemps": "Emploi du temps",
+    "recherche": "Rechercher…",
+    "deconnexion": "Se déconnecter",
+    "modeSombre": "Mode sombre",
+    "modeClair": "Mode clair"
+  },
+  "common": {
+    "loading": "Chargement…",
+    "error": "Une erreur est survenue",
+    "save": "Enregistrer",
+    "cancel": "Annuler",
+    "delete": "Supprimer",
+    "edit": "Modifier",
+    "add": "Ajouter",
+    "search": "Rechercher",
+    "noResults": "Aucun résultat",
+    "confirm": "Confirmer",
+    "back": "Retour",
+    "print": "Imprimer",
+    "export": "Exporter",
+    "close": "Fermer"
+  },
+  "presences": {
+    "title": "Présences",
+    "present": "Présent",
+    "absent": "Absent",
+    "justifie": "Justifié",
+    "cantine": "Cantine",
+    "saveAll": "Enregistrer les présences",
+    "allPresent": "Tous présents",
+    "allAbsent": "Tous absents",
+    "allCantine": "Tous cantine"
+  },
+  "acquis": {
+    "title": "Acquis",
+    "nonAcquis": "Non acquis",
+    "enCours": "En cours",
+    "acquis": "Acquis",
+    "depasse": "Dépassé"
+  },
+  "bulletin": {
+    "title": "Bulletin scolaire",
+    "annee": "Année",
+    "eleve": "Élève",
+    "section": "Section",
+    "naissance": "Né(e) le",
+    "assiduite": "Assiduité",
+    "competences": "Compétences",
+    "appreciation": "Appréciation",
+    "signature": "Signature de l'enseignant(e)",
+    "signatureParents": "Signature des parents",
+    "edite": "Édité le",
+    "imprimer": "Imprimer / PDF"
+  },
+  "galerie": {
+    "title": "Galerie photos",
+    "album": "Album",
+    "addPhoto": "Ajouter une photo",
+    "legende": "Légende",
+    "noPhotos": "Aucune photo dans cette galerie."
+  },
+  "emploiDuTemps": {
+    "title": "Emploi du temps",
+    "lundi": "Lundi",
+    "mardi": "Mardi",
+    "mercredi": "Mercredi",
+    "jeudi": "Jeudi",
+    "vendredi": "Vendredi",
+    "addCreneau": "Ajouter un créneau",
+    "matiere": "Matière",
+    "heureDebut": "Heure début",
+    "heureFin": "Heure fin",
+    "description": "Description"
+  }
+}

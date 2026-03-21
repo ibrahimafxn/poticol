@@ -4,6 +4,8 @@ import { RouterLink } from '@angular/router';
 import { finalize } from 'rxjs';
 import { DashboardApiService, VueEnsemble, PresenceJour } from '../../core/services/dashboard-api.service';
 import { AuthService } from '../../core/auth/auth.service';
+import { PresencesApiService } from '../../core/services/presences-api.service';
+import { ElevesApiService, Eleve } from '../../core/services/eleves-api.service';
 
 @Component({
   selector: 'app-dashboard',
@@ -12,7 +14,9 @@ import { AuthService } from '../../core/auth/auth.service';
   templateUrl: './dashboard.component.html',
 })
 export class DashboardComponent implements OnInit {
-  private dashboardApi = inject(DashboardApiService);
+  private dashboardApi  = inject(DashboardApiService);
+  private presencesApi  = inject(PresencesApiService);
+  private elevesApi     = inject(ElevesApiService);
   readonly auth = inject(AuthService);
 
   readonly ecoleId = this.auth.currentUser()?.ecoleId ?? '';
@@ -79,8 +83,31 @@ export class DashboardComponent implements OnInit {
     return d.toLocaleDateString('fr-FR', { weekday: 'short', day: 'numeric' });
   }
 
+  // Alertes absences
+  alertes      = signal<{ eleveId: string; absences: number; nom: string }[]>([]);
+  elevesMap    = new Map<string, Eleve>();
+
   ngOnInit(): void {
     this.loadVueEnsemble();
+    this.loadAlertes();
+  }
+
+  loadAlertes(): void {
+    this.elevesApi.getEleves(this.ecoleId).subscribe({
+      next: (eleves) => {
+        this.elevesMap = new Map(eleves.map((e) => [e._id, e]));
+        this.presencesApi.getAlertes(this.ecoleId, 3, 14).subscribe({
+          next: (list) => {
+            this.alertes.set(
+              list.map((a) => {
+                const e = this.elevesMap.get(a.eleveId);
+                return { ...a, nom: e ? `${e.prenom} ${e.nom}` : a.eleveId };
+              })
+            );
+          },
+        });
+      },
+    });
   }
 
   loadVueEnsemble(): void {

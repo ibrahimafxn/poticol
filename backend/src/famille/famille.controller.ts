@@ -46,6 +46,13 @@ export class UsersListController {
     return this.familleService.listUsersByRole(req.user.ecoleId ?? '', role);
   }
 
+  @Patch(':userId/reset-password')
+  @Roles(Role.DIRECTEUR, Role.ADMIN)
+  @HttpCode(HttpStatus.OK)
+  resetPassword(@Param('userId') userId: string, @Body() dto: { password: string }) {
+    return this.familleService.resetPassword(userId, dto.password);
+  }
+
   @Patch(':userId')
   @Roles(Role.DIRECTEUR, Role.ADMIN)
   updateUser(

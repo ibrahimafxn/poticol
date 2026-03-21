@@ -58,4 +58,12 @@ export class PresencesApiService {
     }
     return this.http.get<PresenceStats>(`${this.base}/stats`, { params });
   }
+
+  getAlertes(ecoleId: string, seuil = 3, jours = 14) {
+    const params = new HttpParams()
+      .set('ecoleId', ecoleId)
+      .set('seuil', seuil)
+      .set('jours', jours);
+    return this.http.get<{ eleveId: string; absences: number }[]>(`${this.base}/alertes`, { params });
+  }
 }

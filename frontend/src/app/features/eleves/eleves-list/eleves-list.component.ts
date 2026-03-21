@@ -8,6 +8,7 @@ import { AuthService } from '../../../core/auth/auth.service';
 import { ConfirmService } from '../../../core/services/confirm.service';
 import { PaginationComponent } from '../../../shared/pagination/pagination.component';
 import { smartFilter, paginate } from '../../../shared/utils/smart-filter';
+import { exportCsv } from '../../../shared/utils/export-csv';
 
 @Component({
   selector: 'app-eleves-list',
@@ -67,6 +68,18 @@ export class ElevesListComponent implements OnInit {
   paged    = computed(() => paginate(this.filtered(), this.page(), this.PAGE_SIZE));
 
   onSearch(q: string): void { this.searchQuery.set(q); this.page.set(1); }
+
+  exportEleves(): void {
+    const sectionMap = new Map(this.sections().map((s) => [s._id, s.nom]));
+    const rows = this.elevesActifs().map((e) => ({
+      Prénom:          e.prenom,
+      Nom:             e.nom,
+      'Date naissance': e.dateNaissance ?? '',
+      Genre:           e.genre ?? '',
+      Section:         e.sectionId ? (sectionMap.get(e.sectionId) ?? '') : '',
+    }));
+    exportCsv('eleves.csv', rows);
+  }
 
   ngOnInit() {
     this.loadEleves();

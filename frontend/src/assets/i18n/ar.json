@@ -1,0 +1,90 @@
+{
+  "nav": {
+    "dashboard": "لوحة القيادة",
+    "eleves": "التلاميذ",
+    "sections": "الأقسام",
+    "presences": "الحضور",
+    "acquis": "المكتسبات",
+    "portfolio": "ملف الإنجازات",
+    "messages": "الرسائل",
+    "agenda": "الجدول",
+    "inscriptions": "التسجيلات",
+    "utilisateurs": "المستخدمون",
+    "referentiel": "المرجع",
+    "sante": "الصحة",
+    "galerie": "معرض الصور",
+    "emploiDuTemps": "جدول الحصص",
+    "recherche": "بحث…",
+    "deconnexion": "تسجيل الخروج",
+    "modeSombre": "الوضع الليلي",
+    "modeClair": "الوضع النهاري"
+  },
+  "common": {
+    "loading": "جارٍ التحميل…",
+    "error": "حدث خطأ",
+    "save": "حفظ",
+    "cancel": "إلغاء",
+    "delete": "حذف",
+    "edit": "تعديل",
+    "add": "إضافة",
+    "search": "بحث",
+    "noResults": "لا توجد نتائج",
+    "confirm": "تأكيد",
+    "back": "رجوع",
+    "print": "طباعة",
+    "export": "تصدير",
+    "close": "إغلاق"
+  },
+  "presences": {
+    "title": "الحضور",
+    "present": "حاضر",
+    "absent": "غائب",
+    "justifie": "بعذر",
+    "cantine": "مطعم",
+    "saveAll": "تسجيل الحضور",
+    "allPresent": "الكل حاضر",
+    "allAbsent": "الكل غائب",
+    "allCantine": "الكل بالمطعم"
+  },
+  "acquis": {
+    "title": "المكتسبات",
+    "nonAcquis": "لم يكتسب",
+    "enCours": "في التعلم",
+    "acquis": "مكتسب",
+    "depasse": "متقدم"
+  },
+  "bulletin": {
+    "title": "كشف النتائج",
+    "annee": "السنة الدراسية",
+    "eleve": "التلميذ",
+    "section": "القسم",
+    "naissance": "تاريخ الميلاد",
+    "assiduite": "الانتظام",
+    "competences": "الكفاءات",
+    "appreciation": "التقدير",
+    "signature": "توقيع المعلم(ة)",
+    "signatureParents": "توقيع الوالدين",
+    "edite": "صدر بتاريخ",
+    "imprimer": "طباعة / PDF"
+  },
+  "galerie": {
+    "title": "معرض الصور",
+    "album": "الألبوم",
+    "addPhoto": "إضافة صورة",
+    "legende": "وصف",
+    "noPhotos": "لا توجد صور في هذا المعرض."
+  },
+  "emploiDuTemps": {
+    "title": "جدول الحصص",
+    "lundi": "الاثنين",
+    "mardi": "الثلاثاء",
+    "mercredi": "الأربعاء",
+    "jeudi": "الخميس",
+    "vendredi": "الجمعة",
+    "addCreneau": "إضافة حصة",
+    "matiere": "المادة",
+    "heureDebut": "وقت البداية",
+    "heureFin": "وقت النهاية",
+    "description": "وصف"
+  }
+}

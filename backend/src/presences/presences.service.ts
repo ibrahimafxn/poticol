@@ -111,4 +111,30 @@ export class PresencesService {
     const total = Object.values(result).reduce((a, b) => a + b, 0);
     return { ...result, total, dateDebut, dateFin };
   }
+
+  async getAlertes(ecoleId: string, seuil: number, jours: number) {
+    const depuis = new Date();
+    depuis.setDate(depuis.getDate() - jours);
+    const dateDebut = new Date(depuis.toISOString().slice(0, 10));
+    const dateFin = new Date(new Date().toISOString().slice(0, 10));
+    dateFin.setDate(dateFin.getDate() + 1);
+
+    const results = await this.presenceModel.aggregate([
+      {
+        $match: {
+          ecoleId: new Types.ObjectId(ecoleId),
+          date: { $gte: dateDebut, $lte: dateFin },
+          statut: 'absent',
+        },
+      },
+      { $group: { _id: '$eleveId', absences: { $sum: 1 } } },
+      { $match: { absences: { $gte: seuil } } },
+      { $sort: { absences: -1 } },
+    ]);
+
+    return results.map((r) => ({
+      eleveId: (r._id as Types.ObjectId).toString(),
+      absences: r.absences as number,
+    }));
+  }
 }

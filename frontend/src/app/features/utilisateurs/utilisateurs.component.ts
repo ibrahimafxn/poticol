@@ -46,6 +46,33 @@ export class UtilisateursComponent implements OnInit {
   onSearch(q: string): void  { this.searchQuery.set(q); this.page.set(1); }
   onRoleFilter(r: string): void { this.filterRole.set(r); this.page.set(1); }
 
+  // Réinitialisation mot de passe
+  resetPasswordId = signal<string | null>(null);
+  newPassword     = signal('');
+
+  openResetPassword(u: UtilisateurStaff): void {
+    this.resetPasswordId.set(u._id);
+    this.newPassword.set('');
+    this.editingId.set(null);
+    this.error.set(null);
+  }
+
+  cancelResetPassword(): void { this.resetPasswordId.set(null); this.newPassword.set(''); }
+
+  async saveResetPassword(): Promise<void> {
+    const id = this.resetPasswordId();
+    if (!id || this.newPassword().length < 8) return;
+    const ok = await this.confirmSvc.confirm({ title: 'Réinitialiser le mot de passe', message: 'Confirmer la réinitialisation du mot de passe ?' });
+    if (!ok) return;
+    this.saving.set(true);
+    this.api.resetPassword(id, this.newPassword())
+      .pipe(finalize(() => this.saving.set(false)))
+      .subscribe({
+        next: () => { this.success.set('Mot de passe réinitialisé.'); this.cancelResetPassword(); },
+        error: (err) => this.error.set(err.error?.message ?? 'Erreur lors de la réinitialisation.'),
+      });
+  }
+
   // Formulaire création / édition
   editingId    = signal<string | null>(null);
   formPrenom   = signal('');

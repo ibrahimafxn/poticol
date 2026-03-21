@@ -25,6 +25,9 @@
 
     <div class="eleve-actions">
       <button class="btn-primary" (click)="startEdit()">Modifier</button>
+      <a [routerLink]="['/bulletin', eleve()!._id]" [queryParams]="{ periode: appreciationPeriode() }" class="btn-secondary">
+        🖨 Bulletin
+      </a>
       <button class="btn-danger" (click)="archiver()" [disabled]="deleting()">
         {{ deleting() ? 'Archivage...' : 'Archiver' }}
       </button>
@@ -202,6 +205,42 @@
 
   @if (editMode()) {
     <h3>Modifier l'élève</h3>
+  <!-- Appréciation pédagogique -->
+  @if (eleve() && !editMode()) {
+    <div class="appreciation-card">
+      <div class="parents-section-header">
+        <h3>Appréciation pédagogique</h3>
+        <div style="display:flex;gap:0.5rem;align-items:center">
+          <select [value]="appreciationPeriode()" (change)="appreciationPeriode.set($any($event.target).value); loadAppreciations()" style="font-size:0.85rem">
+            <option value="2024-2025">2024-2025</option>
+            <option value="2025-2026">2025-2026</option>
+            <option value="2026-2027">2026-2027</option>
+          </select>
+          <button class="btn-secondary btn-sm" (click)="showAppreciationForm.set(!showAppreciationForm())">
+            {{ showAppreciationForm() ? 'Annuler' : (appreciations().length ? '✏️ Modifier' : '+ Ajouter') }}
+          </button>
+        </div>
+      </div>
+
+      @if (showAppreciationForm()) {
+        <div style="margin-top:0.75rem">
+          <textarea [value]="appreciationTexte()" (input)="appreciationTexte.set($any($event.target).value)"
+            placeholder="Saisissez l'appréciation pour cette période…"></textarea>
+          <div class="form-actions" style="margin-top:0.5rem">
+            <button class="btn-primary btn-sm" (click)="saveAppreciation()" [disabled]="appreciationSaving() || !appreciationTexte().trim()">
+              {{ appreciationSaving() ? 'Enregistrement...' : 'Enregistrer' }}
+            </button>
+          </div>
+        </div>
+      } @else if (appreciations().length > 0) {
+        <p class="appreciation-text" style="margin-top:0.5rem">{{ appreciations()[0].texte }}</p>
+      } @else {
+        <p style="color:var(--color-text-light);font-size:0.85rem;margin-top:0.5rem">Aucune appréciation pour cette période.</p>
+      }
+    </div>
+  }
+
+  <!-- Formulaire d'édition -->
     <div class="form-card">
       <div class="form-group">
         <label>Prénom</label>
