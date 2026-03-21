@@ -1,115 +1,127 @@
-import { Injectable, UnauthorizedException, BadRequestException } from '@nestjs/common';
+import {
+  Injectable,
+  UnauthorizedException,
+  BadRequestException,
+  ConflictException,
+} from '@nestjs/common';
+import { InjectModel } from '@nestjs/mongoose';
+import { Model } from 'mongoose';
 import { ConfigService } from '@nestjs/config';
 import { JwtService } from '@nestjs/jwt';
-import axios from 'axios';
-import { verifySync as totpVerify, generateSync as totpGenerate, generateSecret } from 'otplib';
+import { hash, compare } from 'bcryptjs';
+import { verifySync as totpVerify, generateSecret } from 'otplib';
+import { User, UserDocument } from './user.schema';
 import { LoginDto } from './dto/login.dto';
 import { RefreshTokenDto } from './dto/refresh-token.dto';
 import { MfaVerifyDto } from './dto/mfa-verify.dto';
+import { RegisterDto } from './dto/register.dto';
+
+const SALT_ROUNDS = 12;
+const REFRESH_EXPIRES = '7d';
 
 @Injectable()
 export class AuthService {
-  private readonly keycloakUrl: string;
-  private readonly realm: string;
-  private readonly clientId: string;
-  private readonly clientSecret: string;
+  private readonly jwtSecret: string;
 
   constructor(
+    @InjectModel(User.name) private userModel: Model<UserDocument>,
     private config: ConfigService,
     private jwtService: JwtService,
   ) {
-    this.keycloakUrl = this.config.getOrThrow<string>('KEYCLOAK_AUTH_SERVER_URL');
-    this.realm = this.config.getOrThrow<string>('KEYCLOAK_REALM');
-    this.clientId = this.config.getOrThrow<string>('KEYCLOAK_CLIENT_ID');
-    this.clientSecret = this.config.getOrThrow<string>('KEYCLOAK_CLIENT_SECRET');
+    this.jwtSecret = this.config.getOrThrow<string>('JWT_SECRET');
   }
 
+  // ── Inscription (ADMIN uniquement, appelée par le contrôleur) ────────────
+  async register(dto: RegisterDto) {
+    const exists = await this.userModel.findOne({ email: dto.email.toLowerCase() });
+    if (exists) throw new ConflictException('Un compte existe déjà pour cet email');
+
+    const passwordHash = await hash(dto.password, SALT_ROUNDS);
+    const user = await this.userModel.create({
+      email:        dto.email.toLowerCase(),
+      passwordHash,
+      roles:        dto.roles,
+      ecoleId:      dto.ecoleId,
+      mfaSecret:    null,
+    });
+
+    return { userId: user._id.toString(), email: user.email, roles: user.roles };
+  }
+
+  // ── Connexion ────────────────────────────────────────────────────────────
   async login(dto: LoginDto) {
-    const tokenUrl = `${this.keycloakUrl}/realms/${this.realm}/protocol/openid-connect/token`;
-    try {
-      const params = new URLSearchParams({
-        grant_type: 'password',
-        client_id: this.clientId,
-        client_secret: this.clientSecret,
-        username: dto.email,
-        password: dto.password,
-        scope: 'openid profile email',
-      });
+    const user = await this.userModel.findOne({ email: dto.email.toLowerCase() });
+    if (!user) throw new UnauthorizedException('Identifiants invalides');
 
-      const { data } = await axios.post<{
-        access_token: string;
-        refresh_token: string;
-        expires_in: number;
-      }>(tokenUrl, params.toString(), {
-        headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
-      });
+    const valid = await compare(dto.password, user.passwordHash);
+    if (!valid) throw new UnauthorizedException('Identifiants invalides');
 
-      return {
-        access_token: data.access_token,
-        refresh_token: data.refresh_token,
-        expires_in: data.expires_in,
-      };
-    } catch {
-      throw new UnauthorizedException('Identifiants invalides');
-    }
+    return this.issueTokens(user);
   }
 
+  // ── Rafraîchissement du token ────────────────────────────────────────────
   async refresh(dto: RefreshTokenDto) {
-    const tokenUrl = `${this.keycloakUrl}/realms/${this.realm}/protocol/openid-connect/token`;
+    let payload: { sub: string; type?: string };
     try {
-      const params = new URLSearchParams({
-        grant_type: 'refresh_token',
-        client_id: this.clientId,
-        client_secret: this.clientSecret,
-        refresh_token: dto.refresh_token as string,
+      payload = this.jwtService.verify(dto.refresh_token as string, {
+        secret: this.jwtSecret,
       });
-
-      const { data } = await axios.post<{
-        access_token: string;
-        refresh_token: string;
-        expires_in: number;
-      }>(tokenUrl, params.toString(), {
-        headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
-      });
-
-      return {
-        access_token: data.access_token,
-        refresh_token: data.refresh_token,
-        expires_in: data.expires_in,
-      };
     } catch {
       throw new UnauthorizedException('Refresh token invalide ou expiré');
     }
-  }
 
-  async logout(refreshToken?: string): Promise<void> {
-    const logoutUrl = `${this.keycloakUrl}/realms/${this.realm}/protocol/openid-connect/logout`;
-    try {
-      const params = new URLSearchParams({
-        client_id: this.clientId,
-        client_secret: this.clientSecret,
-        refresh_token: refreshToken as string,
-      });
-
-      await axios.post(logoutUrl, params.toString(), {
-        headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
-      });
-    } catch {
-      // Silencieux — la déconnexion locale reste effective
+    if (payload.type !== 'refresh') {
+      throw new UnauthorizedException('Token invalide');
     }
+
+    const user = await this.userModel.findById(payload.sub);
+    if (!user) throw new UnauthorizedException('Utilisateur introuvable');
+
+    return this.issueTokens(user);
   }
 
-  verifyTotp(dto: MfaVerifyDto, secret: string): boolean {
+  // ── Déconnexion (stateless — invalidation côté client) ───────────────────
+  async logout(_refreshToken?: string): Promise<void> {
+    // Les tokens JWT sont stateless : la déconnexion se fait côté client
+    // en supprimant les tokens du stockage local.
+  }
+
+  // ── Vérification TOTP ────────────────────────────────────────────────────
+  verifyTotp(dto: MfaVerifyDto, secret: string): { mfaVerified: boolean } {
     const result = totpVerify({ token: dto.totp_code, secret });
-    if (!result?.valid) {
-      throw new BadRequestException('Code TOTP invalide');
-    }
-    return true;
+    if (!result) throw new BadRequestException('Code TOTP invalide');
+    return { mfaVerified: true };
   }
 
   generateTotpSecret(): { secret: string; otpauthUrl: string } {
     const secret = generateSecret();
     const otpauthUrl = `otpauth://totp/ENT%20Maternelle%20Bamako:user?secret=${secret}&issuer=ENT%20Maternelle%20Bamako`;
     return { secret, otpauthUrl };
+  }
+
+  // ── Méthode privée — émission des tokens ─────────────────────────────────
+  private issueTokens(user: UserDocument) {
+    const userId = user._id.toString();
+
+    const accessPayload = {
+      sub:           userId,
+      email:         user.email,
+      realm_access:  { roles: user.roles },   // compat JwtStrategy existant
+      mfa_verified:  false,                    // MFA vérifiée via /mfa/verify
+      ecole_id:      user.ecoleId,
+    };
+
+    const refreshPayload = {
+      sub:  userId,
+      type: 'refresh',
+    };
+
+    const access_token  = this.jwtService.sign(accessPayload);
+    const refresh_token = this.jwtService.sign(refreshPayload, {
+      secret:    this.jwtSecret,
+      expiresIn: REFRESH_EXPIRES,
+    });
+
+    return { access_token, refresh_token, expires_in: 28_800 }; // 8h en secondes
   }
 }
