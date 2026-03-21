@@ -61,10 +61,12 @@
         <div class="section-actions">
           <div class="section-enseignant">
             <label>Enseignant(e)</label>
-            <select [value]="section.enseignantId ?? ''" (change)="affecterEnseignant(section, $any($event.target).value)">
-              <option value="">— Non affecté(e) —</option>
+            <select (change)="affecterEnseignant(section, $any($event.target).value)">
+              <option value="" [selected]="!section.enseignantId">— Non affecté(e) —</option>
               @for (u of staff(); track u._id) {
-                <option [value]="u._id">{{ u.prenom ?? '' }} {{ u.nom ?? '' }} ({{ u.roles[0] }})</option>
+                <option [value]="u._id" [selected]="u._id === section.enseignantId">
+                  {{ u.prenom ?? '' }} {{ u.nom ?? '' }} ({{ u.roles[0] }})
+                </option>
               }
             </select>
           </div>

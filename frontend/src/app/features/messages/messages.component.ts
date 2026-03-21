@@ -50,11 +50,13 @@ export class MessagesComponent implements OnInit {
 
   filteredUsers = computed(() => {
     const q = this.destSearch().toLowerCase();
+    const myId = this.auth.currentUser()?.userId;
     return this.usersList().filter((u) =>
-      !q ||
-      u.email.toLowerCase().includes(q) ||
-      (u.nom ?? '').toLowerCase().includes(q) ||
-      (u.prenom ?? '').toLowerCase().includes(q),
+      u._id !== myId &&
+      (!q ||
+        u.email.toLowerCase().includes(q) ||
+        (u.nom ?? '').toLowerCase().includes(q) ||
+        (u.prenom ?? '').toLowerCase().includes(q)),
     );
   });
 

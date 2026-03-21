@@ -1,5 +1,6 @@
-import { Component, inject, signal, OnInit } from '@angular/core';
+import { Component, inject, signal, computed, OnInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
+import { RouterLink } from '@angular/router';
 import { finalize, forkJoin, switchMap } from 'rxjs';
 import { SectionsApiService, Section } from '../../core/services/sections-api.service';
 import { AuthService } from '../../core/auth/auth.service';
@@ -7,12 +8,13 @@ import { ConfirmService } from '../../core/services/confirm.service';
 import { ReferentielApiService, CompetenceRef } from '../../core/services/referentiel-api.service';
 import { PresencesApiService, PresenceStats, PresenceRecord } from '../../core/services/presences-api.service';
 import { UtilisateursApiService, UtilisateurStaff } from '../../core/services/utilisateurs-api.service';
+import { smartFilter } from '../../shared/utils/smart-filter';
 
 
 @Component({
   selector: 'app-sections',
   standalone: true,
-  imports: [CommonModule],
+  imports: [CommonModule, RouterLink],
   templateUrl: './sections.component.html',
 })
 export class SectionsComponent implements OnInit {
@@ -27,6 +29,30 @@ export class SectionsComponent implements OnInit {
 
   sections = signal<Section[]>([]);
   showForm = signal(false);
+
+  // Filtre sur la liste des sections
+  searchSections  = signal('');
+  filterNiveau    = signal<string>('');
+  readonly niveauFilterOptions = ['TPS', 'PS', 'MS', 'GS'];
+
+  filteredSections = computed(() => {
+    const n = this.filterNiveau();
+    const byNiveau = n ? this.sections().filter((s) => s.niveau === n) : this.sections();
+    return smartFilter(byNiveau, this.searchSections(), ['nom', 'niveau', 'anneeScol']);
+  });
+
+  onSearchSections(q: string): void    { this.searchSections.set(q); }
+  onFilterNiveau(n: string): void      { this.filterNiveau.set(n); }
+
+  // Recherche dans les élèves d'une section (par sectionId)
+  eleveSearch = signal<Record<string, string>>({});
+  elevesFiltres(sectionId: string) {
+    const q = this.eleveSearch()[sectionId] ?? '';
+    return smartFilter(this.detailEleves(), q, ['prenom', 'nom']);
+  }
+  setEleveSearch(sectionId: string, q: string) {
+    this.eleveSearch.update((m) => ({ ...m, [sectionId]: q }));
+  }
 
   nom = signal('');
   niveau = signal<'PS' | 'MS' | 'GS' | 'TPS'>('PS');

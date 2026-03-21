@@ -1,4 +1,14 @@
-<nav class="main-nav">
+<!-- Bouton hamburger (mobile) -->
+<button class="nav-hamburger" (click)="toggleNav()" [attr.aria-label]="navOpen() ? 'Fermer le menu' : 'Ouvrir le menu'">
+  <span></span><span></span><span></span>
+</button>
+
+<!-- Overlay (mobile) -->
+@if (navOpen()) {
+  <div class="nav-overlay" (click)="closeNav()"></div>
+}
+
+<nav class="main-nav" [class.nav-open]="navOpen()">
 
   <!-- Logo + nom école -->
   <div class="nav-brand">
@@ -27,7 +37,7 @@
   <div class="nav-divider"></div>
 
   <!-- Menus -->
-  <ul class="nav-list">
+  <ul class="nav-list" (click)="closeNav()">
     @if (isDirecteurOrAdmin()) {
       <li>
         <a routerLink="/dashboard" routerLinkActive="active">

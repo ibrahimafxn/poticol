@@ -21,6 +21,10 @@ export class NavComponent implements OnInit, OnDestroy {
   readonly auth           = inject(AuthService);
   private unreadMessages  = inject(UnreadMessagesService);
 
+  navOpen = signal(false);
+  toggleNav(): void { this.navOpen.update(v => !v); }
+  closeNav(): void  { this.navOpen.set(false); }
+
   // Horloge
   heureActuelle  = signal('');
   dateActuelle   = signal('');

@@ -1,5 +1,5 @@
 import { Component, inject, signal, computed, OnInit } from '@angular/core';
-import { CommonModule } from '@angular/common';
+import { CommonModule, DecimalPipe } from '@angular/common';
 import { finalize, forkJoin, of } from 'rxjs';
 import { catchError, switchMap } from 'rxjs/operators';
 import { PaginationComponent } from '../../shared/pagination/pagination.component';
@@ -22,7 +22,7 @@ export interface ChildCard {
 @Component({
   selector: 'app-acquis',
   standalone: true,
-  imports: [CommonModule, PaginationComponent],
+  imports: [CommonModule, DecimalPipe, PaginationComponent],
   templateUrl: './acquis.component.html',
 })
 export class AcquisComponent implements OnInit {
@@ -33,9 +33,13 @@ export class AcquisComponent implements OnInit {
   private referentielApi = inject(ReferentielApiService);
   private sectionsApi    = inject(SectionsApiService);
 
-  readonly ecoleId  = this.auth.currentUser()?.ecoleId ?? '';
+  readonly ecoleId      = this.auth.currentUser()?.ecoleId ?? '';
+  readonly currentUserId = this.auth.currentUser()?.userId ?? '';
   readonly isParent = computed(() =>
     this.auth.hasRole('PARENT') && !this.auth.hasRole('ENSEIGNANT') && !this.auth.hasRole('DIRECTEUR')
+  );
+  readonly isEnseignantOnly = computed(() =>
+    this.auth.hasRole('ENSEIGNANT') && !this.auth.hasRole('DIRECTEUR') && !this.auth.hasRole('ADMIN')
   );
 
   // Vue staff
@@ -123,8 +127,19 @@ export class AcquisComponent implements OnInit {
       .pipe(finalize(() => this.loading.set(false)))
       .subscribe({
         next: ({ eleves, sections }) => {
-          this.eleves.set(eleves);
-          this.sections.set(sections);
+          // Un enseignant ne voit que sa section et ses élèves
+          if (this.isEnseignantOnly()) {
+            const mySections = sections.filter((s) => s.enseignantId === this.currentUserId);
+            const mySectionIds = new Set(mySections.map((s) => s._id));
+            this.sections.set(mySections);
+            this.eleves.set(eleves.filter((e) => e.sectionId && mySectionIds.has(e.sectionId)));
+            if (mySections.length > 0) {
+              this.synthSectionId.set(mySections[0]._id);
+            }
+          } else {
+            this.eleves.set(eleves);
+            this.sections.set(sections);
+          }
           if (this.isParent()) {
             this.loadChildCards(eleves, sections);
           }

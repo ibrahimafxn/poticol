@@ -46,10 +46,13 @@ export class SectionsService {
 
   async update(id: string, dto: UpdateSectionDto) {
     const update: Record<string, unknown> = {};
-    if (dto.nom          !== undefined) update.nom          = dto.nom;
-    if (dto.enseignantId !== undefined) update.enseignantId = new Types.ObjectId(dto.enseignantId);
-    if (dto.capacite     !== undefined) update.capacite     = dto.capacite;
-    if (dto.active       !== undefined) update.active       = dto.active;
+    if (dto.nom      !== undefined) update.nom      = dto.nom;
+    if (dto.capacite !== undefined) update.capacite = dto.capacite;
+    if (dto.active   !== undefined) update.active   = dto.active;
+
+    if (dto.enseignantId !== undefined) {
+      update.enseignantId = dto.enseignantId ? new Types.ObjectId(dto.enseignantId) : null;
+    }
 
     const section = await this.sectionModel
       .findByIdAndUpdate(id, update, { returnDocument: 'after' })

@@ -116,6 +116,9 @@
 
     <!-- ── Onglet par élève ── -->
     @if (activeTab() === 'eleve') {
+    @if (isEnseignantOnly() && sections().length === 0) {
+      <p class="empty" style="margin-top:2rem">Vous n'avez pas encore de section affectée. Contactez votre directeur.</p>
+    } @else {
     <div class="form-group">
       <label>Sélectionner un élève</label>
       <select [value]="selectedEleveId()" (change)="selectEleve($any($event.target).value)">
@@ -228,6 +231,7 @@
       </div>
 
     } <!-- fin @if selectedEleveId -->
+    } <!-- fin @else sections affectées -->
     } <!-- fin @if activeTab eleve -->
 
     <!-- ── Onglet Synthèse ── -->
@@ -237,12 +241,22 @@
       <div class="synthese-filters">
         <div class="form-group">
           <label>Section</label>
-          <select [value]="synthSectionId()" (change)="synthSectionId.set($any($event.target).value)">
-            <option value="">Toutes les sections</option>
-            @for (s of sections(); track s._id) {
-              <option [value]="s._id">{{ s.nom }} ({{ s.niveau }})</option>
-            }
-          </select>
+          @if (!isEnseignantOnly()) {
+            <select (change)="synthSectionId.set($any($event.target).value)">
+              <option value="" [selected]="!synthSectionId()">Toutes les sections</option>
+              @for (s of sections(); track s._id) {
+                <option [value]="s._id" [selected]="s._id === synthSectionId()">{{ s.nom }} ({{ s.niveau }})</option>
+              }
+            </select>
+          } @else if (sections().length === 1) {
+            <strong>{{ sections()[0].nom }} ({{ sections()[0].niveau }})</strong>
+          } @else {
+            <select (change)="synthSectionId.set($any($event.target).value)">
+              @for (s of sections(); track s._id) {
+                <option [value]="s._id" [selected]="s._id === synthSectionId()">{{ s.nom }} ({{ s.niveau }})</option>
+              }
+            </select>
+          }
         </div>
         <div class="form-group">
           <label>Période</label>
@@ -256,27 +270,48 @@
       @if (synthSection(); as s) {
 
         <!-- KPI totaux -->
-        <div class="acquis-stats-section" style="margin-bottom:1.5rem">
-          <div class="acquis-stat-item acquis-stat--acquis">
-            <span class="acquis-stat-val">{{ s.totaux.acquis }}</span>
-            <span class="acquis-stat-lbl">Acquis</span>
-          </div>
-          <div class="acquis-stat-item acquis-stat--encours">
-            <span class="acquis-stat-val">{{ s.totaux.enCours }}</span>
-            <span class="acquis-stat-lbl">En cours</span>
-          </div>
-          <div class="acquis-stat-item acquis-stat--non">
-            <span class="acquis-stat-val">{{ s.totaux.nonAcquis }}</span>
-            <span class="acquis-stat-lbl">Non acquis</span>
-          </div>
-          <div class="acquis-stat-item acquis-stat--vide">
-            <span class="acquis-stat-val">{{ s.eleves.length }}</span>
-            <span class="acquis-stat-lbl">Élèves</span>
-          </div>
-          <div class="acquis-stat-progress">
-            <div class="acquis-stat-progress-label">
-              Total évalué : {{ s.totaux.total }} entrées
+        @let pctSynth = s.totaux.total > 0 ? (s.totaux.acquis * 100 / s.totaux.total | number:'1.0-0') : '0';
+        <div class="synth-kpi-grid">
+          <div class="synth-kpi-card synth-kpi--acquis">
+            <div class="synth-kpi-icon">✅</div>
+            <div class="synth-kpi-body">
+              <div class="synth-kpi-val">{{ s.totaux.acquis }}</div>
+              <div class="synth-kpi-lbl">Acquis</div>
             </div>
+          </div>
+          <div class="synth-kpi-card synth-kpi--encours">
+            <div class="synth-kpi-icon">🔄</div>
+            <div class="synth-kpi-body">
+              <div class="synth-kpi-val">{{ s.totaux.enCours }}</div>
+              <div class="synth-kpi-lbl">En cours</div>
+            </div>
+          </div>
+          <div class="synth-kpi-card synth-kpi--non">
+            <div class="synth-kpi-icon">❌</div>
+            <div class="synth-kpi-body">
+              <div class="synth-kpi-val">{{ s.totaux.nonAcquis }}</div>
+              <div class="synth-kpi-lbl">Non acquis</div>
+            </div>
+          </div>
+          <div class="synth-kpi-card synth-kpi--eleves">
+            <div class="synth-kpi-icon">👧</div>
+            <div class="synth-kpi-body">
+              <div class="synth-kpi-val">{{ s.eleves.length }}</div>
+              <div class="synth-kpi-lbl">Élèves</div>
+            </div>
+          </div>
+          <div class="synth-kpi-card synth-kpi--progress">
+            <div class="synth-kpi-progress-label">
+              <span>Taux de maîtrise global</span>
+              <strong>{{ pctSynth }} %</strong>
+            </div>
+            <div class="synth-kpi-progress-track">
+              <div class="synth-kpi-progress-fill"
+                [style.width.%]="s.totaux.total > 0 ? (s.totaux.acquis * 100 / s.totaux.total) : 0"
+                [style.background]="(s.totaux.total > 0 ? (s.totaux.acquis * 100 / s.totaux.total) : 0) >= 80 ? '#16a34a' : (s.totaux.total > 0 ? (s.totaux.acquis * 100 / s.totaux.total) : 0) >= 50 ? '#f59e0b' : '#ef4444'">
+              </div>
+            </div>
+            <div class="synth-kpi-progress-sub">{{ s.totaux.total }} compétences évaluées</div>
           </div>
         </div>
 
