@@ -4,8 +4,7 @@ import { environment } from '../../../environments/environment';
 
 export interface PresenceEntry {
   eleveId: string;
-  statut: 'PRESENT' | 'ABSENT' | 'JUSTIFIE' | 'CANTINE';
-  date: string;
+  statut: 'present' | 'absent' | 'justifie' | 'cantine';
 }
 
 export interface BulkPresenceDto {

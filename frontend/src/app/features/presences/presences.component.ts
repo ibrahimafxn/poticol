@@ -30,7 +30,7 @@ export class PresencesComponent implements OnInit {
   error = signal<string | null>(null);
   success = signal<string | null>(null);
 
-  readonly statutOptions = ['PRESENT', 'ABSENT', 'JUSTIFIE', 'CANTINE'];
+  readonly statutOptions = ['present', 'absent', 'justifie', 'cantine'] as const;
 
   ngOnInit(): void {
     this.loadEleves();
@@ -47,7 +47,7 @@ export class PresencesComponent implements OnInit {
         next: (data) => {
           this.eleves.set(data.filter((e) => e.actif));
           const initial: Record<string, string> = {};
-          data.filter((e) => e.actif).forEach((e) => (initial[e._id] = 'PRESENT'));
+          data.filter((e) => e.actif).forEach((e) => (initial[e._id] = 'present'));
           this.presences.set(initial);
         },
         error: () => this.error.set('Impossible de charger la liste des élèves.'),
@@ -62,8 +62,7 @@ export class PresencesComponent implements OnInit {
     const presencesMap = this.presences();
     const entries = this.eleves().map((e) => ({
       eleveId: e._id,
-      statut: (presencesMap[e._id] ?? 'PRESENT') as 'PRESENT' | 'ABSENT' | 'JUSTIFIE' | 'CANTINE',
-      date: this.selectedDate(),
+      statut: (presencesMap[e._id] ?? 'present') as 'present' | 'absent' | 'justifie' | 'cantine',
     }));
     const ok = await this.confirmSvc.confirm({ title: 'Enregistrer les présences', message: `Enregistrer les présences du ${this.selectedDate()} pour ${entries.length} élève(s) ?` });
     if (!ok) return;

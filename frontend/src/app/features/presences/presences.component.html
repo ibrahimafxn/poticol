@@ -37,7 +37,7 @@
         <tr>
           <th>Élève</th>
           @for (statut of statutOptions; track statut) {
-            <th>{{ statut }}</th>
+            <th>{{ { present: 'Présent', absent: 'Absent', justifie: 'Justifié', cantine: 'Cantine' }[statut] }}</th>
           }
         </tr>
       </thead>
