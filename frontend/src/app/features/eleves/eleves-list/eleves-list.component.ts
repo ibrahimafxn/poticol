@@ -69,6 +69,25 @@ export class ElevesListComponent implements OnInit {
 
   onSearch(q: string): void { this.searchQuery.set(q); this.page.set(1); }
 
+  initiales(e: Eleve): string {
+    return `${e.prenom[0] ?? ''}${e.nom[0] ?? ''}`.toUpperCase();
+  }
+
+  age(e: Eleve): number | null {
+    if (!e.dateNaissance) return null;
+    const birth = new Date(e.dateNaissance);
+    const today = new Date();
+    let a = today.getFullYear() - birth.getFullYear();
+    if (today < new Date(today.getFullYear(), birth.getMonth(), birth.getDate())) a--;
+    return a;
+  }
+
+  sectionLabel(e: Eleve): string {
+    if (!e.sectionId) return '';
+    const s = this.sections().find(sec => sec._id === e.sectionId);
+    return s ? s.niveau : '';
+  }
+
   exportEleves(): void {
     const sectionMap = new Map(this.sections().map((s) => [s._id, s.nom]));
     const rows = this.elevesActifs().map((e) => ({

@@ -68,14 +68,31 @@
       } @else {
         <ul class="eleves-grid">
           @for (eleve of paged(); track eleve._id) {
-            <li class="eleve-card">
+            <li class="eleve-card-v2" [class.eleve-fille]="eleve.genre === 'Fille'">
               <a [routerLink]="['/eleves', eleve._id]">
-                @if (eleve.photoUrl) {
-                  <img [src]="eleve.photoUrl" [alt]="eleve.prenom + ' ' + eleve.nom" class="eleve-photo" />
-                } @else {
-                  <div class="eleve-photo-placeholder">{{ eleve.prenom[0] }}</div>
-                }
-                <span class="eleve-nom">{{ eleve.prenom }} {{ eleve.nom }}</span>
+                <div class="ec-top">
+                  @if (eleve.photoUrl) {
+                    <img [src]="eleve.photoUrl" [alt]="eleve.prenom" class="ec-photo" />
+                  } @else {
+                    <div class="ec-avatar">
+                      <svg class="ec-silhouette" viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg">
+                        <circle cx="32" cy="20" r="13" fill="rgba(255,255,255,0.3)"/>
+                        <path d="M8 58c0-13.3 10.7-24 24-24s24 10.7 24 24" fill="rgba(255,255,255,0.3)"/>
+                      </svg>
+                      <span class="ec-initiales">{{ initiales(eleve) }}</span>
+                    </div>
+                  }
+                  @if (sectionLabel(eleve)) {
+                    <span class="ec-niveau-badge">{{ sectionLabel(eleve) }}</span>
+                  }
+                </div>
+                <div class="ec-body">
+                  <div class="ec-prenom">{{ eleve.prenom }}</div>
+                  <div class="ec-nom">{{ eleve.nom }}</div>
+                  @if (age(eleve) !== null) {
+                    <div class="ec-age">{{ age(eleve) }} ans</div>
+                  }
+                </div>
               </a>
             </li>
           }
@@ -110,14 +127,31 @@
           <!-- Grille des élèves -->
           <ul class="eleves-grid">
             @for (eleve of group.eleves; track eleve._id) {
-              <li class="eleve-card">
+              <li class="eleve-card-v2" [class.eleve-fille]="eleve.genre === 'Fille'">
                 <a [routerLink]="['/eleves', eleve._id]">
-                  @if (eleve.photoUrl) {
-                    <img [src]="eleve.photoUrl" [alt]="eleve.prenom + ' ' + eleve.nom" class="eleve-photo" />
-                  } @else {
-                    <div class="eleve-photo-placeholder">{{ eleve.prenom[0] }}</div>
-                  }
-                  <span class="eleve-nom">{{ eleve.prenom }} {{ eleve.nom }}</span>
+                  <div class="ec-top">
+                    @if (eleve.photoUrl) {
+                      <img [src]="eleve.photoUrl" [alt]="eleve.prenom" class="ec-photo" />
+                    } @else {
+                      <div class="ec-avatar">
+                        <svg class="ec-silhouette" viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg">
+                          <circle cx="32" cy="20" r="13" fill="rgba(255,255,255,0.3)"/>
+                          <path d="M8 58c0-13.3 10.7-24 24-24s24 10.7 24 24" fill="rgba(255,255,255,0.3)"/>
+                        </svg>
+                        <span class="ec-initiales">{{ initiales(eleve) }}</span>
+                      </div>
+                    }
+                    @if (sectionLabel(eleve)) {
+                      <span class="ec-niveau-badge">{{ sectionLabel(eleve) }}</span>
+                    }
+                  </div>
+                  <div class="ec-body">
+                    <div class="ec-prenom">{{ eleve.prenom }}</div>
+                    <div class="ec-nom">{{ eleve.nom }}</div>
+                    @if (age(eleve) !== null) {
+                      <div class="ec-age">{{ age(eleve) }} ans</div>
+                    }
+                  </div>
                 </a>
               </li>
             }
