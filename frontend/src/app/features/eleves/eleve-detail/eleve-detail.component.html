@@ -5,40 +5,113 @@
   @if (error()) { <div class="error-message" role="alert">{{ error() }}</div> }
 
   @if (eleve() && !editMode()) {
-    <div class="eleve-header">
-      @if (eleve()!.photoUrl) {
-        <img [src]="eleve()!.photoUrl" [alt]="eleve()!.prenom + ' ' + eleve()!.nom" class="eleve-photo-large" />
-      } @else {
-        <div class="eleve-photo-placeholder-large">{{ eleve()!.prenom[0] }}</div>
-      }
-      <h2>{{ eleve()!.prenom }} {{ eleve()!.nom }}</h2>
+
+    <!-- ── Hero Profile ── -->
+    <div class="ed-hero" [class.ed-hero--fille]="eleve()!.genre === 'Fille'">
+      <div class="ed-hero-content">
+        @if (eleve()!.photoUrl) {
+          <img [src]="eleve()!.photoUrl" [alt]="eleve()!.prenom" class="ed-avatar-photo" />
+        } @else {
+          <div class="ed-avatar">
+            <svg class="ed-avatar-silhouette" viewBox="0 0 64 64" fill="none">
+              <circle cx="32" cy="20" r="13" fill="rgba(255,255,255,0.25)"/>
+              <path d="M8 58c0-13.3 10.7-24 24-24s24 10.7 24 24" fill="rgba(255,255,255,0.25)"/>
+            </svg>
+            <span class="ed-avatar-initiales">{{ initiales(eleve()!) }}</span>
+          </div>
+        }
+        <div class="ed-hero-info">
+          <h2 class="ed-hero-name">{{ eleve()!.prenom }} {{ eleve()!.nom }}</h2>
+          <div class="ed-hero-badges">
+            @if (age(eleve()!) !== null) {
+              <span class="ed-badge ed-badge--age">🎂 {{ age(eleve()!) }} ans</span>
+            }
+            <span class="ed-badge ed-badge--genre">{{ eleve()!.genre === 'Fille' ? '👧' : '👦' }} {{ eleve()!.genre }}</span>
+            <span class="ed-badge" [class.ed-badge--actif]="eleve()!.actif" [class.ed-badge--archive]="!eleve()!.actif">
+              {{ eleve()!.actif ? '✅ Actif' : '📦 Archivé' }}
+            </span>
+          </div>
+        </div>
+      </div>
+      <!-- Collines décoratives -->
+      <svg class="ed-hero-hills" viewBox="0 0 800 50" preserveAspectRatio="none">
+        <path d="M0,50 L0,28 Q200,5 400,28 Q600,48 800,20 L800,50 Z" fill="var(--color-bg)" opacity="0.4"/>
+        <path d="M0,50 L0,38 Q200,18 400,38 Q600,54 800,34 L800,50 Z" fill="var(--color-bg)"/>
+      </svg>
     </div>
 
-    <dl class="eleve-infos">
-      <dt>Date de naissance</dt>
-      <dd>{{ eleve()!.dateNaissance | date:'dd/MM/yyyy' }}</dd>
-      <dt>Genre</dt>
-      <dd>{{ eleve()!.genre }}</dd>
-      <dt>Statut</dt>
-      <dd>{{ eleve()!.actif ? 'Actif' : 'Archivé' }}</dd>
-    </dl>
+    <!-- ── Tuiles infos ── -->
+    <div class="ed-tiles">
+      <div class="ed-tile">
+        <span class="ed-tile-icon">📅</span>
+        <span class="ed-tile-label">Naissance</span>
+        <span class="ed-tile-val">{{ eleve()!.dateNaissance | date:'dd/MM/yyyy' }}</span>
+      </div>
+      <div class="ed-tile">
+        <span class="ed-tile-icon">{{ eleve()!.genre === 'Fille' ? '👧' : '👦' }}</span>
+        <span class="ed-tile-label">Genre</span>
+        <span class="ed-tile-val">{{ eleve()!.genre }}</span>
+      </div>
+      <div class="ed-tile">
+        <span class="ed-tile-icon">{{ eleve()!.actif ? '✅' : '📦' }}</span>
+        <span class="ed-tile-label">Statut</span>
+        <span class="ed-tile-val">{{ eleve()!.actif ? 'Actif' : 'Archivé' }}</span>
+      </div>
+    </div>
 
-    <div class="eleve-actions">
-      <button class="btn-primary" (click)="startEdit()">Modifier</button>
-      <a [routerLink]="['/bulletin', eleve()!._id]" [queryParams]="{ periode: appreciationPeriode() }" class="btn-secondary">
+    <!-- ── Actions ── -->
+    <div class="ed-actions">
+      <button class="ed-btn ed-btn--primary" (click)="startEdit()">✏️ Modifier</button>
+      <a class="ed-btn ed-btn--secondary"
+         [routerLink]="['/bulletin', eleve()!._id]"
+         [queryParams]="{ periode: appreciationPeriode() }">
         🖨 Bulletin
       </a>
-      <button class="btn-danger" (click)="archiver()" [disabled]="deleting()">
-        {{ deleting() ? 'Archivage...' : 'Archiver' }}
+      <button class="ed-btn ed-btn--danger" (click)="archiver()" [disabled]="deleting()">
+        📦 {{ deleting() ? 'Archivage...' : 'Archiver' }}
       </button>
     </div>
-  }
 
-  <!-- Section responsables légaux -->
-  @if (eleve() && !editMode()) {
-    <div class="parents-section">
-      <div class="parents-section-header">
-        <h3>Responsables légaux</h3>
+    <!-- ── Appréciation pédagogique ── -->
+    <div class="ed-section">
+      <div class="ed-section-header">
+        <div class="ed-section-title"><span>📝</span> Appréciation pédagogique</div>
+        <div style="display:flex;gap:0.5rem;align-items:center">
+          <select [value]="appreciationPeriode()"
+                  (change)="appreciationPeriode.set($any($event.target).value); loadAppreciations()"
+                  class="ed-select">
+            <option value="2024-2025">2024-2025</option>
+            <option value="2025-2026">2025-2026</option>
+            <option value="2026-2027">2026-2027</option>
+          </select>
+          <button class="btn-secondary btn-sm" (click)="showAppreciationForm.set(!showAppreciationForm())">
+            {{ showAppreciationForm() ? 'Annuler' : (appreciations().length ? '✏️ Modifier' : '+ Ajouter') }}
+          </button>
+        </div>
+      </div>
+      @if (showAppreciationForm()) {
+        <div style="margin-top:0.75rem">
+          <textarea [value]="appreciationTexte()"
+                    (input)="appreciationTexte.set($any($event.target).value)"
+                    placeholder="Saisissez l'appréciation pour cette période…"></textarea>
+          <div class="form-actions" style="margin-top:0.5rem">
+            <button class="btn-primary btn-sm" (click)="saveAppreciation()"
+                    [disabled]="appreciationSaving() || !appreciationTexte().trim()">
+              {{ appreciationSaving() ? 'Enregistrement...' : 'Enregistrer' }}
+            </button>
+          </div>
+        </div>
+      } @else if (appreciations().length > 0) {
+        <p class="ed-appreciation-text">{{ appreciations()[0].texte }}</p>
+      } @else {
+        <p class="ed-empty">Aucune appréciation pour cette période.</p>
+      }
+    </div>
+
+    <!-- ── Responsables légaux ── -->
+    <div class="ed-section">
+      <div class="ed-section-header">
+        <div class="ed-section-title"><span>👨‍👩‍👧</span> Responsables légaux</div>
         <button class="btn-secondary btn-sm" (click)="showResponsableForm.set(!showResponsableForm())">
           {{ showResponsableForm() ? 'Annuler' : '+ Ajouter' }}
         </button>
@@ -99,41 +172,42 @@
             </div>
           </div>
           <button class="btn-primary" (click)="addResponsable()" [disabled]="respLoading()">
-            {{ respLoading() ? 'Enregistrement...' : 'Ajouter' }}
+            {{ respLoading() ? 'Enregistrement...' : 'Ajouter le responsable' }}
           </button>
         </div>
       }
 
       @if (responsables().length > 0) {
-        <ul class="parents-list">
+        <div class="ed-resp-list">
           @for (r of responsables(); track $index) {
-            <li class="parent-item">
-              <div class="parent-info">
-                <span class="parent-name">
-                  <span class="genre-tag">{{ typeLabel(r.type) }}</span>
+            <div class="ed-resp-card">
+              <div class="ed-resp-avatar">{{ respInitiales(r) }}</div>
+              <div class="ed-resp-info">
+                <div class="ed-resp-name">
                   {{ r.prenom }} {{ r.nom }}
-                  @if (r.autoriteParentale) { <span class="badge-autorite">Autorité parentale</span> }
-                </span>
-                @if (r.telephone) { <span class="parent-email">📞 {{ r.telephone }}</span> }
-                @if (r.email) { <span class="parent-email">✉ {{ r.email }}</span> }
-                @if (r.adresse) { <span class="parent-email">📍 {{ r.adresse }}</span> }
-                @if (r.situationFamiliale) { <span class="parent-email">👨‍👩‍👧 {{ r.situationFamiliale }}</span> }
+                  <span class="ed-resp-type">{{ typeLabel(r.type) }}</span>
+                  @if (r.autoriteParentale) { <span class="ed-badge-autorite">⚖️ Autorité</span> }
+                </div>
+                <div class="ed-resp-chips">
+                  @if (r.telephone)         { <span class="ed-chip">📞 {{ r.telephone }}</span> }
+                  @if (r.email)             { <span class="ed-chip">✉️ {{ r.email }}</span> }
+                  @if (r.adresse)           { <span class="ed-chip">📍 {{ r.adresse }}</span> }
+                  @if (r.situationFamiliale){ <span class="ed-chip">👨‍👩‍👧 {{ r.situationFamiliale }}</span> }
+                </div>
               </div>
               <button class="btn-sm btn-danger" (click)="removeResponsable($index)">Supprimer</button>
-            </li>
+            </div>
           }
-        </ul>
+        </div>
       } @else {
-        <p class="empty">Aucun responsable légal enregistré.</p>
+        <p class="ed-empty">Aucun responsable légal enregistré.</p>
       }
     </div>
-  }
 
-  <!-- Section comptes parents -->
-  @if (eleve() && !editMode()) {
-    <div class="parents-section">
-      <div class="parents-section-header">
-        <h3>Comptes parents</h3>
+    <!-- ── Comptes parents ── -->
+    <div class="ed-section">
+      <div class="ed-section-header">
+        <div class="ed-section-title"><span>👤</span> Comptes parents</div>
         <button class="btn-secondary btn-sm" (click)="openParentForm()">
           {{ showParentForm() ? 'Annuler' : '+ Ajouter un compte' }}
         </button>
@@ -148,11 +222,10 @@
             <input type="text" [value]="parentSearch()" (input)="parentSearch.set($any($event.target).value)"
               placeholder="Rechercher par nom ou email..." />
           </div>
-
           <div class="parent-picker">
             @for (p of filteredParents(); track p._id) {
               <div class="parent-pick-item" [class.selected]="selectedParentId() === p._id"
-                (click)="selectedParentId.set(p._id)">
+                   (click)="selectedParentId.set(p._id)">
                 <span class="parent-name">{{ p.prenom }} {{ p.nom }}</span>
                 <span class="parent-email">{{ p.email }}</span>
               </div>
@@ -161,11 +234,10 @@
               <div class="parent-pick-item" style="color:var(--color-text-light);cursor:default">Aucun résultat</div>
             }
             <div class="parent-pick-item" [class.selected]="selectedParentId() === 'new'"
-              (click)="selectedParentId.set('new')">
+                 (click)="selectedParentId.set('new')">
               <span class="parent-name">+ Créer un nouveau compte</span>
             </div>
           </div>
-
           @if (isNewParent()) {
             <div class="form-row" style="margin-top:0.75rem">
               <div class="form-group">
@@ -178,7 +250,6 @@
               </div>
             </div>
           }
-
           <button class="btn-primary" (click)="createParent()" [disabled]="parentLoading() || !selectedParentId()">
             {{ parentLoading() ? 'En cours...' : (isNewParent() ? 'Créer et lier' : 'Lier ce parent') }}
           </button>
@@ -186,61 +257,32 @@
       }
 
       @if (parents().length > 0) {
-        <ul class="parents-list">
+        <div class="ed-resp-list">
           @for (p of parents(); track p._id) {
-            <li class="parent-item">
-              <div class="parent-info">
-                <span class="parent-name">{{ p.prenom }} {{ p.nom }}</span>
-                <span class="parent-email">{{ p.email }}</span>
+            <div class="ed-resp-card">
+              <div class="ed-resp-avatar ed-resp-avatar--parent">{{ parentInitiales(p) }}</div>
+              <div class="ed-resp-info">
+                <div class="ed-resp-name">
+                  {{ p.prenom ?? '' }} {{ p.nom ?? '' }}
+                  @if (!p.prenom && !p.nom) { <span style="color:var(--color-text-light)">—</span> }
+                </div>
+                <div class="ed-resp-chips">
+                  <span class="ed-chip">✉️ {{ p.email }}</span>
+                </div>
               </div>
               <button class="btn-sm btn-danger" (click)="unlinkParent(p._id, p.email)">Délier</button>
-            </li>
+            </div>
           }
-        </ul>
+        </div>
       } @else {
-        <p class="empty">Aucun compte parent lié à cet élève.</p>
+        <p class="ed-empty">Aucun compte parent lié à cet élève.</p>
       }
     </div>
   }
 
+  <!-- ── Formulaire d'édition ── -->
   @if (editMode()) {
     <h3>Modifier l'élève</h3>
-  <!-- Appréciation pédagogique -->
-  @if (eleve() && !editMode()) {
-    <div class="appreciation-card">
-      <div class="parents-section-header">
-        <h3>Appréciation pédagogique</h3>
-        <div style="display:flex;gap:0.5rem;align-items:center">
-          <select [value]="appreciationPeriode()" (change)="appreciationPeriode.set($any($event.target).value); loadAppreciations()" style="font-size:0.85rem">
-            <option value="2024-2025">2024-2025</option>
-            <option value="2025-2026">2025-2026</option>
-            <option value="2026-2027">2026-2027</option>
-          </select>
-          <button class="btn-secondary btn-sm" (click)="showAppreciationForm.set(!showAppreciationForm())">
-            {{ showAppreciationForm() ? 'Annuler' : (appreciations().length ? '✏️ Modifier' : '+ Ajouter') }}
-          </button>
-        </div>
-      </div>
-
-      @if (showAppreciationForm()) {
-        <div style="margin-top:0.75rem">
-          <textarea [value]="appreciationTexte()" (input)="appreciationTexte.set($any($event.target).value)"
-            placeholder="Saisissez l'appréciation pour cette période…"></textarea>
-          <div class="form-actions" style="margin-top:0.5rem">
-            <button class="btn-primary btn-sm" (click)="saveAppreciation()" [disabled]="appreciationSaving() || !appreciationTexte().trim()">
-              {{ appreciationSaving() ? 'Enregistrement...' : 'Enregistrer' }}
-            </button>
-          </div>
-        </div>
-      } @else if (appreciations().length > 0) {
-        <p class="appreciation-text" style="margin-top:0.5rem">{{ appreciations()[0].texte }}</p>
-      } @else {
-        <p style="color:var(--color-text-light);font-size:0.85rem;margin-top:0.5rem">Aucune appréciation pour cette période.</p>
-      }
-    </div>
-  }
-
-  <!-- Formulaire d'édition -->
     <div class="form-card">
       <div class="form-group">
         <label>Prénom</label>

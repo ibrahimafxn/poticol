@@ -89,6 +89,27 @@ export class EleveDetailComponent implements OnInit {
 
   readonly genreOptions: Genre[] = ['Garçon', 'Fille'];
 
+  initiales(e: Eleve): string {
+    return `${e.prenom[0] ?? ''}${e.nom[0] ?? ''}`.toUpperCase();
+  }
+
+  age(e: Eleve): number | null {
+    if (!e.dateNaissance) return null;
+    const birth = new Date(e.dateNaissance);
+    const today = new Date();
+    let a = today.getFullYear() - birth.getFullYear();
+    if (today < new Date(today.getFullYear(), birth.getMonth(), birth.getDate())) a--;
+    return a;
+  }
+
+  respInitiales(r: ResponsableLegal): string {
+    return `${r.prenom[0] ?? ''}${r.nom[0] ?? ''}`.toUpperCase();
+  }
+
+  parentInitiales(p: ParentCompte): string {
+    return (p.prenom?.[0] ?? p.email[0] ?? '').toUpperCase();
+  }
+
   // Appréciations
   appreciations      = signal<Appreciation[]>([]);
   appreciationPeriode = signal('2025-2026');
