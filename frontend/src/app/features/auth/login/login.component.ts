@@ -18,6 +18,7 @@ export class LoginComponent {
   password = signal('');
   loading = signal(false);
   error = signal<string | null>(null);
+  showPassword = signal(false);
 
   onSubmit() {
     if (!this.email() || !this.password()) return;

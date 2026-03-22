@@ -673,6 +673,34 @@ button, .btn-primary, .btn-secondary, .btn-danger, .btn-sm {
   }
 }
 
+.input-password-wrap {
+  position: relative;
+
+  input {
+    width: 100%;
+    padding-right: 2.75rem !important;
+  }
+
+  .btn-toggle-password {
+    position: absolute;
+    right: 0.6rem;
+    top: 50%;
+    transform: translateY(-50%);
+    background: none;
+    border: none;
+    cursor: pointer;
+    padding: 0.25rem;
+    color: var(--color-text-light);
+    display: flex;
+    align-items: center;
+    transition: color 0.15s;
+
+    &:hover { color: var(--color-primary); }
+
+    svg { width: 18px; height: 18px; }
+  }
+}
+
 @media (max-width: 700px) {
   .login-panel-left { display: none; }
   .login-panel-right { width: 100%; background: linear-gradient(135deg, #1a237e, #1565c0); }
