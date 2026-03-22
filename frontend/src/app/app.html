@@ -2,6 +2,9 @@
   <app-nav />
 }
 <main>
+  @if (auth.isAuthenticated()) {
+    <app-parent-hero />
+  }
   <router-outlet />
 </main>
 <app-confirm-modal />

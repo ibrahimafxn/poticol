@@ -1,0 +1,60 @@
+<div class="annuaire-page">
+
+  <div class="page-header">
+    <div class="page-header-left">
+      <h1>📖 Annuaire</h1>
+      <span class="total-badge">{{ filtered().length }} personne(s)</span>
+    </div>
+  </div>
+
+  <!-- Barre de recherche + filtres -->
+  <div class="annuaire-toolbar">
+    <div class="annuaire-search-wrap">
+      <span class="search-icon">🔍</span>
+      <input
+        type="search"
+        class="annuaire-search"
+        placeholder="Rechercher par nom, prénom…"
+        [ngModel]="search()"
+        (ngModelChange)="search.set($event)"
+      />
+    </div>
+    <div class="annuaire-filters">
+      <button class="filter-pill" [class.active]="filterType() === 'all'"   (click)="filterType.set('all')">Tous</button>
+      <button class="filter-pill" [class.active]="filterType() === 'eleve'" (click)="filterType.set('eleve')">Élèves</button>
+      <button class="filter-pill" [class.active]="filterType() === 'staff'" (click)="filterType.set('staff')">Équipe</button>
+    </div>
+  </div>
+
+  @if (loading()) {
+    <div class="annuaire-loading">
+      <div class="loader-dots"><span></span><span></span><span></span></div>
+      <p>Chargement de l'annuaire…</p>
+    </div>
+  } @else if (filtered().length === 0) {
+    <div class="empty-state-full">
+      <p>Aucun résultat pour cette recherche.</p>
+    </div>
+  } @else {
+    <div class="annuaire-grid">
+      @for (card of filtered(); track card.id) {
+        <div class="annuaire-card" [class.card-eleve]="card.type === 'eleve'" [class.card-staff]="card.type === 'staff'">
+          <div class="card-avatar" [style.background]="card.color">
+            {{ initiales(card) }}
+          </div>
+          <div class="card-body">
+            <div class="card-name">{{ card.prenom }} {{ card.nom }}</div>
+            <span class="card-badge {{ badgeClass(card.role) }}">{{ card.roleLabel }}</span>
+            @if (card.detail) {
+              <div class="card-detail">{{ card.detail }}</div>
+            }
+          </div>
+          @if (card.type === 'eleve') {
+            <a class="card-link" [routerLink]="eleveRouterLink(card.id)" title="Voir le dossier">→</a>
+          }
+        </div>
+      }
+    </div>
+  }
+
+</div>

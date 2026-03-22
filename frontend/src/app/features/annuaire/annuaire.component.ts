@@ -1,0 +1,171 @@
+import { Component, inject, signal, computed, OnInit } from '@angular/core';
+import { CommonModule } from '@angular/common';
+import { FormsModule } from '@angular/forms';
+import { RouterLink } from '@angular/router';
+import { AuthService } from '../../core/auth/auth.service';
+import { ElevesApiService, Eleve } from '../../core/services/eleves-api.service';
+import { UtilisateursApiService, UtilisateurStaff } from '../../core/services/utilisateurs-api.service';
+import { SectionsApiService, Section } from '../../core/services/sections-api.service';
+
+export type CardType = 'eleve' | 'staff';
+
+export interface AnnuaireCard {
+  id: string;
+  type: CardType;
+  prenom: string;
+  nom: string;
+  role: string;
+  roleLabel: string;
+  detail?: string;  // section name for students, email for staff
+  color: string;
+}
+
+const ROLE_LABELS: Record<string, string> = {
+  ENSEIGNANT: 'Enseignant(e)',
+  ATSEM:      'ATSEM',
+  DIRECTEUR:  'Directeur(rice)',
+  ADMIN:      'Administrateur',
+  PARENT:     'Parent',
+};
+
+const AVATAR_COLORS = [
+  '#E91E63', '#9C27B0', '#3F51B5', '#2196F3',
+  '#009688', '#FF5722', '#795548', '#607D8B',
+  '#F44336', '#4CAF50', '#FF9800', '#00BCD4',
+];
+
+function colorFor(str: string): string {
+  let hash = 0;
+  for (let i = 0; i < str.length; i++) hash = str.charCodeAt(i) + ((hash << 5) - hash);
+  return AVATAR_COLORS[Math.abs(hash) % AVATAR_COLORS.length];
+}
+
+@Component({
+  selector: 'app-annuaire',
+  standalone: true,
+  imports: [CommonModule, FormsModule, RouterLink],
+  templateUrl: './annuaire.component.html',
+})
+export class AnnuaireComponent implements OnInit {
+  private auth = inject(AuthService);
+  private elevesApi = inject(ElevesApiService);
+  private utilisateursApi = inject(UtilisateursApiService);
+  private sectionsApi = inject(SectionsApiService);
+
+  search = signal('');
+  filterType = signal<'all' | 'eleve' | 'staff'>('all');
+  loading = signal(true);
+
+  private allCards = signal<AnnuaireCard[]>([]);
+
+  filtered = computed(() => {
+    const q = this.search().toLowerCase().trim();
+    const t = this.filterType();
+    return this.allCards().filter(c => {
+      const matchType = t === 'all' || c.type === t;
+      const matchQ = !q
+        || c.prenom.toLowerCase().includes(q)
+        || c.nom.toLowerCase().includes(q)
+        || (c.detail ?? '').toLowerCase().includes(q);
+      return matchType && matchQ;
+    });
+  });
+
+  get isParent(): boolean { return this.auth.hasRole('PARENT'); }
+
+  private get ecoleId(): string {
+    return this.auth.currentUser()?.ecoleId ?? '';
+  }
+
+  ngOnInit(): void {
+    this.load();
+  }
+
+  private load(): void {
+    const ecoleId = this.ecoleId;
+    if (!ecoleId) { this.loading.set(false); return; }
+
+    // Load sections for section name mapping
+    this.sectionsApi.getByEcole(ecoleId).subscribe({
+      next: (sections) => {
+        const sectionMap = new Map<string, string>(
+          sections.map(s => [s._id, `${s.nom} (${s.niveau})`])
+        );
+        this.loadCards(sectionMap);
+      },
+      error: () => this.loadCards(new Map()),
+    });
+  }
+
+  private loadCards(sectionMap: Map<string, string>): void {
+    const ecoleId = this.ecoleId;
+    const cards: AnnuaireCard[] = [];
+    let pending = 2;
+
+    const done = () => {
+      if (--pending === 0) {
+        this.allCards.set(cards);
+        this.loading.set(false);
+      }
+    };
+
+    // Students (for parents: auto-filtered to their children)
+    this.elevesApi.getEleves(ecoleId).subscribe({
+      next: (eleves) => {
+        for (const e of eleves) {
+          cards.push({
+            id:        e._id,
+            type:      'eleve',
+            prenom:    e.prenom,
+            nom:       e.nom,
+            role:      'ELEVE',
+            roleLabel: 'Élève',
+            detail:    e.sectionId ? (sectionMap.get(e.sectionId) ?? '—') : '—',
+            color:     colorFor(e._id),
+          });
+        }
+        done();
+      },
+      error: () => done(),
+    });
+
+    // Staff (teachers, ATSEM, directors)
+    this.utilisateursApi.list().subscribe({
+      next: (staff) => {
+        for (const u of staff) {
+          const mainRole = u.roles.find(r => r !== 'ADMIN') ?? u.roles[0] ?? 'STAFF';
+          cards.push({
+            id:        u._id,
+            type:      'staff',
+            prenom:    u.prenom ?? '',
+            nom:       u.nom ?? '',
+            role:      mainRole,
+            roleLabel: ROLE_LABELS[mainRole] ?? mainRole,
+            detail:    u.email,
+            color:     colorFor(u._id),
+          });
+        }
+        done();
+      },
+      error: () => done(),
+    });
+  }
+
+  initiales(card: AnnuaireCard): string {
+    const p = card.prenom.charAt(0).toUpperCase();
+    const n = card.nom.charAt(0).toUpperCase();
+    return p || n ? `${p}${n}` : '?';
+  }
+
+  badgeClass(role: string): string {
+    if (role === 'ELEVE')      return 'badge-eleve';
+    if (role === 'ENSEIGNANT') return 'badge-enseignant';
+    if (role === 'DIRECTEUR')  return 'badge-directeur';
+    if (role === 'ATSEM')      return 'badge-atsem';
+    return 'badge-default';
+  }
+
+  eleveRouterLink(id: string): string[] {
+    return ['/eleves', id];
+  }
+}

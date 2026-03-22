@@ -1,0 +1,75 @@
+<div class="journal-page">
+
+  <div class="page-header">
+    <div class="page-header-left">
+      <h1>Journal d'audit</h1>
+      <span class="total-badge">{{ total() }} entrée(s)</span>
+    </div>
+  </div>
+
+  <!-- Filtres -->
+  <div class="journal-filters">
+    <select [value]="action()" (change)="action.set($any($event.target).value); applyFilters()" class="filter-select">
+      <option value="">Toutes les actions</option>
+      @for (a of actionOptions; track a) {
+        <option [value]="a">{{ label(a) }}</option>
+      }
+    </select>
+
+    <div class="filter-dates">
+      <label>Du</label>
+      <input type="date" [value]="from()" (change)="from.set($any($event.target).value); applyFilters()" class="filter-input" />
+      <label>Au</label>
+      <input type="date" [value]="to()"   (change)="to.set($any($event.target).value);   applyFilters()" class="filter-input" />
+    </div>
+
+    <button class="btn-reset" (click)="resetFilters()">Réinitialiser</button>
+  </div>
+
+  @if (loading()) {
+    <p class="loading">Chargement...</p>
+  } @else if (entries().length === 0) {
+    <div class="empty-state-full">
+      <p>Aucune entrée dans le journal.</p>
+    </div>
+  } @else {
+    <div class="journal-table-wrap">
+      <table class="journal-table">
+        <thead>
+          <tr>
+            <th>Date / Heure</th>
+            <th>Utilisateur</th>
+            <th>Action</th>
+            <th>Ressource</th>
+            <th>IP</th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (e of entries(); track e._id) {
+            <tr>
+              <td class="col-date">{{ formatDate(e.timestamp) }}</td>
+              <td class="col-user">{{ e.userEmail ?? e.userId }}</td>
+              <td class="col-action">
+                <span class="action-badge {{ badgeClass(e.action) }}">{{ label(e.action) }}</span>
+              </td>
+              <td class="col-resource">{{ e.details ?? '—' }}</td>
+              <td class="col-ip">{{ e.ipAddress ?? '—' }}</td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+
+    <!-- Pagination -->
+    @if (pages() > 1) {
+      <div class="pagination">
+        <button [disabled]="page() === 1" (click)="goPage(page() - 1)">←</button>
+        @for (p of pageRange(); track p) {
+          <button [class.active]="p === page()" (click)="goPage(p)">{{ p }}</button>
+        }
+        <button [disabled]="page() === pages()" (click)="goPage(page() + 1)">→</button>
+      </div>
+    }
+  }
+
+</div>

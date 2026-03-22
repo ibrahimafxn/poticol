@@ -120,5 +120,17 @@ export const routes: Routes = [
     loadComponent: () =>
       import('./features/recherche/recherche.component').then((m) => m.RechercheComponent),
   },
+  {
+    path: 'annuaire',
+    canActivate: [authGuard],
+    loadComponent: () =>
+      import('./features/annuaire/annuaire.component').then((m) => m.AnnuaireComponent),
+  },
+  {
+    path: 'journal',
+    canActivate: [authGuard],
+    loadComponent: () =>
+      import('./features/journal/journal.component').then((m) => m.JournalComponent),
+  },
   { path: '**', redirectTo: 'dashboard' },
 ];

@@ -1,0 +1,47 @@
+@if (isParent) {
+<div class="parent-hero">
+
+  <!-- Nuages SVG -->
+  <svg class="cloud cloud-1" viewBox="0 0 120 60" fill="none" xmlns="http://www.w3.org/2000/svg">
+    <ellipse cx="60" cy="42" rx="55" ry="22" fill="white"/>
+    <ellipse cx="32" cy="38" rx="30" ry="22" fill="white"/>
+    <ellipse cx="86" cy="38" rx="28" ry="20" fill="white"/>
+    <ellipse cx="60" cy="26" rx="35" ry="22" fill="white"/>
+  </svg>
+  <svg class="cloud cloud-2" viewBox="0 0 90 50" fill="none" xmlns="http://www.w3.org/2000/svg">
+    <ellipse cx="45" cy="35" rx="40" ry="20" fill="white"/>
+    <ellipse cx="24" cy="32" rx="22" ry="18" fill="white"/>
+    <ellipse cx="66" cy="31" rx="20" ry="16" fill="white"/>
+    <ellipse cx="45" cy="21" rx="28" ry="18" fill="white"/>
+  </svg>
+  <svg class="cloud cloud-3" viewBox="0 0 80 45" fill="none" xmlns="http://www.w3.org/2000/svg">
+    <ellipse cx="40" cy="33" rx="36" ry="17" fill="white"/>
+    <ellipse cx="20" cy="30" rx="20" ry="16" fill="white"/>
+    <ellipse cx="58" cy="29" rx="18" ry="14" fill="white"/>
+    <ellipse cx="40" cy="20" rx="25" ry="16" fill="white"/>
+  </svg>
+
+  <!-- Soleil -->
+  <div class="hero-sun">☀️</div>
+
+  <!-- Contenu central -->
+  <div class="hero-content">
+    <div class="hero-card">
+      <div class="hero-tag">ESPACE PARENTS</div>
+      <h2 class="hero-title">
+        <span class="hero-wave">👋</span>
+        <span>Bonjour, <strong class="hero-name">{{ prenom }}</strong> !</span>
+      </h2>
+      <p class="hero-sub">Bienvenue sur l'espace famille de <strong>LadoniSô</strong> 🎒</p>
+    </div>
+  </div>
+
+  <!-- Collines colorées -->
+  <svg class="hero-hills" viewBox="0 0 1200 80" preserveAspectRatio="none" xmlns="http://www.w3.org/2000/svg">
+    <path d="M0,80 L0,42 Q150,8 300,42 Q450,72 600,32 Q750,2 900,37 Q1050,67 1200,32 L1200,80 Z" fill="#7B2FBE" opacity="0.85"/>
+    <path d="M0,80 L0,56 Q200,18 400,52 Q600,82 800,48 Q1000,18 1200,52 L1200,80 Z" fill="#FF6B35" opacity="0.9"/>
+    <path d="M0,80 L0,66 Q300,38 600,66 Q900,90 1200,62 L1200,80 Z" fill="#4CAF50" opacity="0.95"/>
+  </svg>
+
+</div>
+}

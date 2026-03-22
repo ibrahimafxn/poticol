@@ -110,10 +110,22 @@
       </li>
     }
     <li>
+      <a routerLink="/annuaire" routerLinkActive="active">
+        <span class="nav-icon">📖</span> Annuaire
+      </a>
+    </li>
+    <li>
       <a routerLink="/galerie" routerLinkActive="active">
         <span class="nav-icon">🖼️</span> Galerie
       </a>
     </li>
+    @if (isDirecteurOrAdmin()) {
+      <li>
+        <a routerLink="/journal" routerLinkActive="active">
+          <span class="nav-icon">📋</span> Journal d'audit
+        </a>
+      </li>
+    }
     <li>
       <a routerLink="/emploi-du-temps" routerLinkActive="active">
         <span class="nav-icon">🗓️</span> Emploi du temps
