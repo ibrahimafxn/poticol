@@ -33,6 +33,8 @@
             (ngModelChange)="email.set($event)"
             name="email"
             autocomplete="email"
+            autocorrect="off"
+            autocapitalize="off"
             required
             [disabled]="loading()"
           />
@@ -47,6 +49,9 @@
             (ngModelChange)="password.set($event)"
             name="password"
             autocomplete="current-password"
+            autocorrect="off"
+            autocapitalize="off"
+            spellcheck="false"
             required
             [disabled]="loading()"
           />
