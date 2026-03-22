@@ -5,6 +5,7 @@ import { JournalAcces, JournalAccesDocument, ActionLog } from './journal-acces.s
 
 export interface AuditContext {
   userId: string;
+  userEmail?: string;
   ecoleId: string;
   ipAddress?: string | null;
   userAgent?: string | null;
@@ -38,6 +39,7 @@ export class LogsService {
     await this.journalModel.create({
       ecoleId:       ecoleObjectId,
       userId:        ctx.userId,
+      userEmail:     ctx.userEmail ?? null,
       action,
       ressource,
       ipAddress:     ctx.ipAddress ?? null,

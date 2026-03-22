@@ -20,7 +20,7 @@ import { LogsService } from '../logs/logs.service';
 import { ActionLog } from '../logs/journal-acces.schema';
 
 interface AuthRequest {
-  user: { userId: string; ecoleId?: string };
+  user: { userId: string; email?: string; ecoleId?: string };
   ip: string;
   headers: Record<string, string>;
 }
@@ -42,6 +42,7 @@ export class ConsentsController {
     const result = await this.consentsService.getConsentement(eleveId);
     this.logsService.log(ActionLog.ACCESS_CONSENTEMENT, `eleve:${eleveId}`, {
       userId:    req.user.userId,
+      userEmail: req.user.email,
       ecoleId:   req.user.ecoleId ?? 'unknown',
       ipAddress: req.ip,
       userAgent: req.headers['user-agent'],
@@ -59,6 +60,7 @@ export class ConsentsController {
     const result = await this.consentsService.createConsentement(dto);
     this.logsService.log(ActionLog.CREATE_CONSENTEMENT, `eleve:${dto.eleveId}`, {
       userId:    req.user.userId,
+      userEmail: req.user.email,
       ecoleId:   req.user.ecoleId ?? 'unknown',
       ipAddress: req.ip,
       userAgent: req.headers['user-agent'],
@@ -76,6 +78,7 @@ export class ConsentsController {
     const result = await this.consentsService.revoquerConsentement(eleveId);
     this.logsService.log(ActionLog.REVOKE_CONSENTEMENT, `eleve:${eleveId}`, {
       userId:    req.user.userId,
+      userEmail: req.user.email,
       ecoleId:   req.user.ecoleId ?? 'unknown',
       ipAddress: req.ip,
       userAgent: req.headers['user-agent'],

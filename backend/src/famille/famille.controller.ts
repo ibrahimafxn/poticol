@@ -71,7 +71,7 @@ export class UsersListController {
 }
 
 interface AuthRequest {
-  user: { userId: string; ecoleId?: string };
+  user: { userId: string; email?: string; ecoleId?: string };
   ip: string;
   headers: Record<string, string>;
 }
@@ -93,6 +93,7 @@ export class FamilleController {
     const result = await this.familleService.getFamille(id);
     this.logsService.log(ActionLog.ACCESS_FAMILLE, `eleve:${id}`, {
       userId:    req.user.userId,
+      userEmail: req.user.email,
       ecoleId:   req.user.ecoleId ?? 'unknown',
       ipAddress: req.ip,
       userAgent: req.headers['user-agent'],
@@ -110,6 +111,7 @@ export class FamilleController {
     const result = await this.familleService.updateFamille(id, dto);
     this.logsService.log(ActionLog.UPDATE_FAMILLE, `eleve:${id}`, {
       userId:    req.user.userId,
+      userEmail: req.user.email,
       ecoleId:   req.user.ecoleId ?? 'unknown',
       ipAddress: req.ip,
       userAgent: req.headers['user-agent'],

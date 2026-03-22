@@ -12,7 +12,7 @@ import { Role } from '../common/enums/roles.enum';
 import { LogsService } from '../logs/logs.service';
 import { ActionLog } from '../logs/journal-acces.schema';
 
-interface AuthRequest { user: { userId: string; ecoleId?: string } }
+interface AuthRequest { user: { userId: string; email?: string; ecoleId?: string } }
 
 @Controller('api/v1/messages')
 @UseGuards(JwtAuthGuard, RolesGuard)
@@ -62,7 +62,7 @@ export class MessagesController {
   async findById(@Param('id') id: string, @Request() req: AuthRequest) {
     const msg = await this.messagesService.findById(id, req.user.userId);
     this.logsService
-      .log(ActionLog.ACCESS_SANTE, `message:${id}`, { userId: req.user.userId, ecoleId: req.user.ecoleId ?? '' })
+      .log(ActionLog.ACCESS_SANTE, `message:${id}`, { userId: req.user.userId, userEmail: req.user.email, ecoleId: req.user.ecoleId ?? '' })
       .catch(() => {});
     return msg;
   }

@@ -12,7 +12,7 @@ import { Role } from '../common/enums/roles.enum';
 import { LogsService } from '../logs/logs.service';
 import { ActionLog } from '../logs/journal-acces.schema';
 
-interface AuthRequest { user: { userId: string; ecoleId?: string } }
+interface AuthRequest { user: { userId: string; email?: string; ecoleId?: string } }
 
 @Controller('api/v1/rgpd')
 @UseGuards(JwtAuthGuard, RolesGuard)
@@ -31,7 +31,7 @@ export class RgpdController {
   async exportPortabilite(@Param('eleveId') eleveId: string, @Request() req: AuthRequest) {
     const data = await this.rgpdService.exportPortabilite(eleveId);
     this.logsService
-      .log(ActionLog.EXPORT, `rgpd-export:${eleveId}`, { userId: req.user.userId, ecoleId: req.user.ecoleId ?? '' })
+      .log(ActionLog.EXPORT, `rgpd-export:${eleveId}`, { userId: req.user.userId, userEmail: req.user.email, ecoleId: req.user.ecoleId ?? '' })
       .catch(() => {});
     return data;
   }
@@ -46,7 +46,7 @@ export class RgpdController {
   async effacer(@Param('eleveId') eleveId: string, @Request() req: AuthRequest) {
     const result = await this.rgpdService.effacer(eleveId);
     this.logsService
-      .log(ActionLog.DELETE, `rgpd-effacement:${eleveId}`, { userId: req.user.userId, ecoleId: req.user.ecoleId ?? '' })
+      .log(ActionLog.DELETE, `rgpd-effacement:${eleveId}`, { userId: req.user.userId, userEmail: req.user.email, ecoleId: req.user.ecoleId ?? '' })
       .catch(() => {});
     return result;
   }

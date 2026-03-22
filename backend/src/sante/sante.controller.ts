@@ -19,7 +19,7 @@ import { LogsService } from '../logs/logs.service';
 import { ActionLog } from '../logs/journal-acces.schema';
 
 interface AuthRequest {
-  user: { userId: string; ecoleId?: string };
+  user: { userId: string; email?: string; ecoleId?: string };
   ip: string;
   headers: Record<string, string>;
 }
@@ -41,6 +41,7 @@ export class SanteController {
     const result = await this.santeService.getSante(id);
     this.logsService.log(ActionLog.ACCESS_SANTE, `eleve:${id}`, {
       userId:    req.user.userId,
+      userEmail: req.user.email,
       ecoleId:   req.user.ecoleId ?? 'unknown',
       ipAddress: req.ip,
       userAgent: req.headers['user-agent'],
@@ -58,6 +59,7 @@ export class SanteController {
     const result = await this.santeService.updateSante(id, dto);
     this.logsService.log(ActionLog.UPDATE_SANTE, `eleve:${id}`, {
       userId:    req.user.userId,
+      userEmail: req.user.email,
       ecoleId:   req.user.ecoleId ?? 'unknown',
       ipAddress: req.ip,
       userAgent: req.headers['user-agent'],

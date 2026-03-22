@@ -33,7 +33,7 @@ export class AuditInterceptor implements NestInterceptor {
         const resourceId = this.extractResourceId(url);
 
         this.logsService.logAudit(action, url, {
-          userId:    user.sub,
+          userId:    user.userId ?? user.sub,
           userEmail: user.email,
           ecoleId,
           resourceId:  resourceId ?? undefined,
