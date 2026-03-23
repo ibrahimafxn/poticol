@@ -6,10 +6,11 @@ import { Component } from '@angular/core';
   template: `
     <footer class="app-footer">
       <span class="footer-logo">LadoniSô ENT</span>
-      <span class="footer-sep">·</span>
-      <span class="footer-version">v0.0.1</span>
-      <span class="footer-sep">·</span>
-      <span class="footer-credit">ADAMAS ©2026 🌍</span>
+      <div class="footer-meta">
+        <span class="footer-version">v0.0.1</span>
+        <span class="footer-sep">·</span>
+        <span class="footer-credit">ADAMAS ©2026 🌍</span>
+      </div>
     </footer>
   `,
 })
