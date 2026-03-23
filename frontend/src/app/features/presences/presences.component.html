@@ -1,12 +1,12 @@
 <div class="presences">
-  <h1>Gestion des présences</h1>
+  <h1>{{ ts.t('presences.gestion') }}</h1>
 
   <div class="presences-controls">
     <label>
-      Date :
+      {{ ts.t('presences.date') }}
       <input type="date" [value]="selectedDate()" (input)="selectedDate.set($any($event.target).value)" />
     </label>
-    <button class="btn-secondary" (click)="loadStats()">Charger les statistiques</button>
+    <button class="btn-secondary" (click)="loadStats()">{{ ts.t('presences.chargerStats') }}</button>
   </div>
 
   @if (error()) {
@@ -19,46 +19,45 @@
 
   @if (stats(); as s) {
     <div class="stats-bar">
-      <span>Présents : {{ s.present }}</span>
-      <span>Absents : {{ s.absent }}</span>
-      <span>Justifiés : {{ s.justifie }}</span>
-      <span>Cantine : {{ s.cantine }}</span>
-      <span>Total : {{ s.total }}</span>
+      <span>{{ ts.t('presences.presents') }} : {{ s.present }}</span>
+      <span>{{ ts.t('presences.absents') }} : {{ s.absent }}</span>
+      <span>{{ ts.t('presences.justifies') }} : {{ s.justifie }}</span>
+      <span>{{ ts.t('presences.cantine') }} : {{ s.cantine }}</span>
+      <span>{{ ts.t('presences.total') }} : {{ s.total }}</span>
     </div>
   }
 
   @if (loading()) {
-    <p class="loading">Chargement...</p>
+    <p class="loading">{{ ts.t('common.loading') }}</p>
   }
 
   @if (eleves().length > 0) {
 
     <!-- Actions en masse globales -->
     <div class="bulk-actions">
-      <span class="bulk-label">Tout marquer :</span>
-      <button class="btn-bulk btn-bulk--present"  (click)="setAllStatut('present')">✅ Tous présents</button>
-      <button class="btn-bulk btn-bulk--absent"   (click)="setAllStatut('absent')">❌ Tous absents</button>
-      <button class="btn-bulk btn-bulk--cantine"  (click)="setAllStatut('cantine')">🍽️ Tous cantine</button>
+      <span class="bulk-label">{{ ts.t('presences.toutMarquer') }}</span>
+      <button class="btn-bulk btn-bulk--present"  (click)="setAllStatut('present')">✅ {{ ts.t('presences.tousPresents') }}</button>
+      <button class="btn-bulk btn-bulk--absent"   (click)="setAllStatut('absent')">❌ {{ ts.t('presences.tousAbsents') }}</button>
+      <button class="btn-bulk btn-bulk--cantine"  (click)="setAllStatut('cantine')">🍽️ {{ ts.t('presences.tousCantine') }}</button>
     </div>
 
     @for (groupe of elevesParSection(); track groupe.label) {
       <div class="presence-group">
         <div class="presence-group-header">
           {{ groupe.label }}
-          <!-- Actions en masse par section -->
           <div class="bulk-actions-inline">
-            <button class="btn-bulk-sm" (click)="setAllStatut('present', groupe.eleves.map(e => e._id))">✅ Tous présents</button>
-            <button class="btn-bulk-sm" (click)="setAllStatut('absent',  groupe.eleves.map(e => e._id))">❌ Tous absents</button>
+            <button class="btn-bulk-sm" (click)="setAllStatut('present', groupe.eleves.map(e => e._id))">✅ {{ ts.t('presences.tousPresents') }}</button>
+            <button class="btn-bulk-sm" (click)="setAllStatut('absent',  groupe.eleves.map(e => e._id))">❌ {{ ts.t('presences.tousAbsents') }}</button>
           </div>
         </div>
         <table class="presences-table">
           <thead>
             <tr>
-              <th>Élève</th>
+              <th>{{ ts.t('presences.eleve') }}</th>
               @for (statut of statutOptions; track statut) {
-                <th>{{ { present: 'Présent', absent: 'Absent', justifie: 'Justifié', cantine: 'Cantine' }[statut] }}</th>
+                <th>{{ statutLabel(statut) }}</th>
               }
-              <th>Note</th>
+              <th>{{ ts.t('presences.note') }}</th>
             </tr>
           </thead>
           <tbody>
@@ -82,7 +81,7 @@
                     class="note-input"
                     [value]="notes()[eleve._id] ?? ''"
                     (input)="setNote(eleve._id, $any($event.target).value)"
-                    placeholder="Optionnel"
+                    [placeholder]="ts.t('presences.optionnel')"
                   />
                 </td>
               </tr>
@@ -93,25 +92,25 @@
     }
 
     <button class="btn-primary" (click)="submitPresences()" [disabled]="loading()">
-      Enregistrer les présences
+      {{ ts.t('presences.saveAll') }}
     </button>
   } @else {
     @if (!loading()) {
-      <p class="empty">Aucun élève actif trouvé.</p>
+      <p class="empty">{{ ts.t('presences.aucunEleve') }}</p>
     }
   }
 
   <hr class="section-divider" />
 
   <div class="history-section">
-    <h2>Historique des présences</h2>
+    <h2>{{ ts.t('presences.historique') }}</h2>
     <div class="presences-controls">
       <label>
-        Date :
+        {{ ts.t('presences.date') }}
         <input type="date" #historyInput [value]="historyDate()" (change)="loadHistory(historyInput.value)" />
       </label>
-      <button class="btn-secondary" (click)="loadHistory(historyInput.value)">Filtrer</button>
-      <button class="btn-secondary" (click)="exportHistory()" [disabled]="historyRecords().length === 0">⬇ Export CSV</button>
+      <button class="btn-secondary" (click)="loadHistory(historyInput.value)">{{ ts.t('presences.filtrer') }}</button>
+      <button class="btn-secondary" (click)="exportHistory()" [disabled]="historyRecords().length === 0">⬇ {{ ts.t('presences.exportCsv') }}</button>
     </div>
 
     @if (historyError()) {
@@ -119,17 +118,17 @@
     }
 
     @if (historyLoading()) {
-      <p class="loading">Chargement...</p>
+      <p class="loading">{{ ts.t('common.loading') }}</p>
     }
 
     @if (!historyLoading() && historyRecords().length > 0) {
       <table class="presences-table">
         <thead>
           <tr>
-            <th>Élève</th>
-            <th>Statut</th>
-            <th>Note</th>
-            <th>Saisi par</th>
+            <th>{{ ts.t('presences.eleve') }}</th>
+            <th>{{ ts.t('presences.statut') }}</th>
+            <th>{{ ts.t('presences.note') }}</th>
+            <th>{{ ts.t('presences.saisiPar') }}</th>
           </tr>
         </thead>
         <tbody>
@@ -146,7 +145,7 @@
         </tbody>
       </table>
     } @else if (!historyLoading() && historyRecords().length === 0) {
-      <p class="empty">Aucune présence enregistrée pour cette date.</p>
+      <p class="empty">{{ ts.t('presences.aucunePresence') }}</p>
     }
   </div>
 </div>

@@ -7,7 +7,7 @@ import { AuthService } from '../../core/auth/auth.service';
 import { ConfirmService } from '../../core/services/confirm.service';
 import { ElevesApiService, Eleve } from '../../core/services/eleves-api.service';
 import { SectionsApiService, Section } from '../../core/services/sections-api.service';
-
+import { TranslationService } from '../../core/services/translation.service';
 
 @Component({
   selector: 'app-presences',
@@ -18,6 +18,7 @@ import { SectionsApiService, Section } from '../../core/services/sections-api.se
 export class PresencesComponent implements OnInit {
   private presencesApi = inject(PresencesApiService);
   readonly auth = inject(AuthService);
+  readonly ts   = inject(TranslationService);
   private confirmSvc = inject(ConfirmService);
   private elevesApi = inject(ElevesApiService);
   private sectionsApi = inject(SectionsApiService);
@@ -165,7 +166,12 @@ export class PresencesComponent implements OnInit {
   }
 
   statutLabel(statut: string): string {
-    const map: Record<string, string> = { present: 'Présent', absent: 'Absent', justifie: 'Justifié', cantine: 'Cantine' };
+    const map: Record<string, string> = {
+      present:  this.ts.t('presences.present'),
+      absent:   this.ts.t('presences.absent'),
+      justifie: this.ts.t('presences.justifie'),
+      cantine:  this.ts.t('presences.cantine'),
+    };
     return map[statut] ?? statut;
   }
 

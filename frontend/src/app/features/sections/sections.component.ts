@@ -9,7 +9,7 @@ import { ReferentielApiService, CompetenceRef } from '../../core/services/refere
 import { PresencesApiService, PresenceStats, PresenceRecord } from '../../core/services/presences-api.service';
 import { UtilisateursApiService, UtilisateurStaff } from '../../core/services/utilisateurs-api.service';
 import { smartFilter } from '../../shared/utils/smart-filter';
-
+import { TranslationService } from '../../core/services/translation.service';
 
 @Component({
   selector: 'app-sections',
@@ -23,6 +23,7 @@ export class SectionsComponent implements OnInit {
   private presencesApi    = inject(PresencesApiService);
   private utilisateursApi = inject(UtilisateursApiService);
   readonly auth = inject(AuthService);
+  readonly ts   = inject(TranslationService);
   private confirmSvc = inject(ConfirmService);
 
   readonly ecoleId = this.auth.currentUser()?.ecoleId ?? '';
