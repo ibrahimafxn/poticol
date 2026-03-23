@@ -46,7 +46,10 @@ export class DashboardComponent implements OnInit {
       acquis: '#2e7d32', depasse: '#1565c0', en_cours: '#fb8c00', non_acquis: '#e53935',
     };
     const labels: Record<string, string> = {
-      acquis: 'Acquis', depasse: 'Dépassé', en_cours: 'En cours', non_acquis: 'Non acquis',
+      acquis: this.ts.t('acquis.acquis'),
+      depasse: this.ts.t('acquis.depasse'),
+      en_cours: this.ts.t('acquis.enCours'),
+      non_acquis: this.ts.t('acquis.nonAcquis'),
     };
     let offset = 0;
     return Object.entries(p).map(([key, count]) => {
