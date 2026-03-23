@@ -5322,6 +5322,15 @@ html.dark .blog-album-card { background: var(--color-surface); }
   gap: 0.5rem;
 }
 
+.footer-speed {
+  font-size: 0.72rem;
+  font-weight: 700;
+  font-family: monospace;
+  color: var(--color-text-light);
+  &.speed-good { color: #22c55e; }
+  &.speed-bad  { color: #ef4444; }
+}
+
 .footer-logo {
   font-weight: 800;
   font-style: italic;
