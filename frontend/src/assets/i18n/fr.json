@@ -76,6 +76,25 @@
     "legende": "Légende",
     "noPhotos": "Aucune photo dans cette galerie."
   },
+  "roles": {
+    "enseignant": "Enseignant(e)",
+    "atsem": "ATSEM",
+    "directeur": "Directeur(rice)",
+    "admin": "Administrateur",
+    "parent": "Parent",
+    "eleve": "Élève"
+  },
+  "annuaire": {
+    "title": "Annuaire",
+    "personnes": "personne(s)",
+    "tous": "Tous",
+    "eleves": "Élèves",
+    "equipe": "Équipe",
+    "rechercher": "Rechercher par nom, prénom…",
+    "chargement": "Chargement de l'annuaire…",
+    "aucunResultat": "Aucun résultat pour cette recherche.",
+    "voirDossier": "Voir le dossier →"
+  },
   "dashboard": {
     "title": "Tableau de bord",
     "elevesActifs": "Élèves actifs",

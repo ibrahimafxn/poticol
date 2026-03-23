@@ -76,6 +76,25 @@
     "legende": "وصف",
     "noPhotos": "لا توجد صور في هذا المعرض."
   },
+  "roles": {
+    "enseignant": "المعلم/ة",
+    "atsem": "ATSEM",
+    "directeur": "المدير/ة",
+    "admin": "المسؤول",
+    "parent": "ولي الأمر",
+    "eleve": "تلميذ/ة"
+  },
+  "annuaire": {
+    "title": "الدليل",
+    "personnes": "شخص/أشخاص",
+    "tous": "الكل",
+    "eleves": "التلاميذ",
+    "equipe": "الفريق",
+    "rechercher": "البحث بالاسم…",
+    "chargement": "جارٍ تحميل الدليل…",
+    "aucunResultat": "لا توجد نتائج لهذا البحث.",
+    "voirDossier": "عرض الملف ←"
+  },
   "dashboard": {
     "title": "لوحة القيادة",
     "elevesActifs": "التلاميذ النشطون",

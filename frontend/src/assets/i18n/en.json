@@ -76,6 +76,25 @@
     "legende": "Caption",
     "noPhotos": "No photos in this gallery."
   },
+  "roles": {
+    "enseignant": "Teacher",
+    "atsem": "Teaching Assistant",
+    "directeur": "Principal",
+    "admin": "Administrator",
+    "parent": "Parent",
+    "eleve": "Student"
+  },
+  "annuaire": {
+    "title": "Directory",
+    "personnes": "person(s)",
+    "tous": "All",
+    "eleves": "Students",
+    "equipe": "Staff",
+    "rechercher": "Search by name…",
+    "chargement": "Loading directory…",
+    "aucunResultat": "No results for this search.",
+    "voirDossier": "View profile →"
+  },
   "dashboard": {
     "title": "Dashboard",
     "elevesActifs": "Active students",

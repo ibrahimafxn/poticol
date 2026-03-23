@@ -6,6 +6,7 @@ import { AuthService } from '../../core/auth/auth.service';
 import { ElevesApiService, Eleve } from '../../core/services/eleves-api.service';
 import { UtilisateursApiService, UtilisateurStaff } from '../../core/services/utilisateurs-api.service';
 import { SectionsApiService, Section } from '../../core/services/sections-api.service';
+import { TranslationService } from '../../core/services/translation.service';
 
 export type CardType = 'eleve' | 'staff';
 
@@ -20,13 +21,6 @@ export interface AnnuaireCard {
   color: string;
 }
 
-const ROLE_LABELS: Record<string, string> = {
-  ENSEIGNANT: 'Enseignant(e)',
-  ATSEM:      'ATSEM',
-  DIRECTEUR:  'Directeur(rice)',
-  ADMIN:      'Administrateur',
-  PARENT:     'Parent',
-};
 
 const AVATAR_COLORS = [
   '#E91E63', '#9C27B0', '#3F51B5', '#2196F3',
@@ -48,9 +42,22 @@ function colorFor(str: string): string {
 })
 export class AnnuaireComponent implements OnInit {
   private auth = inject(AuthService);
+  readonly ts   = inject(TranslationService);
   private elevesApi = inject(ElevesApiService);
   private utilisateursApi = inject(UtilisateursApiService);
   private sectionsApi = inject(SectionsApiService);
+
+  private roleLabel(role: string): string {
+    const map: Record<string, string> = {
+      ENSEIGNANT: this.ts.t('roles.enseignant'),
+      ATSEM:      this.ts.t('roles.atsem'),
+      DIRECTEUR:  this.ts.t('roles.directeur'),
+      ADMIN:      this.ts.t('roles.admin'),
+      PARENT:     this.ts.t('roles.parent'),
+      ELEVE:      this.ts.t('roles.eleve'),
+    };
+    return map[role] ?? role;
+  }
 
   search = signal('');
   filterType = signal<'all' | 'eleve' | 'staff'>('all');
@@ -119,7 +126,7 @@ export class AnnuaireComponent implements OnInit {
             prenom:    e.prenom,
             nom:       e.nom,
             role:      'ELEVE',
-            roleLabel: 'Élève',
+            roleLabel: this.roleLabel('ELEVE'),
             detail:    e.sectionId ? (sectionMap.get(e.sectionId) ?? '—') : '—',
             color:     colorFor(e._id),
           });
@@ -144,7 +151,7 @@ export class AnnuaireComponent implements OnInit {
             prenom:    u.prenom ?? '',
             nom:       u.nom ?? '',
             role:      mainRole,
-            roleLabel: ROLE_LABELS[mainRole] ?? mainRole,
+            roleLabel: this.roleLabel(mainRole),
             detail:    u.email,
             color:     colorFor(u._id),
           });
