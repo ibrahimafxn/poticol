@@ -9,7 +9,7 @@ import { Component } from '@angular/core';
       <span class="footer-sep">·</span>
       <span class="footer-version">v0.0.1</span>
       <span class="footer-sep">·</span>
-      <span class="footer-credit">ADAMAS COP2026 🌍</span>
+      <span class="footer-credit">ADAMAS ©2026 🌍</span>
     </footer>
   `,
 })
