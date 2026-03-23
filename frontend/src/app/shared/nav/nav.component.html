@@ -46,42 +46,42 @@
     @if (isDirecteurOrAdmin()) {
       <li>
         <a routerLink="/dashboard" routerLinkActive="active">
-          <span class="nav-icon">📊</span> Tableau de bord
+          <span class="nav-icon">📊</span> {{ ts.t('nav.dashboard') }}
         </a>
       </li>
     }
     <li>
       <a routerLink="/eleves" routerLinkActive="active">
-        <span class="nav-icon">👧</span> Élèves
+        <span class="nav-icon">👧</span> {{ ts.t('nav.eleves') }}
       </a>
     </li>
     @if (isDirecteurOrAdmin()) {
       <li>
         <a routerLink="/sections" routerLinkActive="active">
-          <span class="nav-icon">🏛️</span> Sections
+          <span class="nav-icon">🏛️</span> {{ ts.t('nav.sections') }}
         </a>
       </li>
     }
     @if (isStaff()) {
       <li>
         <a routerLink="/presences" routerLinkActive="active">
-          <span class="nav-icon">✅</span> Présences
+          <span class="nav-icon">✅</span> {{ ts.t('nav.presences') }}
         </a>
       </li>
     }
     <li>
       <a routerLink="/acquis" routerLinkActive="active">
-        <span class="nav-icon">🎯</span> Acquis
+        <span class="nav-icon">🎯</span> {{ ts.t('nav.acquis') }}
       </a>
     </li>
     <li>
       <a routerLink="/portfolio" routerLinkActive="active">
-        <span class="nav-icon">📁</span> Portfolio
+        <span class="nav-icon">📁</span> {{ ts.t('nav.portfolio') }}
       </a>
     </li>
     <li>
       <a routerLink="/messages" routerLinkActive="active">
-        <span class="nav-icon">✉️</span> Messages
+        <span class="nav-icon">✉️</span> {{ ts.t('nav.messages') }}
         @if (unreadCount() > 0) {
           <span class="nav-badge">{{ unreadCount() }}</span>
         }
@@ -89,23 +89,23 @@
     </li>
     <li>
       <a routerLink="/agenda" routerLinkActive="active">
-        <span class="nav-icon">📅</span> Agenda
+        <span class="nav-icon">📅</span> {{ ts.t('nav.agenda') }}
       </a>
     </li>
     @if (isDirecteurOrAdmin()) {
       <li>
         <a routerLink="/inscriptions" routerLinkActive="active">
-          <span class="nav-icon">📝</span> Inscriptions
+          <span class="nav-icon">📝</span> {{ ts.t('nav.inscriptions') }}
         </a>
       </li>
       <li>
         <a routerLink="/utilisateurs" routerLinkActive="active">
-          <span class="nav-icon">👥</span> Utilisateurs
+          <span class="nav-icon">👥</span> {{ ts.t('nav.utilisateurs') }}
         </a>
       </li>
       <li>
         <a routerLink="/referentiel" routerLinkActive="active">
-          <span class="nav-icon">📚</span> Référentiel
+          <span class="nav-icon">📚</span> {{ ts.t('nav.referentiel') }}
         </a>
       </li>
     }
@@ -116,25 +116,25 @@
     </li>
     <li>
       <a routerLink="/galerie" routerLinkActive="active">
-        <span class="nav-icon">🖼️</span> Galerie
+        <span class="nav-icon">🖼️</span> {{ ts.t('nav.galerie') }}
       </a>
     </li>
     @if (isDirecteurOrAdmin()) {
       <li>
         <a routerLink="/journal" routerLinkActive="active">
-          <span class="nav-icon">📋</span> Journal d'audit
+          <span class="nav-icon">📋</span> {{ ts.t('nav.journal') }}
         </a>
       </li>
     }
     <li>
       <a routerLink="/emploi-du-temps" routerLinkActive="active">
-        <span class="nav-icon">🗓️</span> Emploi du temps
+        <span class="nav-icon">🗓️</span> {{ ts.t('nav.emploiDuTemps') }}
       </a>
     </li>
     @if (isStaff()) {
       <li>
         <a routerLink="/sante" routerLinkActive="active">
-          <span class="nav-icon">🏥</span> Santé
+          <span class="nav-icon">🏥</span> {{ ts.t('nav.sante') }}
         </a>
       </li>
     }
@@ -142,17 +142,17 @@
 
   <!-- Langue -->
   <button class="nav-dark-toggle" (click)="toggleLang()">
-    {{ ts.lang() === 'fr' ? '🌐 العربية' : '🌐 Français' }}
+    🌐 {{ ts.langLabel() }}
   </button>
 
   <!-- Mode sombre -->
   <button class="nav-dark-toggle" (click)="toggleDark()">
-    {{ darkMode() ? '☀️ Mode clair' : '🌙 Mode sombre' }}
+    {{ darkMode() ? '☀️' : '🌙' }} {{ ts.t(darkMode() ? 'nav.modeClair' : 'nav.modeSombre') }}
   </button>
 
   <!-- Déconnexion -->
   <button class="nav-logout" (click)="logout()">
-    <span>🚪</span> Se déconnecter
+    <span>🚪</span> {{ ts.t('nav.deconnexion') }}
   </button>
 
 </nav>

@@ -31,7 +31,8 @@ export class NavComponent implements OnInit, OnDestroy {
   closeNav(): void   { this.navOpen.set(false); }
 
   toggleLang(): void {
-    void this.ts.setLang(this.ts.lang() === 'fr' ? 'ar' : 'fr');
+    const cycle: Record<string, 'fr' | 'ar' | 'en'> = { fr: 'ar', ar: 'en', en: 'fr' };
+    void this.ts.setLang(cycle[this.ts.lang()]);
   }
 
   toggleDark(): void {

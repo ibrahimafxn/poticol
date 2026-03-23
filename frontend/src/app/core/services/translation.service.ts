@@ -2,13 +2,14 @@ import { Injectable, signal, computed, effect } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 import { firstValueFrom } from 'rxjs';
 
-export type Lang = 'fr' | 'ar';
+export type Lang = 'fr' | 'ar' | 'en';
 
 @Injectable({ providedIn: 'root' })
 export class TranslationService {
   private translations = signal<Record<string, unknown>>({});
   readonly lang        = signal<Lang>((localStorage.getItem('lang') as Lang) ?? 'fr');
   readonly isRtl       = computed(() => this.lang() === 'ar');
+  readonly langLabel   = computed(() => ({ fr: '🇫🇷 FR', ar: '🇲🇦 AR', en: '🇬🇧 EN' })[this.lang()]);
 
   constructor(private http: HttpClient) {
     // Apply RTL + lang attr on init and when lang changes

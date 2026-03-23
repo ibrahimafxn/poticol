@@ -1,0 +1,92 @@
+{
+  "nav": {
+    "dashboard": "Dashboard",
+    "eleves": "Students",
+    "sections": "Classes",
+    "presences": "Attendance",
+    "acquis": "Learning",
+    "portfolio": "Portfolio",
+    "messages": "Messages",
+    "agenda": "Agenda",
+    "inscriptions": "Enrollment",
+    "utilisateurs": "Users",
+    "referentiel": "Curriculum",
+    "sante": "Health",
+    "galerie": "Gallery",
+    "emploiDuTemps": "Timetable",
+    "recherche": "Search…",
+    "deconnexion": "Log out",
+    "annuaire": "Directory",
+    "journal": "Audit log",
+    "modeSombre": "Dark mode",
+    "modeClair": "Light mode"
+  },
+  "common": {
+    "loading": "Loading…",
+    "error": "An error occurred",
+    "save": "Save",
+    "cancel": "Cancel",
+    "delete": "Delete",
+    "edit": "Edit",
+    "add": "Add",
+    "search": "Search",
+    "noResults": "No results",
+    "confirm": "Confirm",
+    "back": "Back",
+    "print": "Print",
+    "export": "Export",
+    "close": "Close"
+  },
+  "presences": {
+    "title": "Attendance",
+    "present": "Present",
+    "absent": "Absent",
+    "justifie": "Excused",
+    "cantine": "Lunch",
+    "saveAll": "Save attendance",
+    "allPresent": "All present",
+    "allAbsent": "All absent",
+    "allCantine": "All lunch"
+  },
+  "acquis": {
+    "title": "Learning outcomes",
+    "nonAcquis": "Not acquired",
+    "enCours": "In progress",
+    "acquis": "Acquired",
+    "depasse": "Advanced"
+  },
+  "bulletin": {
+    "title": "Report card",
+    "annee": "School year",
+    "eleve": "Student",
+    "section": "Class",
+    "naissance": "Date of birth",
+    "assiduite": "Attendance",
+    "competences": "Skills",
+    "appreciation": "Comments",
+    "signature": "Teacher's signature",
+    "signatureParents": "Parent's signature",
+    "edite": "Issued on",
+    "imprimer": "Print / PDF"
+  },
+  "galerie": {
+    "title": "Photo gallery",
+    "album": "Album",
+    "addPhoto": "Add photo",
+    "legende": "Caption",
+    "noPhotos": "No photos in this gallery."
+  },
+  "emploiDuTemps": {
+    "title": "Timetable",
+    "lundi": "Monday",
+    "mardi": "Tuesday",
+    "mercredi": "Wednesday",
+    "jeudi": "Thursday",
+    "vendredi": "Friday",
+    "addCreneau": "Add slot",
+    "matiere": "Subject",
+    "heureDebut": "Start time",
+    "heureFin": "End time",
+    "description": "Description"
+  }
+}
