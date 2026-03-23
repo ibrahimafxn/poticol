@@ -36,22 +36,31 @@
       <p>Aucun résultat pour cette recherche.</p>
     </div>
   } @else {
-    <div class="annuaire-grid">
+    <div class="ann-grid">
       @for (card of filtered(); track card.id) {
-        <div class="annuaire-card" [class.card-eleve]="card.type === 'eleve'" [class.card-staff]="card.type === 'staff'">
-          <div class="card-avatar" [style.background]="card.color">
-            {{ initiales(card) }}
+        <div class="ann-card" [class.ann-card--eleve]="card.type === 'eleve'" [class.ann-card--staff]="card.type === 'staff'">
+
+          <!-- Zone haute colorée -->
+          <div class="ann-card-top" [style.background]="card.color">
+            <svg class="ann-silhouette" viewBox="0 0 64 64" fill="none">
+              <circle cx="32" cy="20" r="13" fill="rgba(255,255,255,0.25)"/>
+              <path d="M8 58c0-13.3 10.7-24 24-24s24 10.7 24 24" fill="rgba(255,255,255,0.25)"/>
+            </svg>
+            <span class="ann-initiales">{{ initiales(card) }}</span>
+            <span class="ann-role-badge {{ badgeClass(card.role) }}">{{ card.roleLabel }}</span>
           </div>
-          <div class="card-body">
-            <div class="card-name">{{ card.prenom }} {{ card.nom }}</div>
-            <span class="card-badge {{ badgeClass(card.role) }}">{{ card.roleLabel }}</span>
+
+          <!-- Zone basse -->
+          <div class="ann-card-body">
+            <div class="ann-name">{{ card.prenom }} {{ card.nom }}</div>
             @if (card.detail) {
-              <div class="card-detail">{{ card.detail }}</div>
+              <div class="ann-detail">{{ card.detail }}</div>
+            }
+            @if (card.type === 'eleve') {
+              <a class="ann-link" [routerLink]="eleveRouterLink(card.id)">Voir le dossier →</a>
             }
           </div>
-          @if (card.type === 'eleve') {
-            <a class="card-link" [routerLink]="eleveRouterLink(card.id)" title="Voir le dossier">→</a>
-          }
+
         </div>
       }
     </div>

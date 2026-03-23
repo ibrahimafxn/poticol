@@ -108,6 +108,8 @@ export class AuthService {
     const accessPayload = {
       sub:           userId,
       email:         user.email,
+      prenom:        user.prenom ?? null,
+      nom:           user.nom ?? null,
       realm_access:  { roles: user.roles },   // compat JwtStrategy existant
       mfa_verified:  !user.mfaSecret,         // true si MFA non configurée
       ecole_id:      user.ecoleId,

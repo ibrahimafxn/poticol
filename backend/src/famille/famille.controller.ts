@@ -46,6 +46,12 @@ export class UsersListController {
     return this.familleService.listUsersByRole(req.user.ecoleId ?? '', role);
   }
 
+  @Get('enseignants')
+  @Roles(Role.DIRECTEUR, Role.ADMIN, Role.ENSEIGNANT, Role.ATSEM, Role.PARENT)
+  listEnseignants(@Request() req: AuthRequest) {
+    return this.familleService.listUsersByRole(req.user.ecoleId ?? '', 'ENSEIGNANT');
+  }
+
   @Patch(':userId/reset-password')
   @Roles(Role.DIRECTEUR, Role.ADMIN)
   @HttpCode(HttpStatus.OK)

@@ -31,6 +31,10 @@ export class UtilisateursApiService {
     return this.http.get<UtilisateurStaff[]>(url);
   }
 
+  listEnseignants() {
+    return this.http.get<UtilisateurStaff[]>(`${environment.apiUrl}/users/enseignants`);
+  }
+
   create(dto: CreateUtilisateurDto) {
     return this.http.post<{ userId: string; email: string; roles: string[] }>(
       `${environment.apiUrl}/auth/register`,

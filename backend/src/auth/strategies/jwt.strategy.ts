@@ -6,6 +6,8 @@ import { ConfigService } from '@nestjs/config';
 export interface JwtPayload {
   sub: string;
   email: string;
+  prenom?: string | null;
+  nom?: string | null;
   realm_access?: { roles: string[] };
   mfa_verified?: boolean;
   ecole_id?: string;
@@ -28,11 +30,13 @@ export class JwtStrategy extends PassportStrategy(Strategy) {
       throw new UnauthorizedException();
     }
     return {
-      userId: payload.sub,
-      email: payload.email,
-      roles: payload.realm_access?.roles ?? [],
+      userId:      payload.sub,
+      email:       payload.email,
+      prenom:      payload.prenom ?? null,
+      nom:         payload.nom ?? null,
+      roles:       payload.realm_access?.roles ?? [],
       mfaVerified: payload.mfa_verified ?? false,
-      ecoleId: payload.ecole_id,
+      ecoleId:     payload.ecole_id,
     };
   }
 }

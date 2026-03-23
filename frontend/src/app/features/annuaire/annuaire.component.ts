@@ -129,8 +129,12 @@ export class AnnuaireComponent implements OnInit {
       error: () => done(),
     });
 
-    // Staff (teachers, ATSEM, directors)
-    this.utilisateursApi.list().subscribe({
+    // Staff : parents ne voient que les enseignants, le reste voit tout
+    const staffObs = this.isParent
+      ? this.utilisateursApi.listEnseignants()
+      : this.utilisateursApi.list();
+
+    staffObs.subscribe({
       next: (staff) => {
         for (const u of staff) {
           const mainRole = u.roles.find(r => r !== 'ADMIN') ?? u.roles[0] ?? 'STAFF';

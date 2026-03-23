@@ -13,7 +13,7 @@ export class ParentHeroComponent {
 
   get prenom(): string {
     const u = this.auth.currentUser();
-    return (u as any)?.prenom ?? u?.email?.split('@')[0] ?? 'Parent';
+    return u?.prenom ?? u?.nom ?? 'Famille';
   }
 
   get isParent(): boolean {

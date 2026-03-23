@@ -3,6 +3,8 @@ export type Role = 'PARENT' | 'ENSEIGNANT' | 'ATSEM' | 'DIRECTEUR' | 'ADMIN';
 export interface User {
   userId: string;
   email: string;
+  prenom: string | null;
+  nom: string | null;
   roles: Role[];
   mfaVerified: boolean;
   ecoleId: string;
