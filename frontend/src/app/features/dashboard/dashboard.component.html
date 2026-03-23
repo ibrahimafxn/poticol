@@ -1,18 +1,18 @@
 <div class="dashboard">
 
   <div class="dashboard-top">
-    <h1>Tableau de bord</h1>
+    <h1>{{ ts.t('dashboard.title') }}</h1>
     <span class="periode-badge">{{ periode() }}</span>
   </div>
 
-  @if (loading()) { <p class="loading">Chargement...</p> }
+  @if (loading()) { <p class="loading">{{ ts.t('common.loading') }}</p> }
   @if (error()) { <p class="error">{{ error() }}</p> }
 
   <!-- Alertes absences répétées -->
   @if (alertes().length > 0) {
     <div class="alertes-banner">
       <div class="alertes-banner-title">
-        ⚠️ Absences répétées — {{ alertes().length }} élève(s) absents 3x ou plus ces 14 derniers jours
+        ⚠️ {{ ts.t('dashboard.absencesRepetees') }} {{ alertes().length }} {{ ts.t('dashboard.elevesAbsents') }}
       </div>
       <div class="alertes-list">
         @for (a of alertes(); track a.eleveId) {
@@ -32,21 +32,21 @@
         <div class="kpi-icon" style="background:#e3f2fd">🧒</div>
         <div class="kpi-content">
           <span class="kpi-value">{{ d.compteurs.elevesActifs }}</span>
-          <span class="kpi-label">Élèves actifs</span>
+          <span class="kpi-label">{{ ts.t('dashboard.elevesActifs') }}</span>
         </div>
       </a>
       <div class="kpi-card">
         <div class="kpi-icon" style="background:#fce4ec">📦</div>
         <div class="kpi-content">
           <span class="kpi-value" style="color:#c62828">{{ d.elevesArchives }}</span>
-          <span class="kpi-label">Élèves archivés</span>
+          <span class="kpi-label">{{ ts.t('dashboard.elevesArchives') }}</span>
         </div>
       </div>
       <a class="kpi-card" routerLink="/messages">
         <div class="kpi-icon" style="background:#f3e5f5">✉️</div>
         <div class="kpi-content">
           <span class="kpi-value" [style.color]="d.compteurs.messagesNonLus > 0 ? '#6a1b9a' : 'inherit'">{{ d.compteurs.messagesNonLus }}</span>
-          <span class="kpi-label">Messages non lus</span>
+          <span class="kpi-label">{{ ts.t('dashboard.messagesNonLus') }}</span>
         </div>
       </a>
       <div class="kpi-card">
@@ -55,41 +55,41 @@
           <span class="kpi-value" [style.color]="d.presencesAujourdhui.tauxPresence >= 80 ? '#2e7d32' : '#e53935'">
             {{ d.presencesAujourdhui.tauxPresence }}%
           </span>
-          <span class="kpi-label">Présence aujourd'hui</span>
+          <span class="kpi-label">{{ ts.t('dashboard.presenceAujourdhui') }}</span>
         </div>
       </div>
     </div>
 
     <!-- Présences détail aujourd'hui -->
     <div class="dash-section">
-      <h2 class="section-title">Présences — {{ d.presencesAujourdhui.date | date:'EEEE d MMMM':'':'fr' }}</h2>
+      <h2 class="section-title">{{ ts.t('dashboard.presencesJour') }} {{ d.presencesAujourdhui.date | date:'EEEE d MMMM':'':'fr' }}</h2>
       <div class="presence-detail-row">
         <div class="presence-badge present">
           <span class="pd-val">{{ d.presencesAujourdhui.present }}</span>
-          <span class="pd-lbl">Présents</span>
+          <span class="pd-lbl">{{ ts.t('dashboard.presents') }}</span>
         </div>
         <div class="presence-badge absent">
           <span class="pd-val">{{ d.presencesAujourdhui.absent }}</span>
-          <span class="pd-lbl">Absents</span>
+          <span class="pd-lbl">{{ ts.t('dashboard.absents') }}</span>
         </div>
         <div class="presence-badge justifie">
           <span class="pd-val">{{ d.presencesAujourdhui.justifie }}</span>
-          <span class="pd-lbl">Justifiés</span>
+          <span class="pd-lbl">{{ ts.t('dashboard.justifies') }}</span>
         </div>
         <div class="presence-badge cantine">
           <span class="pd-val">{{ d.presencesAujourdhui.cantine }}</span>
-          <span class="pd-lbl">Cantine</span>
+          <span class="pd-lbl">{{ ts.t('dashboard.cantine') }}</span>
         </div>
         <div class="presence-badge total">
           <span class="pd-val">{{ d.presencesAujourdhui.total }}</span>
-          <span class="pd-lbl">Total saisi</span>
+          <span class="pd-lbl">{{ ts.t('dashboard.totalSaisi') }}</span>
         </div>
       </div>
     </div>
 
     <!-- Graphique barres 7 jours -->
     <div class="dash-card">
-      <h2 class="section-title">Présences — 7 derniers jours</h2>
+      <h2 class="section-title">{{ ts.t('dashboard.presences7jours') }}</h2>
       <div class="bar-chart">
         @for (day of d.presences7jours; track day.date) {
           <div class="bar-col">
@@ -103,8 +103,8 @@
         }
       </div>
       <div class="bar-legend">
-        <span class="legend-item"><span class="legend-dot" style="background:#4caf50"></span>Présents</span>
-        <span class="legend-item"><span class="legend-dot" style="background:#ef5350"></span>Absents/Justifiés</span>
+        <span class="legend-item"><span class="legend-dot" style="background:#4caf50"></span>{{ ts.t('dashboard.presents') }}</span>
+        <span class="legend-item"><span class="legend-dot" style="background:#ef5350"></span>{{ ts.t('dashboard.absents') }}/{{ ts.t('dashboard.justifies') }}</span>
       </div>
     </div>
 
@@ -113,7 +113,7 @@
 
       <!-- Donut acquis -->
       <div class="dash-card">
-        <h2 class="section-title">Répartition des acquis</h2>
+        <h2 class="section-title">{{ ts.t('dashboard.repartitionAcquis') }}</h2>
         @if (d.acquis.total > 0) {
           <div class="donut-wrap">
             <svg viewBox="0 0 36 36" class="donut-svg">
@@ -137,18 +137,18 @@
                 </div>
               }
               <div class="donut-leg-item" style="margin-top:0.5rem;border-top:1px solid #eee;padding-top:0.5rem">
-                <span>Total évalué</span><strong>{{ d.acquis.total }}</strong>
+                <span>{{ ts.t('dashboard.totalEvalue') }}</span><strong>{{ d.acquis.total }}</strong>
               </div>
             </div>
           </div>
         } @else {
-          <p class="empty">Aucune évaluation enregistrée.</p>
+          <p class="empty">{{ ts.t('dashboard.aucuneEvaluation') }}</p>
         }
       </div>
 
       <!-- Sections -->
       <div class="dash-card">
-        <h2 class="section-title">Sections</h2>
+        <h2 class="section-title">{{ ts.t('dashboard.sections') }}</h2>
         @if (d.elevesParSection.length > 0) {
           <div class="sections-list">
             @for (s of d.elevesParSection; track s.sectionId) {
@@ -167,7 +167,7 @@
             }
           </div>
         } @else {
-          <p class="empty">Aucune section configurée.</p>
+          <p class="empty">{{ ts.t('dashboard.aucuneSection') }}</p>
         }
       </div>
     </div>
@@ -177,7 +177,7 @@
 
       <!-- Prochains événements -->
       <div class="dash-card">
-        <h2 class="section-title">Prochains événements</h2>
+        <h2 class="section-title">{{ ts.t('dashboard.prochainsEvenements') }}</h2>
         @if (d.prochainsEvenements.length > 0) {
           <ul class="event-list">
             @for (ev of d.prochainsEvenements; track ev._id) {
@@ -191,13 +191,13 @@
             }
           </ul>
         } @else {
-          <p class="empty">Aucun événement à venir.</p>
+          <p class="empty">{{ ts.t('dashboard.aucunEvenement') }}</p>
         }
       </div>
 
       <!-- Derniers inscrits -->
       <div class="dash-card">
-        <h2 class="section-title">Derniers inscrits</h2>
+        <h2 class="section-title">{{ ts.t('dashboard.derniersInscrits') }}</h2>
         @if (d.inscriptionsRecentes.length > 0) {
           <ul class="inscrits-list">
             @for (e of d.inscriptionsRecentes; track e._id) {
@@ -214,7 +214,7 @@
             }
           </ul>
         } @else {
-          <p class="empty">Aucune inscription récente.</p>
+          <p class="empty">{{ ts.t('dashboard.aucuneInscription') }}</p>
         }
       </div>
     </div>

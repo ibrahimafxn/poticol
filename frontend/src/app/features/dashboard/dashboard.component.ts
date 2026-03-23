@@ -6,6 +6,7 @@ import { DashboardApiService, VueEnsemble, PresenceJour } from '../../core/servi
 import { AuthService } from '../../core/auth/auth.service';
 import { PresencesApiService } from '../../core/services/presences-api.service';
 import { ElevesApiService, Eleve } from '../../core/services/eleves-api.service';
+import { TranslationService } from '../../core/services/translation.service';
 
 @Component({
   selector: 'app-dashboard',
@@ -18,6 +19,7 @@ export class DashboardComponent implements OnInit {
   private presencesApi  = inject(PresencesApiService);
   private elevesApi     = inject(ElevesApiService);
   readonly auth = inject(AuthService);
+  readonly ts   = inject(TranslationService);
 
   readonly ecoleId = this.auth.currentUser()?.ecoleId ?? '';
   periode = signal('2025-2026');
