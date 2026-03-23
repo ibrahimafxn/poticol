@@ -10,6 +10,7 @@ import { ReferentielApiService, NiveauSection, CompetenceRef } from '../../core/
 import { SectionsApiService, Section } from '../../core/services/sections-api.service';
 import { AuthService } from '../../core/auth/auth.service';
 import { ConfirmService } from '../../core/services/confirm.service';
+import { TranslationService } from '../../core/services/translation.service';
 
 export interface ChildCard {
   eleve: Eleve;
@@ -28,6 +29,7 @@ export interface ChildCard {
 export class AcquisComponent implements OnInit {
   private acquisApi      = inject(AcquisApiService);
   readonly auth          = inject(AuthService);
+  readonly ts            = inject(TranslationService);
   private confirmSvc     = inject(ConfirmService);
   private elevesApi      = inject(ElevesApiService);
   private referentielApi = inject(ReferentielApiService);

@@ -6,6 +6,7 @@ import { AuthService } from '../../core/auth/auth.service';
 import { ConfirmService } from '../../core/services/confirm.service';
 import { PaginationComponent } from '../../shared/pagination/pagination.component';
 import { smartFilter, paginate } from '../../shared/utils/smart-filter';
+import { TranslationService } from '../../core/services/translation.service';
 
 @Component({
   selector: 'app-utilisateurs',
@@ -16,6 +17,7 @@ import { smartFilter, paginate } from '../../shared/utils/smart-filter';
 export class UtilisateursComponent implements OnInit {
   private api       = inject(UtilisateursApiService);
   readonly auth     = inject(AuthService);
+  readonly ts       = inject(TranslationService);
   private confirmSvc = inject(ConfirmService);
 
   readonly ecoleId = this.auth.currentUser()?.ecoleId ?? '';

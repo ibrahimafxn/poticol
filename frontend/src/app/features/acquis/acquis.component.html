@@ -2,7 +2,7 @@
 
   @if (error()) { <p class="error">{{ error() }}</p> }
   @if (success()) { <p class="success">{{ success() }}</p> }
-  @if (loading()) { <p class="loading">Chargement...</p> }
+  @if (loading()) { <p class="loading">{{ ts.t('common.loading') }}</p> }
 
   <!-- ═══════════════════════════════════════════
        VUE PARENT : cards KPI par enfant
@@ -10,8 +10,8 @@
   @if (isParent()) {
 
     <div class="acquis-parent-header">
-      <h1>Suivi scolaire de mes enfants</h1>
-      <p class="acquis-parent-subtitle">Retrouvez ici les compétences et acquis de chacun de vos enfants.</p>
+      <h1>{{ ts.t('acquis.suiviEnfants') }}</h1>
+      <p class="acquis-parent-subtitle">{{ ts.t('acquis.sousTitre') }}</p>
     </div>
 
     <div class="child-cards-grid">
@@ -42,19 +42,19 @@
           <div class="child-kpis">
             <div class="child-kpi child-kpi--acquis">
               <span class="child-kpi-val">{{ stats.acquis }}</span>
-              <span class="child-kpi-lbl">Acquis</span>
+              <span class="child-kpi-lbl">{{ ts.t('acquis.acquis') }}</span>
             </div>
             <div class="child-kpi child-kpi--encours">
               <span class="child-kpi-val">{{ stats.enCours }}</span>
-              <span class="child-kpi-lbl">En cours</span>
+              <span class="child-kpi-lbl">{{ ts.t('acquis.enCours') }}</span>
             </div>
             <div class="child-kpi child-kpi--non">
               <span class="child-kpi-val">{{ stats.nonAcquis }}</span>
-              <span class="child-kpi-lbl">Non acquis</span>
+              <span class="child-kpi-lbl">{{ ts.t('acquis.nonAcquis') }}</span>
             </div>
             <div class="child-kpi child-kpi--total">
               <span class="child-kpi-val">{{ stats.total }}</span>
-              <span class="child-kpi-lbl">Compétences</span>
+              <span class="child-kpi-lbl">{{ ts.t('acquis.competences') }}</span>
             </div>
           </div>
 
@@ -62,7 +62,7 @@
           @if (stats.total > 0) {
             <div class="child-progress-wrap">
               <div class="child-progress-label">
-                Progression : <strong>{{ stats.pct }} %</strong>
+                {{ ts.t('acquis.progressionLabel') }} <strong>{{ stats.pct }} %</strong>
                 <span style="color:var(--color-text-light);font-size:0.8rem"> ({{ stats.acquis }}/{{ stats.total }})</span>
               </div>
               <div class="child-progress-bar">
@@ -85,7 +85,7 @@
                   <span class="acquis-periode">{{ acquis.periode }}</span>
                 </div>
               } @empty {
-                <p class="empty">Aucun acquis enregistré pour l'instant.</p>
+                <p class="empty">{{ ts.t('acquis.aucunAcquisEnfant') }}</p>
               }
             </div>
           }
@@ -93,7 +93,7 @@
         </div>
       } @empty {
         @if (!loading()) {
-          <p class="empty">Aucun enfant associé à votre compte.</p>
+          <p class="empty">{{ ts.t('acquis.aucunEnfant') }}</p>
         }
       }
     </div>
@@ -105,24 +105,24 @@
   ═══════════════════════════════════════════ -->
 
     <div class="page-header">
-      <h1>Acquis scolaires</h1>
+      <h1>{{ ts.t('acquis.scolaires') }}</h1>
     </div>
 
     <!-- Onglets -->
     <div class="tabs" style="margin-bottom:1.25rem">
-      <button class="tab-btn" [class.active]="activeTab() === 'eleve'" (click)="activeTab.set('eleve')">Par élève</button>
-      <button class="tab-btn" [class.active]="activeTab() === 'synthese'" (click)="activeTab.set('synthese')">Synthèse classe</button>
+      <button class="tab-btn" [class.active]="activeTab() === 'eleve'" (click)="activeTab.set('eleve')">{{ ts.t('acquis.parEleve') }}</button>
+      <button class="tab-btn" [class.active]="activeTab() === 'synthese'" (click)="activeTab.set('synthese')">{{ ts.t('acquis.synthese') }}</button>
     </div>
 
     <!-- ── Onglet par élève ── -->
     @if (activeTab() === 'eleve') {
     @if (isEnseignantOnly() && sections().length === 0) {
-      <p class="empty" style="margin-top:2rem">Vous n'avez pas encore de section affectée. Contactez votre directeur.</p>
+      <p class="empty" style="margin-top:2rem">{{ ts.t('acquis.pasDeSection') }}</p>
     } @else {
     <div class="form-group">
-      <label>Sélectionner un élève</label>
+      <label>{{ ts.t('acquis.selectionnerEleve') }}</label>
       <select [value]="selectedEleveId()" (change)="selectEleve($any($event.target).value)">
-        <option value="">-- Choisir un élève --</option>
+        <option value="">{{ ts.t('acquis.choisirEleve') }}</option>
         @for (eleve of eleves(); track eleve._id) {
           <option [value]="eleve._id">{{ eleve.prenom }} {{ eleve.nom }} — {{ sectionLabel(eleve) }}</option>
         }
@@ -135,22 +135,22 @@
         <div class="acquis-stats-section">
           <div class="acquis-stat-item acquis-stat--acquis">
             <span class="acquis-stat-val">{{ s.acquis }}</span>
-            <span class="acquis-stat-lbl">Acquis</span>
+            <span class="acquis-stat-lbl">{{ ts.t('acquis.acquis') }}</span>
           </div>
           <div class="acquis-stat-item acquis-stat--encours">
             <span class="acquis-stat-val">{{ s.enCours }}</span>
-            <span class="acquis-stat-lbl">En cours</span>
+            <span class="acquis-stat-lbl">{{ ts.t('acquis.enCours') }}</span>
           </div>
           <div class="acquis-stat-item acquis-stat--non">
             <span class="acquis-stat-val">{{ s.nonAcquis }}</span>
-            <span class="acquis-stat-lbl">Non acquis</span>
+            <span class="acquis-stat-lbl">{{ ts.t('acquis.nonAcquis') }}</span>
           </div>
           <div class="acquis-stat-item acquis-stat--vide">
             <span class="acquis-stat-val">{{ s.nonSaisi }}</span>
-            <span class="acquis-stat-lbl">Non saisi</span>
+            <span class="acquis-stat-lbl">{{ ts.t('acquis.nonSaisi') }}</span>
           </div>
           <div class="acquis-stat-progress">
-            <div class="acquis-stat-progress-label">{{ s.acquis }} / {{ s.total }} compétences maîtrisées ({{ s.pct }} %)</div>
+            <div class="acquis-stat-progress-label">{{ s.acquis }} / {{ s.total }} {{ ts.t('acquis.competencesMaitrisees') }} ({{ s.pct }} %)</div>
             <div class="acquis-progress-bar">
               <div class="acquis-progress-fill" [style.width.%]="s.pct"></div>
             </div>
@@ -159,23 +159,23 @@
       }
 
       <div class="acquis-list">
-        <h2>Acquis de l'élève</h2>
-        @if (loading()) { <p class="loading">Chargement...</p> }
+        <h2>{{ ts.t('acquis.acquisDeLEleve') }}</h2>
+        @if (loading()) { <p class="loading">{{ ts.t('common.loading') }}</p> }
 
         <!-- Recherche + filtre niveau -->
         @if (acquisList().length > 0) {
           <div class="search-row">
             <div class="search-bar">
               <input type="text" [value]="searchAcquis()" (input)="onSearchAcquis($any($event.target).value)"
-                placeholder="Rechercher une compétence…" />
+                [placeholder]="ts.t('acquis.rechercherCompetence')" />
             </div>
             <div class="filter-tabs">
-              <button class="tab-btn" [class.active]="filterNiveauAcquis() === ''" (click)="onNiveauFilter('')">Tous</button>
+              <button class="tab-btn" [class.active]="filterNiveauAcquis() === ''" (click)="onNiveauFilter('')">{{ ts.t('acquis.tous') }}</button>
               @for (n of niveauOptions; track n) {
                 <button class="tab-btn" [class.active]="filterNiveauAcquis() === n" (click)="onNiveauFilter(n)">{{ niveauLabels[n] }}</button>
               }
             </div>
-            <span class="result-count">{{ acquisFiltered().length }} compétence(s)</span>
+            <span class="result-count">{{ acquisFiltered().length }} {{ ts.t('acquis.competences') }}</span>
           </div>
         }
 
@@ -197,12 +197,12 @@
             } @else {
               <span class="acquis-niveau niveau-{{ acquis.niveau }}">{{ niveauLabels[acquis.niveau] }}</span>
               <span class="acquis-periode">{{ acquis.periode }}</span>
-              <button class="btn-edit-acquis" (click)="startEditNiveau(acquis)" title="Modifier">✏️</button>
+              <button class="btn-edit-acquis" (click)="startEditNiveau(acquis)" [title]="ts.t('common.edit')">✏️</button>
             }
           </div>
         } @empty {
           @if (!loading()) {
-            <p class="empty">{{ searchAcquis() ? 'Aucun résultat.' : 'Aucun acquis enregistré pour cet élève.' }}</p>
+            <p class="empty">{{ searchAcquis() ? ts.t('common.noResults') : ts.t('acquis.aucunAcquis') }}</p>
           }
         }
 
@@ -211,22 +211,22 @@
       </div>
 
       <div class="acquis-referentiel">
-        <h2>Appliquer le référentiel</h2>
-        <p class="hint">Importe automatiquement toutes les compétences d'un niveau. Les acquis déjà saisis ne sont pas modifiés.</p>
+        <h2>{{ ts.t('acquis.appliquerReferentiel') }}</h2>
+        <p class="hint">{{ ts.t('acquis.hintReferentiel') }}</p>
         <div class="form-row">
           <div class="form-group">
-            <label>Niveau de section</label>
+            <label>{{ ts.t('acquis.niveauSection') }}</label>
             <select [value]="refNiveau()" (change)="refNiveau.set($any($event.target).value)">
               @for (n of niveauxSection; track n) { <option [value]="n">{{ n }}</option> }
             </select>
           </div>
           <div class="form-group">
-            <label>Période</label>
+            <label>{{ ts.t('acquis.periode') }}</label>
             <input type="text" [value]="newPeriode()" (input)="newPeriode.set($any($event.target).value)" placeholder="Ex: 2025-2026" />
           </div>
         </div>
         <button class="btn-secondary" (click)="applyReferentiel()" [disabled]="applyLoading() || loading()">
-          @if (applyLoading()) { Application en cours... } @else { Appliquer le référentiel }
+          @if (applyLoading()) { {{ ts.t('acquis.applicationEnCours') }} } @else { {{ ts.t('acquis.appliquer') }} }
         </button>
       </div>
 
@@ -240,10 +240,10 @@
       <!-- Filtres -->
       <div class="synthese-filters">
         <div class="form-group">
-          <label>Section</label>
+          <label>{{ ts.t('acquis.sectionLabel') }}</label>
           @if (!isEnseignantOnly()) {
             <select (change)="synthSectionId.set($any($event.target).value)">
-              <option value="" [selected]="!synthSectionId()">Toutes les sections</option>
+              <option value="" [selected]="!synthSectionId()">{{ ts.t('acquis.toutes') }}</option>
               @for (s of sections(); track s._id) {
                 <option [value]="s._id" [selected]="s._id === synthSectionId()">{{ s.nom }} ({{ s.niveau }})</option>
               }
@@ -259,11 +259,11 @@
           }
         </div>
         <div class="form-group">
-          <label>Période</label>
+          <label>{{ ts.t('acquis.periode') }}</label>
           <input type="text" [value]="synthPeriode()" (input)="synthPeriode.set($any($event.target).value)" placeholder="2025-2026" />
         </div>
         <button class="btn-primary" (click)="loadSynthese()" [disabled]="synthLoading()">
-          {{ synthLoading() ? 'Chargement...' : 'Afficher la synthèse' }}
+          {{ synthLoading() ? ts.t('common.loading') : ts.t('acquis.afficherSynthese') }}
         </button>
       </div>
 
@@ -276,33 +276,33 @@
             <div class="synth-kpi-icon">✅</div>
             <div class="synth-kpi-body">
               <div class="synth-kpi-val">{{ s.totaux.acquis }}</div>
-              <div class="synth-kpi-lbl">Acquis</div>
+              <div class="synth-kpi-lbl">{{ ts.t('acquis.acquis') }}</div>
             </div>
           </div>
           <div class="synth-kpi-card synth-kpi--encours">
             <div class="synth-kpi-icon">🔄</div>
             <div class="synth-kpi-body">
               <div class="synth-kpi-val">{{ s.totaux.enCours }}</div>
-              <div class="synth-kpi-lbl">En cours</div>
+              <div class="synth-kpi-lbl">{{ ts.t('acquis.enCours') }}</div>
             </div>
           </div>
           <div class="synth-kpi-card synth-kpi--non">
             <div class="synth-kpi-icon">❌</div>
             <div class="synth-kpi-body">
               <div class="synth-kpi-val">{{ s.totaux.nonAcquis }}</div>
-              <div class="synth-kpi-lbl">Non acquis</div>
+              <div class="synth-kpi-lbl">{{ ts.t('acquis.nonAcquis') }}</div>
             </div>
           </div>
           <div class="synth-kpi-card synth-kpi--eleves">
             <div class="synth-kpi-icon">👧</div>
             <div class="synth-kpi-body">
               <div class="synth-kpi-val">{{ s.eleves.length }}</div>
-              <div class="synth-kpi-lbl">Élèves</div>
+              <div class="synth-kpi-lbl">{{ ts.t('acquis.eleveLabel') }}</div>
             </div>
           </div>
           <div class="synth-kpi-card synth-kpi--progress">
             <div class="synth-kpi-progress-label">
-              <span>Taux de maîtrise global</span>
+              <span>{{ ts.t('acquis.tauxMaitrise') }}</span>
               <strong>{{ pctSynth }} %</strong>
             </div>
             <div class="synth-kpi-progress-track">
@@ -311,7 +311,7 @@
                 [style.background]="(s.totaux.total > 0 ? (s.totaux.acquis * 100 / s.totaux.total) : 0) >= 80 ? '#16a34a' : (s.totaux.total > 0 ? (s.totaux.acquis * 100 / s.totaux.total) : 0) >= 50 ? '#f59e0b' : '#ef4444'">
               </div>
             </div>
-            <div class="synth-kpi-progress-sub">{{ s.totaux.total }} compétences évaluées</div>
+            <div class="synth-kpi-progress-sub">{{ s.totaux.total }} {{ ts.t('acquis.competencesEvaluees') }}</div>
           </div>
         </div>
 
@@ -322,23 +322,23 @@
               <thead>
                 <tr>
                   <th (click)="sortSynthese('nom')" class="sortable">
-                    Élève {{ synthSortField() === 'nom' ? (synthSortAsc() ? '↑' : '↓') : '' }}
+                    {{ ts.t('acquis.eleveLabel') }} {{ synthSortField() === 'nom' ? (synthSortAsc() ? '↑' : '↓') : '' }}
                   </th>
-                  <th>Section</th>
+                  <th>{{ ts.t('acquis.sectionLabel') }}</th>
                   <th (click)="sortSynthese('acquis')" class="sortable">
-                    Acquis {{ synthSortField() === 'acquis' ? (synthSortAsc() ? '↑' : '↓') : '' }}
+                    {{ ts.t('acquis.acquis') }} {{ synthSortField() === 'acquis' ? (synthSortAsc() ? '↑' : '↓') : '' }}
                   </th>
                   <th (click)="sortSynthese('enCours')" class="sortable">
-                    En cours {{ synthSortField() === 'enCours' ? (synthSortAsc() ? '↑' : '↓') : '' }}
+                    {{ ts.t('acquis.enCours') }} {{ synthSortField() === 'enCours' ? (synthSortAsc() ? '↑' : '↓') : '' }}
                   </th>
                   <th (click)="sortSynthese('nonAcquis')" class="sortable">
-                    Non acquis {{ synthSortField() === 'nonAcquis' ? (synthSortAsc() ? '↑' : '↓') : '' }}
+                    {{ ts.t('acquis.nonAcquis') }} {{ synthSortField() === 'nonAcquis' ? (synthSortAsc() ? '↑' : '↓') : '' }}
                   </th>
                   <th (click)="sortSynthese('total')" class="sortable">
                     Total {{ synthSortField() === 'total' ? (synthSortAsc() ? '↑' : '↓') : '' }}
                   </th>
                   <th (click)="sortSynthese('pct')" class="sortable">
-                    Progression {{ synthSortField() === 'pct' ? (synthSortAsc() ? '↑' : '↓') : '' }}
+                    {{ ts.t('acquis.progression') }} {{ synthSortField() === 'pct' ? (synthSortAsc() ? '↑' : '↓') : '' }}
                   </th>
                 </tr>
               </thead>
@@ -371,7 +371,7 @@
             </table>
           </div>
         } @else {
-          <p class="empty">Aucun élève trouvé pour cette sélection.</p>
+          <p class="empty">{{ ts.t('acquis.aucunEleveSynthese') }}</p>
         }
       }
 

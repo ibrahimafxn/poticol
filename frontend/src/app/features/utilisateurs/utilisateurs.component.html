@@ -1,9 +1,9 @@
 <div class="page-container">
 
   <div class="page-header">
-    <h1>Utilisateurs</h1>
+    <h1>{{ ts.t('utilisateurs.title') }}</h1>
     <button class="btn-primary" (click)="showForm.set(!showForm())">
-      {{ showForm() ? 'Annuler' : '+ Nouveau compte' }}
+      {{ showForm() ? ts.t('utilisateurs.annuler') : ts.t('utilisateurs.nouveauCompte') }}
     </button>
   </div>
 
@@ -13,24 +13,24 @@
   <!-- Formulaire création -->
   @if (showForm()) {
     <div class="form-card" style="margin-bottom:1.5rem">
-      <h2>Nouveau compte staff</h2>
+      <h2>{{ ts.t('utilisateurs.nouveauCompteStaff') }}</h2>
       <div class="form-row">
         <div class="form-group">
-          <label>Prénom</label>
+          <label>{{ ts.t('utilisateurs.prenom') }}</label>
           <input type="text" [value]="formPrenom()" (input)="formPrenom.set($any($event.target).value)" />
         </div>
         <div class="form-group">
-          <label>Nom</label>
+          <label>{{ ts.t('utilisateurs.nom') }}</label>
           <input type="text" [value]="formNom()" (input)="formNom.set($any($event.target).value)" />
         </div>
       </div>
       <div class="form-row">
         <div class="form-group">
-          <label>Email *</label>
+          <label>{{ ts.t('utilisateurs.email') }}</label>
           <input type="email" [value]="formEmail()" (input)="formEmail.set($any($event.target).value)" placeholder="prenom.nom@ecole.ml" />
         </div>
         <div class="form-group">
-          <label>Rôle *</label>
+          <label>{{ ts.t('utilisateurs.role') }}</label>
           <select [value]="formRole()" (change)="formRole.set($any($event.target).value)">
             @for (opt of roleOptions; track opt.value) {
               <option [value]="opt.value">{{ opt.label }}</option>
@@ -40,12 +40,12 @@
       </div>
       <div class="form-row">
         <div class="form-group">
-          <label>Mot de passe provisoire *</label>
-          <input type="password" [value]="formPassword()" (input)="formPassword.set($any($event.target).value)" placeholder="Min. 8 caractères" />
+          <label>{{ ts.t('utilisateurs.motDePasseProvisoire') }}</label>
+          <input type="password" [value]="formPassword()" (input)="formPassword.set($any($event.target).value)" [placeholder]="ts.t('utilisateurs.minCaracteres')" />
         </div>
       </div>
       <button class="btn-primary" (click)="createUser()" [disabled]="saving() || !formEmail() || !formPassword()">
-        {{ saving() ? 'Création...' : 'Créer le compte' }}
+        {{ saving() ? ts.t('utilisateurs.creation') : ts.t('utilisateurs.creerCompte') }}
       </button>
     </div>
   }
@@ -60,12 +60,12 @@
     </div>
     <div class="search-bar">
       <input type="text" [value]="searchQuery()" (input)="onSearch($any($event.target).value)"
-        placeholder="Rechercher par nom ou email…" />
+        [placeholder]="ts.t('utilisateurs.rechercherNomEmail')" />
     </div>
-    <span class="result-count">{{ filteredUsers().length }} compte(s)</span>
+    <span class="result-count">{{ filteredUsers().length }} {{ ts.t('utilisateurs.comptes') }}</span>
   </div>
 
-  @if (loading()) { <p class="loading">Chargement...</p> }
+  @if (loading()) { <p class="loading">{{ ts.t('common.loading') }}</p> }
 
   <!-- Liste -->
   <div class="users-grid">
@@ -77,21 +77,21 @@
           <div class="user-edit-form">
             <div class="form-row">
               <div class="form-group">
-                <label>Prénom</label>
+                <label>{{ ts.t('utilisateurs.prenom') }}</label>
                 <input type="text" [value]="formPrenom()" (input)="formPrenom.set($any($event.target).value)" />
               </div>
               <div class="form-group">
-                <label>Nom</label>
+                <label>{{ ts.t('utilisateurs.nom') }}</label>
                 <input type="text" [value]="formNom()" (input)="formNom.set($any($event.target).value)" />
               </div>
             </div>
             <div class="form-row">
               <div class="form-group">
-                <label>Email *</label>
+                <label>{{ ts.t('utilisateurs.email') }}</label>
                 <input type="email" [value]="formEmail()" (input)="formEmail.set($any($event.target).value)" />
               </div>
               <div class="form-group">
-                <label>Rôle *</label>
+                <label>{{ ts.t('utilisateurs.role') }}</label>
                 <select [value]="formRole()" (change)="formRole.set($any($event.target).value)">
                   @for (opt of roleOptions; track opt.value) {
                     <option [value]="opt.value">{{ opt.label }}</option>
@@ -101,9 +101,9 @@
             </div>
             <div class="form-actions">
               <button class="btn-primary btn-sm" (click)="saveEdit()" [disabled]="saving() || !formEmail()">
-                {{ saving() ? 'Enregistrement...' : 'Enregistrer' }}
+                {{ saving() ? ts.t('utilisateurs.enregistrement') : ts.t('utilisateurs.enregistrer') }}
               </button>
-              <button class="btn-secondary btn-sm" (click)="cancelEdit()">Annuler</button>
+              <button class="btn-secondary btn-sm" (click)="cancelEdit()">{{ ts.t('utilisateurs.annuler') }}</button>
             </div>
           </div>
         } @else {
@@ -114,41 +114,39 @@
             <div class="user-card-info">
               <span class="user-fullname">
                 {{ u.prenom ?? '' }} {{ u.nom ?? '' }}
-                @if (!u.prenom && !u.nom) { <em style="color:var(--color-text-light)">Sans nom</em> }
+                @if (!u.prenom && !u.nom) { <em style="color:var(--color-text-light)">{{ ts.t('utilisateurs.sansNom') }}</em> }
               </span>
               <span class="user-email">{{ u.email }}</span>
             </div>
           </div>
           <div class="user-card-body">
             <span class="role-badge" [style.background]="roleColor(u.roles)">{{ roleLabel(u.roles) }}</span>
-            <span class="user-since">Depuis le {{ u.createdAt | date:'dd/MM/yyyy' }}</span>
+            <span class="user-since">{{ ts.t('utilisateurs.depuisLe') }} {{ u.createdAt | date:'dd/MM/yyyy' }}</span>
           </div>
           @if (resetPasswordId() === u._id) {
             <div class="reset-password-form">
               <input type="password" [value]="newPassword()" (input)="newPassword.set($any($event.target).value)"
-                placeholder="Nouveau mot de passe (min. 8 car.)" />
+                [placeholder]="ts.t('utilisateurs.mdpActuel')" />
               <div class="form-actions" style="margin-top:0.5rem">
                 <button class="btn-primary btn-sm" (click)="saveResetPassword()"
                   [disabled]="saving() || newPassword().length < 8">
-                  {{ saving() ? '...' : 'Confirmer' }}
+                  {{ saving() ? '...' : ts.t('utilisateurs.confirmer') }}
                 </button>
-                <button class="btn-secondary btn-sm" (click)="cancelResetPassword()">Annuler</button>
+                <button class="btn-secondary btn-sm" (click)="cancelResetPassword()">{{ ts.t('utilisateurs.annuler') }}</button>
               </div>
             </div>
           }
           <div class="user-card-actions">
-            <button class="btn-sm btn-secondary" (click)="startEdit(u)">✏️ Modifier</button>
-            <button class="btn-sm btn-secondary" (click)="openResetPassword(u)">🔑 Mot de passe</button>
-            <button class="btn-sm btn-danger" (click)="deleteUser(u)">Supprimer</button>
+            <button class="btn-sm btn-secondary" (click)="startEdit(u)">✏️ {{ ts.t('utilisateurs.modifier') }}</button>
+            <button class="btn-sm btn-secondary" (click)="openResetPassword(u)">🔑 {{ ts.t('utilisateurs.motDePasse') }}</button>
+            <button class="btn-sm btn-danger" (click)="deleteUser(u)">{{ ts.t('utilisateurs.supprimer') }}</button>
           </div>
         }
 
       </div>
     } @empty {
       @if (!loading()) {
-        <p class="empty" style="grid-column:1/-1">
-          {{ searchQuery() ? 'Aucun résultat pour "' + searchQuery() + '".' : 'Aucun utilisateur dans cette catégorie.' }}
-        </p>
+        <p class="empty" style="grid-column:1/-1">{{ ts.t('utilisateurs.aucunResultat') }}</p>
       }
     }
   </div>
