@@ -4,7 +4,9 @@
 <main>
   @if (auth.isAuthenticated()) {
     <app-parent-hero />
+    <app-staff-hero />
   }
   <router-outlet />
 </main>
 <app-confirm-modal />
+<app-footer />

@@ -1,0 +1,50 @@
+@if (visible) {
+<div class="staff-hero" [class.staff-hero--admin]="isAdmin" [class.staff-hero--enseignant]="!isAdmin">
+
+  <!-- Splashes graffiti -->
+  <div class="sh-splash sh-splash--1"></div>
+  <div class="sh-splash sh-splash--2"></div>
+  <div class="sh-splash sh-splash--3"></div>
+  <div class="sh-splash sh-splash--4"></div>
+
+  <!-- Particules / tags volants -->
+  <span class="sh-tag t1">✦</span>
+  <span class="sh-tag t2">⚡</span>
+  <span class="sh-tag t3">★</span>
+  <span class="sh-tag t4">✦</span>
+  <span class="sh-tag t5">⚡</span>
+
+  <!-- Contenu -->
+  <div class="sh-content">
+
+    <!-- Éclair gauche -->
+    <svg class="sh-bolt sh-bolt--left" viewBox="0 0 36 72" fill="none" xmlns="http://www.w3.org/2000/svg">
+      <path d="M26 2L5 40h16L8 70 32 24H16L26 2z" fill="#FFD600" stroke="#FF8C00" stroke-width="1.5"/>
+    </svg>
+
+    <div class="sh-text">
+      <!-- Tag graffiti -->
+      <div class="sh-graffiti-tag">{{ tag }}</div>
+
+      <h2 class="sh-title">
+        @if (prenom) {
+          <span class="sh-hello">Bonjour,&nbsp;</span><span class="sh-name">{{ prenom }}&nbsp;!</span>
+        } @else {
+          <span class="sh-name">Bienvenue !</span>
+        }
+      </h2>
+      <p class="sh-sub" [innerHTML]="subtitle"></p>
+    </div>
+
+    <!-- Éclair droit -->
+    <svg class="sh-bolt sh-bolt--right" viewBox="0 0 36 72" fill="none" xmlns="http://www.w3.org/2000/svg">
+      <path d="M10 2l21 38H15L28 70 4 32h16L10 2z" fill="#FF3CAC" stroke="#7B2FBE" stroke-width="1.5"/>
+    </svg>
+
+  </div>
+
+  <!-- Barre néon bas -->
+  <div class="sh-bar"></div>
+
+</div>
+}
