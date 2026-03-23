@@ -1,12 +1,14 @@
 @if (auth.isAuthenticated()) {
   <app-nav />
 }
-<main>
-  @if (auth.isAuthenticated()) {
-    <app-parent-hero />
-    <app-staff-hero />
-  }
-  <router-outlet />
-</main>
+<div class="app-body">
+  <main>
+    @if (auth.isAuthenticated()) {
+      <app-parent-hero />
+      <app-staff-hero />
+    }
+    <router-outlet />
+  </main>
+  <app-footer />
+</div>
 <app-confirm-modal />
-<app-footer />
