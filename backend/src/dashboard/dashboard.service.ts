@@ -80,16 +80,15 @@ export class DashboardService {
 
     const total = acquis.length;
     const parNiveau: Record<string, number> = {
-      [NiveauMaitrise.NON_ACQUIS]: 0,
+      [NiveauMaitrise.NON_EVALUE]: 0,
       [NiveauMaitrise.EN_COURS]:   0,
       [NiveauMaitrise.ACQUIS]:     0,
-      [NiveauMaitrise.DEPASSE]:    0,
     };
     for (const a of acquis) {
       parNiveau[a.niveau] = (parNiveau[a.niveau] ?? 0) + 1;
     }
 
-    const acquis_total = (parNiveau[NiveauMaitrise.ACQUIS] ?? 0) + (parNiveau[NiveauMaitrise.DEPASSE] ?? 0);
+    const acquis_total = parNiveau[NiveauMaitrise.ACQUIS] ?? 0;
 
     return {
       periode,

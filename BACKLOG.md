@@ -9,6 +9,40 @@
 
 ## À faire (To Do)
 
+### Sprint 10 — Portail Parents (2026-03-24)
+
+| ID     | Titre                                              | Priorité   | Description                                                                                                                                   |
+|--------|----------------------------------------------------|------------|-----------------------------------------------------------------------------------------------------------------------------------------------|
+| ~~S10-01~~ | ~~Tableau de bord parent~~                     | ✅ Fait    | `/parent-dashboard` avec widgets présences mois, messages non lus, agenda, acquis validés — redirection auto admin/staff — 2026-03-24         |
+| ~~S10-02~~ | ~~Présences enfant en lecture seule~~          | ✅ Fait    | Backend `GET /presences/enfant/:eleveId` (PARENT), service frontend `getByEleveMonth`, stats dans le widget dashboard — 2026-03-24            |
+| ~~S10-03~~ | ~~Bulletin accessible depuis le menu~~         | ✅ Fait    | Nav parent : 🏡 Mon espace + 📄 Bulletin. Fiche enfant : bouton bulletin visible + Écrire à l'enseignant — 2026-03-24                        |
+| S10-07 | Raccourci « Écrire à l'enseignant »               | ✅ Fait    | Bouton « ✉️ Écrire à l'enseignant » dans la fiche enfant pour les parents → messagerie — 2026-03-24                                          |
+| ~~S10-04~~ | ~~Journal de vie (timeline parent)~~           | ✅ Fait    | `/journal-de-vie` — timeline acquis + appréciations par enfant, triée par date — 2026-03-24                                                   |
+| ~~S10-05~~ | ~~Gestion des consentements photo~~            | ✅ Fait    | `/consentements` — statut droit à l'image par enfant + export RGPD JSON (Art. 20) — 2026-03-24                                               |
+| ~~S10-06~~ | ~~Notification badge Agenda~~                  | ✅ Fait    | `AgendaBadgeService` (localStorage seen IDs) — badge rouge sur nav Agenda parents — mark seen au chargement — 2026-03-24                     |
+| ~~S10-08~~ | ~~Export RGPD accessible depuis l'UI~~         | ✅ Fait    | Bouton téléchargement JSON dans `/consentements`, appel `/rgpd/export/:eleveId` (déjà PARENT) — 2026-03-24                                   |
+
+---
+
+### Sprint 9 — Fonctionnalités métier (cahier des charges 2026-03-24)
+
+| ID    | Titre                                              | Priorité   | Description                                                                                                      |
+|-------|----------------------------------------------------|------------|------------------------------------------------------------------------------------------------------------------|
+| ~~S9-01~~ | ~~Présences après-midi~~                       | ✅ Fait    | Session Matin/Après-midi backend+frontend, unique index mis à jour — 2026-03-24                                  |
+| ~~S9-02~~ | ~~Masquer le module Portfolio~~                | ✅ Fait    | Route commentée dans app.routes.ts, nav masquée — code conservé — 2026-03-24                                    |
+| ~~S9-03~~ | ~~Statistiques de présences par élève et par classe~~ | ✅ Fait | Endpoint `/stats-eleves`, onglet Statistiques avec tableau + export CSV — 2026-03-24                         |
+| ~~S9-04~~ | ~~Renommer « Section » en « Classe »~~         | ✅ Fait    | i18n FR/EN/AR mis à jour — 2026-03-24                                                                           |
+| S9-05 | Export PDF des acquis d'un élève                   | 🔴 Haute   | Générer un PDF récapitulatif des compétences (niveau par compétence) pour un élève donné                        |
+| ~~S9-06~~ | ~~Renommer « En cours » → « En cours d'acquisition »~~ | ✅ Fait | i18n FR/EN/AR + niveauLabels frontend — 2026-03-24                                                         |
+| ~~S9-07~~ | ~~Ajouter le niveau « Non évalué » dans les acquis~~   | ✅ Fait | enum backend `NON_EVALUE`, default changé, stats étendues, frontend + i18n — 2026-03-24                    |
+| ~~S9-08~~ | ~~Ajout de compétences par admin/enseignant~~   | ✅ Fait    | Domaine requis (backend+frontend), ENSEIGNANT autorisé, formulaire protégé par rôle — 2026-03-24                |
+| S9-10 | Inscription d'un élève à la cantine               | 🔴 Haute   | Permettre à la scolarité (admin/directeur/enseignant) d'inscrire un élève à la cantine (statut persistant)       |
+| S9-09 | Photos d'activités liées aux compétences           | 🟠 Moyenne | Associer des photos de classe (upload MinIO) à une ou plusieurs compétences du référentiel pour contextualiser  |
+
+---
+
+### Backlog général
+
 | ID  | Titre                              | Priorité | Description                                      |
 |-----|------------------------------------|----------|--------------------------------------------------|
 | B03 | Rédiger le README principal        | 🟠 Moyenne | Documentation de présentation du projet         |
@@ -19,7 +53,8 @@
 
 ## En cours (In Progress)
 
-*(aucun sprint actif — Sprint 8 complété)*
+**Sprint 10 — Portail Parents** — planifié 2026-03-24
+- S10-01 à S10-08 : enrichissement de l'espace parent (dashboard, présences lecture seule, bulletin nav, journal de vie, consentements, notifications, messagerie enseignant, export RGPD)
 
 ---
 

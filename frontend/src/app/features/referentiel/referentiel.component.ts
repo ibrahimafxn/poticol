@@ -84,11 +84,18 @@ export class ReferentielComponent implements OnInit {
       });
   }
 
+  canEdit(): boolean {
+    return this.auth.hasRole('ENSEIGNANT') || this.auth.hasRole('DIRECTEUR') || this.auth.hasRole('ADMIN');
+  }
+
   async create(): Promise<void> {
-    if (!this.newLibelle().trim()) return;
+    if (!this.newLibelle().trim() || !this.newDomaine()) {
+      this.error.set('Le libellé et le domaine sont obligatoires.');
+      return;
+    }
     const ok = await this.confirmSvc.confirm({
       title: 'Ajouter une compétence',
-      message: `Ajouter "${this.newLibelle()}" (${this.newNiveau()}) ?`,
+      message: `Ajouter "${this.newLibelle()}" (${this.newNiveau()} — ${this.newDomaine()}) ?`,
     });
     if (!ok) return;
 
@@ -99,7 +106,7 @@ export class ReferentielComponent implements OnInit {
       .create({
         ecoleId: this.ecoleId,
         niveau: this.newNiveau(),
-        domaine: this.newDomaine().trim() || undefined,
+        domaine: this.newDomaine().trim(),
         libelle: this.newLibelle().trim(),
         ordre: this.newOrdre(),
       })

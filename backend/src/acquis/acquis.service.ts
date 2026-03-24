@@ -61,7 +61,7 @@ export class AcquisService {
             eleveId: new Types.ObjectId(eleveId),
             competence: e.libelle,
             domaine: e.domaine ?? null,
-            niveau: NiveauMaitrise.NON_ACQUIS,
+            niveau: NiveauMaitrise.NON_EVALUE,
             commentaire: null,
             saisiPar,
             periode,
@@ -80,7 +80,7 @@ export class AcquisService {
     const eleveFilter: Record<string, unknown> = { ecoleId: ecoleObjId, actif: true };
     if (sectionId) eleveFilter.sectionId = new Types.ObjectId(sectionId);
     const eleves = await this.eleveModel.find(eleveFilter).select('_id prenom nom sectionId').lean().exec();
-    if (eleves.length === 0) return { eleves: [], totaux: { acquis: 0, enCours: 0, nonAcquis: 0, nonSaisi: 0, total: 0 } };
+    if (eleves.length === 0) return { eleves: [], totaux: { acquis: 0, enCours: 0, nonEvalue: 0, total: 0 } };
 
     const eleveIds = eleves.map((e) => e._id);
 
@@ -100,9 +100,9 @@ export class AcquisService {
 
     const rows = eleves.map((eleve) => {
       const list = acquisParEleve.get(eleve._id.toString()) ?? [];
-      const acquis    = list.filter((a) => a.niveau === NiveauMaitrise.ACQUIS || a.niveau === NiveauMaitrise.DEPASSE).length;
+      const acquis    = list.filter((a) => a.niveau === NiveauMaitrise.ACQUIS).length;
       const enCours   = list.filter((a) => a.niveau === NiveauMaitrise.EN_COURS).length;
-      const nonAcquis = list.filter((a) => a.niveau === NiveauMaitrise.NON_ACQUIS).length;
+      const nonEvalue = list.filter((a) => a.niveau === NiveauMaitrise.NON_EVALUE).length;
       const total     = list.length;
       const pct       = total > 0 ? Math.round((acquis / total) * 100) : 0;
       return {
@@ -110,7 +110,7 @@ export class AcquisService {
         prenom:     eleve.prenom,
         nom:        eleve.nom,
         sectionId:  eleve.sectionId?.toString() ?? null,
-        acquis, enCours, nonAcquis, total, pct,
+        acquis, enCours, nonEvalue, total, pct,
       };
     });
 
@@ -118,10 +118,10 @@ export class AcquisService {
       (acc, r) => ({
         acquis:    acc.acquis    + r.acquis,
         enCours:   acc.enCours   + r.enCours,
-        nonAcquis: acc.nonAcquis + r.nonAcquis,
+        nonEvalue: acc.nonEvalue + r.nonEvalue,
         total:     acc.total     + r.total,
       }),
-      { acquis: 0, enCours: 0, nonAcquis: 0, total: 0 },
+      { acquis: 0, enCours: 0, nonEvalue: 0, total: 0 },
     );
 
     return { eleves: rows, totaux };
@@ -138,7 +138,7 @@ export class AcquisService {
       const d = item.domaine ?? 'Général';
       if (!parDomaine[d]) parDomaine[d] = { acquis: 0, total: 0 };
       parDomaine[d].total++;
-      if (item.niveau === 'acquis' || item.niveau === 'depasse') {
+      if (item.niveau === 'acquis') {
         parDomaine[d].acquis++;
       }
     }

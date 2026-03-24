@@ -107,9 +107,9 @@ export class AcquisComponent implements OnInit {
   });
 
   readonly niveauxSection: NiveauSection[] = ['TPS', 'PS', 'MS', 'GS'];
-  readonly niveauOptions: NiveauMaitrise[]  = ['non_acquis', 'en_cours', 'acquis', 'depasse'];
+  readonly niveauOptions: NiveauMaitrise[]  = ['non_evalue', 'en_cours', 'acquis'];
   readonly niveauLabels: Record<NiveauMaitrise, string> = {
-    non_acquis: 'Non acquis', en_cours: 'En cours', acquis: 'Acquis', depasse: 'Dépassé',
+    non_evalue: 'Non évalué', en_cours: "En cours d'acquisition", acquis: 'Acquis',
   };
 
   readonly AVATAR_COLORS = ['#1565c0','#2e7d32','#6a1b9a','#e65100','#00838f','#c62828'];
@@ -178,12 +178,12 @@ export class AcquisComponent implements OnInit {
 
   computeStats(acquis: Acquis[], competences: CompetenceRef[]) {
     const total        = competences.length;
-    const acquisCount  = acquis.filter((a) => a.niveau === 'acquis' || a.niveau === 'depasse').length;
+    const acquisCount  = acquis.filter((a) => a.niveau === 'acquis').length;
     const enCoursCount = acquis.filter((a) => a.niveau === 'en_cours').length;
-    const nonAcquis    = acquis.filter((a) => a.niveau === 'non_acquis').length;
+    const nonEvalue    = acquis.filter((a) => a.niveau === 'non_evalue').length;
     const nonSaisi     = Math.max(0, total - acquis.length);
     const pct          = total > 0 ? Math.round((acquisCount / total) * 100) : 0;
-    return { total, acquis: acquisCount, enCours: enCoursCount, nonAcquis, nonSaisi, pct };
+    return { total, acquis: acquisCount, enCours: enCoursCount, nonEvalue, nonSaisi, pct };
   }
 
   toggleCard(index: number): void {

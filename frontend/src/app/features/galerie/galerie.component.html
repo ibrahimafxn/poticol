@@ -2,19 +2,27 @@
 
   <div class="page-header">
     <h1>🖼️ Galerie photos</h1>
-    @if (isEditor()) {
-      <button class="btn-primary" (click)="showForm.set(!showForm())">
-        {{ showForm() ? 'Annuler' : '+ Ajouter des photos' }}
-      </button>
-    }
+    <div style="display:flex;gap:.75rem;align-items:center;flex-wrap:wrap">
+      <div class="view-toggle">
+        <button class="view-btn" [class.active]="viewMode()==='grille'"
+          (click)="viewMode.set('grille')">⊞ Grille</button>
+        <button class="view-btn" [class.active]="viewMode()==='blog'"
+          (click)="viewMode.set('blog'); closeAlbum()">📰 Blog</button>
+      </div>
+      @if (isEditor()) {
+        <button class="btn-primary" (click)="showForm.set(!showForm())">
+          {{ showForm() ? 'Annuler' : '+ Ajouter des photos' }}
+        </button>
+      }
+    </div>
   </div>
 
   @if (error()) { <div class="error-message">{{ error() }}</div> }
 
-  <!-- Formulaire upload -->
+  <!-- Formulaire upload multi-photos -->
   @if (showForm()) {
     <div class="form-card" style="margin-bottom:1.5rem">
-      <h3>Ajouter une photo</h3>
+      <h3>Ajouter des photos</h3>
       <div class="form-row">
         <div class="form-group" style="flex:2">
           <label>Album *</label>
@@ -34,81 +42,237 @@
           </select>
         </div>
       </div>
-      <div class="form-row">
-        <div class="form-group" style="flex:2">
-          <label>Légende</label>
-          <input type="text" [value]="formLegende()" (input)="formLegende.set($any($event.target).value)"
-            placeholder="Description de la photo…" />
-        </div>
-      </div>
       <div class="form-group">
-        <label>Photo * (JPEG, PNG, WebP — max 10 Mo)</label>
-        <input type="file" accept="image/jpeg,image/png,image/webp,image/gif" (change)="onFileSelect($event)" />
+        <label>Photos * (JPEG, PNG, WebP — max 10 Mo chacune)</label>
+        <input type="file" accept="image/jpeg,image/png,image/webp,image/gif"
+          multiple (change)="onFileSelect($event)" />
       </div>
-      @if (previewUrl()) {
-        <img [src]="previewUrl()" alt="Aperçu" class="galerie-preview" />
+      @if (selectedFiles().length > 0) {
+        <p style="font-size:.82rem;color:var(--color-text-light);margin:.25rem 0 .6rem">
+          {{ selectedFiles().length }} photo(s) — ajoutez une légende pour chacune (optionnel)
+        </p>
+        <div class="upload-preview-grid">
+          @for (item of selectedFiles(); track item.preview; let i = $index) {
+            <div class="upload-preview-item">
+              <img [src]="item.preview" [alt]="item.file.name" class="upload-preview-thumb" />
+              <button class="upload-remove-btn" (click)="removeFile(i)" title="Retirer">×</button>
+              <input type="text" [value]="item.legende"
+                (input)="updateLegende(i, $any($event.target).value)"
+                placeholder="Légende…" class="upload-legende-input" />
+            </div>
+          }
+        </div>
+      }
+      @if (uploadProgress()) {
+        <div class="upload-progress">
+          <div class="upload-progress-bar"
+            [style.width.%]="(uploadProgress()!.done / uploadProgress()!.total) * 100"></div>
+          <span>{{ uploadProgress()!.done }} / {{ uploadProgress()!.total }} photo(s) uploadée(s)…</span>
+        </div>
       }
       <div class="form-actions">
-        <button class="btn-primary" (click)="uploadPhoto()"
-          [disabled]="uploading() || !selectedFile() || !formAlbum().trim()">
-          {{ uploading() ? 'Upload en cours…' : 'Ajouter la photo' }}
+        <button class="btn-primary" (click)="uploadPhotos()"
+          [disabled]="uploading() || !selectedFiles().length || !formAlbum().trim()">
+          @if (uploading()) {
+            {{ uploadProgress()!.done }} / {{ uploadProgress()!.total }} en cours…
+          } @else {
+            Ajouter {{ selectedFiles().length || '' }} photo{{ selectedFiles().length > 1 ? 's' : '' }}
+          }
         </button>
       </div>
     </div>
   }
 
-  <!-- Filtres -->
-  <div class="search-row" style="margin-bottom:1rem">
-    <div class="filter-tabs">
-      <button class="tab-btn" [class.active]="filterAlbum() === ''" (click)="filterAlbum.set('')">Tous les albums</button>
-      @for (a of albums(); track a) {
-        <button class="tab-btn" [class.active]="filterAlbum() === a" (click)="filterAlbum.set(a)">{{ a }}</button>
+  <!-- ══════════════════════════════════════════════════════════════════ -->
+  <!--  VUE GRILLE                                                        -->
+  <!-- ══════════════════════════════════════════════════════════════════ -->
+  @if (viewMode() === 'grille') {
+    <div class="search-row" style="margin-bottom:1rem">
+      <div class="filter-tabs">
+        <button class="tab-btn" [class.active]="filterAlbum() === ''" (click)="filterAlbum.set('')">Tous les albums</button>
+        @for (a of albums(); track a) {
+          <button class="tab-btn" [class.active]="filterAlbum() === a" (click)="filterAlbum.set(a)">{{ a }}</button>
+        }
+      </div>
+      @if (sections().length > 1) {
+        <select [value]="filterSection()" (change)="filterSection.set($any($event.target).value)" style="font-size:0.85rem">
+          <option value="">Toutes les sections</option>
+          @for (s of sections(); track s._id) {
+            <option [value]="s._id">{{ s.nom }}</option>
+          }
+        </select>
       }
     </div>
-    @if (sections().length > 1) {
-      <select [value]="filterSection()" (change)="filterSection.set($any($event.target).value)" style="font-size:0.85rem">
-        <option value="">Toutes les sections</option>
-        @for (s of sections(); track s._id) {
-          <option [value]="s._id">{{ s.nom }}</option>
-        }
-      </select>
+
+    @if (loading()) { <p class="loading">Chargement…</p> }
+
+    @for (group of photosByAlbum(); track group.album) {
+      <section class="galerie-album">
+        <div class="galerie-album-header">
+          <h2 class="galerie-album-title">📁 {{ group.album }}</h2>
+          <span class="result-count">{{ group.photos.length }} photo(s)</span>
+        </div>
+        <div class="galerie-grid">
+          @for (p of group.photos; track p._id) {
+            <div class="galerie-item" (click)="openLightbox(p)">
+              <img [src]="p.url" [alt]="p.legende ?? p.album" class="galerie-thumb" loading="lazy" />
+              @if (p.legende) { <div class="galerie-legende">{{ p.legende }}</div> }
+              @if (isEditor()) {
+                <button class="galerie-delete-btn" (click)="$event.stopPropagation(); deletePhoto(p)" title="Supprimer">×</button>
+              }
+            </div>
+          }
+        </div>
+      </section>
     }
-  </div>
 
-  @if (loading()) { <p class="loading">Chargement…</p> }
-
-  <!-- Albums -->
-  @for (group of photosByAlbum(); track group.album) {
-    <section class="galerie-album">
-      <div class="galerie-album-header">
-        <h2 class="galerie-album-title">📁 {{ group.album }}</h2>
-        <span class="result-count">{{ group.photos.length }} photo(s)</span>
-      </div>
-      <div class="galerie-grid">
-        @for (p of group.photos; track p._id) {
-          <div class="galerie-item" (click)="openLightbox(p)">
-            <img [src]="p.url" [alt]="p.legende ?? p.album" class="galerie-thumb" loading="lazy" />
-            @if (p.legende) {
-              <div class="galerie-legende">{{ p.legende }}</div>
-            }
-            @if (isEditor()) {
-              <button class="galerie-delete-btn" (click)="$event.stopPropagation(); deletePhoto(p)" title="Supprimer">×</button>
-            }
-          </div>
-        }
-      </div>
-    </section>
+    @if (!loading() && photosByAlbum().length === 0) {
+      <p class="empty">Aucune photo dans la galerie. {{ isEditor() ? 'Commencez par en ajouter !' : '' }}</p>
+    }
   }
 
-  @if (!loading() && photosByAlbum().length === 0) {
-    <p class="empty">Aucune photo dans la galerie. {{ isEditor() ? 'Commencez par en ajouter !' : '' }}</p>
+  <!-- ══════════════════════════════════════════════════════════════════ -->
+  <!--  VUE BLOG                                                          -->
+  <!-- ══════════════════════════════════════════════════════════════════ -->
+  @if (viewMode() === 'blog') {
+
+    @if (loading()) { <p class="loading">Chargement…</p> }
+
+    <!-- ── Liste des albums ─────────────────────────────────────────── -->
+    @if (!selectedAlbum()) {
+
+      @if (sections().length > 1) {
+        <div style="margin-bottom:1.25rem">
+          <select [value]="filterSection()" (change)="filterSection.set($any($event.target).value)" style="font-size:0.85rem">
+            <option value="">Toutes les sections</option>
+            @for (s of sections(); track s._id) {
+              <option [value]="s._id">{{ s.nom }}</option>
+            }
+          </select>
+        </div>
+      }
+
+      @if (!loading() && !blogFeatured()) {
+        <p class="empty">Aucune photo dans la galerie. {{ isEditor() ? 'Commencez par en ajouter !' : '' }}</p>
+      }
+
+      <!-- Album à la une -->
+      @if (blogFeatured()) {
+        <div class="blog-hero" (click)="openAlbum(blogFeatured()!.album)">
+          <img [src]="blogFeatured()!.photos[0].url" [alt]="blogFeatured()!.album" class="blog-hero-img" />
+          <div class="blog-hero-overlay">
+            <span class="blog-hero-badge">✨ Album à la une</span>
+            <h2 class="blog-hero-title">{{ blogFeatured()!.album }}</h2>
+            <p class="blog-hero-sub">
+              {{ blogFeatured()!.photos.length }} photo{{ blogFeatured()!.photos.length > 1 ? 's' : '' }}
+              @if (sectionNom(blogFeatured()!.photos[0].sectionId)) {
+                · {{ sectionNom(blogFeatured()!.photos[0].sectionId) }}
+              }
+            </p>
+            @if (blogFeatured()!.photos[0].legende) {
+              <p class="blog-hero-legende">"{{ blogFeatured()!.photos[0].legende }}"</p>
+            }
+            <span class="blog-hero-btn">Voir l'album →</span>
+          </div>
+        </div>
+      }
+
+      <!-- Autres albums -->
+      @if (blogAlbums().length > 0) {
+        <h3 class="blog-section-title">Tous les albums</h3>
+        <div class="blog-albums-grid">
+          @for (a of blogAlbums(); track a.album; let i = $index) {
+            <div class="blog-album-card" (click)="openAlbum(a.album)"
+              [style.animation-delay]="i * 0.07 + 's'">
+              <div class="blog-album-cover-wrap">
+                <img [src]="a.cover.url" [alt]="a.album" class="blog-album-cover" loading="lazy" />
+                <div class="blog-album-overlay">
+                  <span class="blog-album-count">{{ a.count }} photo{{ a.count > 1 ? 's' : '' }}</span>
+                </div>
+              </div>
+              <div class="blog-album-info">
+                <h3 class="blog-album-title">{{ a.album }}</h3>
+                @if (a.cover.legende) {
+                  <p class="blog-album-legende">{{ a.cover.legende }}</p>
+                }
+              </div>
+            </div>
+          }
+        </div>
+      }
+    }
+
+    <!-- ── Détail album : diaporama ─────────────────────────────────── -->
+    @if (selectedAlbum()) {
+      <div class="blog-detail-header">
+        <button class="btn-secondary" (click)="closeAlbum()">← Tous les albums</button>
+        <h2>{{ selectedAlbum() }}</h2>
+        <span class="result-count">{{ albumDetailPhotos().length }} photo(s)</span>
+      </div>
+
+      @if (albumDetailPhotos().length > 0) {
+
+        <!-- Diaporama principal -->
+        <div class="slideshow"
+          (mouseenter)="stopSlideshow()"
+          (mouseleave)="startSlideshow()">
+
+          <!-- Slides -->
+          @for (p of albumDetailPhotos(); track p._id; let i = $index) {
+            <div class="slideshow-slide" [class.active]="i === slideshowIndex()">
+              <img [src]="p.url" [alt]="p.legende ?? p.album" class="slideshow-img"
+                (click)="openLightbox(p)" />
+              <div class="slideshow-caption">
+                <p class="slideshow-legende">{{ p.legende ?? p.album }}</p>
+                <span class="slideshow-counter">{{ slideshowIndex() + 1 }} / {{ albumDetailPhotos().length }}</span>
+              </div>
+              @if (isEditor()) {
+                <button class="galerie-delete-btn slideshow-delete"
+                  (click)="$event.stopPropagation(); deletePhoto(p)" title="Supprimer">×</button>
+              }
+            </div>
+          }
+
+          <!-- Boutons prev / next -->
+          @if (albumDetailPhotos().length > 1) {
+            <button class="slideshow-btn slideshow-prev" (click)="prevSlide()">‹</button>
+            <button class="slideshow-btn slideshow-next" (click)="nextSlide()">›</button>
+
+            <!-- Indicateurs -->
+            <div class="slideshow-dots">
+              @for (p of albumDetailPhotos(); track p._id; let i = $index) {
+                <button class="slideshow-dot" [class.active]="i === slideshowIndex()"
+                  (click)="goToSlide(i)"></button>
+              }
+            </div>
+          }
+        </div>
+
+        <!-- Strip de miniatures -->
+        <div class="slideshow-strip">
+          @for (p of albumDetailPhotos(); track p._id; let i = $index) {
+            <div class="strip-thumb" [class.active]="i === slideshowIndex()" (click)="goToSlide(i)">
+              <img [src]="p.url" [alt]="p.legende ?? ''" loading="lazy" />
+              @if (isEditor()) {
+                <button class="galerie-delete-btn"
+                  (click)="$event.stopPropagation(); deletePhoto(p)" title="Supprimer">×</button>
+              }
+            </div>
+          }
+        </div>
+
+      }
+    }
   }
 
 </div>
 
-<!-- Lightbox -->
+<!-- ── Lightbox ──────────────────────────────────────────────────────── -->
 @if (lightboxPhoto()) {
   <div class="lightbox-overlay" (click)="closeLightbox()">
+    @if (lightboxContext().length > 1) {
+      <button class="lightbox-nav lightbox-prev" (click)="$event.stopPropagation(); prevPhoto()">‹</button>
+    }
     <div class="lightbox-content" (click)="$event.stopPropagation()">
       <button class="lightbox-close" (click)="closeLightbox()">×</button>
       <img [src]="lightboxPhoto()!.url" [alt]="lightboxPhoto()!.legende ?? ''" class="lightbox-img" />
@@ -120,7 +284,13 @@
         @if (sectionNom(lightboxPhoto()!.sectionId)) {
           · {{ sectionNom(lightboxPhoto()!.sectionId) }}
         }
+        @if (lightboxContext().length > 1) {
+          <span class="lightbox-counter">{{ lightboxIndex() + 1 }} / {{ lightboxContext().length }}</span>
+        }
       </p>
     </div>
+    @if (lightboxContext().length > 1) {
+      <button class="lightbox-nav lightbox-next" (click)="$event.stopPropagation(); nextPhoto()">›</button>
+    }
   </div>
 }

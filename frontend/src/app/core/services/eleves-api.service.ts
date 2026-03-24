@@ -14,6 +14,7 @@ export interface Eleve {
   sectionId?: string;
   photoUrl?: string | null;
   actif: boolean;
+  inscritCantine: boolean;
 }
 
 export interface CreateElevePayload {
@@ -45,6 +46,10 @@ export class ElevesApiService {
 
   updateEleve(id: string, payload: Partial<CreateElevePayload>) {
     return this.http.put<Eleve>(`${this.base}/${id}`, payload);
+  }
+
+  setCantine(id: string, inscrit: boolean) {
+    return this.http.patch<Eleve>(`${this.base}/${id}/cantine`, { inscrit });
   }
 
   archiveEleve(id: string) {

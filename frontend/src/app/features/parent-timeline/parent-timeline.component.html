@@ -1,0 +1,40 @@
+<div class="parent-timeline">
+
+  <div class="ptl-header">
+    <a routerLink="/parent-dashboard" class="back-link">← {{ ts.t('nav.monEspace') }}</a>
+    <h1>📖 {{ ts.t('nav.journalDeVie') }}</h1>
+    <p class="ptl-subtitle">{{ ts.t('acquis.sousTitre') }} {{ periode }}</p>
+  </div>
+
+  @if (loading()) { <p class="loading">{{ ts.t('common.loading') }}</p> }
+  @if (error())   { <p class="error">{{ error() }}</p> }
+
+  @if (!loading() && items().length === 0) {
+    <div class="ptl-empty">
+      <div class="ptl-empty-icon">📭</div>
+      <p>{{ ts.t('acquis.aucunAcquisEnfant') }}</p>
+    </div>
+  }
+
+  <div class="ptl-list">
+    @for (item of items(); track $index) {
+      <div class="ptl-item" [class.ptl-item--acquis]="item.type === 'acquis'" [class.ptl-item--appreciation]="item.type === 'appreciation'">
+        <div class="ptl-icon">{{ item.icon }}</div>
+        <div class="ptl-body">
+          <div class="ptl-meta">
+            <span class="ptl-name">{{ item.label }}</span>
+            <span class="ptl-date">{{ formatDate(item.date) }}</span>
+          </div>
+          @if (item.type === 'acquis') {
+            <p class="ptl-detail">
+              {{ niveauLabel(item.niveau!) }} — {{ item.competence }}@if (item.domaine) { <span class="ptl-domaine"> ({{ item.domaine }})</span> }
+            </p>
+          } @else {
+            <p class="ptl-detail">{{ item.texte }}</p>
+          }
+        </div>
+      </div>
+    }
+  </div>
+
+</div>

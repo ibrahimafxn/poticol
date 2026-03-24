@@ -9,6 +9,7 @@ import { ConfirmService } from '../../../core/services/confirm.service';
 import { PaginationComponent } from '../../../shared/pagination/pagination.component';
 import { smartFilter, paginate } from '../../../shared/utils/smart-filter';
 import { exportCsv } from '../../../shared/utils/export-csv';
+import { TranslationService } from '../../../core/services/translation.service';
 
 @Component({
   selector: 'app-eleves-list',
@@ -21,6 +22,7 @@ export class ElevesListComponent implements OnInit {
   private sectionsApi = inject(SectionsApiService);
   readonly auth       = inject(AuthService);
   private confirmSvc  = inject(ConfirmService);
+  readonly ts         = inject(TranslationService);
 
   eleves    = signal<Eleve[]>([]);
   sections  = signal<Section[]>([]);
@@ -28,6 +30,11 @@ export class ElevesListComponent implements OnInit {
   saving    = signal(false);
   error     = signal<string | null>(null);
   showForm  = signal(false);
+
+  readonly isEnseignant = computed(() =>
+    this.auth.hasRole('ENSEIGNANT') && !this.auth.hasRole('DIRECTEUR') && !this.auth.hasRole('ADMIN')
+  );
+  voirTousEleves = signal(false);
 
   // Champs du formulaire
   prenom        = signal('');
@@ -41,7 +48,13 @@ export class ElevesListComponent implements OnInit {
   page        = signal(1);
   readonly PAGE_SIZE = 12;
 
-  elevesActifs = computed(() => this.eleves().filter((e) => e.actif));
+  elevesActifs = computed(() => {
+    const actifs = this.eleves().filter((e) => e.actif);
+    if (!this.isEnseignant() || this.voirTousEleves()) return actifs;
+    const userId = this.auth.currentUser()?.userId ?? '';
+    const mesSectionIds = new Set(this.sections().filter(s => s.enseignantId === userId).map(s => s._id));
+    return actifs.filter(e => e.sectionId && mesSectionIds.has(e.sectionId));
+  });
 
   // Groupement par section (utilisé quand pas de recherche active)
   elevesParSection = computed(() => {

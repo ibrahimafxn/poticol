@@ -3,6 +3,7 @@ import {
   Get,
   Post,
   Put,
+  Patch,
   Delete,
   Body,
   Param,
@@ -52,6 +53,12 @@ export class ElevesController {
   @Roles(Role.ENSEIGNANT, Role.DIRECTEUR, Role.ADMIN)
   update(@Param('id') id: string, @Body() dto: UpdateEleveDto) {
     return this.elevesService.update(id, dto);
+  }
+
+  @Patch(':id/cantine')
+  @Roles(Role.ENSEIGNANT, Role.DIRECTEUR, Role.ADMIN)
+  setCantine(@Param('id') id: string, @Body('inscrit') inscrit: boolean) {
+    return this.elevesService.setCantine(id, inscrit);
   }
 
   @Delete(':id')

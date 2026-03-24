@@ -71,6 +71,15 @@ export class ElevesService {
     return eleve;
   }
 
+  async setCantine(id: string, inscrit: boolean) {
+    const eleve = await this.eleveModel
+      .findByIdAndUpdate(id, { inscritCantine: inscrit }, { returnDocument: 'after' })
+      .lean()
+      .exec();
+    if (!eleve) throw new NotFoundException('Élève introuvable');
+    return eleve;
+  }
+
   async archive(id: string) {
     const eleve = await this.eleveModel
       .findByIdAndUpdate(id, { actif: false }, { returnDocument: 'after' })

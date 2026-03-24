@@ -1,7 +1,7 @@
 <div class="eleve-detail">
-  <a [routerLink]="['/eleves']" class="back-link">← Retour à la liste</a>
+  <a [routerLink]="['/eleves']" class="back-link">{{ ts.t('eleves.retourListe') }}</a>
 
-  @if (loading()) { <p class="loading">Chargement du dossier...</p> }
+  @if (loading()) { <p class="loading">{{ ts.t('eleves.chargementDossier') }}</p> }
   @if (error()) { <div class="error-message" role="alert">{{ error() }}</div> }
 
   @if (eleve() && !editMode()) {
@@ -24,11 +24,11 @@
           <h2 class="ed-hero-name">{{ eleve()!.prenom }} {{ eleve()!.nom }}</h2>
           <div class="ed-hero-badges">
             @if (age(eleve()!) !== null) {
-              <span class="ed-badge ed-badge--age">🎂 {{ age(eleve()!) }} ans</span>
+              <span class="ed-badge ed-badge--age">🎂 {{ age(eleve()!) }} {{ ts.t('eleves.ans') }}</span>
             }
             <span class="ed-badge ed-badge--genre">{{ eleve()!.genre === 'Fille' ? '👧' : '👦' }} {{ eleve()!.genre }}</span>
             <span class="ed-badge" [class.ed-badge--actif]="eleve()!.actif" [class.ed-badge--archive]="!eleve()!.actif">
-              {{ eleve()!.actif ? '✅ Actif' : '📦 Archivé' }}
+              {{ eleve()!.actif ? '✅ ' + ts.t('eleves.actif') : '📦 ' + ts.t('eleves.archive') }}
             </span>
           </div>
         </div>
@@ -44,38 +44,59 @@
     <div class="ed-tiles">
       <div class="ed-tile">
         <span class="ed-tile-icon">📅</span>
-        <span class="ed-tile-label">Naissance</span>
+        <span class="ed-tile-label">{{ ts.t('eleves.naissance') }}</span>
         <span class="ed-tile-val">{{ eleve()!.dateNaissance | date:'dd/MM/yyyy' }}</span>
       </div>
       <div class="ed-tile">
         <span class="ed-tile-icon">{{ eleve()!.genre === 'Fille' ? '👧' : '👦' }}</span>
-        <span class="ed-tile-label">Genre</span>
+        <span class="ed-tile-label">{{ ts.t('eleves.genre') }}</span>
         <span class="ed-tile-val">{{ eleve()!.genre }}</span>
       </div>
       <div class="ed-tile">
         <span class="ed-tile-icon">{{ eleve()!.actif ? '✅' : '📦' }}</span>
-        <span class="ed-tile-label">Statut</span>
-        <span class="ed-tile-val">{{ eleve()!.actif ? 'Actif' : 'Archivé' }}</span>
+        <span class="ed-tile-label">{{ ts.t('eleves.statut') }}</span>
+        <span class="ed-tile-val">{{ eleve()!.actif ? ts.t('eleves.actif') : ts.t('eleves.archive') }}</span>
+      </div>
+      <div class="ed-tile" [class.ed-tile--cantine]="eleve()!.inscritCantine">
+        <span class="ed-tile-icon">🍽</span>
+        <span class="ed-tile-label">{{ ts.t('eleves.cantine') }}</span>
+        <span class="ed-tile-val">{{ eleve()!.inscritCantine ? ts.t('eleves.inscritCantine') : ts.t('eleves.nonInscritCantine') }}</span>
       </div>
     </div>
 
     <!-- ── Actions ── -->
     <div class="ed-actions">
-      <button class="ed-btn ed-btn--primary" (click)="startEdit()">✏️ Modifier</button>
+      @if (!auth.hasRole('PARENT')) {
+        <button class="ed-btn ed-btn--primary" (click)="startEdit()">✏️ {{ ts.t('eleves.modifier') }}</button>
+      }
       <a class="ed-btn ed-btn--secondary"
          [routerLink]="['/bulletin', eleve()!._id]"
          [queryParams]="{ periode: appreciationPeriode() }">
-        🖨 Bulletin
+        🖨 {{ ts.t('eleves.bulletin') }}
       </a>
-      <button class="ed-btn ed-btn--danger" (click)="archiver()" [disabled]="deleting()">
-        📦 {{ deleting() ? 'Archivage...' : 'Archiver' }}
-      </button>
+      @if (auth.hasRole('PARENT')) {
+        <a class="ed-btn ed-btn--primary" routerLink="/messages">
+          ✉️ {{ ts.t('eleves.ecrireEnseignant') }}
+        </a>
+      }
+      @if (auth.hasRole('ENSEIGNANT') || auth.hasRole('DIRECTEUR') || auth.hasRole('ADMIN')) {
+        <button class="ed-btn" [class.ed-btn--cantine-on]="eleve()!.inscritCantine"
+                [class.ed-btn--cantine-off]="!eleve()!.inscritCantine"
+                (click)="toggleCantine()" [disabled]="cantineSaving()">
+          🍽 {{ cantineSaving() ? ts.t('eleves.enregistrement') : (eleve()!.inscritCantine ? ts.t('eleves.desinscrireCantine') : ts.t('eleves.inscrireCantine')) }}
+        </button>
+      }
+      @if (!auth.hasRole('PARENT')) {
+        <button class="ed-btn ed-btn--danger" (click)="archiver()" [disabled]="deleting()">
+          📦 {{ deleting() ? ts.t('eleves.archivage') : ts.t('eleves.archiver') }}
+        </button>
+      }
     </div>
 
     <!-- ── Appréciation pédagogique ── -->
     <div class="ed-section">
       <div class="ed-section-header">
-        <div class="ed-section-title"><span>📝</span> Appréciation pédagogique</div>
+        <div class="ed-section-title"><span>📝</span> {{ ts.t('eleves.appreciation') }}</div>
         <div style="display:flex;gap:0.5rem;align-items:center">
           <select [value]="appreciationPeriode()"
                   (change)="appreciationPeriode.set($any($event.target).value); loadAppreciations()"
@@ -84,37 +105,41 @@
             <option value="2025-2026">2025-2026</option>
             <option value="2026-2027">2026-2027</option>
           </select>
-          <button class="btn-secondary btn-sm" (click)="showAppreciationForm.set(!showAppreciationForm())">
-            {{ showAppreciationForm() ? 'Annuler' : (appreciations().length ? '✏️ Modifier' : '+ Ajouter') }}
-          </button>
+          @if (!auth.hasRole('PARENT')) {
+            <button class="btn-secondary btn-sm" (click)="showAppreciationForm.set(!showAppreciationForm())">
+              {{ showAppreciationForm() ? ts.t('eleves.annuler') : (appreciations().length ? '✏️ ' + ts.t('eleves.modifier') : '+ ' + ts.t('common.add')) }}
+            </button>
+          }
         </div>
       </div>
       @if (showAppreciationForm()) {
         <div style="margin-top:0.75rem">
           <textarea [value]="appreciationTexte()"
                     (input)="appreciationTexte.set($any($event.target).value)"
-                    placeholder="Saisissez l'appréciation pour cette période…"></textarea>
+                    [placeholder]="ts.t('eleves.saisirAppreciation')"></textarea>
           <div class="form-actions" style="margin-top:0.5rem">
             <button class="btn-primary btn-sm" (click)="saveAppreciation()"
                     [disabled]="appreciationSaving() || !appreciationTexte().trim()">
-              {{ appreciationSaving() ? 'Enregistrement...' : 'Enregistrer' }}
+              {{ appreciationSaving() ? ts.t('eleves.enregistrement') : ts.t('eleves.enregistrer') }}
             </button>
           </div>
         </div>
       } @else if (appreciations().length > 0) {
         <p class="ed-appreciation-text">{{ appreciations()[0].texte }}</p>
       } @else {
-        <p class="ed-empty">Aucune appréciation pour cette période.</p>
+        <p class="ed-empty">{{ ts.t('eleves.aucuneAppreciation') }}</p>
       }
     </div>
 
     <!-- ── Responsables légaux ── -->
     <div class="ed-section">
       <div class="ed-section-header">
-        <div class="ed-section-title"><span>👨‍👩‍👧</span> Responsables légaux</div>
-        <button class="btn-secondary btn-sm" (click)="showResponsableForm.set(!showResponsableForm())">
-          {{ showResponsableForm() ? 'Annuler' : '+ Ajouter' }}
-        </button>
+        <div class="ed-section-title"><span>👨‍👩‍👧</span> {{ ts.t('eleves.responsables') }}</div>
+        @if (!auth.hasRole('PARENT')) {
+          <button class="btn-secondary btn-sm" (click)="showResponsableForm.set(!showResponsableForm())">
+            {{ showResponsableForm() ? ts.t('eleves.annuler') : '+ ' + ts.t('common.add') }}
+          </button>
+        }
       </div>
 
       @if (respSuccess()) { <p class="success">{{ respSuccess() }}</p> }
@@ -123,7 +148,7 @@
         <div class="parent-form">
           <div class="form-row">
             <div class="form-group">
-              <label>Lien</label>
+              <label>{{ ts.t('eleves.lien') }}</label>
               <select [value]="respType()" (change)="respType.set($any($event.target).value)">
                 @for (opt of typeResponsableOptions; track opt.value) {
                   <option [value]="opt.value">{{ opt.label }}</option>
@@ -131,48 +156,48 @@
               </select>
             </div>
             <div class="form-group">
-              <label>Prénom *</label>
+              <label>{{ ts.t('eleves.prenom') }} *</label>
               <input type="text" [value]="respPrenom()" (input)="respPrenom.set($any($event.target).value)" />
             </div>
             <div class="form-group">
-              <label>Nom *</label>
+              <label>{{ ts.t('eleves.nom') }} *</label>
               <input type="text" [value]="respNom()" (input)="respNom.set($any($event.target).value)" />
             </div>
           </div>
           <div class="form-row">
             <div class="form-group">
-              <label>Téléphone</label>
+              <label>{{ ts.t('eleves.telephone') }}</label>
               <input type="tel" [value]="respTelephone()" (input)="respTelephone.set($any($event.target).value)" placeholder="+223 XX XX XX XX" />
             </div>
             <div class="form-group">
-              <label>Email</label>
+              <label>{{ ts.t('eleves.email') }}</label>
               <input type="email" [value]="respEmail()" (input)="respEmail.set($any($event.target).value)" />
             </div>
           </div>
           <div class="form-row">
             <div class="form-group" style="flex:1 1 100%">
-              <label>Adresse</label>
+              <label>{{ ts.t('eleves.adresse') }}</label>
               <input type="text" [value]="respAdresse()" (input)="respAdresse.set($any($event.target).value)" placeholder="Rue, quartier, ville..." />
             </div>
           </div>
           <div class="form-row">
             <div class="form-group">
-              <label>Situation familiale</label>
+              <label>{{ ts.t('eleves.situationFamiliale') }}</label>
               <select [value]="respSituation()" (change)="respSituation.set($any($event.target).value)">
                 @for (opt of situationFamilialeOptions; track opt) {
-                  <option [value]="opt">{{ opt || '— Non renseigné —' }}</option>
+                  <option [value]="opt">{{ opt || ts.t('eleves.nonRenseigne') }}</option>
                 }
               </select>
             </div>
             <div class="form-group form-check" style="align-self:flex-end">
               <label>
                 <input type="checkbox" [checked]="respAutorite()" (change)="respAutorite.set($any($event.target).checked)" />
-                Autorité parentale
+                {{ ts.t('eleves.autoriteParentale') }}
               </label>
             </div>
           </div>
           <button class="btn-primary" (click)="addResponsable()" [disabled]="respLoading()">
-            {{ respLoading() ? 'Enregistrement...' : 'Ajouter le responsable' }}
+            {{ respLoading() ? ts.t('eleves.enregistrement') : ts.t('eleves.ajouterResponsable') }}
           </button>
         </div>
       }
@@ -186,7 +211,7 @@
                 <div class="ed-resp-name">
                   {{ r.prenom }} {{ r.nom }}
                   <span class="ed-resp-type">{{ typeLabel(r.type) }}</span>
-                  @if (r.autoriteParentale) { <span class="ed-badge-autorite">⚖️ Autorité</span> }
+                  @if (r.autoriteParentale) { <span class="ed-badge-autorite">⚖️ {{ ts.t('eleves.autoriteParentale') }}</span> }
                 </div>
                 <div class="ed-resp-chips">
                   @if (r.telephone)         { <span class="ed-chip">📞 {{ r.telephone }}</span> }
@@ -195,22 +220,26 @@
                   @if (r.situationFamiliale){ <span class="ed-chip">👨‍👩‍👧 {{ r.situationFamiliale }}</span> }
                 </div>
               </div>
-              <button class="btn-sm btn-danger" (click)="removeResponsable($index)">Supprimer</button>
+              @if (!auth.hasRole('PARENT')) {
+                <button class="btn-sm btn-danger" (click)="removeResponsable($index)">{{ ts.t('eleves.supprimer') }}</button>
+              }
             </div>
           }
         </div>
       } @else {
-        <p class="ed-empty">Aucun responsable légal enregistré.</p>
+        <p class="ed-empty">{{ ts.t('eleves.aucunResponsable') }}</p>
       }
     </div>
 
     <!-- ── Comptes parents ── -->
     <div class="ed-section">
       <div class="ed-section-header">
-        <div class="ed-section-title"><span>👤</span> Comptes parents</div>
-        <button class="btn-secondary btn-sm" (click)="openParentForm()">
-          {{ showParentForm() ? 'Annuler' : '+ Ajouter un compte' }}
-        </button>
+        <div class="ed-section-title"><span>👤</span> {{ ts.t('eleves.comptesParents') }}</div>
+        @if (!auth.hasRole('PARENT')) {
+          <button class="btn-secondary btn-sm" (click)="openParentForm()">
+            {{ showParentForm() ? ts.t('eleves.annuler') : '+ ' + ts.t('eleves.ajouterCompte') }}
+          </button>
+        }
       </div>
 
       @if (parentSuccess()) { <p class="success">{{ parentSuccess() }}</p> }
@@ -218,9 +247,9 @@
       @if (showParentForm()) {
         <div class="parent-form">
           <div class="form-group">
-            <label>Sélectionner un parent</label>
+            <label>{{ ts.t('eleves.selectionnerParent') }}</label>
             <input type="text" [value]="parentSearch()" (input)="parentSearch.set($any($event.target).value)"
-              placeholder="Rechercher par nom ou email..." />
+              [placeholder]="ts.t('eleves.rechercherParent')" />
           </div>
           <div class="parent-picker">
             @for (p of filteredParents(); track p._id) {
@@ -231,27 +260,27 @@
               </div>
             }
             @if (filteredParents().length === 0 && parentSearch().length > 0) {
-              <div class="parent-pick-item" style="color:var(--color-text-light);cursor:default">Aucun résultat</div>
+              <div class="parent-pick-item" style="color:var(--color-text-light);cursor:default">{{ ts.t('eleves.aucunResultatParent') }}</div>
             }
             <div class="parent-pick-item" [class.selected]="selectedParentId() === 'new'"
                  (click)="selectedParentId.set('new')">
-              <span class="parent-name">+ Créer un nouveau compte</span>
+              <span class="parent-name">{{ ts.t('eleves.creerNouveauCompte') }}</span>
             </div>
           </div>
           @if (isNewParent()) {
             <div class="form-row" style="margin-top:0.75rem">
               <div class="form-group">
-                <label>Email</label>
+                <label>{{ ts.t('eleves.email') }}</label>
                 <input type="email" [value]="parentEmail()" (input)="parentEmail.set($any($event.target).value)" placeholder="parent@exemple.com" />
               </div>
               <div class="form-group">
-                <label>Mot de passe provisoire</label>
-                <input type="password" [value]="parentPassword()" (input)="parentPassword.set($any($event.target).value)" placeholder="Min. 8 caractères" />
+                <label>{{ ts.t('eleves.motDePasseProvisoire') }}</label>
+                <input type="password" [value]="parentPassword()" (input)="parentPassword.set($any($event.target).value)" [placeholder]="ts.t('eleves.minCaracteres')" />
               </div>
             </div>
           }
           <button class="btn-primary" (click)="createParent()" [disabled]="parentLoading() || !selectedParentId()">
-            {{ parentLoading() ? 'En cours...' : (isNewParent() ? 'Créer et lier' : 'Lier ce parent') }}
+            {{ parentLoading() ? ts.t('eleves.enCours') : (isNewParent() ? ts.t('eleves.creerEtLier') : ts.t('eleves.lierParent')) }}
           </button>
         </div>
       }
@@ -270,34 +299,36 @@
                   <span class="ed-chip">✉️ {{ p.email }}</span>
                 </div>
               </div>
-              <button class="btn-sm btn-danger" (click)="unlinkParent(p._id, p.email)">Délier</button>
+              @if (!auth.hasRole('PARENT')) {
+                <button class="btn-sm btn-danger" (click)="unlinkParent(p._id, p.email)">{{ ts.t('eleves.delierParent') }}</button>
+              }
             </div>
           }
         </div>
       } @else {
-        <p class="ed-empty">Aucun compte parent lié à cet élève.</p>
+        <p class="ed-empty">{{ ts.t('eleves.aucunParent') }}</p>
       }
     </div>
   }
 
   <!-- ── Formulaire d'édition ── -->
   @if (editMode()) {
-    <h3>Modifier l'élève</h3>
+    <h3>{{ ts.t('eleves.modifierEleve') }}</h3>
     <div class="form-card">
       <div class="form-group">
-        <label>Prénom</label>
+        <label>{{ ts.t('eleves.prenom') }}</label>
         <input type="text" [value]="prenom()" (input)="prenom.set($any($event.target).value)" />
       </div>
       <div class="form-group">
-        <label>Nom</label>
+        <label>{{ ts.t('eleves.nom') }}</label>
         <input type="text" [value]="nom()" (input)="nom.set($any($event.target).value)" />
       </div>
       <div class="form-group">
-        <label>Date de naissance</label>
+        <label>{{ ts.t('eleves.dateNaissance') }}</label>
         <input type="date" [value]="dateNaissance()" (input)="dateNaissance.set($any($event.target).value)" />
       </div>
       <div class="form-group">
-        <label>Genre</label>
+        <label>{{ ts.t('eleves.genre') }}</label>
         <select [value]="genre()" (change)="genre.set($any($event.target).value)">
           @for (g of genreOptions; track g) {
             <option [value]="g">{{ g }}</option>
@@ -306,9 +337,9 @@
       </div>
       <div class="form-actions">
         <button class="btn-primary" (click)="saveEdit()" [disabled]="saving()">
-          {{ saving() ? 'Enregistrement...' : 'Sauvegarder' }}
+          {{ saving() ? ts.t('eleves.enregistrement') : ts.t('eleves.sauvegarder') }}
         </button>
-        <button class="btn-secondary" (click)="editMode.set(false)">Annuler</button>
+        <button class="btn-secondary" (click)="editMode.set(false)">{{ ts.t('eleves.annuler') }}</button>
       </div>
     </div>
   }

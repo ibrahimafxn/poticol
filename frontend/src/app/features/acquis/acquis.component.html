@@ -49,8 +49,8 @@
               <span class="child-kpi-lbl">{{ ts.t('acquis.enCours') }}</span>
             </div>
             <div class="child-kpi child-kpi--non">
-              <span class="child-kpi-val">{{ stats.nonAcquis }}</span>
-              <span class="child-kpi-lbl">{{ ts.t('acquis.nonAcquis') }}</span>
+              <span class="child-kpi-val">{{ stats.nonEvalue }}</span>
+              <span class="child-kpi-lbl">{{ ts.t('acquis.nonEvalue') }}</span>
             </div>
             <div class="child-kpi child-kpi--total">
               <span class="child-kpi-val">{{ stats.total }}</span>
@@ -76,8 +76,7 @@
             <div class="child-acquis-list">
               @for (acquis of card.acquisList; track acquis._id) {
                 <div class="acquis-item"
-                  [class.acquis-item--acquis]="acquis.niveau === 'acquis'"
-                  [class.acquis-item--depasse]="acquis.niveau === 'depasse'">
+                  [class.acquis-item--acquis]="acquis.niveau === 'acquis'">
                   <span class="acquis-competence">{{ acquis.competence }}</span>
                   <span class="acquis-niveau niveau-{{ acquis.niveau }}">
                     {{ niveauLabels[acquis.niveau] }}
@@ -142,8 +141,8 @@
             <span class="acquis-stat-lbl">{{ ts.t('acquis.enCours') }}</span>
           </div>
           <div class="acquis-stat-item acquis-stat--non">
-            <span class="acquis-stat-val">{{ s.nonAcquis }}</span>
-            <span class="acquis-stat-lbl">{{ ts.t('acquis.nonAcquis') }}</span>
+            <span class="acquis-stat-val">{{ s.nonEvalue }}</span>
+            <span class="acquis-stat-lbl">{{ ts.t('acquis.nonEvalue') }}</span>
           </div>
           <div class="acquis-stat-item acquis-stat--vide">
             <span class="acquis-stat-val">{{ s.nonSaisi }}</span>
@@ -181,8 +180,7 @@
 
         @for (acquis of acquisPaged(); track acquis._id) {
           <div class="acquis-item"
-            [class.acquis-item--acquis]="acquis.niveau === 'acquis'"
-            [class.acquis-item--depasse]="acquis.niveau === 'depasse'">
+            [class.acquis-item--acquis]="acquis.niveau === 'acquis'">
             <span class="acquis-competence">{{ acquis.competence }}</span>
             @if (editingId() === acquis._id) {
               <div class="niveau-choices">
@@ -287,10 +285,10 @@
             </div>
           </div>
           <div class="synth-kpi-card synth-kpi--non">
-            <div class="synth-kpi-icon">❌</div>
+            <div class="synth-kpi-icon">⏳</div>
             <div class="synth-kpi-body">
-              <div class="synth-kpi-val">{{ s.totaux.nonAcquis }}</div>
-              <div class="synth-kpi-lbl">{{ ts.t('acquis.nonAcquis') }}</div>
+              <div class="synth-kpi-val">{{ s.totaux.nonEvalue }}</div>
+              <div class="synth-kpi-lbl">{{ ts.t('acquis.nonEvalue') }}</div>
             </div>
           </div>
           <div class="synth-kpi-card synth-kpi--eleves">
@@ -331,8 +329,8 @@
                   <th (click)="sortSynthese('enCours')" class="sortable">
                     {{ ts.t('acquis.enCours') }} {{ synthSortField() === 'enCours' ? (synthSortAsc() ? '↑' : '↓') : '' }}
                   </th>
-                  <th (click)="sortSynthese('nonAcquis')" class="sortable">
-                    {{ ts.t('acquis.nonAcquis') }} {{ synthSortField() === 'nonAcquis' ? (synthSortAsc() ? '↑' : '↓') : '' }}
+                  <th (click)="sortSynthese('nonEvalue')" class="sortable">
+                    {{ ts.t('acquis.nonEvalue') }} {{ synthSortField() === 'nonEvalue' ? (synthSortAsc() ? '↑' : '↓') : '' }}
                   </th>
                   <th (click)="sortSynthese('total')" class="sortable">
                     Total {{ synthSortField() === 'total' ? (synthSortAsc() ? '↑' : '↓') : '' }}
@@ -354,7 +352,7 @@
                     <td>{{ sectionNom(row.sectionId) }}</td>
                     <td class="cell-acquis">{{ row.acquis }}</td>
                     <td class="cell-encours">{{ row.enCours }}</td>
-                    <td class="cell-non">{{ row.nonAcquis }}</td>
+                    <td class="cell-non">{{ row.nonEvalue }}</td>
                     <td>{{ row.total }}</td>
                     <td>
                       <div class="mini-progress">

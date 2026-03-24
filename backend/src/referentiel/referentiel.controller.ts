@@ -38,9 +38,9 @@ export class ReferentielController {
     return this.referentielService.findByEcole(ecoleId, niveau);
   }
 
-  /** POST / — création d'une compétence (DIRECTEUR, ADMIN) */
+  /** POST / — création d'une compétence (ENSEIGNANT, DIRECTEUR, ADMIN) */
   @Post()
-  @Roles(Role.DIRECTEUR, Role.ADMIN)
+  @Roles(Role.ENSEIGNANT, Role.DIRECTEUR, Role.ADMIN)
   create(@Body() dto: CreateCompetenceRefDto) {
     return this.referentielService.create(dto);
   }
@@ -61,9 +61,9 @@ export class ReferentielController {
     return this.referentielService.apply(dto, req.user.userId);
   }
 
-  /** PUT /:id — modification (DIRECTEUR, ADMIN) */
+  /** PUT /:id — modification (ENSEIGNANT, DIRECTEUR, ADMIN) */
   @Put(':id')
-  @Roles(Role.DIRECTEUR, Role.ADMIN)
+  @Roles(Role.ENSEIGNANT, Role.DIRECTEUR, Role.ADMIN)
   update(@Param('id') id: string, @Body() dto: UpdateCompetenceRefDto) {
     return this.referentielService.update(id, dto);
   }

@@ -1,36 +1,38 @@
 <div class="eleves-list">
   <div class="list-header">
-    <h2>Liste des élèves</h2>
-    <div class="header-actions">
-      <button class="btn-secondary" (click)="exportEleves()">⬇ Export CSV</button>
-      <button class="btn-primary" (click)="openForm()">+ Nouvel élève</button>
-    </div>
+    <h2>{{ ts.t('eleves.title') }}</h2>
+    @if (!auth.hasRole('PARENT')) {
+      <div class="header-actions">
+        <button class="btn-secondary" (click)="exportEleves()">⬇ {{ ts.t('eleves.exportCsv') }}</button>
+        <button class="btn-primary" (click)="openForm()">+ {{ ts.t('eleves.nouvelEleve') }}</button>
+      </div>
+    }
   </div>
 
   @if (error()) {
     <div class="error-message" role="alert">
       {{ error() }}
-      <button (click)="loadEleves()">Réessayer</button>
+      <button (click)="loadEleves()">{{ ts.t('common.error') }}</button>
     </div>
   }
 
   @if (showForm()) {
     <div class="form-card">
-      <h3>Nouvel élève</h3>
+      <h3>{{ ts.t('eleves.nouvelEleve') }}</h3>
       <div class="form-group">
-        <label>Prénom</label>
-        <input type="text" [value]="prenom()" (input)="prenom.set($any($event.target).value)" placeholder="Prénom" />
+        <label>{{ ts.t('eleves.prenom') }}</label>
+        <input type="text" [value]="prenom()" (input)="prenom.set($any($event.target).value)" [placeholder]="ts.t('eleves.prenom')" />
       </div>
       <div class="form-group">
-        <label>Nom</label>
-        <input type="text" [value]="nom()" (input)="nom.set($any($event.target).value)" placeholder="Nom de famille" />
+        <label>{{ ts.t('eleves.nom') }}</label>
+        <input type="text" [value]="nom()" (input)="nom.set($any($event.target).value)" [placeholder]="ts.t('eleves.nomFamille')" />
       </div>
       <div class="form-group">
-        <label>Date de naissance</label>
+        <label>{{ ts.t('eleves.dateNaissance') }}</label>
         <input type="date" [value]="dateNaissance()" (input)="dateNaissance.set($any($event.target).value)" />
       </div>
       <div class="form-group">
-        <label>Genre</label>
+        <label>{{ ts.t('eleves.genre') }}</label>
         <select [value]="genre()" (change)="genre.set($any($event.target).value)">
           @for (g of genreOptions; track g) {
             <option [value]="g">{{ g }}</option>
@@ -39,24 +41,36 @@
       </div>
       <div class="form-actions">
         <button class="btn-primary" (click)="createEleve()" [disabled]="saving()">
-          {{ saving() ? 'Enregistrement...' : 'Créer' }}
+          {{ saving() ? ts.t('eleves.enregistrement') : ts.t('eleves.creer') }}
         </button>
-        <button class="btn-secondary" (click)="showForm.set(false)">Annuler</button>
+        <button class="btn-secondary" (click)="showForm.set(false)">{{ ts.t('eleves.annuler') }}</button>
       </div>
     </div>
   }
 
   @if (loading()) {
-    <p class="loading">Chargement...</p>
+    <p class="loading">{{ ts.t('common.loading') }}</p>
+  }
+
+  <!-- Filtre section enseignant -->
+  @if (isEnseignant()) {
+    <div class="section-filter-toggle">
+      <button class="btn-secondary btn-sm" (click)="voirTousEleves.set(!voirTousEleves())">
+        {{ voirTousEleves() ? '👁️ Ma classe uniquement' : '👁️ Voir tous les élèves' }}
+      </button>
+      @if (!voirTousEleves()) {
+        <span class="filter-label">Affichage : ma classe</span>
+      }
+    </div>
   }
 
   <!-- Barre de recherche -->
   <div class="search-row">
     <div class="search-bar">
       <input type="text" [value]="searchQuery()" (input)="onSearch($any($event.target).value)"
-        placeholder="Rechercher par prénom ou nom…" />
+        [placeholder]="ts.t('eleves.rechercherEleve')" />
     </div>
-    <span class="result-count">{{ elevesActifs().length }} élève(s)</span>
+    <span class="result-count">{{ elevesActifs().length }} {{ ts.t('eleves.eleveCount') }}</span>
   </div>
 
   @if (!loading()) {
@@ -64,7 +78,7 @@
     <!-- ── Vue RECHERCHE : liste plate paginée ── -->
     @if (searchQuery()) {
       @if (paged().length === 0) {
-        <p class="empty">Aucun résultat pour "{{ searchQuery() }}".</p>
+        <p class="empty">{{ ts.t('eleves.aucunResultat') }} "{{ searchQuery() }}".</p>
       } @else {
         <ul class="eleves-grid">
           @for (eleve of paged(); track eleve._id) {
@@ -85,12 +99,15 @@
                   @if (sectionLabel(eleve)) {
                     <span class="ec-niveau-badge">{{ sectionLabel(eleve) }}</span>
                   }
+                  @if (eleve.inscritCantine) {
+                    <span class="ec-cantine-badge" title="{{ ts.t('eleves.inscritCantine') }}">🍽</span>
+                  }
                 </div>
                 <div class="ec-body">
                   <div class="ec-prenom">{{ eleve.prenom }}</div>
                   <div class="ec-nom">{{ eleve.nom }}</div>
                   @if (age(eleve) !== null) {
-                    <div class="ec-age">{{ age(eleve) }} ans</div>
+                    <div class="ec-age">{{ age(eleve) }} {{ ts.t('eleves.ans') }}</div>
                   }
                 </div>
               </a>
@@ -105,7 +122,7 @@
 
       <!-- ── Vue PAR SECTION ── -->
       @if (elevesActifs().length === 0) {
-        <p class="empty">Aucun élève inscrit.</p>
+        <p class="empty">{{ ts.t('eleves.aucunEleve') }}</p>
       }
 
       @for (group of elevesParSection(); track (group.section?._id ?? '__sans__')) {
@@ -116,11 +133,11 @@
             @if (group.section) {
               <span class="section-group-badge niveau-{{ group.section.niveau | lowercase }}">{{ group.section.niveau }}</span>
               <span class="section-group-nom">{{ group.section.nom }}</span>
-              <span class="section-group-count">{{ group.eleves.length }} / {{ group.section.capacite }} élèves</span>
+              <span class="section-group-count">{{ group.eleves.length }} / {{ group.section.capacite }} {{ ts.t('eleves.eleveCount') }}</span>
             } @else {
               <span class="section-group-badge niveau-none">—</span>
-              <span class="section-group-nom" style="color:var(--color-text-light)">Sans section</span>
-              <span class="section-group-count">{{ group.eleves.length }} élève(s)</span>
+              <span class="section-group-nom" style="color:var(--color-text-light)">{{ ts.t('eleves.sansSection') }}</span>
+              <span class="section-group-count">{{ group.eleves.length }} {{ ts.t('eleves.eleveCount') }}</span>
             }
           </div>
 
@@ -144,12 +161,15 @@
                     @if (sectionLabel(eleve)) {
                       <span class="ec-niveau-badge">{{ sectionLabel(eleve) }}</span>
                     }
+                    @if (eleve.inscritCantine) {
+                      <span class="ec-cantine-badge" title="{{ ts.t('eleves.inscritCantine') }}">🍽</span>
+                    }
                   </div>
                   <div class="ec-body">
                     <div class="ec-prenom">{{ eleve.prenom }}</div>
                     <div class="ec-nom">{{ eleve.nom }}</div>
                     @if (age(eleve) !== null) {
-                      <div class="ec-age">{{ age(eleve) }} ans</div>
+                      <div class="ec-age">{{ age(eleve) }} {{ ts.t('eleves.ans') }}</div>
                     }
                   </div>
                 </a>

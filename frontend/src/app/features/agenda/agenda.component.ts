@@ -10,6 +10,7 @@ import {
 import { SectionsApiService, Section } from '../../core/services/sections-api.service';
 import { AuthService } from '../../core/auth/auth.service';
 import { ConfirmService } from '../../core/services/confirm.service';
+import { AgendaBadgeService } from '../../core/services/agenda-badge.service';
 
 @Component({
   selector: 'app-agenda',
@@ -18,10 +19,11 @@ import { ConfirmService } from '../../core/services/confirm.service';
   templateUrl: './agenda.component.html',
 })
 export class AgendaComponent implements OnInit {
-  private agendaApi   = inject(AgendaApiService);
-  private sectionsApi = inject(SectionsApiService);
-  readonly auth       = inject(AuthService);
-  private confirmSvc  = inject(ConfirmService);
+  private agendaApi    = inject(AgendaApiService);
+  private sectionsApi  = inject(SectionsApiService);
+  readonly auth        = inject(AuthService);
+  private confirmSvc   = inject(ConfirmService);
+  private agendaBadge  = inject(AgendaBadgeService);
 
   readonly ecoleId = this.auth.currentUser()?.ecoleId ?? '';
 
@@ -103,6 +105,7 @@ export class AgendaComponent implements OnInit {
         next: ({ evenements, sections }) => {
           this.evenements.set(evenements);
           this.sections.set(sections);
+          if (this.auth.hasRole('PARENT')) this.agendaBadge.markAllAsSeen(evenements);
         },
         error: () => this.error.set("Impossible de charger l'agenda."),
       });

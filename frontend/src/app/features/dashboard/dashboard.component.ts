@@ -43,13 +43,12 @@ export class DashboardComponent implements OnInit {
     const total = Object.values(p).reduce((s, v) => s + v, 0);
     if (total === 0) return [];
     const colors: Record<string, string> = {
-      acquis: '#2e7d32', depasse: '#1565c0', en_cours: '#fb8c00', non_acquis: '#e53935',
+      acquis: '#2e7d32', en_cours: '#fb8c00', non_evalue: '#6b7280',
     };
     const labels: Record<string, string> = {
       acquis: this.ts.t('acquis.acquis'),
-      depasse: this.ts.t('acquis.depasse'),
       en_cours: this.ts.t('acquis.enCours'),
-      non_acquis: this.ts.t('acquis.nonAcquis'),
+      non_evalue: this.ts.t('acquis.nonEvalue'),
     };
     let offset = 0;
     return Object.entries(p).map(([key, count]) => {

@@ -98,7 +98,7 @@ describe('DashboardService', () => {
         { niveau: NiveauMaitrise.ACQUIS },
         { niveau: NiveauMaitrise.DEPASSE },
         { niveau: NiveauMaitrise.EN_COURS },
-        { niveau: NiveauMaitrise.NON_ACQUIS },
+        { niveau: NiveauMaitrise.NON_EVALUE },
       ];
       const service = makeService({ acquis });
       const result = await service.getSyntheseAcquis(ECOLE_ID.toHexString(), '2026-S1');

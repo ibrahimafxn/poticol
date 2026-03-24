@@ -4,10 +4,9 @@ import { Document, Types } from 'mongoose';
 export type AcquisDocument = Acquis & Document;
 
 export enum NiveauMaitrise {
-  NON_ACQUIS      = 'non_acquis',
-  EN_COURS        = 'en_cours',
-  ACQUIS          = 'acquis',
-  DEPASSE         = 'depasse',
+  NON_EVALUE = 'non_evalue',
+  EN_COURS   = 'en_cours',
+  ACQUIS     = 'acquis',
 }
 
 @Schema({ timestamps: true, collection: 'acquis' })

@@ -24,7 +24,7 @@ export class ReferentielService {
     return this.model.create({
       ecoleId: new Types.ObjectId(dto.ecoleId),
       niveau: dto.niveau,
-      domaine: dto.domaine ?? null,
+      domaine: dto.domaine,
       libelle: dto.libelle,
       ordre: dto.ordre ?? 0,
     });

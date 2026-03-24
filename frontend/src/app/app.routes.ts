@@ -2,17 +2,31 @@ import { Routes } from '@angular/router';
 import { authGuard } from './core/guards/auth.guard';
 
 export const routes: Routes = [
-  { path: '', redirectTo: 'dashboard', pathMatch: 'full' },
+  { path: '', redirectTo: 'parent-dashboard', pathMatch: 'full' },
   {
     path: 'login',
     loadComponent: () =>
       import('./features/auth/login/login.component').then((m) => m.LoginComponent),
   },
   {
+    path: 'parent-dashboard',
+    canActivate: [authGuard],
+    loadComponent: () =>
+      import('./features/parent-dashboard/parent-dashboard.component').then((m) => m.ParentDashboardComponent),
+  },
+  {
     path: 'dashboard',
     canActivate: [authGuard],
     loadComponent: () =>
       import('./features/dashboard/dashboard.component').then((m) => m.DashboardComponent),
+  },
+  {
+    path: 'tableau-de-bord-enseignant',
+    canActivate: [authGuard],
+    loadComponent: () =>
+      import('./features/tableau-de-bord-enseignant/tableau-de-bord-enseignant.component').then(
+        (m) => m.TableauDeBordEnseignantComponent,
+      ),
   },
   {
     path: 'messages',
@@ -32,12 +46,8 @@ export const routes: Routes = [
     loadComponent: () =>
       import('./features/acquis/acquis.component').then((m) => m.AcquisComponent),
   },
-  {
-    path: 'portfolio',
-    canActivate: [authGuard],
-    loadComponent: () =>
-      import('./features/portfolio/portfolio.component').then((m) => m.PortfolioComponent),
-  },
+  // Portfolio temporairement désactivé (S9-02) — composant conservé pour réactivation
+  // { path: 'portfolio', canActivate: [authGuard], loadComponent: () => import('./features/portfolio/portfolio.component').then((m) => m.PortfolioComponent) },
   {
     path: 'sections',
     canActivate: [authGuard],
@@ -132,5 +142,17 @@ export const routes: Routes = [
     loadComponent: () =>
       import('./features/journal/journal.component').then((m) => m.JournalComponent),
   },
-  { path: '**', redirectTo: 'dashboard' },
+  {
+    path: 'journal-de-vie',
+    canActivate: [authGuard],
+    loadComponent: () =>
+      import('./features/parent-timeline/parent-timeline.component').then((m) => m.ParentTimelineComponent),
+  },
+  {
+    path: 'consentements',
+    canActivate: [authGuard],
+    loadComponent: () =>
+      import('./features/consentements/consentements.component').then((m) => m.ConsentsComponent),
+  },
+  { path: '**', redirectTo: 'parent-dashboard' },
 ];

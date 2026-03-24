@@ -1,0 +1,166 @@
+<div class="parent-dash">
+
+  <div class="parent-dash-header">
+    <h1>🏡 {{ ts.t('nav.monEspace') }}</h1>
+    @if (loading()) { <p class="loading">{{ ts.t('common.loading') }}</p> }
+  </div>
+
+  <!-- ── Mes enfants ── -->
+  <section class="pd-section">
+    <h2 class="pd-section-title">👶 {{ ts.t('parentDashboard.mesEnfants') }}</h2>
+    @if (!loading() && enfants().length === 0) {
+      <p class="pd-empty">{{ ts.t('parentDashboard.aucunEnfant') }}</p>
+    }
+    <div class="pd-enfants">
+      @for (enfant of enfants(); track enfant._id) {
+        <div class="pd-enfant-card">
+          <div class="pd-enfant-avatar">{{ initiales(enfant) }}</div>
+          <div class="pd-enfant-info">
+            <strong class="pd-enfant-name">{{ enfant.prenom }} {{ enfant.nom }}</strong>
+            <span class="pd-enfant-genre">{{ enfant.genre === 'Fille' ? '👧' : '👦' }} {{ genreLabel(enfant.genre) }}</span>
+          </div>
+          <div class="pd-enfant-actions">
+            <a [routerLink]="['/eleves', enfant._id]" class="pd-btn">📋 {{ ts.t('parentDashboard.dossier') }}</a>
+            <a [routerLink]="['/bulletin', enfant._id]" class="pd-btn pd-btn--primary">📄 {{ ts.t('nav.bulletin') }}</a>
+            <a [routerLink]="['/acquis']" class="pd-btn">🎯 {{ ts.t('nav.acquis') }}</a>
+          </div>
+
+          <!-- Appréciation pédagogique -->
+          <div class="pd-subsection">
+            <div class="pd-subsection-title">📝 {{ ts.t('parentDashboard.appreciationTitle') }}</div>
+            @if (appreciationsParEnfant()[enfant._id].length > 0) {
+              <p class="pd-appreciation-text">{{ appreciationsParEnfant()[enfant._id][0].texte }}</p>
+            } @else {
+              <p class="pd-empty-sm">{{ ts.t('parentDashboard.aucuneAppreciation') }}</p>
+            }
+          </div>
+
+          <!-- Responsables légaux -->
+          <div class="pd-subsection">
+            <div class="pd-subsection-title">👨‍👩‍👧 {{ ts.t('parentDashboard.responsablesTitle') }}</div>
+            @if (responsablesParEnfant()[enfant._id].length > 0) {
+              <div class="pd-resp-list">
+                @for (r of responsablesParEnfant()[enfant._id]; track $index) {
+                  <div class="pd-resp-item">
+                    <div class="pd-resp-avatar">{{ respInitiales(r) }}</div>
+                    <div class="pd-resp-info">
+                      <span class="pd-resp-name">{{ r.prenom }} {{ r.nom }}</span>
+                      <span class="pd-resp-type">{{ typeResponsable(r.type) }}</span>
+                      @if (r.telephone) { <span class="pd-resp-chip">📞 {{ r.telephone }}</span> }
+                      @if (r.email)     { <span class="pd-resp-chip">✉️ {{ r.email }}</span> }
+                    </div>
+                  </div>
+                }
+              </div>
+            } @else {
+              <p class="pd-empty-sm">{{ ts.t('parentDashboard.aucunResponsable') }}</p>
+            }
+          </div>
+
+        </div>
+      }
+    </div>
+  </section>
+
+  <!-- ── Grille de widgets ── -->
+  <div class="pd-grid">
+
+    <!-- Widget présences du mois -->
+    @if (enfants().length > 0) {
+      <section class="pd-widget pd-widget--presences">
+        <h2 class="pd-widget-title">📆 {{ ts.t('parentDashboard.presencesMois') }} — {{ moisLabel() }}</h2>
+        <div class="pd-presence-stats">
+          <div class="pd-ps-item pd-ps-item--present">
+            <span class="pd-ps-num">{{ presentsCount }}</span>
+            <span class="pd-ps-label">{{ ts.t('presences.present') }}</span>
+          </div>
+          <div class="pd-ps-item pd-ps-item--absent">
+            <span class="pd-ps-num">{{ absentsCount }}</span>
+            <span class="pd-ps-label">{{ ts.t('presences.absent') }}</span>
+          </div>
+          <div class="pd-ps-item pd-ps-item--taux">
+            <span class="pd-ps-num">{{ tauxPresence }}%</span>
+            <span class="pd-ps-label">{{ ts.t('parentDashboard.taux') }}</span>
+          </div>
+        </div>
+        <div class="pd-presence-bar">
+          <div class="pd-presence-bar-fill" [style.width]="tauxPresence + '%'"></div>
+        </div>
+        @if (presencesMois().length === 0 && !loading()) {
+          <p class="pd-empty">{{ ts.t('parentDashboard.aucuneDonnee') }}</p>
+        }
+      </section>
+    }
+
+    <!-- Widget messages -->
+    <section class="pd-widget pd-widget--messages">
+      <h2 class="pd-widget-title">✉️ {{ ts.t('parentDashboard.messagerie') }}</h2>
+      <div class="pd-msg-count" [class.pd-msg-count--unread]="messagesNonLus() > 0">
+        <span class="pd-msg-num">{{ messagesNonLus() }}</span>
+        <span class="pd-msg-label">{{ messagesNonLus() !== 1 ? ts.t('parentDashboard.messagesNonLus') : ts.t('parentDashboard.messageNonLu') }}</span>
+      </div>
+      <a routerLink="/messages" class="pd-link">{{ ts.t('parentDashboard.ouvrirMessagerie') }}</a>
+    </section>
+
+    <!-- Widget agenda -->
+    <section class="pd-widget pd-widget--agenda">
+      <h2 class="pd-widget-title">📅 {{ ts.t('parentDashboard.prochainsEvenements') }}</h2>
+      @if (evenements().length === 0) {
+        <p class="pd-empty">{{ ts.t('dashboard.aucunEvenement') }}</p>
+      }
+      <ul class="pd-event-list">
+        @for (evt of evenements(); track evt._id) {
+          <li class="pd-event-item">
+            <span class="pd-event-dot" [style.background]="typeColor(evt.type)"></span>
+            <div class="pd-event-body">
+              <span class="pd-event-date">{{ formatDate(evt.dateDebut) }}</span>
+              <span class="pd-event-title">{{ evt.titre }}</span>
+            </div>
+          </li>
+        }
+      </ul>
+      <a routerLink="/agenda" class="pd-link">{{ ts.t('parentDashboard.voirAgenda') }}</a>
+    </section>
+
+    <!-- Widget acquis validés -->
+    @if (acquisEnfant().length > 0) {
+      <section class="pd-widget pd-widget--acquis">
+        <h2 class="pd-widget-title">🎯 {{ ts.t('parentDashboard.competencesMatrisees') }}</h2>
+        <ul class="pd-acquis-list">
+          @for (a of acquisEnfant(); track a._id) {
+            <li class="pd-acquis-item">
+              <span class="pd-acquis-niveau">{{ niveauLabel(a.niveau) }}</span>
+              <span class="pd-acquis-comp">{{ a.competence }}</span>
+              @if (a.domaine) { <span class="pd-acquis-domaine">{{ a.domaine }}</span> }
+            </li>
+          }
+        </ul>
+        <a routerLink="/acquis" class="pd-link">{{ ts.t('parentDashboard.toutesCompetences') }}</a>
+      </section>
+    }
+
+    <!-- Raccourcis -->
+    <section class="pd-widget pd-widget--links">
+      <h2 class="pd-widget-title">🔗 {{ ts.t('parentDashboard.accesRapides') }}</h2>
+      <div class="pd-quick-links">
+        <a routerLink="/journal-de-vie" class="pd-quick-link">
+          <span class="pd-ql-icon">📖</span>
+          <span>{{ ts.t('nav.journalDeVie') }}</span>
+        </a>
+        <a routerLink="/consentements" class="pd-quick-link">
+          <span class="pd-ql-icon">🔐</span>
+          <span>{{ ts.t('parentDashboard.consentements') }}</span>
+        </a>
+        <a routerLink="/agenda" class="pd-quick-link">
+          <span class="pd-ql-icon">📅</span>
+          <span>{{ ts.t('parentDashboard.agendaEcole') }}</span>
+        </a>
+        <a routerLink="/galerie" class="pd-quick-link">
+          <span class="pd-ql-icon">🖼️</span>
+          <span>{{ ts.t('parentDashboard.galeriePhotos') }}</span>
+        </a>
+      </div>
+    </section>
+
+  </div>
+</div>

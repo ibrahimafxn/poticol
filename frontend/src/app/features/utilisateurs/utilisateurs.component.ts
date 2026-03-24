@@ -37,10 +37,19 @@ export class UtilisateursComponent implements OnInit {
 
   filteredUsers = computed(() => {
     const role = this.filterRole();
-    const byRole = role
-      ? this.users().filter((u) => u.roles.includes(role))
-      : this.users().filter((u) => !u.roles.includes('PARENT'));
+    const byRole = role === 'PARENT'
+      ? this.users().filter((u) => u.roles.includes('PARENT'))
+      : role
+        ? this.users().filter((u) => u.roles.includes(role) && !u.roles.includes('PARENT'))
+        : this.users().filter((u) => !u.roles.includes('PARENT'));
     return smartFilter(byRole, this.searchQuery(), ['prenom', 'nom', 'email']);
+  });
+
+  isEditingParent = computed(() => {
+    const id = this.editingId();
+    if (!id) return false;
+    const u = this.users().find((x) => x._id === id);
+    return u?.roles.includes('PARENT') ?? false;
   });
 
   pagedUsers = computed(() => paginate(this.filteredUsers(), this.page(), this.PAGE_SIZE));
@@ -95,6 +104,7 @@ export class UtilisateursComponent implements OnInit {
     { value: 'ATSEM',      label: 'ATSEM' },
     { value: 'DIRECTEUR',  label: 'Directeurs' },
     { value: 'ADMIN',      label: 'Admins' },
+    { value: 'PARENT',     label: 'Parents' },
   ];
 
   roleLabel(roles: string[]): string {
@@ -156,7 +166,7 @@ export class UtilisateursComponent implements OnInit {
       prenom: this.formPrenom() || undefined,
       nom:    this.formNom()    || undefined,
       email:  this.formEmail(),
-      roles:  [this.formRole()],
+      ...(!this.isEditingParent() && { roles: [this.formRole()] }),
     }).pipe(finalize(() => this.saving.set(false))).subscribe({
       next: (updated) => {
         this.users.update((list) => list.map((u) => u._id === updated._id ? updated : u));

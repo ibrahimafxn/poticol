@@ -1,7 +1,7 @@
 import { Component, inject, signal, computed, OnInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { finalize, forkJoin } from 'rxjs';
-import { PresencesApiService, PresenceStats } from '../../core/services/presences-api.service';
+import { PresencesApiService, PresenceStats, SessionPresence, StatEleveRow } from '../../core/services/presences-api.service';
 import { exportCsv } from '../../shared/utils/export-csv';
 import { AuthService } from '../../core/auth/auth.service';
 import { ConfirmService } from '../../core/services/confirm.service';
@@ -25,11 +25,12 @@ export class PresencesComponent implements OnInit {
 
   readonly ecoleId = this.auth.currentUser()?.ecoleId ?? '';
 
-  selectedDate = signal(new Date().toISOString().slice(0, 10));
-  eleves = signal<Eleve[]>([]);
-  sections = signal<Section[]>([]);
+  selectedDate    = signal(new Date().toISOString().slice(0, 10));
+  selectedSession = signal<SessionPresence>('matin');
+  eleves    = signal<Eleve[]>([]);
+  sections  = signal<Section[]>([]);
   presences = signal<Record<string, string>>({});
-  notes = signal<Record<string, string | undefined>>({});
+  notes     = signal<Record<string, string | undefined>>({});
   stats = signal<PresenceStats | null>(null);
 
   elevesParSection = computed(() => {
@@ -56,10 +57,19 @@ export class PresencesComponent implements OnInit {
   error = signal<string | null>(null);
   success = signal<string | null>(null);
 
-  historyDate = signal(new Date().toISOString().slice(0, 10));
+  historyDate    = signal(new Date().toISOString().slice(0, 10));
+  historySession = signal<SessionPresence>('matin');
   historyRecords = signal<import('../../core/services/presences-api.service').PresenceRecord[]>([]);
   historyLoading = signal(false);
-  historyError = signal<string | null>(null);
+  historyError   = signal<string | null>(null);
+
+  // Stats par élève / période
+  activeTab       = signal<'saisie' | 'stats'>('saisie');
+  statsDateDebut  = signal(new Date(new Date().getFullYear(), new Date().getMonth(), 1).toISOString().slice(0, 10));
+  statsDateFin    = signal(new Date().toISOString().slice(0, 10));
+  statsRows       = signal<StatEleveRow[]>([]);
+  statsLoading    = signal(false);
+  statsError      = signal<string | null>(null);
 
   readonly statutOptions = ['present', 'absent', 'justifie', 'cantine'] as const;
 
@@ -115,7 +125,8 @@ export class PresencesComponent implements OnInit {
       statut: (presencesMap[e._id] ?? 'present') as 'present' | 'absent' | 'justifie' | 'cantine',
       ...(notesMap[e._id] ? { note: notesMap[e._id] } : {}),
     }));
-    const ok = await this.confirmSvc.confirm({ title: 'Enregistrer les présences', message: `Enregistrer les présences du ${this.selectedDate()} pour ${entries.length} élève(s) ?` });
+    const sessionLabel = this.selectedSession() === 'matin' ? 'Matin' : 'Après-midi';
+    const ok = await this.confirmSvc.confirm({ title: 'Enregistrer les présences', message: `Enregistrer les présences du ${this.selectedDate()} (${sessionLabel}) pour ${entries.length} élève(s) ?` });
     if (!ok) return;
 
     this.loading.set(true);
@@ -124,7 +135,7 @@ export class PresencesComponent implements OnInit {
 
     const dateEnregistree = this.selectedDate();
     this.presencesApi
-      .saveBulk({ ecoleId: this.ecoleId, date: dateEnregistree, presences: entries })
+      .saveBulk({ ecoleId: this.ecoleId, date: dateEnregistree, session: this.selectedSession(), presences: entries })
       .pipe(finalize(() => this.loading.set(false)))
       .subscribe({
         next: () => {
@@ -151,7 +162,7 @@ export class PresencesComponent implements OnInit {
     const requestedDate = this.historyDate();
     this.historyLoading.set(true);
     this.historyError.set(null);
-    this.presencesApi.getByDate(this.ecoleId, requestedDate).subscribe({
+    this.presencesApi.getByDate(this.ecoleId, requestedDate, this.historySession()).subscribe({
       next: (records) => {
         // Ignorer les réponses obsolètes (changement de date rapide)
         if (this.historyDate() !== requestedDate) return;
@@ -189,11 +200,66 @@ export class PresencesComponent implements OnInit {
         Date:    r.date,
         Prénom:  eleve?.prenom ?? '',
         Nom:     eleve?.nom ?? '',
-        Section: eleve?.sectionId ? (sectionMap.get(eleve.sectionId) ?? '') : '',
+        Classe:  eleve?.sectionId ? (sectionMap.get(eleve.sectionId) ?? '') : '',
         Statut:  this.statutLabel(r.statut),
         Note:    r.note ?? '',
       };
     });
     exportCsv(`presences_${this.historyDate()}.csv`, rows);
+  }
+
+  // ── Stats par élève (S9-03) ──
+
+  loadStatsEleves(): void {
+    this.statsLoading.set(true);
+    this.statsError.set(null);
+    this.statsRows.set([]);
+    this.presencesApi
+      .getStatsEleves(this.ecoleId, this.statsDateDebut(), this.statsDateFin())
+      .subscribe({
+        next:  (rows) => { this.statsRows.set(rows); this.statsLoading.set(false); },
+        error: () => { this.statsError.set('Impossible de charger les statistiques.'); this.statsLoading.set(false); },
+      });
+  }
+
+  // Lignes enrichies avec nom + section, groupées par section
+  get statsRowsEnriched(): { sectionNom: string; rows: (StatEleveRow & { prenom: string; nom: string })[] }[] {
+    const eleveMap   = new Map(this.eleves().map((e) => [e._id, e]));
+    const sectionMap = new Map(this.sections().map((s) => [s._id, s]));
+
+    const grouped = new Map<string, { sectionNom: string; rows: (StatEleveRow & { prenom: string; nom: string })[] }>();
+    for (const row of this.statsRows()) {
+      const eleve   = eleveMap.get(row.eleveId);
+      const section = eleve?.sectionId ? sectionMap.get(eleve.sectionId) : undefined;
+      const key     = section?._id ?? '__none__';
+      if (!grouped.has(key)) {
+        grouped.set(key, { sectionNom: section ? `${section.nom} (${section.niveau})` : 'Sans classe', rows: [] });
+      }
+      grouped.get(key)!.rows.push({
+        ...row,
+        prenom: eleve?.prenom ?? '—',
+        nom:    eleve?.nom    ?? '—',
+      });
+    }
+    // Tri alphabétique par section
+    return [...grouped.values()].sort((a, b) => a.sectionNom.localeCompare(b.sectionNom));
+  }
+
+  exportStats(): void {
+    const rows = this.statsRowsEnriched.flatMap((g) =>
+      g.rows.map((r) => ({
+        Classe:      g.sectionNom,
+        Prénom:      r.prenom,
+        Nom:         r.nom,
+        Présents:    r.present,
+        Absents:     r.absent,
+        Justifiés:   r.justifie,
+        Cantine:     r.cantine,
+        Total:       r.total,
+        '% présence': r.pctPresent,
+        '% absence':  r.pctAbsent,
+      }))
+    );
+    exportCsv(`stats_presences_${this.statsDateDebut()}_${this.statsDateFin()}.csv`, rows);
   }
 }

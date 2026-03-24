@@ -1,7 +1,7 @@
 import { Injectable, NotFoundException } from '@nestjs/common';
 import { InjectModel } from '@nestjs/mongoose';
 import { Model, Types } from 'mongoose';
-import { Presence, PresenceDocument, StatutPresence } from './presence.schema';
+import { Presence, PresenceDocument, SessionPresence, StatutPresence } from './presence.schema';
 import { User, UserDocument } from '../auth/user.schema';
 import { BulkPresenceDto } from './dto/bulk-presence.dto';
 import { UpdatePresenceDto } from './dto/update-presence.dto';
@@ -13,13 +13,16 @@ export class PresencesService {
     @InjectModel(User.name)     private userModel: Model<UserDocument>,
   ) {}
 
-  async findByClasseAndDate(ecoleId: string, date: string, sectionId?: string) {
+  async findByClasseAndDate(ecoleId: string, date: string, sectionId?: string, session?: string) {
     const filter: Record<string, unknown> = {
       ecoleId: new Types.ObjectId(ecoleId),
       date: new Date(date),
     };
     if (sectionId) {
       filter.sectionId = new Types.ObjectId(sectionId);
+    }
+    if (session) {
+      filter.session = session;
     }
     const presences = await this.presenceModel.find(filter).lean().exec();
 
@@ -42,14 +45,16 @@ export class PresencesService {
     const date = new Date(dto.date);
     const ecoleId = new Types.ObjectId(dto.ecoleId);
 
+    const session = dto.session ?? SessionPresence.MATIN;
     const ops = dto.presences.map((p) => ({
       updateOne: {
-        filter: { eleveId: new Types.ObjectId(p.eleveId), date },
+        filter: { eleveId: new Types.ObjectId(p.eleveId), date, session: p.session ?? session },
         update: {
           $set: {
             ecoleId,
             eleveId: new Types.ObjectId(p.eleveId),
             date,
+            session:  p.session ?? session,
             statut:   p.statut,
             note:     p.note ?? null,
             saisiPar,
@@ -110,6 +115,58 @@ export class PresencesService {
     }
     const total = Object.values(result).reduce((a, b) => a + b, 0);
     return { ...result, total, dateDebut, dateFin };
+  }
+
+  async getStatsEleves(ecoleId: string, dateDebut: string, dateFin: string, session?: string) {
+    const match: Record<string, unknown> = {
+      ecoleId: new Types.ObjectId(ecoleId),
+      date: { $gte: new Date(dateDebut), $lte: new Date(dateFin) },
+    };
+    if (session) match.session = session;
+
+    const agg = await this.presenceModel.aggregate([
+      { $match: match },
+      {
+        $group: {
+          _id: { eleveId: '$eleveId', statut: '$statut' },
+          count: { $sum: 1 },
+        },
+      },
+    ]);
+
+    const elevesMap = new Map<string, Record<string, number>>();
+    for (const item of agg) {
+      const key = (item._id.eleveId as Types.ObjectId).toString();
+      if (!elevesMap.has(key)) {
+        elevesMap.set(key, { present: 0, absent: 0, justifie: 0, cantine: 0, total: 0 });
+      }
+      const stats = elevesMap.get(key)!;
+      stats[item._id.statut as string] = item.count as number;
+      stats.total += item.count as number;
+    }
+
+    return Array.from(elevesMap.entries()).map(([eleveId, s]) => ({
+      eleveId,
+      present:    s.present,
+      absent:     s.absent,
+      justifie:   s.justifie,
+      cantine:    s.cantine,
+      total:      s.total,
+      pctPresent: s.total > 0 ? Math.round(((s.present + s.justifie) / s.total) * 100) : 0,
+      pctAbsent:  s.total > 0 ? Math.round((s.absent / s.total) * 100) : 0,
+    }));
+  }
+
+  /** GET présences d'un enfant sur un mois donné — accès PARENT */
+  async findByEleveMonth(eleveId: string, annee: number, mois: number) {
+    const debut = new Date(annee, mois - 1, 1);
+    const fin   = new Date(annee, mois,     0, 23, 59, 59);
+    return this.presenceModel
+      .find({ eleveId: new Types.ObjectId(eleveId), date: { $gte: debut, $lte: fin } })
+      .select('date session statut note')
+      .sort({ date: 1, session: 1 })
+      .lean()
+      .exec();
   }
 
   async getAlertes(ecoleId: string, seuil: number, jours: number) {

@@ -14,7 +14,7 @@ interface DomaineBlock {
   items: Acquis[];
   acquis: number;
   enCours: number;
-  nonAcquis: number;
+  nonEvalue: number;
 }
 
 @Component({
@@ -57,9 +57,9 @@ export class BulletinComponent implements OnInit {
     return [...map.entries()].map(([domaine, items]) => ({
       domaine,
       items,
-      acquis:    items.filter((i) => i.niveau === 'acquis' || i.niveau === 'depasse').length,
-      enCours:   items.filter((i) => i.niveau === 'en_cours').length,
-      nonAcquis: items.filter((i) => i.niveau === 'non_acquis').length,
+      acquis:   items.filter((i) => i.niveau === 'acquis').length,
+      enCours:  items.filter((i) => i.niveau === 'en_cours').length,
+      nonEvalue: items.filter((i) => i.niveau === 'non_evalue').length,
     }));
   });
 
@@ -68,12 +68,12 @@ export class BulletinComponent implements OnInit {
   pct         = computed(() => this.totalItems() > 0 ? Math.round((this.totalAcquis() / this.totalItems()) * 100) : 0);
 
   niveauLabel(n: string): string {
-    const m: Record<string, string> = { acquis: 'Acquis', depasse: 'Dépassé', en_cours: 'En cours', non_acquis: 'Non acquis' };
+    const m: Record<string, string> = { acquis: 'Acquis', en_cours: "En cours d'acquisition", non_evalue: 'Non évalué' };
     return m[n] ?? n;
   }
 
   niveauClass(n: string): string {
-    const m: Record<string, string> = { acquis: 'niveau-acquis', depasse: 'niveau-depasse', en_cours: 'niveau-encours', non_acquis: 'niveau-non' };
+    const m: Record<string, string> = { acquis: 'niveau-acquis', en_cours: 'niveau-encours', non_evalue: 'niveau-non' };
     return m[n] ?? '';
   }
 

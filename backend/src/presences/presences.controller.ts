@@ -28,6 +28,19 @@ interface AuthRequest {
 export class PresencesController {
   constructor(private readonly presencesService: PresencesService) {}
 
+  /** GET /presences/enfant/:eleveId — lecture seule pour les parents */
+  @Get('enfant/:eleveId')
+  @Roles(Role.PARENT)
+  findByEleveMonth(
+    @Param('eleveId') eleveId: string,
+    @Query('annee') annee?: string,
+    @Query('mois')  mois?: string,
+  ) {
+    const a = annee ? parseInt(annee, 10) : new Date().getFullYear();
+    const m = mois  ? parseInt(mois,  10) : new Date().getMonth() + 1;
+    return this.presencesService.findByEleveMonth(eleveId, a, m);
+  }
+
   @Get('alertes')
   @Roles(Role.ENSEIGNANT, Role.ATSEM, Role.DIRECTEUR, Role.ADMIN)
   getAlertes(
@@ -48,8 +61,9 @@ export class PresencesController {
     @Query('ecoleId') ecoleId: string,
     @Query('date') date: string,
     @Query('sectionId') sectionId?: string,
+    @Query('session') session?: string,
   ) {
-    return this.presencesService.findByClasseAndDate(ecoleId, date, sectionId);
+    return this.presencesService.findByClasseAndDate(ecoleId, date, sectionId, session);
   }
 
   /**
@@ -67,6 +81,17 @@ export class PresencesController {
    * GET /stats — Statistiques anonymisées
    * Accès : DIRECTEUR, ADMIN
    */
+  @Get('stats-eleves')
+  @Roles(Role.ENSEIGNANT, Role.ATSEM, Role.DIRECTEUR, Role.ADMIN)
+  getStatsEleves(
+    @Query('ecoleId') ecoleId: string,
+    @Query('dateDebut') dateDebut: string,
+    @Query('dateFin') dateFin: string,
+    @Query('session') session?: string,
+  ) {
+    return this.presencesService.getStatsEleves(ecoleId, dateDebut, dateFin, session);
+  }
+
   @Get('stats')
   @Roles(Role.ENSEIGNANT, Role.ATSEM, Role.DIRECTEUR, Role.ADMIN)
   getStats(

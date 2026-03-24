@@ -3,13 +3,14 @@ import { RouterLink, RouterLinkActive, Router } from '@angular/router';
 import { CommonModule } from '@angular/common';
 import { AuthService } from '../../core/auth/auth.service';
 import { UnreadMessagesService } from '../../core/services/unread-messages.service';
+import { AgendaBadgeService } from '../../core/services/agenda-badge.service';
 import { TranslationService } from '../../core/services/translation.service';
 
-const ROLE_LABELS: Record<string, string> = {
-  ADMIN:      'Administrateur',
-  DIRECTEUR:  'Directeur',
-  ENSEIGNANT: 'Enseignant',
-  PARENT:     'Parent',
+const ROLE_I18N_KEYS: Record<string, string> = {
+  ADMIN:      'roles.admin',
+  DIRECTEUR:  'roles.directeur',
+  ENSEIGNANT: 'roles.enseignant',
+  PARENT:     'roles.parent',
 };
 
 @Component({
@@ -21,8 +22,11 @@ const ROLE_LABELS: Record<string, string> = {
 export class NavComponent implements OnInit, OnDestroy {
   readonly auth           = inject(AuthService);
   private unreadMessages  = inject(UnreadMessagesService);
+  private agendaBadge     = inject(AgendaBadgeService);
   private router          = inject(Router);
   readonly ts             = inject(TranslationService);
+
+  readonly agendaBadgeCount = this.agendaBadge.count;
 
   navOpen  = signal(false);
   darkMode = signal(localStorage.getItem('darkMode') === '1');
@@ -61,19 +65,20 @@ export class NavComponent implements OnInit, OnDestroy {
   get roleLabel(): string {
     const roles = this.user?.roles ?? [];
     for (const r of ['ADMIN', 'DIRECTEUR', 'ENSEIGNANT', 'PARENT']) {
-      if (roles.includes(r as never)) return ROLE_LABELS[r];
+      if (roles.includes(r as never)) return this.ts.t(ROLE_I18N_KEYS[r]);
     }
     return '';
   }
 
   get avatarColor(): string {
-    const colors = ['#1565c0','#2e7d32','#6a1b9a','#e65100','#00838f','#c62828'];
+    const colors = ['#4f46e5','#10b981','#7c3aed','#f59e0b','#0891b2','#ef4444'];
     const idx = (this.user?.email ?? '').charCodeAt(0) % colors.length;
     return colors[idx];
   }
 
   isDirecteurOrAdmin(): boolean { return this.auth.hasRole('DIRECTEUR') || this.auth.hasRole('ADMIN'); }
   isParent(): boolean           { return this.auth.hasRole('PARENT'); }
+  isEnseignant(): boolean       { return this.auth.hasRole('ENSEIGNANT') && !this.isDirecteurOrAdmin(); }
   isStaff(): boolean            { return !this.isParent(); }
 
   ngOnInit(): void {
@@ -99,6 +104,7 @@ export class NavComponent implements OnInit, OnDestroy {
     const ecoleId = this.user?.ecoleId;
     if (!ecoleId) return;
     this.unreadMessages.refresh(ecoleId);
+    if (this.isParent()) this.agendaBadge.refresh(ecoleId);
   }
 
   goSearch(event: Event): void {

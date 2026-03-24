@@ -99,6 +99,9 @@ export class Eleve {
   @Prop({ default: true })
   actif: boolean;
 
+  @Prop({ default: false })
+  inscritCantine: boolean;
+
   // IDs des parents/tuteurs liés à cet élève (pour filtre RBAC PARENT)
   @Prop({ type: [Types.ObjectId], default: [] })
   parentIds: Types.ObjectId[];

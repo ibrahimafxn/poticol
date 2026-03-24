@@ -53,10 +53,14 @@
             } @else {
               <span class="ref-libelle">{{ c.libelle }}</span>
               <span class="ref-ordre">n°{{ c.ordre }}</span>
-              <div class="ref-actions">
-                <button class="btn-secondary btn-sm" (click)="startEdit(c)">Modifier</button>
-                <button class="btn-danger btn-sm" (click)="remove(c)">Supprimer</button>
-              </div>
+              @if (canEdit()) {
+                <div class="ref-actions">
+                  <button class="btn-secondary btn-sm" (click)="startEdit(c)">Modifier</button>
+                  @if (auth.hasRole('DIRECTEUR') || auth.hasRole('ADMIN')) {
+                    <button class="btn-danger btn-sm" (click)="remove(c)">Supprimer</button>
+                  }
+                </div>
+              }
             }
           </li>
         }
@@ -80,44 +84,46 @@
     </div>
   }
 
-  <!-- Formulaire d'ajout -->
-  <div class="ref-add-form">
-    <h2>Ajouter une compétence</h2>
-    <div class="form-row">
-      <div class="form-group">
-        <label>Niveau</label>
-        <select [value]="newNiveau()" (change)="newNiveau.set($any($event.target).value)">
-          @for (n of niveaux; track n) {
-            <option [value]="n">{{ n }}</option>
-          }
-        </select>
+  <!-- Formulaire d'ajout — réservé admin / directeur / enseignant -->
+  @if (canEdit()) {
+    <div class="ref-add-form">
+      <h2>Ajouter une compétence</h2>
+      <div class="form-row">
+        <div class="form-group">
+          <label>Niveau</label>
+          <select [value]="newNiveau()" (change)="newNiveau.set($any($event.target).value)">
+            @for (n of niveaux; track n) {
+              <option [value]="n">{{ n }}</option>
+            }
+          </select>
+        </div>
+        <div class="form-group">
+          <label>Domaine <span class="required-star">*</span></label>
+          <select [value]="newDomaine()" (change)="newDomaine.set($any($event.target).value)">
+            <option value="">-- Choisir un domaine --</option>
+            @for (d of domaines; track d.value) {
+              <option [value]="d.value">{{ d.label }}</option>
+            }
+          </select>
+        </div>
+        <div class="form-group" style="flex:0 0 80px">
+          <label>Ordre</label>
+          <input type="number" [value]="newOrdre()" (input)="newOrdre.set(+$any($event.target).value)" min="0" />
+        </div>
       </div>
       <div class="form-group">
-        <label>Domaine (optionnel)</label>
-        <select [value]="newDomaine()" (change)="newDomaine.set($any($event.target).value)">
-          <option value="">-- Choisir --</option>
-          @for (d of domaines; track d.value) {
-            <option [value]="d.value">{{ d.label }}</option>
-          }
-        </select>
+        <label>Libellé de la compétence <span class="required-star">*</span></label>
+        <input
+          type="text"
+          [value]="newLibelle()"
+          (input)="newLibelle.set($any($event.target).value)"
+          placeholder="Ex : Reconnaître les lettres de l'alphabet"
+          style="width:100%"
+        />
       </div>
-      <div class="form-group" style="flex:0 0 80px">
-        <label>Ordre</label>
-        <input type="number" [value]="newOrdre()" (input)="newOrdre.set(+$any($event.target).value)" min="0" />
-      </div>
+      <button class="btn-primary" (click)="create()" [disabled]="loading() || !newLibelle().trim() || !newDomaine()">
+        Ajouter
+      </button>
     </div>
-    <div class="form-group">
-      <label>Libellé de la compétence</label>
-      <input
-        type="text"
-        [value]="newLibelle()"
-        (input)="newLibelle.set($any($event.target).value)"
-        placeholder="Ex : Reconnaître les lettres de l'alphabet"
-        style="width:100%"
-      />
-    </div>
-    <button class="btn-primary" (click)="create()" [disabled]="loading() || !newLibelle().trim()">
-      Ajouter
-    </button>
-  </div>
+  }
 </div>

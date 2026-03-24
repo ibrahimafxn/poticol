@@ -1,0 +1,146 @@
+<div class="teacher-dashboard">
+
+  @if (loading()) {
+    <p class="loading">Chargement…</p>
+  } @else {
+
+    <!-- En-tête -->
+    <div class="tdb-header">
+      <div class="tdb-greeting">
+        <h1>Bonjour, {{ prenomLabel }} 👋</h1>
+        <p class="tdb-date">{{ dateLabel }}</p>
+      </div>
+      @if (messagesNonLus() > 0) {
+        <a routerLink="/messages" class="tdb-badge-msg">
+          ✉️ {{ messagesNonLus() }} message{{ messagesNonLus() > 1 ? 's' : '' }} non lu{{ messagesNonLus() > 1 ? 's' : '' }}
+        </a>
+      }
+    </div>
+
+    <!-- Mes classes -->
+    <section class="tdb-section">
+      <h2 class="tdb-section-title">🏛️ Mes classes</h2>
+      @if (mesSections().length === 0) {
+        <p class="tdb-empty">Aucune classe ne vous est encore attribuée.</p>
+      } @else {
+        <div class="tdb-cards-row">
+          @for (s of mesSections(); track s._id) {
+            <div class="tdb-card tdb-card-section">
+              <div class="tdb-card-badge niveau-{{ s.niveau | lowercase }}">{{ s.niveau }}</div>
+              <div class="tdb-card-body">
+                <div class="tdb-card-title">{{ s.nom }}</div>
+                <div class="tdb-card-sub">
+                  {{ mesEleves().length }} élève{{ mesEleves().length > 1 ? 's' : '' }} / {{ s.capacite }} places
+                </div>
+              </div>
+            </div>
+          }
+        </div>
+      }
+    </section>
+
+    <!-- Présences aujourd'hui -->
+    <section class="tdb-section">
+      <h2 class="tdb-section-title">✅ Présences — aujourd'hui</h2>
+      @if (mesEleves().length === 0) {
+        <p class="tdb-empty">Aucun élève dans vos classes.</p>
+      } @else {
+        <div class="tdb-presence-row">
+          <div class="tdb-presence-chip present">
+            <span class="chip-count">{{ presencesStats().present }}</span>
+            <span class="chip-label">Présents</span>
+          </div>
+          <div class="tdb-presence-chip absent">
+            <span class="chip-count">{{ presencesStats().absent }}</span>
+            <span class="chip-label">Absents</span>
+          </div>
+          @if (presencesStats().nonSaisi > 0) {
+            <div class="tdb-presence-chip non-saisi">
+              <span class="chip-count">{{ presencesStats().nonSaisi }}</span>
+              <span class="chip-label">Non saisis</span>
+            </div>
+          }
+          <div class="tdb-presence-chip total">
+            <span class="chip-count">{{ presencesStats().total }}</span>
+            <span class="chip-label">Total</span>
+          </div>
+        </div>
+        @if (presencesStats().nonSaisi > 0) {
+          <a routerLink="/presences" class="btn-primary tdb-btn-action">
+            📋 Saisir les présences
+          </a>
+        } @else {
+          <a routerLink="/presences" class="btn-secondary tdb-btn-action">
+            📋 Voir les présences
+          </a>
+        }
+      }
+    </section>
+
+    <!-- Actions rapides -->
+    <section class="tdb-section">
+      <h2 class="tdb-section-title">⚡ Actions rapides</h2>
+      <div class="tdb-actions-grid">
+        <a routerLink="/eleves" class="tdb-action-card">
+          <span class="tdb-action-icon">👧</span>
+          <span class="tdb-action-label">Mes élèves</span>
+        </a>
+        <a routerLink="/acquis" class="tdb-action-card">
+          <span class="tdb-action-icon">🎯</span>
+          <span class="tdb-action-label">Acquis</span>
+        </a>
+        <a routerLink="/presences" class="tdb-action-card">
+          <span class="tdb-action-icon">✅</span>
+          <span class="tdb-action-label">Présences</span>
+        </a>
+        <a routerLink="/referentiel" class="tdb-action-card">
+          <span class="tdb-action-icon">📚</span>
+          <span class="tdb-action-label">Référentiel</span>
+        </a>
+        <a routerLink="/messages" class="tdb-action-card">
+          <span class="tdb-action-icon">✉️</span>
+          <span class="tdb-action-label">Messages</span>
+          @if (messagesNonLus() > 0) {
+            <span class="tdb-action-badge">{{ messagesNonLus() }}</span>
+          }
+        </a>
+        <a routerLink="/agenda" class="tdb-action-card">
+          <span class="tdb-action-icon">📅</span>
+          <span class="tdb-action-label">Agenda</span>
+        </a>
+        <a routerLink="/sante" class="tdb-action-card">
+          <span class="tdb-action-icon">🏥</span>
+          <span class="tdb-action-label">Santé</span>
+        </a>
+        <a routerLink="/galerie" class="tdb-action-card">
+          <span class="tdb-action-icon">🖼️</span>
+          <span class="tdb-action-label">Galerie</span>
+        </a>
+      </div>
+    </section>
+
+    <!-- Prochains événements -->
+    <section class="tdb-section">
+      <h2 class="tdb-section-title">📅 Prochains événements</h2>
+      @if (evenements().length === 0) {
+        <p class="tdb-empty">Aucun événement à venir.</p>
+      } @else {
+        <ul class="tdb-events-list">
+          @for (evt of evenements(); track evt._id) {
+            <li class="tdb-event-item">
+              <span class="tdb-event-badge" [style.background]="typeColor(evt.type)">
+                {{ typeLabels[evt.type] }}
+              </span>
+              <div class="tdb-event-info">
+                <span class="tdb-event-titre">{{ evt.titre }}</span>
+                <span class="tdb-event-date">{{ formatDate(evt.dateDebut) }}</span>
+              </div>
+            </li>
+          }
+        </ul>
+        <a routerLink="/agenda" class="btn-secondary tdb-btn-link">Voir tout l'agenda →</a>
+      }
+    </section>
+
+  }
+</div>

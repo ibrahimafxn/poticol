@@ -7,6 +7,7 @@ import { FamilleApiService, ParentCompte, ResponsableLegal, TypeResponsable } fr
 import { AuthService } from '../../../core/auth/auth.service';
 import { ConfirmService } from '../../../core/services/confirm.service';
 import { AppreciationsApiService, Appreciation } from '../../../core/services/appreciations-api.service';
+import { TranslationService } from '../../../core/services/translation.service';
 
 @Component({
   selector: 'app-eleve-detail',
@@ -23,13 +24,15 @@ export class EleveDetailComponent implements OnInit {
   readonly auth            = inject(AuthService);
   private confirmSvc       = inject(ConfirmService);
   private appreciationsApi = inject(AppreciationsApiService);
+  readonly ts              = inject(TranslationService);
 
-  eleve    = signal<Eleve | null>(null);
-  loading  = signal(false);
-  saving   = signal(false);
-  deleting = signal(false);
-  error    = signal<string | null>(null);
-  editMode = signal(false);
+  eleve          = signal<Eleve | null>(null);
+  loading        = signal(false);
+  saving         = signal(false);
+  deleting       = signal(false);
+  cantineSaving  = signal(false);
+  error          = signal<string | null>(null);
+  editMode       = signal(false);
 
   // Responsables légaux
   responsables       = signal<ResponsableLegal[]>([]);
@@ -301,6 +304,30 @@ export class EleveDetailComponent implements OnInit {
       next: () => this.loadParents(),
       error: () => this.error.set('Impossible de délier le compte.'),
     });
+  }
+
+  async toggleCantine(): Promise<void> {
+    const e = this.eleve();
+    if (!e) return;
+    const newState = !e.inscritCantine;
+    const label = newState
+      ? this.ts.t('eleves.inscrireCantine')
+      : this.ts.t('eleves.desinscrireCantine');
+    const ok = await this.confirmSvc.confirm({
+      title: label,
+      message: newState
+        ? `Inscrire ${e.prenom} ${e.nom} à la cantine ?`
+        : `Désinscrire ${e.prenom} ${e.nom} de la cantine ?`,
+    });
+    if (!ok) return;
+    this.cantineSaving.set(true);
+    this.elevesApi
+      .setCantine(this.id, newState)
+      .pipe(finalize(() => this.cantineSaving.set(false)))
+      .subscribe({
+        next: (updated) => this.eleve.set(updated),
+        error: () => this.error.set('Impossible de modifier le statut cantine.'),
+      });
   }
 
   startEdit() {

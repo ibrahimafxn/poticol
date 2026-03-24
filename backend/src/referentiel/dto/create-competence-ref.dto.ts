@@ -7,9 +7,8 @@ export class CreateCompetenceRefDto {
   @IsEnum(['TPS', 'PS', 'MS', 'GS'])
   niveau: 'TPS' | 'PS' | 'MS' | 'GS';
 
-  @IsOptional()
   @IsString()
-  domaine?: string;
+  domaine: string;
 
   @IsString()
   libelle: string;

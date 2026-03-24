@@ -5,8 +5,9 @@ import { EmploiDuTempsApiService, Creneau, CreateCreneauDto } from '../../core/s
 import { SectionsApiService, Section } from '../../core/services/sections-api.service';
 import { AuthService } from '../../core/auth/auth.service';
 import { ConfirmService } from '../../core/services/confirm.service';
+import { TranslationService } from '../../core/services/translation.service';
 
-const JOURS = ['Lundi', 'Mardi', 'Mercredi', 'Jeudi', 'Vendredi'];
+const JOURS_KEYS = ['lundi', 'mardi', 'mercredi', 'jeudi', 'vendredi'];
 
 const MATIERES_COULEURS: Record<string, string> = {
   'Langage':             '#1565c0',
@@ -43,13 +44,14 @@ export class EmploiDuTempsComponent implements OnInit {
   private sectionsApi = inject(SectionsApiService);
   readonly auth     = inject(AuthService);
   private confirmSvc = inject(ConfirmService);
+  readonly ts       = inject(TranslationService);
 
   readonly ecoleId   = this.auth.currentUser()?.ecoleId ?? '';
   readonly isEditor  = computed(() =>
     this.auth.hasRole('DIRECTEUR') || this.auth.hasRole('ADMIN') || this.auth.hasRole('ENSEIGNANT')
   );
 
-  readonly JOURS   = JOURS;
+  readonly JOURS_KEYS = JOURS_KEYS;
   readonly SLOTS   = SLOTS;
   readonly MATIERES = Object.keys(MATIERES_COULEURS);
 
@@ -120,7 +122,7 @@ export class EmploiDuTempsComponent implements OnInit {
       .pipe(finalize(() => this.loading.set(false)))
       .subscribe({
         next: (data) => this.creneaux.set(data),
-        error: () => this.error.set('Impossible de charger l\'emploi du temps.'),
+        error: () => this.error.set(this.ts.t('emploiDuTemps.erreurChargement')),
       });
   }
 
@@ -183,15 +185,16 @@ export class EmploiDuTempsComponent implements OnInit {
         this.showForm.set(false);
         this.editingId.set(null);
       },
-      error: () => this.error.set('Erreur lors de la sauvegarde.'),
+      error: () => this.error.set(this.ts.t('emploiDuTemps.erreurSauvegarde')),
     });
   }
 
   async deleteCreneau(c: Creneau): Promise<void> {
+    const jourLabel = this.ts.t(`emploiDuTemps.${JOURS_KEYS[c.jour]}`);
     const ok = await this.confirmSvc.confirm({
-      title: 'Supprimer le créneau',
-      message: `Supprimer "${c.matiere}" (${JOURS[c.jour]} ${c.heureDebut}–${c.heureFin}) ?`,
-      confirmLabel: 'Supprimer',
+      title: this.ts.t('emploiDuTemps.supprimerCreneau'),
+      message: `${this.ts.t('common.delete')} "${c.matiere}" (${jourLabel} ${c.heureDebut}–${c.heureFin}) ?`,
+      confirmLabel: this.ts.t('common.delete'),
       type: 'danger',
     });
     if (!ok) return;

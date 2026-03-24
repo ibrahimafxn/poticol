@@ -1,5 +1,5 @@
 <!-- Bouton hamburger (mobile) -->
-<button class="nav-hamburger" (click)="toggleNav()" [attr.aria-label]="navOpen() ? 'Fermer le menu' : 'Ouvrir le menu'">
+<button class="nav-hamburger" (click)="toggleNav()" [attr.aria-label]="navOpen() ? ts.t('nav.fermerMenu') : ts.t('nav.ouvrirMenu')">
   <span></span><span></span><span></span>
 </button>
 
@@ -38,11 +38,25 @@
 
   <!-- Recherche rapide -->
   <form class="nav-search" (submit)="goSearch($event)">
-    <input type="search" placeholder="🔍 Rechercher…" class="nav-search-input" />
+    <input type="search" [placeholder]="'🔍 ' + ts.t('nav.recherche')" class="nav-search-input" />
   </form>
 
   <!-- Menus -->
   <ul class="nav-list" (click)="closeNav()">
+    @if (isParent()) {
+      <li>
+        <a routerLink="/parent-dashboard" routerLinkActive="active">
+          <span class="nav-icon">🏡</span> {{ ts.t('nav.monEspace') }}
+        </a>
+      </li>
+    }
+    @if (isEnseignant()) {
+      <li>
+        <a routerLink="/tableau-de-bord-enseignant" routerLinkActive="active">
+          <span class="nav-icon">📊</span> {{ ts.t('nav.tableauDeBordEnseignant') }}
+        </a>
+      </li>
+    }
     @if (isDirecteurOrAdmin()) {
       <li>
         <a routerLink="/dashboard" routerLinkActive="active">
@@ -74,11 +88,8 @@
         <span class="nav-icon">🎯</span> {{ ts.t('nav.acquis') }}
       </a>
     </li>
-    <li>
-      <a routerLink="/portfolio" routerLinkActive="active">
-        <span class="nav-icon">📁</span> {{ ts.t('nav.portfolio') }}
-      </a>
-    </li>
+    <!-- Portfolio temporairement masqué (S9-02) -->
+    <!-- <li><a routerLink="/portfolio" routerLinkActive="active"><span class="nav-icon">📁</span> {{ ts.t('nav.portfolio') }}</a></li> -->
     <li>
       <a routerLink="/messages" routerLinkActive="active">
         <span class="nav-icon">✉️</span> {{ ts.t('nav.messages') }}
@@ -90,8 +101,18 @@
     <li>
       <a routerLink="/agenda" routerLinkActive="active">
         <span class="nav-icon">📅</span> {{ ts.t('nav.agenda') }}
+        @if (isParent() && agendaBadgeCount() > 0) {
+          <span class="nav-badge">{{ agendaBadgeCount() }}</span>
+        }
       </a>
     </li>
+    @if (isEnseignant()) {
+      <li>
+        <a routerLink="/referentiel" routerLinkActive="active">
+          <span class="nav-icon">📚</span> {{ ts.t('nav.referentiel') }}
+        </a>
+      </li>
+    }
     @if (isDirecteurOrAdmin()) {
       <li>
         <a routerLink="/inscriptions" routerLinkActive="active">
@@ -106,6 +127,23 @@
       <li>
         <a routerLink="/referentiel" routerLinkActive="active">
           <span class="nav-icon">📚</span> {{ ts.t('nav.referentiel') }}
+        </a>
+      </li>
+    }
+    @if (isParent()) {
+      <li>
+        <a routerLink="/eleves" routerLinkActive="active">
+          <span class="nav-icon">📄</span> {{ ts.t('nav.bulletin') }}
+        </a>
+      </li>
+      <li>
+        <a routerLink="/journal-de-vie" routerLinkActive="active">
+          <span class="nav-icon">📖</span> {{ ts.t('nav.journalDeVie') }}
+        </a>
+      </li>
+      <li>
+        <a routerLink="/consentements" routerLinkActive="active">
+          <span class="nav-icon">🔐</span> {{ ts.t('nav.consentements') }}
         </a>
       </li>
     }

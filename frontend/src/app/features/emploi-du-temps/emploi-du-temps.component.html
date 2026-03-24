@@ -1,9 +1,9 @@
 <div class="page-container">
 
   <div class="page-header">
-    <h1>Emploi du temps</h1>
+    <h1>{{ ts.t('emploiDuTemps.title') }}</h1>
     @if (isEditor() && selectedSection()) {
-      <button class="btn-primary" (click)="openForm()">+ Créneau</button>
+      <button class="btn-primary" (click)="openForm()">{{ ts.t('emploiDuTemps.creneauLabel') }}</button>
     }
   </div>
 
@@ -19,33 +19,33 @@
     }
   </div>
 
-  @if (loading()) { <p class="loading">Chargement…</p> }
+  @if (loading()) { <p class="loading">{{ ts.t('common.loading') }}</p> }
 
   <!-- Formulaire ajout/édition -->
   @if (showForm()) {
     <div class="form-card edt-form">
-      <h3>{{ editingId() ? 'Modifier le créneau' : 'Nouveau créneau' }}</h3>
+      <h3>{{ editingId() ? ts.t('emploiDuTemps.modifierCreneau') : ts.t('emploiDuTemps.nouveauCreneau') }}</h3>
       <div class="form-row">
         <div class="form-group">
-          <label>Jour</label>
+          <label>{{ ts.t('emploiDuTemps.jour') }}</label>
           <select [value]="formJour()" (change)="formJour.set(+$any($event.target).value)">
-            @for (j of JOURS; track j; let i = $index) {
-              <option [value]="i">{{ j }}</option>
+            @for (jk of JOURS_KEYS; track jk; let i = $index) {
+              <option [value]="i">{{ ts.t('emploiDuTemps.' + jk) }}</option>
             }
           </select>
         </div>
         <div class="form-group">
-          <label>Heure début</label>
+          <label>{{ ts.t('emploiDuTemps.heureDebut') }}</label>
           <input type="time" [value]="formDebut()" (change)="formDebut.set($any($event.target).value)" />
         </div>
         <div class="form-group">
-          <label>Heure fin</label>
+          <label>{{ ts.t('emploiDuTemps.heureFin') }}</label>
           <input type="time" [value]="formFin()" (change)="formFin.set($any($event.target).value)" />
         </div>
       </div>
       <div class="form-row">
         <div class="form-group">
-          <label>Matière</label>
+          <label>{{ ts.t('emploiDuTemps.matiere') }}</label>
           <select [value]="formMatiere()" (change)="onMatiereChange($any($event.target).value)">
             @for (m of MATIERES; track m) {
               <option [value]="m">{{ m }}</option>
@@ -53,19 +53,19 @@
           </select>
         </div>
         <div class="form-group">
-          <label>Couleur</label>
+          <label>{{ ts.t('emploiDuTemps.couleur') }}</label>
           <input type="color" [value]="formCouleur()" (input)="formCouleur.set($any($event.target).value)" style="height:2.2rem;padding:2px" />
         </div>
         <div class="form-group" style="flex:2">
-          <label>Description (optionnel)</label>
+          <label>{{ ts.t('emploiDuTemps.descriptionOpt') }}</label>
           <input type="text" [value]="formDesc()" (input)="formDesc.set($any($event.target).value)" placeholder="Ex: Lecture en binôme…" />
         </div>
       </div>
       <div class="form-actions">
         <button class="btn-primary" (click)="saveCreneau()" [disabled]="saving()">
-          {{ saving() ? 'Enregistrement…' : (editingId() ? 'Mettre à jour' : 'Ajouter') }}
+          {{ saving() ? ts.t('emploiDuTemps.enregistrement') : (editingId() ? ts.t('emploiDuTemps.mettreAJour') : ts.t('emploiDuTemps.ajouter')) }}
         </button>
-        <button class="btn-secondary" (click)="showForm.set(false)">Annuler</button>
+        <button class="btn-secondary" (click)="showForm.set(false)">{{ ts.t('common.cancel') }}</button>
       </div>
     </div>
   }
@@ -77,11 +77,11 @@
         <thead>
           <tr>
             <th class="edt-th-time"></th>
-            @for (j of JOURS; track j; let i = $index) {
+            @for (jk of JOURS_KEYS; track jk; let i = $index) {
               <th class="edt-th-day">
-                {{ j }}
+                {{ ts.t('emploiDuTemps.' + jk) }}
                 @if (isEditor()) {
-                  <button class="btn-sm edt-add-btn" (click)="openForm(i)" title="Ajouter">+</button>
+                  <button class="btn-sm edt-add-btn" (click)="openForm(i)" [title]="ts.t('common.add')">+</button>
                 }
               </th>
             }
@@ -104,8 +104,8 @@
                           <span class="edt-block-hours">{{ c.heureDebut }}–{{ c.heureFin }}</span>
                           @if (isEditor()) {
                             <div class="edt-block-actions">
-                              <button class="btn-sm" (click)="startEdit(c)" title="Modifier">✏️</button>
-                              <button class="btn-sm btn-danger" (click)="deleteCreneau(c)" title="Supprimer">×</button>
+                              <button class="btn-sm" (click)="startEdit(c)" [title]="ts.t('common.edit')">✏️</button>
+                              <button class="btn-sm btn-danger" (click)="deleteCreneau(c)" [title]="ts.t('common.delete')">×</button>
                             </div>
                           }
                         </div>
@@ -121,7 +121,7 @@
     </div>
 
     @if (creneaux().length === 0) {
-      <p class="empty" style="margin-top:1rem">Aucun créneau pour cette section. Cliquez sur + pour commencer.</p>
+      <p class="empty" style="margin-top:1rem">{{ ts.t('emploiDuTemps.aucunCreneau') }}</p>
     }
   }
 

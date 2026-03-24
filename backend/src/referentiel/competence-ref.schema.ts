@@ -13,8 +13,8 @@ export class CompetenceRef {
   @Prop({ required: true, enum: ['TPS', 'PS', 'MS', 'GS'] })
   niveau: NiveauSection;
 
-  @Prop({ type: String, default: null })
-  domaine: string | null;
+  @Prop({ required: true })
+  domaine: string;
 
   @Prop({ required: true })
   libelle: string;

@@ -94,7 +94,7 @@ export class FamilleController {
    * GET — Directeur uniquement
    */
   @Get()
-  @Roles(Role.DIRECTEUR, Role.ADMIN)
+  @Roles(Role.DIRECTEUR, Role.ADMIN, Role.ENSEIGNANT, Role.ATSEM, Role.PARENT)
   async getFamille(@Param('id') id: string, @Request() req: AuthRequest) {
     const result = await this.familleService.getFamille(id);
     this.logsService.log(ActionLog.ACCESS_FAMILLE, `eleve:${id}`, {
@@ -127,7 +127,7 @@ export class FamilleController {
 
   /** GET /parents — comptes parents liés */
   @Get('parents')
-  @Roles(Role.DIRECTEUR, Role.ADMIN)
+  @Roles(Role.DIRECTEUR, Role.ADMIN, Role.ENSEIGNANT, Role.ATSEM, Role.PARENT)
   getParents(@Param('id') id: string) {
     return this.familleService.getParents(id);
   }

@@ -2,7 +2,7 @@ import { Injectable, inject } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 import { environment } from '../../../environments/environment';
 
-export type NiveauMaitrise = 'non_acquis' | 'en_cours' | 'acquis' | 'depasse';
+export type NiveauMaitrise = 'non_evalue' | 'en_cours' | 'acquis';
 
 export interface Acquis {
   _id: string;
@@ -21,14 +21,14 @@ export interface SyntheseEleveRow {
   sectionId: string | null;
   acquis: number;
   enCours: number;
-  nonAcquis: number;
+  nonEvalue: number;
   total: number;
   pct: number;
 }
 
 export interface SyntheseSection {
   eleves: SyntheseEleveRow[];
-  totaux: { acquis: number; enCours: number; nonAcquis: number; total: number };
+  totaux: { acquis: number; enCours: number; nonEvalue: number; total: number };
 }
 
 export interface UpsertAcquisDto {

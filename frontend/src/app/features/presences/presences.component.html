@@ -1,11 +1,108 @@
 <div class="presences">
   <h1>{{ ts.t('presences.gestion') }}</h1>
 
+  <!-- Onglets Saisie / Statistiques -->
+  <div class="filter-tabs" style="margin-bottom:1.25rem">
+    <button [class.active]="activeTab() === 'saisie'"  (click)="activeTab.set('saisie')">
+      ✅ {{ ts.t('presences.saisie') }}
+    </button>
+    <button [class.active]="activeTab() === 'stats'"   (click)="activeTab.set('stats')">
+      📊 {{ ts.t('presences.statistiques') }}
+    </button>
+  </div>
+
+  <!-- ═══ ONGLET STATISTIQUES ═══ -->
+  @if (activeTab() === 'stats') {
+    <div class="form-card">
+      <div class="presences-controls">
+        <label>
+          {{ ts.t('presences.dateDebut') }}
+          <input type="date" [value]="statsDateDebut()" (input)="statsDateDebut.set($any($event.target).value)" />
+        </label>
+        <label>
+          {{ ts.t('presences.dateFin') }}
+          <input type="date" [value]="statsDateFin()" (input)="statsDateFin.set($any($event.target).value)" />
+        </label>
+        <button class="btn-primary" (click)="loadStatsEleves()" [disabled]="statsLoading()">
+          {{ ts.t('presences.chargerStats') }}
+        </button>
+        @if (statsRows().length > 0) {
+          <button class="btn-secondary" (click)="exportStats()">📥 CSV</button>
+        }
+      </div>
+
+      @if (statsLoading()) { <p class="loading">{{ ts.t('common.loading') }}</p> }
+      @if (statsError()) { <p class="error">{{ statsError() }}</p> }
+
+      @for (groupe of statsRowsEnriched; track groupe.sectionNom) {
+        <div class="stats-section-group">
+          <h3 class="stats-section-title">{{ groupe.sectionNom }}</h3>
+          <table class="stats-table">
+            <thead>
+              <tr>
+                <th>{{ ts.t('presences.eleve') }}</th>
+                <th>✅ {{ ts.t('presences.presents') }}</th>
+                <th>❌ {{ ts.t('presences.absents') }}</th>
+                <th>📋 {{ ts.t('presences.justifies') }}</th>
+                <th>🍽️ {{ ts.t('presences.cantine') }}</th>
+                <th>{{ ts.t('presences.total') }}</th>
+                <th>% {{ ts.t('presences.presents') }}</th>
+                <th>% {{ ts.t('presences.absents') }}</th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (row of groupe.rows; track row.eleveId) {
+                <tr>
+                  <td>{{ row.prenom }} {{ row.nom }}</td>
+                  <td>{{ row.present }}</td>
+                  <td>{{ row.absent }}</td>
+                  <td>{{ row.justifie }}</td>
+                  <td>{{ row.cantine }}</td>
+                  <td><strong>{{ row.total }}</strong></td>
+                  <td>
+                    <span class="pct-badge pct-present">{{ row.pctPresent }}%</span>
+                  </td>
+                  <td>
+                    <span class="pct-badge pct-absent">{{ row.pctAbsent }}%</span>
+                  </td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      }
+
+      @if (!statsLoading() && statsRows().length === 0 && !statsError()) {
+        <p class="empty">{{ ts.t('presences.aucunePresence') }}</p>
+      }
+    </div>
+  }
+
+  <!-- ═══ ONGLET SAISIE ═══ -->
+  @if (activeTab() === 'saisie') {
+
   <div class="presences-controls">
     <label>
       {{ ts.t('presences.date') }}
       <input type="date" [value]="selectedDate()" (input)="selectedDate.set($any($event.target).value)" />
     </label>
+
+    <!-- Sélecteur de session -->
+    <div class="session-toggle">
+      <button
+        class="btn-session"
+        [class.active]="selectedSession() === 'matin'"
+        (click)="selectedSession.set('matin')">
+        🌅 {{ ts.t('presences.matin') }}
+      </button>
+      <button
+        class="btn-session"
+        [class.active]="selectedSession() === 'apres_midi'"
+        (click)="selectedSession.set('apres_midi')">
+        🌤️ {{ ts.t('presences.apresMidi') }}
+      </button>
+    </div>
+
     <button class="btn-secondary" (click)="loadStats()">{{ ts.t('presences.chargerStats') }}</button>
   </div>
 
@@ -109,6 +206,16 @@
         {{ ts.t('presences.date') }}
         <input type="date" #historyInput [value]="historyDate()" (change)="loadHistory(historyInput.value)" />
       </label>
+      <div class="session-toggle">
+        <button class="btn-session" [class.active]="historySession() === 'matin'"
+          (click)="historySession.set('matin'); loadHistory()">
+          🌅 {{ ts.t('presences.matin') }}
+        </button>
+        <button class="btn-session" [class.active]="historySession() === 'apres_midi'"
+          (click)="historySession.set('apres_midi'); loadHistory()">
+          🌇 {{ ts.t('presences.apresMidi') }}
+        </button>
+      </div>
       <button class="btn-secondary" (click)="loadHistory(historyInput.value)">{{ ts.t('presences.filtrer') }}</button>
       <button class="btn-secondary" (click)="exportHistory()" [disabled]="historyRecords().length === 0">⬇ {{ ts.t('presences.exportCsv') }}</button>
     </div>
@@ -148,4 +255,7 @@
       <p class="empty">{{ ts.t('presences.aucunePresence') }}</p>
     }
   </div>
+
+  } <!-- fin @if saisie -->
+
 </div>
