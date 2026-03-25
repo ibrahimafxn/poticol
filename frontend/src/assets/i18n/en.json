@@ -572,7 +572,12 @@
     "accesRapides": "Quick access",
     "agendaEcole": "School calendar",
     "galeriePhotos": "Photo gallery",
-    "consentements": "Consents & GDPR"
+    "consentements": "Consents & GDPR",
+    "actionsRapides": "Quick actions",
+    "exportBulletin": "Download bulletin PDF",
+    "notifications": "Notifications",
+    "journalDeVie": "Life journal",
+    "radarCompetences": "Skills radar"
   },
   "hero": {
     "espaceParents": "PARENTS SPACE",
@@ -638,5 +643,12 @@
     "ressource": "Resource",
     "ip": "IP",
     "aucuneEntree": "No entries in the log."
+  },
+  "alertes": {
+    "titre": "⚠️ Absence alerts",
+    "soustitre": "Students with 3 or more absences in the last 14 days",
+    "aucune": "No alerts — all students have good attendance.",
+    "absences": "absence(s)",
+    "voirEleve": "View profile"
   }
 }

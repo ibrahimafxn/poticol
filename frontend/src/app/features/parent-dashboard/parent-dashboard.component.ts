@@ -1,7 +1,8 @@
-import { Component, inject, signal, OnInit } from '@angular/core';
+import { Component, inject, signal, computed, OnInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { Router, RouterLink } from '@angular/router';
 import { forkJoin, Observable } from 'rxjs';
+import { finalize } from 'rxjs';
 import { AuthService } from '../../core/auth/auth.service';
 import { TranslationService } from '../../core/services/translation.service';
 import { ElevesApiService, Eleve } from '../../core/services/eleves-api.service';
@@ -11,6 +12,7 @@ import { AcquisApiService, Acquis } from '../../core/services/acquis-api.service
 import { PresencesApiService, PresenceRecord } from '../../core/services/presences-api.service';
 import { FamilleApiService, ResponsableLegal } from '../../core/services/famille-api.service';
 import { AppreciationsApiService, Appreciation } from '../../core/services/appreciations-api.service';
+import { NotificationsApiService } from '../../core/services/notifications-api.service';
 
 @Component({
   selector: 'app-parent-dashboard',
@@ -29,16 +31,30 @@ export class ParentDashboardComponent implements OnInit {
   private presencesApi    = inject(PresencesApiService);
   private familleApi      = inject(FamilleApiService);
   private appreciationsApi = inject(AppreciationsApiService);
+  private notifApi         = inject(NotificationsApiService);
 
   readonly ecoleId = this.auth.currentUser()?.ecoleId ?? '';
   readonly periode = '2025-2026';
 
+  readonly RADAR_DOMAINS = [
+    { key: 'Langage',                     short: 'Langage' },
+    { key: 'Mathématiques',               short: 'Maths' },
+    { key: 'Activités artistiques',       short: 'Arts' },
+    { key: 'Éducation physique',          short: 'Sport' },
+    { key: 'Découverte du monde',         short: 'Découverte' },
+    { key: 'Comportement / Vie de classe', short: 'Vie de classe' },
+  ];
+  readonly CX = 120; readonly CY = 115; readonly R = 82; readonly N = 6;
+
   enfants           = signal<Eleve[]>([]);
   evenements        = signal<Evenement[]>([]);
   messagesNonLus    = signal(0);
+  notifsNonLues     = this.notifApi.unreadCount;
   acquisEnfant      = signal<Acquis[]>([]);
+  allAcquis         = signal<Acquis[]>([]);
   presencesMois     = signal<PresenceRecord[]>([]);
   loading           = signal(true);
+  exportingBulletinId = signal<string | null>(null);
 
   responsablesParEnfant  = signal<Record<string, ResponsableLegal[]>>({});
   appreciationsParEnfant = signal<Record<string, Appreciation[]>>({});
@@ -73,9 +89,10 @@ export class ParentDashboardComponent implements OnInit {
         const premier = enfants[0];
         if (premier) {
           this.acquisApi.getByEleve(premier._id, this.periode).subscribe({
-            next: (list) => this.acquisEnfant.set(
-              list.filter(a => a.niveau === 'acquis').slice(0, 5)
-            ),
+            next: (list) => {
+              this.allAcquis.set(list);
+              this.acquisEnfant.set(list.filter(a => a.niveau === 'acquis').slice(0, 5));
+            },
           });
           this.presencesApi.getByEleveMonth(premier._id, this.anneeActuelle, this.moisActuel).subscribe({
             next: (list) => this.presencesMois.set(list),
@@ -118,6 +135,39 @@ export class ParentDashboardComponent implements OnInit {
     this.messagesApi.countUnread(this.ecoleId).subscribe({
       next: (r) => this.messagesNonLus.set(r.nonLus),
     });
+
+    this.notifApi.refresh(this.ecoleId);
+  }
+
+  get prenomLabel(): string {
+    const u = this.auth.currentUser();
+    if (u?.prenom) return u.prenom;
+    const local = (u?.email ?? '').split('@')[0];
+    const parts = local.split(/[._-]/);
+    return parts[0] ? parts[0].charAt(0).toUpperCase() + parts[0].slice(1) : local;
+  }
+
+  get dateLabel(): string {
+    const localeMap: Record<string, string> = { fr: 'fr-FR', en: 'en-GB', ar: 'ar-SA' };
+    const locale = localeMap[this.ts.lang()] ?? 'fr-FR';
+    return new Date().toLocaleDateString(locale, { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
+  }
+
+  exportBulletinPdf(enfant: Eleve): void {
+    this.exportingBulletinId.set(enfant._id);
+    this.elevesApi.exportDossierPdf(enfant._id)
+      .pipe(finalize(() => this.exportingBulletinId.set(null)))
+      .subscribe({
+        next: (blob) => {
+          const url = URL.createObjectURL(blob as Blob);
+          const a = document.createElement('a');
+          a.href = url;
+          a.download = `bulletin-${enfant.prenom}-${enfant.nom}.pdf`;
+          a.click();
+          URL.revokeObjectURL(url);
+        },
+        error: () => {},
+      });
   }
 
   get presentsCount(): number {
@@ -176,4 +226,43 @@ export class ParentDashboardComponent implements OnInit {
     };
     return map[type] ?? '#757575';
   }
+
+  // ── Radar SVG ────────────────────────────────────────────────────
+  radarData = computed(() =>
+    this.RADAR_DOMAINS.map(({ key, short }) => {
+      const all = this.allAcquis().filter(a => a.domaine === key);
+      const acquired = all.filter(a => a.niveau === 'acquis').length;
+      return { key, short, pct: all.length > 0 ? acquired / all.length : 0, acquired, total: all.length };
+    })
+  );
+
+  radarPolygon = computed(() =>
+    this.radarData().map((d, i) => {
+      const a = -Math.PI / 2 + i * 2 * Math.PI / this.N;
+      const r = this.R * d.pct;
+      return `${this.CX + r * Math.cos(a)},${this.CY + r * Math.sin(a)}`;
+    }).join(' ')
+  );
+
+  radarGrid(level: number): string {
+    return Array.from({ length: this.N }, (_, i) => {
+      const a = -Math.PI / 2 + i * 2 * Math.PI / this.N;
+      return `${this.CX + this.R * level * Math.cos(a)},${this.CY + this.R * level * Math.sin(a)}`;
+    }).join(' ');
+  }
+
+  radarAxisEnd(i: number) {
+    const a = -Math.PI / 2 + i * 2 * Math.PI / this.N;
+    return { x: this.CX + this.R * Math.cos(a), y: this.CY + this.R * Math.sin(a) };
+  }
+
+  radarLabel(i: number) {
+    const a = -Math.PI / 2 + i * 2 * Math.PI / this.N;
+    const x = this.CX + (this.R + 20) * Math.cos(a);
+    const y = this.CY + (this.R + 20) * Math.sin(a);
+    const anchor = Math.cos(a) > 0.1 ? 'start' : Math.cos(a) < -0.1 ? 'end' : 'middle';
+    return { x, y, anchor };
+  }
+
+  readonly GRID_LEVELS = [0.25, 0.5, 0.75, 1];
 }

@@ -572,7 +572,12 @@
     "accesRapides": "وصول سريع",
     "agendaEcole": "أجندة المدرسة",
     "galeriePhotos": "معرض الصور",
-    "consentements": "الموافقات والبيانات"
+    "consentements": "الموافقات والبيانات",
+    "actionsRapides": "إجراءات سريعة",
+    "exportBulletin": "تحميل النشرة PDF",
+    "notifications": "الإشعارات",
+    "journalDeVie": "مجلة الحياة",
+    "radarCompetences": "مخطط الكفاءات"
   },
   "hero": {
     "espaceParents": "فضاء الأولياء",
@@ -638,5 +643,12 @@
     "ressource": "المورد",
     "ip": "عنوان IP",
     "aucuneEntree": "لا توجد إدخالات في السجل."
+  },
+  "alertes": {
+    "titre": "⚠️ تنبيهات الغياب",
+    "soustitre": "التلاميذ الذين لديهم 3 غيابات أو أكثر خلال الـ 14 يومًا الماضية",
+    "aucune": "لا توجد تنبيهات — جميع التلاميذ في وضع جيد.",
+    "absences": "غياب",
+    "voirEleve": "عرض الملف"
   }
 }

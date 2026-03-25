@@ -577,7 +577,12 @@
     "accesRapides": "Accès rapides",
     "agendaEcole": "Agenda de l'école",
     "galeriePhotos": "Galerie photos",
-    "consentements": "Consentements & RGPD"
+    "consentements": "Consentements & RGPD",
+    "actionsRapides": "Actions rapides",
+    "exportBulletin": "Télécharger le bulletin PDF",
+    "notifications": "Notifications",
+    "journalDeVie": "Journal de vie",
+    "radarCompetences": "Radar des compétences"
   },
   "hero": {
     "espaceParents": "ESPACE PARENTS",
@@ -643,5 +648,12 @@
     "ressource": "Ressource",
     "ip": "IP",
     "aucuneEntree": "Aucune entrée dans le journal."
+  },
+  "alertes": {
+    "titre": "⚠️ Alertes absences",
+    "soustitre": "Élèves avec 3 absences ou plus sur les 14 derniers jours",
+    "aucune": "Aucune alerte — tous les élèves ont un bon suivi.",
+    "absences": "absence(s)",
+    "voirEleve": "Voir la fiche"
   }
 }

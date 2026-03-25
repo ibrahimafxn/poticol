@@ -18,8 +18,14 @@
 
   <div class="ptl-list">
     @for (item of items(); track $index) {
-      <div class="ptl-item" [class.ptl-item--acquis]="item.type === 'acquis'" [class.ptl-item--appreciation]="item.type === 'appreciation'">
-        <div class="ptl-icon">{{ item.icon }}</div>
+      <div class="ptl-item"
+           [class.ptl-item--acquis]="item.type === 'acquis'"
+           [class.ptl-item--appreciation]="item.type === 'appreciation'"
+           [class.ptl-item--has-photos]="(item.photos?.length ?? 0) > 0">
+        <div class="ptl-left">
+          <div class="ptl-icon">{{ item.icon }}</div>
+          <div class="ptl-line"></div>
+        </div>
         <div class="ptl-body">
           <div class="ptl-meta">
             <span class="ptl-name">{{ item.label }}</span>
@@ -27,10 +33,23 @@
           </div>
           @if (item.type === 'acquis') {
             <p class="ptl-detail">
-              {{ niveauLabel(item.niveau!) }} — {{ item.competence }}@if (item.domaine) { <span class="ptl-domaine"> ({{ item.domaine }})</span> }
+              <span class="ptl-niveau-badge ptl-niveau-badge--{{ item.niveau }}">{{ niveauLabel(item.niveau!) }}</span>
+              {{ item.competence }}
+              @if (item.domaine) { <span class="ptl-domaine">{{ item.domaine }}</span> }
             </p>
           } @else {
-            <p class="ptl-detail">{{ item.texte }}</p>
+            <p class="ptl-detail ptl-appreciation-text">{{ item.texte }}</p>
+          }
+          @if ((item.photos?.length ?? 0) > 0) {
+            <div class="ptl-photos">
+              @for (p of item.photos!; track p) {
+                @if (photoUrlsMap()[p]) {
+                  <img [src]="photoUrlsMap()[p]" class="ptl-photo-thumb" alt="Photo activité" loading="lazy" />
+                } @else {
+                  <div class="ptl-photo-skeleton"></div>
+                }
+              }
+            </div>
           }
         </div>
       </div>
