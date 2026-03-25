@@ -176,6 +176,14 @@
         </a>
       </li>
     }
+    <li>
+      <a routerLink="/notifications" routerLinkActive="active">
+        <span class="nav-icon">🔔</span> {{ ts.t('nav.notifications') }}
+        @if (notifCount() > 0) {
+          <span class="nav-badge">{{ notifCount() }}</span>
+        }
+      </a>
+    </li>
   </ul>
 
   <!-- Langue -->

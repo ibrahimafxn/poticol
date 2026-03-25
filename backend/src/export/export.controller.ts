@@ -1,4 +1,4 @@
-import { Controller, Get, Param, Res, UseGuards } from '@nestjs/common';
+import { Controller, Get, Param, Query, Res, UseGuards } from '@nestjs/common';
 import type { Response } from 'express';
 import { ExportService } from './export.service';
 import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
@@ -22,6 +22,27 @@ export class ExportController {
     res.set({
       'Content-Type':        'application/pdf',
       'Content-Disposition': `attachment; filename="dossier-${id}.pdf"`,
+      'Content-Length':      buffer.length,
+    });
+    res.end(buffer);
+  }
+
+  /**
+   * GET /:id/export-acquis?periode=2025-2026 — Export PDF des acquis d'un élève
+   * Accès : PARENT (son enfant), ENSEIGNANT, DIRECTEUR, ADMIN
+   */
+  @Get(':id/export-acquis')
+  @Roles(Role.PARENT, Role.ENSEIGNANT, Role.DIRECTEUR, Role.ADMIN)
+  async exportAcquisPdf(
+    @Param('id') id: string,
+    @Query('periode') periode: string | undefined,
+    @Res() res: Response,
+  ) {
+    const buffer = await this.exportService.exportAcquisPdf(id, periode);
+    const suffix = periode ? `-${periode}` : '';
+    res.set({
+      'Content-Type':        'application/pdf',
+      'Content-Disposition': `attachment; filename="acquis-${id}${suffix}.pdf"`,
       'Content-Length':      buffer.length,
     });
     res.end(buffer);

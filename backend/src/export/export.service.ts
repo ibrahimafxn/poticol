@@ -4,12 +4,20 @@ import { Model } from 'mongoose';
 // eslint-disable-next-line @typescript-eslint/no-require-imports
 const PDFDocument = require('pdfkit') as typeof import('pdfkit');
 import { Eleve, EleveDocument } from '../eleves/eleve.schema';
+import { Acquis, AcquisDocument, NiveauMaitrise } from '../acquis/acquis.schema';
 import { CryptoService } from '../crypto/crypto.service';
+
+const NIVEAU_LABELS: Record<string, string> = {
+  [NiveauMaitrise.ACQUIS]:    'Acquis',
+  [NiveauMaitrise.EN_COURS]:  "En cours d'acquisition",
+  [NiveauMaitrise.NON_EVALUE]: 'Non évalué',
+};
 
 @Injectable()
 export class ExportService {
   constructor(
-    @InjectModel(Eleve.name) private eleveModel: Model<EleveDocument>,
+    @InjectModel(Eleve.name)   private eleveModel:  Model<EleveDocument>,
+    @InjectModel(Acquis.name)  private acquisModel: Model<AcquisDocument>,
     private crypto: CryptoService,
   ) {}
 
@@ -97,6 +105,109 @@ export class ExportService {
       // Pied de page RGPD
       doc.fontSize(8).fillColor('gray')
         .text('Document généré conformément au droit d\'accès (Art. 15 RGPD). Données confidentielles — usage strictement interne.', { align: 'center' });
+
+      doc.end();
+    });
+  }
+
+  async exportAcquisPdf(eleveId: string, periode?: string): Promise<Buffer> {
+    const eleve = await this.eleveModel.findById(eleveId).lean().exec();
+    if (!eleve) throw new NotFoundException('Élève introuvable');
+
+    const query: Record<string, unknown> = { eleveId };
+    if (periode) query.periode = periode;
+    const acquisList = await this.acquisModel.find(query).sort({ domaine: 1, competence: 1 }).lean().exec();
+
+    // Regrouper par domaine
+    const parDomaine = new Map<string, typeof acquisList>();
+    for (const a of acquisList) {
+      const dom = a.domaine ?? 'Sans domaine';
+      if (!parDomaine.has(dom)) parDomaine.set(dom, []);
+      parDomaine.get(dom)!.push(a);
+    }
+
+    const acquis   = acquisList.filter(a => a.niveau === NiveauMaitrise.ACQUIS).length;
+    const enCours  = acquisList.filter(a => a.niveau === NiveauMaitrise.EN_COURS).length;
+    const nonEvalue = acquisList.filter(a => a.niveau === NiveauMaitrise.NON_EVALUE).length;
+    const total    = acquisList.length;
+    const pct      = total > 0 ? Math.round((acquis / total) * 100) : 0;
+
+    return new Promise<Buffer>((resolve, reject) => {
+      const doc = new PDFDocument({ margin: 50, size: 'A4' });
+      const chunks: Buffer[] = [];
+      doc.on('data', (chunk: Buffer) => chunks.push(chunk));
+      doc.on('end', () => resolve(Buffer.concat(chunks)));
+      doc.on('error', reject);
+
+      // ── En-tête ──
+      doc.fontSize(18).font('Helvetica-Bold')
+        .text('Rapport de compétences — LadoniSô', { align: 'center' });
+      doc.moveDown(0.3);
+      doc.fontSize(10).font('Helvetica')
+        .text(`Exporté le : ${new Date().toLocaleDateString('fr-FR')}`, { align: 'right' });
+      doc.moveDown();
+
+      // ── Identité ──
+      doc.fontSize(13).font('Helvetica-Bold').text('Élève');
+      doc.moveTo(50, doc.y).lineTo(545, doc.y).stroke(); doc.moveDown(0.4);
+      doc.fontSize(11).font('Helvetica');
+      doc.text(`Nom : ${eleve.prenom} ${eleve.nom}`);
+      doc.text(`Né(e) le : ${new Date(eleve.dateNaissance).toLocaleDateString('fr-FR')}`);
+      if (periode) doc.text(`Période : ${periode}`);
+      doc.moveDown();
+
+      // ── Synthèse ──
+      doc.fontSize(13).font('Helvetica-Bold').text('Synthèse');
+      doc.moveTo(50, doc.y).lineTo(545, doc.y).stroke(); doc.moveDown(0.4);
+      doc.fontSize(11).font('Helvetica');
+      doc.text(`Total compétences : ${total}`);
+      doc.text(`Acquis : ${acquis} (${pct}%)`);
+      doc.text(`En cours d'acquisition : ${enCours}`);
+      doc.text(`Non évalués : ${nonEvalue}`);
+      doc.moveDown();
+
+      // ── Détail par domaine ──
+      doc.fontSize(13).font('Helvetica-Bold').text('Détail par domaine');
+      doc.moveTo(50, doc.y).lineTo(545, doc.y).stroke(); doc.moveDown(0.5);
+
+      for (const [domaine, items] of parDomaine) {
+        // Éviter les coupures de page au milieu d'un domaine
+        if (doc.y > 680) doc.addPage();
+
+        doc.fontSize(12).font('Helvetica-Bold').text(domaine);
+        doc.moveDown(0.3);
+
+        const colW = [380, 120];
+        const startX = 50;
+        let y = doc.y;
+
+        for (const item of items) {
+          const label = NIVEAU_LABELS[item.niveau] ?? item.niveau;
+          if (y > 730) { doc.addPage(); y = doc.y; }
+          doc.fontSize(10).font('Helvetica').text(item.competence, startX, y, { width: colW[0], ellipsis: true });
+          doc.fontSize(10).font('Helvetica-Bold').text(label, startX + colW[0], y, { width: colW[1] });
+          y += 18;
+          if (item.commentaire) {
+            doc.fontSize(9).font('Helvetica-Oblique').fillColor('gray')
+              .text(`  ↳ ${item.commentaire}`, startX + 10, y, { width: 460 });
+            doc.fillColor('black');
+            y += 14;
+          }
+        }
+        doc.y = y;
+        doc.moveDown(0.8);
+      }
+
+      if (acquisList.length === 0) {
+        doc.fontSize(11).font('Helvetica').fillColor('gray')
+          .text('Aucune compétence saisie pour cette période.');
+        doc.fillColor('black');
+      }
+
+      // ── Pied de page ──
+      doc.moveDown(2);
+      doc.fontSize(8).fillColor('gray')
+        .text('Document généré par LadoniSô ENT. Usage pédagogique interne.', { align: 'center' });
 
       doc.end();
     });

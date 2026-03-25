@@ -5,6 +5,7 @@ import { AuthService } from '../../core/auth/auth.service';
 import { UnreadMessagesService } from '../../core/services/unread-messages.service';
 import { AgendaBadgeService } from '../../core/services/agenda-badge.service';
 import { TranslationService } from '../../core/services/translation.service';
+import { NotificationsApiService } from '../../core/services/notifications-api.service';
 
 const ROLE_I18N_KEYS: Record<string, string> = {
   ADMIN:      'roles.admin',
@@ -23,10 +24,12 @@ export class NavComponent implements OnInit, OnDestroy {
   readonly auth           = inject(AuthService);
   private unreadMessages  = inject(UnreadMessagesService);
   private agendaBadge     = inject(AgendaBadgeService);
+  private notifApi        = inject(NotificationsApiService);
   private router          = inject(Router);
   readonly ts             = inject(TranslationService);
 
-  readonly agendaBadgeCount = this.agendaBadge.count;
+  readonly agendaBadgeCount  = this.agendaBadge.count;
+  readonly notifCount        = this.notifApi.unreadCount;
 
   navOpen  = signal(false);
   darkMode = signal(localStorage.getItem('darkMode') === '1');
@@ -95,15 +98,18 @@ export class NavComponent implements OnInit, OnDestroy {
   }
 
   private tickClock(): void {
+    const localeMap: Record<string, string> = { fr: 'fr-FR', en: 'en-GB', ar: 'ar-SA' };
+    const locale = localeMap[this.ts.lang()] ?? 'fr-FR';
     const now = new Date();
-    this.heureActuelle.set(now.toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit', second: '2-digit' }));
-    this.dateActuelle.set(now.toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' }));
+    this.heureActuelle.set(now.toLocaleTimeString(locale, { hour: '2-digit', minute: '2-digit', second: '2-digit' }));
+    this.dateActuelle.set(now.toLocaleDateString(locale, { weekday: 'long', day: 'numeric', month: 'long' }));
   }
 
   private loadUnread(): void {
     const ecoleId = this.user?.ecoleId;
     if (!ecoleId) return;
     this.unreadMessages.refresh(ecoleId);
+    this.notifApi.refresh(ecoleId);
     if (this.isParent()) this.agendaBadge.refresh(ecoleId);
   }
 

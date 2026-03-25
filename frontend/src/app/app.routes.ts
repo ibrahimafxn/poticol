@@ -29,6 +29,12 @@ export const routes: Routes = [
       ),
   },
   {
+    path: 'notifications',
+    canActivate: [authGuard],
+    loadComponent: () =>
+      import('./features/notifications/notifications.component').then((m) => m.NotificationsComponent),
+  },
+  {
     path: 'messages',
     canActivate: [authGuard],
     loadComponent: () =>

@@ -3,11 +3,15 @@ import { MongooseModule } from '@nestjs/mongoose';
 import { ExportService } from './export.service';
 import { ExportController } from './export.controller';
 import { Eleve, EleveSchema } from '../eleves/eleve.schema';
+import { Acquis, AcquisSchema } from '../acquis/acquis.schema';
 import { CryptoModule } from '../crypto/crypto.module';
 
 @Module({
   imports: [
-    MongooseModule.forFeature([{ name: Eleve.name, schema: EleveSchema }]),
+    MongooseModule.forFeature([
+      { name: Eleve.name,   schema: EleveSchema },
+      { name: Acquis.name,  schema: AcquisSchema },
+    ]),
     CryptoModule,
   ],
   providers: [ExportService],

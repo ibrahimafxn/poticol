@@ -311,6 +311,103 @@
     </div>
   }
 
+  <!-- ── Consentement photo (droit à l'image) ── -->
+  @if (canManageConsent() || auth.hasRole('PARENT')) {
+    <div class="ed-section">
+      <div class="ed-section-header">
+        <div class="ed-section-title"><span>📸</span> Droit à l'image</div>
+        @if (canManageConsent() && consentement() !== undefined) {
+          <div style="display:flex;gap:0.5rem">
+            @if (!consentement() || consentement()!.dateRetrait) {
+              <button class="btn-secondary btn-sm" (click)="showConsentForm.set(!showConsentForm())">
+                {{ showConsentForm() ? 'Annuler' : (consentement() ? '✏️ Modifier' : '+ Enregistrer') }}
+              </button>
+            }
+            @if (canRevokeConsent() && consentement()?.accord && !consentement()?.dateRetrait) {
+              <button class="btn-sm btn-danger" (click)="revoquerConsentement()" [disabled]="consentRevoking()">
+                {{ consentRevoking() ? '…' : '🚫 Révoquer' }}
+              </button>
+            }
+          </div>
+        }
+      </div>
+
+      @if (consentSuccess()) { <p class="success">{{ consentSuccess() }}</p> }
+      @if (consentError())   { <p class="error-message">{{ consentError() }}</p> }
+
+      <!-- Statut actuel -->
+      @if (consentement() === undefined) {
+        <p class="ed-empty">Chargement…</p>
+      } @else if (!consentement()) {
+        <div class="consent-status consent-status--none">
+          <span class="consent-icon">⚪</span>
+          <div>
+            <strong>Aucun consentement enregistré</strong>
+            @if (!canManageConsent()) {
+              <p class="cs-note">Contactez l'école pour enregistrer ce document.</p>
+            }
+          </div>
+        </div>
+      } @else if (consentement()!.dateRetrait) {
+        <div class="consent-status consent-status--revoked">
+          <span class="consent-icon">🚫</span>
+          <div>
+            <strong>Consentement révoqué</strong>
+            <p class="cs-note">Retiré le {{ formatConsentDate(consentement()!.dateRetrait) }}</p>
+          </div>
+        </div>
+      } @else if (consentement()!.accord) {
+        <div class="consent-status consent-status--ok">
+          <span class="consent-icon">✅</span>
+          <div>
+            <strong>Accordé</strong>
+            @if (consentement()!.dateSignature) {
+              <p class="cs-note">Signé le {{ formatConsentDate(consentement()!.dateSignature) }}</p>
+            }
+            @if (consentement()!.fichierSigneUrl) {
+              <p class="cs-note"><a [href]="consentement()!.fichierSigneUrl!" target="_blank">📎 Voir le document signé</a></p>
+            }
+          </div>
+        </div>
+      } @else {
+        <div class="consent-status consent-status--refused">
+          <span class="consent-icon">❌</span>
+          <div>
+            <strong>Refusé</strong>
+            @if (consentement()!.dateSignature) {
+              <p class="cs-note">Signé le {{ formatConsentDate(consentement()!.dateSignature) }}</p>
+            }
+          </div>
+        </div>
+      }
+
+      <!-- Formulaire de saisie (staff uniquement) -->
+      @if (showConsentForm() && canManageConsent()) {
+        <div class="parent-form" style="margin-top:1rem">
+          <div class="form-row">
+            <div class="form-group">
+              <label>Décision du parent</label>
+              <select [value]="consentAccord() ? 'true' : 'false'"
+                      (change)="consentAccord.set($any($event.target).value === 'true')">
+                <option value="true">✅ Accordé</option>
+                <option value="false">❌ Refusé</option>
+              </select>
+            </div>
+            <div class="form-group" style="flex:2">
+              <label>URL du document signé (optionnel)</label>
+              <input type="url" [value]="consentFichierUrl()"
+                     (input)="consentFichierUrl.set($any($event.target).value)"
+                     placeholder="https://…" />
+            </div>
+          </div>
+          <button class="btn-primary" (click)="saveConsentement()" [disabled]="consentSaving()">
+            {{ consentSaving() ? 'Enregistrement…' : 'Enregistrer le consentement' }}
+          </button>
+        </div>
+      }
+    </div>
+  }
+
   <!-- ── Formulaire d'édition ── -->
   @if (editMode()) {
     <h3>{{ ts.t('eleves.modifierEleve') }}</h3>

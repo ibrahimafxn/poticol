@@ -8,6 +8,7 @@ import { AuthService } from '../../../core/auth/auth.service';
 import { ConfirmService } from '../../../core/services/confirm.service';
 import { AppreciationsApiService, Appreciation } from '../../../core/services/appreciations-api.service';
 import { TranslationService } from '../../../core/services/translation.service';
+import { ConsentsApiService, Consentement } from '../../../core/services/consentements-api.service';
 
 @Component({
   selector: 'app-eleve-detail',
@@ -20,6 +21,7 @@ export class EleveDetailComponent implements OnInit {
 
   private elevesApi        = inject(ElevesApiService);
   private familleApi       = inject(FamilleApiService);
+  private consentsApi      = inject(ConsentsApiService);
   private router           = inject(Router);
   readonly auth            = inject(AuthService);
   private confirmSvc       = inject(ConfirmService);
@@ -113,6 +115,83 @@ export class EleveDetailComponent implements OnInit {
     return (p.prenom?.[0] ?? p.email[0] ?? '').toUpperCase();
   }
 
+  // Consentement photo
+  consentement        = signal<Consentement | null | undefined>(undefined); // undefined = non chargé
+  consentSaving       = signal(false);
+  consentRevoking     = signal(false);
+  consentError        = signal<string | null>(null);
+  consentSuccess      = signal<string | null>(null);
+  showConsentForm     = signal(false);
+  consentAccord       = signal(true);
+  consentFichierUrl   = signal('');
+
+  readonly canManageConsent = computed(() =>
+    this.auth.hasRole('ENSEIGNANT') || this.auth.hasRole('DIRECTEUR') || this.auth.hasRole('ADMIN')
+  );
+  readonly canRevokeConsent = computed(() =>
+    this.auth.hasRole('DIRECTEUR') || this.auth.hasRole('ADMIN')
+  );
+
+  loadConsentement(): void {
+    this.consentsApi.getByEleve(this.id).subscribe({
+      next: (c) => this.consentement.set(c),
+      error: () => this.consentement.set(null),
+    });
+  }
+
+  async saveConsentement(): Promise<void> {
+    const ok = await this.confirmSvc.confirm({
+      title: 'Enregistrer le consentement',
+      message: `Enregistrer le droit à l'image (${this.consentAccord() ? 'accordé' : 'refusé'}) ?`,
+    });
+    if (!ok) return;
+    this.consentSaving.set(true);
+    this.consentError.set(null);
+    this.consentsApi.create({
+      eleveId: this.id,
+      accord: this.consentAccord(),
+      fichierSigneUrl: this.consentFichierUrl() || undefined,
+    })
+      .pipe(finalize(() => this.consentSaving.set(false)))
+      .subscribe({
+        next: (c) => {
+          this.consentement.set(c);
+          this.showConsentForm.set(false);
+          this.consentSuccess.set('Consentement enregistré.');
+          setTimeout(() => this.consentSuccess.set(null), 3000);
+        },
+        error: () => this.consentError.set('Erreur lors de l\'enregistrement.'),
+      });
+  }
+
+  async revoquerConsentement(): Promise<void> {
+    const e = this.eleve();
+    const ok = await this.confirmSvc.confirm({
+      title: 'Révoquer le consentement',
+      message: `Retirer le droit à l'image de ${e?.prenom} ${e?.nom} ? Les photos seront supprimées.`,
+      confirmLabel: 'Révoquer',
+      type: 'danger',
+    });
+    if (!ok) return;
+    this.consentRevoking.set(true);
+    this.consentError.set(null);
+    this.consentsApi.revoke(this.id)
+      .pipe(finalize(() => this.consentRevoking.set(false)))
+      .subscribe({
+        next: () => {
+          this.consentement.set(null);
+          this.consentSuccess.set('Consentement révoqué.');
+          setTimeout(() => this.consentSuccess.set(null), 3000);
+        },
+        error: () => this.consentError.set('Erreur lors de la révocation.'),
+      });
+  }
+
+  formatConsentDate(d: string | null | undefined): string {
+    if (!d) return '—';
+    return new Date(d).toLocaleDateString('fr-FR', { day: 'numeric', month: 'long', year: 'numeric' });
+  }
+
   // Appréciations
   appreciations      = signal<Appreciation[]>([]);
   appreciationPeriode = signal('2025-2026');
@@ -161,6 +240,7 @@ export class EleveDetailComponent implements OnInit {
         this.loadParents();
         this.loadResponsables();
         this.loadAppreciations();
+        this.loadConsentement();
       },
       error: () => { this.error.set('Impossible de charger le dossier.'); this.loading.set(false); },
     });
