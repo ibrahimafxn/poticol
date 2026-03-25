@@ -108,6 +108,11 @@
     </li>
     @if (isEnseignant()) {
       <li>
+        <a routerLink="/vie-quotidienne" routerLinkActive="active">
+          <span class="nav-icon">📋</span> Comptes rendus
+        </a>
+      </li>
+      <li>
         <a routerLink="/referentiel" routerLinkActive="active">
           <span class="nav-icon">📚</span> {{ ts.t('nav.referentiel') }}
         </a>

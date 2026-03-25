@@ -11,4 +11,8 @@
   </main>
   <app-footer />
 </div>
+@if (auth.isAuthenticated()) {
+  <app-bottom-nav />
+}
 <app-confirm-modal />
+<app-toast />

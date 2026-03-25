@@ -1,0 +1,55 @@
+import { Injectable, inject } from '@angular/core';
+import { HttpClient, HttpParams } from '@angular/common/http';
+import { environment } from '../../../environments/environment';
+
+export type Repas   = 'rien' | 'peu' | 'bien' | 'tout';
+export type Sieste  = 'aucune' | 'courte' | 'normale' | 'longue';
+export type Humeur  = 'triste' | 'neutre' | 'heureux' | 'excite' | 'fatigue';
+
+export interface VieQuotidienne {
+  _id: string;
+  eleveId: string;
+  ecoleId: string;
+  date: string;
+  repas:       Repas  | null;
+  sieste:      Sieste | null;
+  humeur:      Humeur | null;
+  activites:   string[];
+  commentaire: string | null;
+  auteurId:    string;
+}
+
+export interface UpsertVqDto {
+  ecoleId:     string;
+  eleveId:     string;
+  date:        string;
+  repas?:      Repas  | null;
+  sieste?:     Sieste | null;
+  humeur?:     Humeur | null;
+  activites?:  string[];
+  commentaire?: string | null;
+}
+
+@Injectable({ providedIn: 'root' })
+export class VieQuotidienneApiService {
+  private http = inject(HttpClient);
+  private base = `${environment.apiUrl}/vie-quotidienne`;
+
+  getByEleveDate(eleveId: string, date: string) {
+    const params = new HttpParams().set('date', date);
+    return this.http.get<VieQuotidienne | null>(`${this.base}/${eleveId}`, { params });
+  }
+
+  getByEleve(eleveId: string) {
+    return this.http.get<VieQuotidienne[]>(`${this.base}/${eleveId}`);
+  }
+
+  getByEcoleDate(ecoleId: string, date: string) {
+    const params = new HttpParams().set('ecoleId', ecoleId).set('date', date);
+    return this.http.get<VieQuotidienne[]>(`${this.base}/ecole`, { params });
+  }
+
+  upsert(dto: UpsertVqDto) {
+    return this.http.post<VieQuotidienne>(this.base, dto);
+  }
+}

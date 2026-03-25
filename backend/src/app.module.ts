@@ -32,6 +32,7 @@ import { ReferentielModule } from './referentiel/referentiel.module';
 import { AppreciationsModule } from './appreciations/appreciations.module';
 import { EmploiDuTempsModule } from './emploi-du-temps/emploi-du-temps.module';
 import { GalerieModule } from './galerie/galerie.module';
+import { VieQuotidienneModule } from './vie-quotidienne/vie-quotidienne.module';
 
 @Module({
   imports: [
@@ -70,6 +71,7 @@ import { GalerieModule } from './galerie/galerie.module';
     AppreciationsModule,
     EmploiDuTempsModule,
     GalerieModule,
+    VieQuotidienneModule,
   ],
   controllers: [AppController],
   providers: [

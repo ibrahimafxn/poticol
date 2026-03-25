@@ -13,6 +13,7 @@ import { PresencesApiService, PresenceRecord } from '../../core/services/presenc
 import { FamilleApiService, ResponsableLegal } from '../../core/services/famille-api.service';
 import { AppreciationsApiService, Appreciation } from '../../core/services/appreciations-api.service';
 import { NotificationsApiService } from '../../core/services/notifications-api.service';
+import { TimelineItem } from '../parent-timeline/parent-timeline.component';
 
 @Component({
   selector: 'app-parent-dashboard',
@@ -44,7 +45,7 @@ export class ParentDashboardComponent implements OnInit {
     { key: 'Découverte du monde',         short: 'Découverte' },
     { key: 'Comportement / Vie de classe', short: 'Vie de classe' },
   ];
-  readonly CX = 120; readonly CY = 115; readonly R = 82; readonly N = 6;
+  readonly CX = 170; readonly CY = 160; readonly R = 120; readonly N = 6;
 
   enfants             = signal<Eleve[]>([]);
   evenements          = signal<Evenement[]>([]);
@@ -52,18 +53,55 @@ export class ParentDashboardComponent implements OnInit {
   notifsNonLues       = this.notifApi.unreadCount;
   acquisEnfant        = signal<Acquis[]>([]);
   allAcquisMap        = signal<Record<string, Acquis[]>>({});
-  presencesMois       = signal<PresenceRecord[]>([]);
-  loading           = signal(true);
+  presencesParEnfant  = signal<Record<string, PresenceRecord[]>>({});
+  loading             = signal(true);
   exportingBulletinId = signal<string | null>(null);
 
   responsablesParEnfant  = signal<Record<string, ResponsableLegal[]>>({});
   appreciationsParEnfant = signal<Record<string, Appreciation[]>>({});
 
-  readonly moisActuel = new Date().getMonth() + 1;
+  readonly moisActuel   = new Date().getMonth() + 1;
   readonly anneeActuelle = new Date().getFullYear();
 
+  // ── Journal de vie : 4 derniers items (acquis + appréciations) ──────
+  readonly recentTimeline = computed<TimelineItem[]>(() => {
+    const items: TimelineItem[] = [];
+    const acqMap  = this.allAcquisMap();
+    const apprMap = this.appreciationsParEnfant();
+    const enfants = this.enfants();
+
+    for (const enfant of enfants) {
+      const prenom = enfant.prenom;
+      for (const a of (acqMap[enfant._id] ?? [])) {
+        if (a.niveau === 'acquis') {
+          items.push({
+            type: 'acquis',
+            date: a.periode,
+            label: prenom,
+            icon: '🎯',
+            niveau: a.niveau,
+            competence: a.competence,
+            domaine: a.domaine ?? null,
+          });
+        }
+      }
+      for (const ap of (apprMap[enfant._id] ?? [])) {
+        items.push({
+          type: 'appreciation',
+          date: ap.createdAt ?? ap.periode,
+          label: prenom,
+          icon: '📝',
+          texte: ap.texte,
+        });
+      }
+    }
+
+    return items
+      .sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime())
+      .slice(0, 4);
+  });
+
   ngOnInit(): void {
-    // Redirect vers le tableau de bord adapté au rôle
     if (this.auth.hasRole('ADMIN') || this.auth.hasRole('DIRECTEUR')) {
       void this.router.navigate(['/dashboard']);
       return;
@@ -80,44 +118,49 @@ export class ParentDashboardComponent implements OnInit {
   }
 
   load(): void {
-    const today  = new Date().toISOString().slice(0, 10);
-    const in30   = new Date(Date.now() + 30 * 86400_000).toISOString().slice(0, 10);
+    const today = new Date().toISOString().slice(0, 10);
+    const in30  = new Date(Date.now() + 30 * 86400_000).toISOString().slice(0, 10);
 
     this.elevesApi.getEleves(this.ecoleId).subscribe({
       next: (enfants) => {
         this.enfants.set(enfants);
-        const premier = enfants[0];
-        if (premier) {
-          this.presencesApi.getByEleveMonth(premier._id, this.anneeActuelle, this.moisActuel).subscribe({
-            next: (list) => this.presencesMois.set(list),
-          });
-        }
-        // Acquis + responsables + appréciations par enfant
+
         if (enfants.length > 0) {
-          type EnfantData = { acquis: Acquis[]; responsables: ResponsableLegal[]; appreciations: Appreciation[] };
+          type EnfantData = {
+            acquis: Acquis[];
+            responsables: ResponsableLegal[];
+            appreciations: Appreciation[];
+            presences: PresenceRecord[];
+          };
           const queries: Record<string, Observable<EnfantData>> = {};
           for (const e of enfants) {
             queries[e._id] = forkJoin({
               acquis:        this.acquisApi.getByEleve(e._id),
               responsables:  this.familleApi.getResponsables(e._id),
               appreciations: this.appreciationsApi.getByEleve(e._id, this.periode),
+              presences:     this.presencesApi.getByEleveMonth(e._id, this.anneeActuelle, this.moisActuel),
             });
           }
 
           forkJoin(queries).subscribe({
             next: (results) => {
-              const resp: Record<string, ResponsableLegal[]> = {};
-              const appr: Record<string, Appreciation[]> = {};
-              const acqMap: Record<string, Acquis[]> = {};
+              const resp:    Record<string, ResponsableLegal[]> = {};
+              const appr:    Record<string, Appreciation[]>     = {};
+              const acqMap:  Record<string, Acquis[]>           = {};
+              const presMap: Record<string, PresenceRecord[]>   = {};
+
               for (const id of Object.keys(results)) {
-                resp[id]   = results[id].responsables;
-                appr[id]   = results[id].appreciations;
-                acqMap[id] = results[id].acquis;
+                resp[id]    = results[id].responsables;
+                appr[id]    = results[id].appreciations;
+                acqMap[id]  = results[id].acquis;
+                presMap[id] = results[id].presences;
               }
+
               this.responsablesParEnfant.set(resp);
               this.appreciationsParEnfant.set(appr);
               this.allAcquisMap.set(acqMap);
-              // Widget "compétences maîtrisées" : premier enfant avec des acquis
+              this.presencesParEnfant.set(presMap);
+
               const premierAvecAcquis = enfants.find(e => acqMap[e._id]?.length > 0);
               if (premierAvecAcquis) {
                 this.acquisEnfant.set(
@@ -142,6 +185,73 @@ export class ParentDashboardComponent implements OnInit {
     });
 
     this.notifApi.refresh(this.ecoleId);
+  }
+
+  // ── KPI par enfant ────────────────────────────────────────────────
+  acquisCount(enfantId: string): number {
+    return (this.allAcquisMap()[enfantId] ?? []).filter(a => a.niveau === 'acquis').length;
+  }
+
+  presentsCountFor(enfantId: string): number {
+    return (this.presencesParEnfant()[enfantId] ?? []).filter(p => p.statut === 'present').length;
+  }
+
+  absentsCountFor(enfantId: string): number {
+    return (this.presencesParEnfant()[enfantId] ?? []).filter(p => p.statut === 'absent').length;
+  }
+
+  tauxPresenceFor(enfantId: string): number {
+    const list = this.presencesParEnfant()[enfantId] ?? [];
+    return list.length > 0 ? Math.round((this.presentsCountFor(enfantId) / list.length) * 100) : 0;
+  }
+
+  // ── Badges de progression ────────────────────────────────────────
+  progressBadge(enfantId: string): { icon: string; label: string } | null {
+    const n = this.acquisCount(enfantId);
+    if (n >= 30) return { icon: '🏆', label: 'Champion !' };
+    if (n >= 20) return { icon: '🥇', label: '20+ acquis' };
+    if (n >= 10) return { icon: '🥈', label: '10+ acquis' };
+    if (n >= 5)  return { icon: '⭐', label: '5+ acquis' };
+    return null;
+  }
+
+  // ── Semaine en un coup d'œil ─────────────────────────────────────
+  readonly weekDays = (() => {
+    const today = new Date();
+    const dayOfWeek = today.getDay(); // 0=dim
+    const monday = new Date(today);
+    monday.setDate(today.getDate() - (dayOfWeek === 0 ? 6 : dayOfWeek - 1));
+    return Array.from({ length: 5 }, (_, i) => {
+      const d = new Date(monday);
+      d.setDate(monday.getDate() + i);
+      return {
+        iso: d.toISOString().slice(0, 10),
+        label: d.toLocaleDateString('fr-FR', { weekday: 'short' }).slice(0, 2),
+        isToday: d.toDateString() === today.toDateString(),
+      };
+    });
+  })();
+
+  presenceStatusFor(enfantId: string, dateIso: string): 'present' | 'absent' | 'justifie' | 'none' {
+    const record = (this.presencesParEnfant()[enfantId] ?? []).find(p => p.date.slice(0, 10) === dateIso);
+    if (!record) return 'none';
+    if (record.statut === 'absent') return 'absent';
+    if (record.statut === 'justifie') return 'justifie';
+    return 'present';
+  }
+
+  // ── Getters globaux (widget présences) ───────────────────────────
+  get presentsCount(): number {
+    return Object.values(this.presencesParEnfant()).flat().filter(p => p.statut === 'present').length;
+  }
+
+  get absentsCount(): number {
+    return Object.values(this.presencesParEnfant()).flat().filter(p => p.statut === 'absent').length;
+  }
+
+  get tauxPresence(): number {
+    const all = Object.values(this.presencesParEnfant()).flat();
+    return all.length > 0 ? Math.round((this.presentsCount / all.length) * 100) : 0;
   }
 
   get prenomLabel(): string {
@@ -175,21 +285,12 @@ export class ParentDashboardComponent implements OnInit {
       });
   }
 
-  get presentsCount(): number {
-    return this.presencesMois().filter(p => p.statut === 'present').length;
-  }
-
-  get absentsCount(): number {
-    return this.presencesMois().filter(p => p.statut === 'absent').length;
-  }
-
-  get tauxPresence(): number {
-    const total = this.presencesMois().length;
-    return total > 0 ? Math.round((this.presentsCount / total) * 100) : 0;
-  }
-
   formatDate(d: string): string {
     return new Date(d).toLocaleDateString('fr-FR', { weekday: 'short', day: 'numeric', month: 'long' });
+  }
+
+  formatTimelineDate(d: string): string {
+    return new Date(d).toLocaleDateString('fr-FR', { day: 'numeric', month: 'short' });
   }
 
   moisLabel(): string {
@@ -263,8 +364,8 @@ export class ParentDashboardComponent implements OnInit {
 
   radarLabel(i: number) {
     const a = -Math.PI / 2 + i * 2 * Math.PI / this.N;
-    const x = this.CX + (this.R + 20) * Math.cos(a);
-    const y = this.CY + (this.R + 20) * Math.sin(a);
+    const x = this.CX + (this.R + 28) * Math.cos(a);
+    const y = this.CY + (this.R + 28) * Math.sin(a);
     const anchor = Math.cos(a) > 0.1 ? 'start' : Math.cos(a) < -0.1 ? 'end' : 'middle';
     return { x, y, anchor };
   }

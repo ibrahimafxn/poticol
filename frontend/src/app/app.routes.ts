@@ -160,5 +160,11 @@ export const routes: Routes = [
     loadComponent: () =>
       import('./features/consentements/consentements.component').then((m) => m.ConsentsComponent),
   },
+  {
+    path: 'vie-quotidienne',
+    canActivate: [authGuard],
+    loadComponent: () =>
+      import('./features/vie-quotidienne/vie-quotidienne-page.component').then((m) => m.VieQuotidiennePageComponent),
+  },
   { path: '**', redirectTo: 'parent-dashboard' },
 ];

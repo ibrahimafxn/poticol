@@ -6,11 +6,13 @@ import { ConfirmModalComponent } from './shared/confirm-modal/confirm-modal.comp
 import { ParentHeroComponent } from './shared/parent-hero/parent-hero.component';
 import { StaffHeroComponent } from './shared/staff-hero/staff-hero.component';
 import { FooterComponent } from './shared/footer/footer.component';
+import { ToastComponent } from './shared/toast/toast.component';
+import { BottomNavComponent } from './shared/bottom-nav/bottom-nav.component';
 
 @Component({
   selector: 'app-root',
   standalone: true,
-  imports: [RouterOutlet, NavComponent, ConfirmModalComponent, ParentHeroComponent, StaffHeroComponent, FooterComponent],
+  imports: [RouterOutlet, NavComponent, ConfirmModalComponent, ParentHeroComponent, StaffHeroComponent, FooterComponent, ToastComponent, BottomNavComponent],
   templateUrl: './app.html',
   styleUrl: './app.scss',
 })
