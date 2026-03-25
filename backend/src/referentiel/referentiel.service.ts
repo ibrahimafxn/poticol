@@ -144,6 +144,18 @@ export class ReferentielService {
     return { inserted: result.length };
   }
 
+  /** Répare les acquis à domaine null en les reliant aux domaines du référentiel */
+  async repairAcquisDomaines(ecoleId: string) {
+    const refs = await this.model
+      .find({ ecoleId: new Types.ObjectId(ecoleId), domaine: { $ne: null } })
+      .lean()
+      .exec();
+    const entries = refs
+      .filter((r) => r.domaine)
+      .map((r) => ({ libelle: r.libelle, domaine: r.domaine as string }));
+    return this.acquisService.repairDomaines(ecoleId, entries);
+  }
+
   async addPhoto(id: string, buffer: Buffer, mimeType: string): Promise<string[]> {
     const doc = await this.model.findById(id).exec();
     if (!doc) throw new NotFoundException('Compétence introuvable');

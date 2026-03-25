@@ -49,6 +49,14 @@ export class ReferentielController {
     return this.referentielService.create(dto);
   }
 
+  /** POST /repair-domaines — répare les acquis à domaine null (DIRECTEUR, ADMIN) */
+  @Post('repair-domaines')
+  @Roles(Role.DIRECTEUR, Role.ADMIN)
+  @HttpCode(HttpStatus.OK)
+  repairDomaines(@Query('ecoleId') ecoleId: string) {
+    return this.referentielService.repairAcquisDomaines(ecoleId);
+  }
+
   /** POST /seed — insérer le référentiel standard maternelle (DIRECTEUR, ADMIN) */
   @Post('seed')
   @Roles(Role.DIRECTEUR, Role.ADMIN)

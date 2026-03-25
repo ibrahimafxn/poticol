@@ -56,6 +56,10 @@ export class ReferentielApiService {
     return this.http.post<{ inserted: number; total: number }>(`${this.base}/apply`, payload);
   }
 
+  repairDomaines(ecoleId: string) {
+    return this.http.post<{ fixed: number }>(`${this.base}/repair-domaines?ecoleId=${ecoleId}`, {});
+  }
+
   seed(ecoleId: string) {
     return this.http.post<{ inserted: number; skipped?: boolean; count?: number }>(
       `${environment.apiUrl}/referentiel/seed?ecoleId=${ecoleId}`, {}

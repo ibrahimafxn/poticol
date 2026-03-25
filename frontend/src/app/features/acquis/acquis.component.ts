@@ -63,6 +63,8 @@ export class AcquisComponent implements OnInit {
 
   newPeriode   = signal('2025-2026');
   loading      = signal(false);
+  exportingPdf   = signal(false);
+  exportingPdfId = signal<string | null>(null);
   error        = signal<string | null>(null);
   success      = signal<string | null>(null);
   editingId    = signal<string | null>(null);
@@ -277,7 +279,7 @@ export class AcquisComponent implements OnInit {
     this.error.set(null);
     this.success.set(null);
     this.acquisApi
-      .upsert({ eleveId: this.selectedEleveId(), competence: acquis.competence, niveau, periode: acquis.periode, ecoleId: this.ecoleId })
+      .upsert({ eleveId: this.selectedEleveId(), competence: acquis.competence, domaine: acquis.domaine ?? undefined, niveau, periode: acquis.periode, ecoleId: this.ecoleId })
       .pipe(finalize(() => this.loading.set(false)))
       .subscribe({
         next: () => { this.editingId.set(null); this.success.set('Niveau mis à jour.'); this.loadAcquis(); },
@@ -305,6 +307,44 @@ export class AcquisComponent implements OnInit {
       .subscribe({
         next:  (res) => { this.success.set(`${res.inserted} compétence(s) ajoutée(s) sur ${res.total}.`); this.loadAcquis(); },
         error: () => this.error.set("Impossible d'appliquer le référentiel."),
+      });
+  }
+
+  exportAcquisPdfParent(eleveId: string, prenom: string, nom: string): void {
+    this.exportingPdfId.set(eleveId);
+    this.elevesApi.exportAcquisPdf(eleveId)
+      .pipe(finalize(() => this.exportingPdfId.set(null)))
+      .subscribe({
+        next: (blob) => {
+          const url = URL.createObjectURL(blob as Blob);
+          const a = document.createElement('a');
+          a.href = url;
+          a.download = `acquis-${prenom}-${nom}.pdf`;
+          a.click();
+          URL.revokeObjectURL(url);
+        },
+        error: () => this.error.set(this.ts.t('acquis.erreurExport')),
+      });
+  }
+
+  exportAcquisPdf(): void {
+    const eleveId = this.selectedEleveId();
+    if (!eleveId) return;
+    this.exportingPdf.set(true);
+    const eleve = this.eleves().find(e => e._id === eleveId);
+    this.elevesApi.exportAcquisPdf(eleveId, this.newPeriode() || undefined)
+      .pipe(finalize(() => this.exportingPdf.set(false)))
+      .subscribe({
+        next: (blob) => {
+          const url = URL.createObjectURL(blob as Blob);
+          const a = document.createElement('a');
+          a.href = url;
+          const name = eleve ? `${eleve.prenom}-${eleve.nom}` : eleveId;
+          a.download = `acquis-${name}-${this.newPeriode() || 'tous'}.pdf`;
+          a.click();
+          URL.revokeObjectURL(url);
+        },
+        error: () => this.error.set(this.ts.t('acquis.erreurExport')),
       });
   }
 }

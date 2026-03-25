@@ -71,6 +71,16 @@
             </div>
           }
 
+          <!-- Export PDF (vue parent) -->
+          @if (card.expanded) {
+            <div class="child-card-export">
+              <button class="btn-secondary btn-sm" (click)="exportAcquisPdfParent(card.eleve._id, card.eleve.prenom, card.eleve.nom)"
+                      [disabled]="exportingPdfId() === card.eleve._id">
+                📄 {{ exportingPdfId() === card.eleve._id ? ts.t('common.loading') : ts.t('acquis.exportPdf') }}
+              </button>
+            </div>
+          }
+
           <!-- Détail des acquis (expandable) -->
           @if (card.expanded) {
             <div class="child-acquis-list">
@@ -156,6 +166,12 @@
           </div>
         </div>
       }
+
+      <div class="acquis-list-toolbar">
+        <button class="btn-secondary btn-sm" (click)="exportAcquisPdf()" [disabled]="exportingPdf()">
+          📄 {{ exportingPdf() ? ts.t('common.loading') : ts.t('acquis.exportPdf') }}
+        </button>
+      </div>
 
       <div class="acquis-list">
         <h2>{{ ts.t('acquis.acquisDeLEleve') }}</h2>

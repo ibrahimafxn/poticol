@@ -102,11 +102,14 @@
   <app-pagination [total]="filtered().length" [page]="refPage()" [pageSize]="PAGE_SIZE"
     (pageChange)="refPage.set($event)" />
 
-  <!-- Import référentiel standard -->
+  <!-- Import + réparation référentiel standard -->
   @if (auth.hasRole('DIRECTEUR') || auth.hasRole('ADMIN')) {
     <div class="ref-seed-section">
       <button class="btn-secondary" (click)="seedReferentiel()" [disabled]="seeding()">
         {{ seeding() ? 'Import en cours…' : 'Importer le référentiel standard' }}
+      </button>
+      <button class="btn-secondary" (click)="repairDomaines()" [disabled]="repairing()" title="Rattache le domaine aux acquis qui n'en ont pas">
+        {{ repairing() ? 'Réparation…' : '🔧 Réparer les domaines' }}
       </button>
     </div>
   }

@@ -55,4 +55,14 @@ export class ElevesApiService {
   archiveEleve(id: string) {
     return this.http.delete(`${this.base}/${id}`);
   }
+
+  exportDossierPdf(id: string) {
+    return this.http.get(`${this.base}/${id}/export`, { responseType: 'blob' });
+  }
+
+  exportAcquisPdf(id: string, periode?: string) {
+    let params = new HttpParams();
+    if (periode) params = params.set('periode', periode);
+    return this.http.get(`${this.base}/${id}/export-acquis`, { responseType: 'blob', params });
+  }
 }

@@ -34,6 +34,7 @@ export class ReferentielComponent implements OnInit {
   success = signal<string | null>(null);
 
   seeding = signal(false);
+  repairing = signal(false);
 
   // Photos
   photoCompId = signal<string | null>(null);
@@ -161,6 +162,14 @@ export class ReferentielComponent implements OnInit {
         },
         error: () => this.error.set('Impossible de modifier la compétence.'),
       });
+  }
+
+  repairDomaines(): void {
+    this.repairing.set(true);
+    this.api.repairDomaines(this.ecoleId).pipe(finalize(() => this.repairing.set(false))).subscribe({
+      next: (res) => this.success.set(`${res.fixed} acquis réparés (domaine rattaché).`),
+      error: () => this.error.set('Erreur lors de la réparation des domaines.'),
+    });
   }
 
   async seedReferentiel(): Promise<void> {

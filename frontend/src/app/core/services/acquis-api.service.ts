@@ -34,6 +34,7 @@ export interface SyntheseSection {
 export interface UpsertAcquisDto {
   eleveId: string;
   competence: string;
+  domaine?: string;
   niveau: NiveauMaitrise;
   periode: string;
   ecoleId: string;

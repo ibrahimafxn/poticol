@@ -19,6 +19,19 @@ export class AcquisService {
   }
 
   async upsert(dto: UpsertAcquisDto, saisiPar: string) {
+    const setFields: Record<string, unknown> = {
+      ecoleId:     new Types.ObjectId(dto.ecoleId),
+      eleveId:     new Types.ObjectId(dto.eleveId),
+      competence:  dto.competence,
+      niveau:      dto.niveau,
+      commentaire: dto.commentaire ?? null,
+      saisiPar,
+      periode:     dto.periode,
+    };
+    // Ne mettre à jour le domaine que s'il est explicitement fourni,
+    // pour ne pas écraser un domaine existant lors d'un simple changement de niveau
+    if (dto.domaine !== undefined) setFields['domaine'] = dto.domaine;
+
     return this.acquisModel.findOneAndUpdate(
       {
         eleveId:    new Types.ObjectId(dto.eleveId),
@@ -26,16 +39,8 @@ export class AcquisService {
         periode:    dto.periode,
       },
       {
-        $set: {
-          ecoleId:     new Types.ObjectId(dto.ecoleId),
-          eleveId:     new Types.ObjectId(dto.eleveId),
-          competence:  dto.competence,
-          domaine:     dto.domaine ?? null,
-          niveau:      dto.niveau,
-          commentaire: dto.commentaire ?? null,
-          saisiPar,
-          periode:     dto.periode,
-        },
+        $set: setFields,
+        $setOnInsert: { domaine: dto.domaine ?? null },
       },
       { upsert: true, returnDocument: 'after' },
     ).lean().exec();
@@ -71,6 +76,27 @@ export class AcquisService {
       },
     }));
     return this.acquisModel.bulkWrite(ops);
+  }
+
+  /** Répare les acquis qui ont domaine: null en les reliant aux domaines du référentiel */
+  async repairDomaines(ecoleId: string, entries: Array<{ libelle: string; domaine: string }>) {
+    if (entries.length === 0) return { fixed: 0 };
+    const libelleMap = new Map(entries.map((e) => [e.libelle, e.domaine]));
+    const acquis = await this.acquisModel
+      .find({ ecoleId: new Types.ObjectId(ecoleId), domaine: null })
+      .lean()
+      .exec();
+    const ops = acquis
+      .filter((a) => libelleMap.has(a.competence))
+      .map((a) => ({
+        updateOne: {
+          filter: { _id: a._id },
+          update: { $set: { domaine: libelleMap.get(a.competence) } },
+        },
+      }));
+    if (ops.length === 0) return { fixed: 0 };
+    await this.acquisModel.bulkWrite(ops);
+    return { fixed: ops.length };
   }
 
   async getSyntheseSection(ecoleId: string, periode: string, sectionId?: string) {
