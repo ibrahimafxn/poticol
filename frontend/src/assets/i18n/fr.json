@@ -26,7 +26,8 @@
     "consentements": "Consentements & données",
     "tableauDeBordEnseignant": "Mon tableau de bord",
     "fermerMenu": "Fermer le menu",
-    "ouvrirMenu": "Ouvrir le menu"
+    "ouvrirMenu": "Ouvrir le menu",
+    "notifications": "Notifications"
   },
   "common": {
     "loading": "Chargement…",
@@ -94,6 +95,8 @@
     "selectionnerEleve": "Sélectionner un élève",
     "choisirEleve": "-- Choisir un élève --",
     "nonSaisi": "Non saisi",
+    "exportPdf": "Exporter PDF",
+    "erreurExport": "Erreur lors de l'export PDF.",
     "competencesMaitrisees": "compétences maîtrisées",
     "acquisDeLEleve": "Acquis de l'élève",
     "rechercherCompetence": "Rechercher une compétence…",
@@ -418,7 +421,11 @@
     "libelleCompetence": "Libellé de la compétence",
     "placeholderLibelle": "Ex : Reconnaître les lettres de l'alphabet",
     "ajouter": "Ajouter",
-    "aucuneCompetence": "Aucune compétence dans le référentiel."
+    "aucuneCompetence": "Aucune compétence dans le référentiel.",
+    "photos": "Photos",
+    "ajouterPhoto": "+ Ajouter une photo",
+    "uploadEnCours": "Upload…",
+    "supprimerPhoto": "Supprimer cette photo ?"
   },
   "sante": {
     "title": "Santé — PAI",
@@ -594,6 +601,34 @@
   "genre": {
     "fille": "Fille",
     "garcon": "Garçon"
+  },
+  "notifications": {
+    "title": "Notifications",
+    "aucune": "Aucune notification pour le moment.",
+    "toutMarquerLu": "Tout marquer comme lu"
+  },
+  "tdb": {
+    "mesClasses": "Mes classes",
+    "aucuneClasse": "Aucune classe ne vous est encore attribuée.",
+    "eleves": "élève(s)",
+    "places": "places",
+    "presencesAujourdhui": "Présences — aujourd'hui",
+    "aucunEleve": "Aucun élève dans vos classes.",
+    "nonSaisi": "Non saisis",
+    "total": "Total",
+    "saisirPresences": "Saisir les présences",
+    "voirPresences": "Voir les présences",
+    "saisieRapideAcquis": "Saisie rapide des acquis",
+    "eleve": "Élève",
+    "competence": "Compétence",
+    "choisirCompetence": "Choisir une compétence…",
+    "enregistrerAcquis": "Enregistrer",
+    "acquisSaisi": "Acquis enregistré ✅",
+    "erreurSaisie": "Erreur lors de la saisie.",
+    "actionsRapides": "Actions rapides",
+    "prochainsEvenements": "Prochains événements",
+    "voirAgenda": "Voir tout l'agenda →",
+    "messagesNonLus": "message(s) non lu(s)"
   },
   "journal": {
     "title": "Journal d'audit",

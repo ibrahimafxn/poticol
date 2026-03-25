@@ -26,7 +26,8 @@
     "consentements": "الموافقات والبيانات",
     "tableauDeBordEnseignant": "لوحتي",
     "fermerMenu": "إغلاق القائمة",
-    "ouvrirMenu": "فتح القائمة"
+    "ouvrirMenu": "فتح القائمة",
+    "notifications": "الإشعارات"
   },
   "common": {
     "loading": "جارٍ التحميل…",
@@ -94,6 +95,8 @@
     "selectionnerEleve": "اختر تلميذاً",
     "choisirEleve": "-- اختر تلميذاً --",
     "nonSaisi": "لم يُسجَّل",
+    "exportPdf": "تصدير PDF",
+    "erreurExport": "خطأ أثناء تصدير PDF.",
     "competencesMaitrisees": "كفاءات مكتسبة",
     "acquisDeLEleve": "مكتسبات التلميذ",
     "rechercherCompetence": "البحث عن كفاءة…",
@@ -413,7 +416,11 @@
     "libelleCompetence": "عنوان الكفاءة",
     "placeholderLibelle": "مثال: التعرف على حروف الأبجدية",
     "ajouter": "إضافة",
-    "aucuneCompetence": "لا توجد كفاءات في المرجع."
+    "aucuneCompetence": "لا توجد كفاءات في المرجع.",
+    "photos": "صور",
+    "ajouterPhoto": "+ إضافة صورة",
+    "uploadEnCours": "جارٍ الرفع…",
+    "supprimerPhoto": "حذف هذه الصورة؟"
   },
   "sante": {
     "title": "الصحة — PAI",
@@ -589,6 +596,34 @@
   "genre": {
     "fille": "بنت",
     "garcon": "ولد"
+  },
+  "notifications": {
+    "title": "الإشعارات",
+    "aucune": "لا توجد إشعارات حتى الآن.",
+    "toutMarquerLu": "تحديد الكل كمقروء"
+  },
+  "tdb": {
+    "mesClasses": "أقسامي",
+    "aucuneClasse": "لم يُخصَّص لك أي قسم بعد.",
+    "eleves": "تلميذ/تلاميذ",
+    "places": "أماكن",
+    "presencesAujourdhui": "الحضور — اليوم",
+    "aucunEleve": "لا يوجد تلاميذ في أقسامك.",
+    "nonSaisi": "غير مُسجَّل",
+    "total": "المجموع",
+    "saisirPresences": "تسجيل الحضور",
+    "voirPresences": "عرض الحضور",
+    "saisieRapideAcquis": "تسجيل سريع للمكتسبات",
+    "eleve": "التلميذ",
+    "competence": "الكفاءة",
+    "choisirCompetence": "اختر كفاءة…",
+    "enregistrerAcquis": "حفظ",
+    "acquisSaisi": "تم حفظ المكتسب ✅",
+    "erreurSaisie": "خطأ أثناء الحفظ.",
+    "actionsRapides": "إجراءات سريعة",
+    "prochainsEvenements": "الأحداث القادمة",
+    "voirAgenda": "عرض كامل الجدول ←",
+    "messagesNonLus": "رسالة/رسائل غير مقروءة"
   },
   "journal": {
     "title": "سجل التدقيق",

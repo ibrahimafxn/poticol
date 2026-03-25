@@ -1,0 +1,45 @@
+<div class="notif-page">
+
+  <div class="page-header">
+    <h1>🔔 {{ ts.t('notifications.title') }}</h1>
+    @if (notifications().length > 0) {
+      <button class="btn-secondary btn-sm" (click)="markAll()" [disabled]="marking()">
+        {{ marking() ? ts.t('common.loading') : ts.t('notifications.toutMarquerLu') }}
+      </button>
+    }
+  </div>
+
+  @if (loading()) { <p class="loading">{{ ts.t('common.loading') }}</p> }
+
+  @if (!loading() && notifications().length === 0) {
+    <div class="notif-empty">
+      <span class="notif-empty-icon">🔔</span>
+      <p>{{ ts.t('notifications.aucune') }}</p>
+    </div>
+  }
+
+  <ul class="notif-list">
+    @for (n of notifications(); track n._id) {
+      <li class="notif-item" [class.notif-item--unread]="!n.lue" (click)="markRead(n)">
+        <span class="notif-icon">{{ icon(n.type) }}</span>
+        <div class="notif-body">
+          <div class="notif-titre">{{ n.titre }}</div>
+          <div class="notif-corps">{{ n.corps }}</div>
+          <div class="notif-date">{{ formatDate(n.createdAt) }}</div>
+        </div>
+        @if (!n.lue) {
+          <span class="notif-unread-dot"></span>
+        }
+      </li>
+    }
+  </ul>
+
+  @if (total() > LIMIT) {
+    <div class="pagination">
+      <button class="btn-secondary btn-sm" (click)="prev()" [disabled]="page() === 1">←</button>
+      <span>{{ page() }} / {{ Math.ceil(total() / LIMIT) }}</span>
+      <button class="btn-secondary btn-sm" (click)="next()" [disabled]="page() * LIMIT >= total()">→</button>
+    </div>
+  }
+
+</div>

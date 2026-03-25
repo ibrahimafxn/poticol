@@ -11,6 +11,7 @@ export interface CompetenceRef {
   domaine: string | null;
   libelle: string;
   ordre: number;
+  photos?: string[];
 }
 
 export interface CreateCompetenceRefPayload {
@@ -59,5 +60,21 @@ export class ReferentielApiService {
     return this.http.post<{ inserted: number; skipped?: boolean; count?: number }>(
       `${environment.apiUrl}/referentiel/seed?ecoleId=${ecoleId}`, {}
     );
+  }
+
+  addPhoto(id: string, file: File) {
+    const fd = new FormData();
+    fd.append('file', file);
+    return this.http.post<{ photos: string[] }>(`${this.base}/${id}/photo`, fd);
+  }
+
+  removePhoto(id: string, minioPath: string) {
+    const params = new HttpParams().set('path', minioPath);
+    return this.http.delete<{ photos: string[] }>(`${this.base}/${id}/photo`, { params });
+  }
+
+  getPhotoUrl(id: string, minioPath: string) {
+    const params = new HttpParams().set('path', minioPath);
+    return this.http.get<{ url: string }>(`${this.base}/${id}/photo-url`, { params });
   }
 }

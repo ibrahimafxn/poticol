@@ -6,12 +6,15 @@ import { CreateCompetenceRefDto } from './dto/create-competence-ref.dto';
 import { UpdateCompetenceRefDto } from './dto/update-competence-ref.dto';
 import { AcquisService } from '../acquis/acquis.service';
 import { ApplyReferentielDto } from './dto/apply-referentiel.dto';
+import { UploadService } from '../upload/upload.service';
+import { v4 as uuidv4 } from 'uuid';
 
 @Injectable()
 export class ReferentielService {
   constructor(
     @InjectModel(CompetenceRef.name) private model: Model<CompetenceRefDocument>,
     private acquisService: AcquisService,
+    private uploadService: UploadService,
   ) {}
 
   findByEcole(ecoleId: string, niveau?: string) {
@@ -139,6 +142,30 @@ export class ReferentielService {
 
     const result = await this.model.insertMany(competences, { ordered: false });
     return { inserted: result.length };
+  }
+
+  async addPhoto(id: string, buffer: Buffer, mimeType: string): Promise<string[]> {
+    const doc = await this.model.findById(id).exec();
+    if (!doc) throw new NotFoundException('Compétence introuvable');
+    const ext = mimeType.split('/')[1] ?? 'jpg';
+    const objectPath = `competences/${id}/${uuidv4()}.${ext}`;
+    await this.uploadService.uploadFile(objectPath, buffer, mimeType);
+    doc.photos = [...(doc.photos ?? []), objectPath];
+    await doc.save();
+    return doc.photos;
+  }
+
+  async removePhoto(id: string, minioPath: string): Promise<string[]> {
+    const doc = await this.model.findById(id).exec();
+    if (!doc) throw new NotFoundException('Compétence introuvable');
+    await this.uploadService.deletePhoto(minioPath);
+    doc.photos = (doc.photos ?? []).filter((p) => p !== minioPath);
+    await doc.save();
+    return doc.photos;
+  }
+
+  async getPhotoUrl(minioPath: string): Promise<string> {
+    return this.uploadService.getSignedUrl(minioPath);
   }
 
   async apply(dto: ApplyReferentielDto, saisiPar: string) {

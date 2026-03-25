@@ -21,6 +21,9 @@ export class CompetenceRef {
 
   @Prop({ default: 0 })
   ordre: number;
+
+  @Prop({ type: [String], default: [] })
+  photos: string[]; // tableau de minioPath (ex: "competences/abc123/photo1.jpg")
 }
 
 export const CompetenceRefSchema = SchemaFactory.createForClass(CompetenceRef);

@@ -11,7 +11,11 @@ import {
   Request,
   HttpCode,
   HttpStatus,
+  UploadedFile,
+  UseInterceptors,
+  BadRequestException,
 } from '@nestjs/common';
+import { FileInterceptor } from '@nestjs/platform-express';
 import { ReferentielService } from './referentiel.service';
 import { CreateCompetenceRefDto } from './dto/create-competence-ref.dto';
 import { UpdateCompetenceRefDto } from './dto/update-competence-ref.dto';
@@ -73,5 +77,36 @@ export class ReferentielController {
   @Roles(Role.ADMIN)
   remove(@Param('id') id: string) {
     return this.referentielService.remove(id);
+  }
+
+  /** POST /:id/photo — ajouter une photo à une compétence */
+  @Post(':id/photo')
+  @Roles(Role.ENSEIGNANT, Role.DIRECTEUR, Role.ADMIN)
+  @UseInterceptors(FileInterceptor('file'))
+  async addPhoto(
+    @Param('id') id: string,
+    @UploadedFile() file: Express.Multer.File,
+  ) {
+    if (!file) throw new BadRequestException('Fichier manquant');
+    return { photos: await this.referentielService.addPhoto(id, file.buffer, file.mimetype) };
+  }
+
+  /** DELETE /:id/photo — supprimer une photo d'une compétence */
+  @Delete(':id/photo')
+  @Roles(Role.ENSEIGNANT, Role.DIRECTEUR, Role.ADMIN)
+  async removePhoto(
+    @Param('id') id: string,
+    @Query('path') minioPath: string,
+  ) {
+    if (!minioPath) throw new BadRequestException('Paramètre path manquant');
+    return { photos: await this.referentielService.removePhoto(id, minioPath) };
+  }
+
+  /** GET /:id/photo-url — URL signée d'une photo */
+  @Get(':id/photo-url')
+  @Roles(Role.PARENT, Role.ENSEIGNANT, Role.ATSEM, Role.DIRECTEUR, Role.ADMIN)
+  async getPhotoUrl(@Query('path') minioPath: string) {
+    if (!minioPath) throw new BadRequestException('Paramètre path manquant');
+    return { url: await this.referentielService.getPhotoUrl(minioPath) };
   }
 }

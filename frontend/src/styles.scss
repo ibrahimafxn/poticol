@@ -2321,6 +2321,7 @@ html.dark .ed-resp-type { background: rgba(33,150,243,0.15); color: #90CAF9; }
   padding: 0.6rem 1rem;
   border-bottom: 1px solid var(--color-border);
   font-size: 0.9rem;
+  flex-wrap: wrap;
 
   &:last-child { border-bottom: none; }
   &:hover { background: #fafafa; }
@@ -2328,6 +2329,54 @@ html.dark .ed-resp-type { background: rgba(33,150,243,0.15); color: #90CAF9; }
   .ref-libelle { flex: 1; }
   .ref-ordre { font-size: 0.75rem; color: var(--color-text-light); min-width: 30px; }
   .ref-actions { display: flex; gap: 0.4rem; }
+}
+
+.ref-photos-panel {
+  width: 100%;
+  margin-top: 0.75rem;
+  padding: 0.75rem;
+  background: var(--color-bg);
+  border-radius: 8px;
+  border: 1px solid var(--color-border);
+}
+
+.ref-photos-grid {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin-bottom: 0.75rem;
+}
+
+.ref-photo-thumb {
+  position: relative;
+  width: 80px;
+  height: 80px;
+  border-radius: 6px;
+  overflow: hidden;
+  border: 1px solid var(--color-border);
+
+  img { width: 100%; height: 100%; object-fit: cover; }
+
+  .ref-photo-loading {
+    display: flex; align-items: center; justify-content: center;
+    width: 100%; height: 100%;
+    font-size: 1.25rem;
+    background: #f0f0f0;
+  }
+
+  .ref-photo-del {
+    position: absolute; top: 2px; right: 2px;
+    background: rgba(0,0,0,0.55); color: #fff;
+    border: none; border-radius: 50%;
+    width: 20px; height: 20px;
+    font-size: 0.7rem; cursor: pointer; line-height: 1;
+    display: flex; align-items: center; justify-content: center;
+  }
+}
+
+.ref-photo-upload {
+  cursor: pointer;
+  display: inline-block;
 }
 
 .ref-edit-form {
@@ -4374,17 +4423,141 @@ $niveau-colors: (
 
 /* ── Print styles ── */
 @media print {
-  .no-print { display: none !important; }
-  app-nav, .nav-hamburger, .nav-overlay { display: none !important; }
+  /* ── Masquer UI ── */
+  .no-print,
+  app-nav,
+  .nav-hamburger,
+  .nav-overlay,
+  .bulletin-toolbar { display: none !important; }
+
   body:has(app-nav) main { margin-left: 0 !important; }
   main { padding: 0 !important; }
+  body { background: white !important; color: black !important; font-size: 11pt; }
+
+  /* ── Bulletin ── */
   .bulletin-page {
-    box-shadow: none;
-    margin: 0;
-    padding: 1.5cm 2cm;
-    max-width: none;
+    box-shadow: none !important;
+    margin: 0 !important;
+    padding: 1.5cm 2cm !important;
+    max-width: none !important;
+    width: 100% !important;
+    color-adjust: exact;
+    -webkit-print-color-adjust: exact;
   }
-  .bulletin-toolbar { display: none !important; }
+
+  .bulletin-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    margin-bottom: 0.8cm;
+    padding-bottom: 0.3cm;
+    border-bottom: 2pt solid #1a237e;
+  }
+
+  .bulletin-section-title {
+    font-size: 12pt;
+    color: #1a237e !important;
+    border-bottom: 1pt solid #1a237e;
+    padding-bottom: 2pt;
+    margin-bottom: 6pt;
+  }
+
+  .bulletin-domaine-title { font-size: 11pt; }
+
+  .bulletin-table { width: 100%; border-collapse: collapse; }
+  .bulletin-table td { padding: 2pt 4pt; border-bottom: 0.5pt solid #ddd; font-size: 10pt; }
+
+  .bulletin-domaine { page-break-inside: avoid; margin-bottom: 0.5cm; }
+
+  .niveau-badge {
+    padding: 1pt 4pt;
+    border-radius: 3pt;
+    font-size: 9pt;
+    font-weight: 600;
+    color-adjust: exact;
+    -webkit-print-color-adjust: exact;
+  }
+
+  /* Forcer les couleurs des badges en impression */
+  .niveau-badge.acquis      { background: #e8f5e9 !important; color: #2e7d32 !important; }
+  .niveau-badge.en_cours    { background: #fff3e0 !important; color: #e65100 !important; }
+  .niveau-badge.non_evalue  { background: #f3f4f6 !important; color: #6b7280 !important; }
+
+  .bulletin-presences {
+    display: flex;
+    gap: 1cm;
+    margin-bottom: 0.5cm;
+  }
+  .bulletin-pres-item { text-align: center; }
+  .bulletin-pres-nb { font-size: 16pt; font-weight: 700; display: block; }
+  .bulletin-pres-lbl { font-size: 8pt; }
+
+  .bulletin-footer { page-break-inside: avoid; margin-top: 1cm; }
+
+  .bulletin-appreciation {
+    border: 1pt solid #ccc;
+    padding: 0.3cm;
+    min-height: 1.5cm;
+    font-style: italic;
+  }
+
+  /* Forcer une page par élève si plusieurs bulletins */
+  .bulletin-page + .bulletin-page { page-break-before: always; }
+
+  @page {
+    size: A4 portrait;
+    margin: 1cm;
+  }
+}
+
+/* =============================================
+   Notifications
+   ============================================= */
+
+.notif-page { max-width: 720px; margin: 0 auto; }
+
+.notif-empty {
+  text-align: center;
+  padding: 3rem 1rem;
+  color: var(--color-muted);
+  .notif-empty-icon { font-size: 3rem; display: block; margin-bottom: 0.5rem; }
+}
+
+.notif-list { list-style: none; padding: 0; margin: 0; }
+
+.notif-item {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.75rem;
+  padding: 1rem;
+  border-bottom: 1px solid var(--color-border);
+  cursor: pointer;
+  transition: background 0.15s;
+  position: relative;
+  &:hover { background: var(--color-bg); }
+  &--unread { background: color-mix(in srgb, var(--color-primary) 5%, transparent); }
+}
+
+.notif-icon { font-size: 1.5rem; flex-shrink: 0; }
+
+.notif-body { flex: 1; min-width: 0; }
+.notif-titre { font-weight: 600; font-size: 0.95rem; margin-bottom: 0.2rem; }
+.notif-corps { font-size: 0.88rem; color: var(--color-muted); margin-bottom: 0.3rem; }
+.notif-date  { font-size: 0.78rem; color: var(--color-muted); }
+
+.notif-unread-dot {
+  width: 10px; height: 10px;
+  border-radius: 50%;
+  background: var(--color-primary);
+  flex-shrink: 0;
+  margin-top: 4px;
+}
+
+/* toolbar bouton export PDF dans acquis */
+.acquis-list-toolbar {
+  display: flex;
+  justify-content: flex-end;
+  margin-bottom: 0.75rem;
 }
 
 /* =============================================
@@ -6422,6 +6595,24 @@ html.dark .blog-album-card { background: var(--color-surface); }
       .tdb-event-date  { font-size: .78rem; color: var(--color-text-light); }
     }
   }
+}
+
+/* Consentement photo — fiche élève */
+.consent-status {
+  display: flex; align-items: flex-start; gap: 1rem;
+  padding: .85rem 1.1rem; border-radius: var(--radius);
+  border: 1px solid var(--color-border);
+  margin-top: .5rem;
+
+  .consent-icon { font-size: 1.4rem; line-height: 1; }
+  strong { font-size: .95rem; color: var(--color-text); }
+  .cs-note { font-size: .82rem; color: var(--color-text-light); margin: .15rem 0 0; }
+  a { color: var(--color-primary); text-decoration: underline; }
+
+  &--ok      { background: #f0fdf4; border-color: #86efac; }
+  &--refused { background: #fff7ed; border-color: #fcd34d; }
+  &--revoked { background: #fef2f2; border-color: #fca5a5; }
+  &--none    { background: var(--color-primary-light); border-color: var(--color-border); }
 }
 
 /* Filtre section enseignant dans la liste élèves */

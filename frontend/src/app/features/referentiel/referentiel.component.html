@@ -56,8 +56,35 @@
               @if (canEdit()) {
                 <div class="ref-actions">
                   <button class="btn-secondary btn-sm" (click)="startEdit(c)">Modifier</button>
+                  <button class="btn-secondary btn-sm" (click)="togglePhotoPanel(c)">
+                    📷 {{ (c.photos?.length ?? 0) > 0 ? (c.photos?.length) + ' photo(s)' : 'Photos' }}
+                  </button>
                   @if (auth.hasRole('DIRECTEUR') || auth.hasRole('ADMIN')) {
                     <button class="btn-danger btn-sm" (click)="remove(c)">Supprimer</button>
+                  }
+                </div>
+              }
+              @if (photoCompId() === c._id) {
+                <div class="ref-photos-panel">
+                  <div class="ref-photos-grid">
+                    @for (p of c.photos ?? []; track p) {
+                      <div class="ref-photo-thumb">
+                        @if (photoUrls()[p]) {
+                          <img [src]="photoUrls()[p]" alt="Photo activité" />
+                        } @else {
+                          <div class="ref-photo-loading">⏳</div>
+                        }
+                        @if (canEdit()) {
+                          <button class="ref-photo-del" (click)="removePhoto(c, p)" title="Supprimer">✕</button>
+                        }
+                      </div>
+                    }
+                  </div>
+                  @if (canEdit()) {
+                    <label class="btn-secondary btn-sm ref-photo-upload">
+                      {{ uploadingPhoto() ? 'Upload…' : '+ Ajouter une photo' }}
+                      <input type="file" accept="image/*" hidden (change)="onPhotoFileChange($event, c)" [disabled]="uploadingPhoto()" />
+                    </label>
                   }
                 </div>
               }

@@ -26,7 +26,8 @@
     "consentements": "Consents & data",
     "tableauDeBordEnseignant": "My dashboard",
     "fermerMenu": "Close menu",
-    "ouvrirMenu": "Open menu"
+    "ouvrirMenu": "Open menu",
+    "notifications": "Notifications"
   },
   "common": {
     "loading": "Loading…",
@@ -94,6 +95,8 @@
     "selectionnerEleve": "Select a student",
     "choisirEleve": "-- Choose a student --",
     "nonSaisi": "Not entered",
+    "exportPdf": "Export PDF",
+    "erreurExport": "Error exporting PDF.",
     "competencesMaitrisees": "skills mastered",
     "acquisDeLEleve": "Student's outcomes",
     "rechercherCompetence": "Search for a skill…",
@@ -413,7 +416,11 @@
     "libelleCompetence": "Skill label",
     "placeholderLibelle": "Ex: Recognise letters of the alphabet",
     "ajouter": "Add",
-    "aucuneCompetence": "No skills in the curriculum."
+    "aucuneCompetence": "No skills in the curriculum.",
+    "photos": "Photos",
+    "ajouterPhoto": "+ Add a photo",
+    "uploadEnCours": "Uploading…",
+    "supprimerPhoto": "Delete this photo?"
   },
   "sante": {
     "title": "Health — PAI",
@@ -589,6 +596,34 @@
   "genre": {
     "fille": "Girl",
     "garcon": "Boy"
+  },
+  "notifications": {
+    "title": "Notifications",
+    "aucune": "No notifications yet.",
+    "toutMarquerLu": "Mark all as read"
+  },
+  "tdb": {
+    "mesClasses": "My classes",
+    "aucuneClasse": "No class has been assigned to you yet.",
+    "eleves": "student(s)",
+    "places": "spots",
+    "presencesAujourdhui": "Attendance — today",
+    "aucunEleve": "No students in your classes.",
+    "nonSaisi": "Not entered",
+    "total": "Total",
+    "saisirPresences": "Enter attendance",
+    "voirPresences": "View attendance",
+    "saisieRapideAcquis": "Quick skill entry",
+    "eleve": "Student",
+    "competence": "Skill",
+    "choisirCompetence": "Choose a skill…",
+    "enregistrerAcquis": "Save",
+    "acquisSaisi": "Skill saved ✅",
+    "erreurSaisie": "Error saving skill.",
+    "actionsRapides": "Quick actions",
+    "prochainsEvenements": "Upcoming events",
+    "voirAgenda": "View full calendar →",
+    "messagesNonLus": "unread message(s)"
   },
   "journal": {
     "title": "Audit log",

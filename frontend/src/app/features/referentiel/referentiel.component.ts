@@ -35,6 +35,11 @@ export class ReferentielComponent implements OnInit {
 
   seeding = signal(false);
 
+  // Photos
+  photoCompId = signal<string | null>(null);
+  photoUrls    = signal<Record<string, string>>({});
+  uploadingPhoto = signal(false);
+
   // Form création
   newNiveau = signal<NiveauSection>('PS');
   newDomaine = signal('');
@@ -175,6 +180,62 @@ export class ReferentielComponent implements OnInit {
         }
       },
       error: () => this.error.set("Impossible d'importer le référentiel."),
+    });
+  }
+
+  togglePhotoPanel(c: CompetenceRef): void {
+    if (this.photoCompId() === c._id) {
+      this.photoCompId.set(null);
+    } else {
+      this.photoCompId.set(c._id);
+      this.loadPhotoUrls(c);
+    }
+  }
+
+  loadPhotoUrls(c: CompetenceRef): void {
+    const paths = c.photos ?? [];
+    if (paths.length === 0) return;
+    const current = { ...this.photoUrls() };
+    for (const p of paths) {
+      if (current[p]) continue;
+      this.api.getPhotoUrl(c._id, p).subscribe((res) => {
+        this.photoUrls.update((m) => ({ ...m, [p]: res.url }));
+      });
+    }
+  }
+
+  onPhotoFileChange(event: Event, c: CompetenceRef): void {
+    const file = (event.target as HTMLInputElement).files?.[0];
+    if (!file) return;
+    this.uploadingPhoto.set(true);
+    this.api.addPhoto(c._id, file).subscribe({
+      next: (res) => {
+        this.uploadingPhoto.set(false);
+        this.competences.update((list) =>
+          list.map((x) => (x._id === c._id ? { ...x, photos: res.photos } : x)),
+        );
+        const updated = this.competences().find((x) => x._id === c._id);
+        if (updated) this.loadPhotoUrls(updated);
+      },
+      error: () => { this.uploadingPhoto.set(false); this.error.set('Erreur upload photo.'); },
+    });
+  }
+
+  async removePhoto(c: CompetenceRef, path: string): Promise<void> {
+    const ok = await this.confirmSvc.confirm({ title: 'Supprimer la photo', message: 'Supprimer cette photo ?', confirmLabel: 'Supprimer', type: 'danger' });
+    if (!ok) return;
+    this.api.removePhoto(c._id, path).subscribe({
+      next: (res) => {
+        this.competences.update((list) =>
+          list.map((x) => (x._id === c._id ? { ...x, photos: res.photos } : x)),
+        );
+        this.photoUrls.update((m) => {
+          const copy = { ...m };
+          delete copy[path];
+          return copy;
+        });
+      },
+      error: () => this.error.set('Erreur suppression photo.'),
     });
   }
 
