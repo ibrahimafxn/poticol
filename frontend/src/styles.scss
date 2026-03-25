@@ -2049,7 +2049,7 @@ html.dark .ed-resp-type { background: rgba(33,150,243,0.15); color: #90CAF9; }
 // KPI synthèse acquis — moderne
 .synth-kpi-grid {
   display: grid;
-  grid-template-columns: repeat(4, 1fr) 2fr;
+  grid-template-columns: repeat(3, 1fr) 2fr 2fr;
   gap: 1rem;
   margin-bottom: 1.5rem;
 
@@ -2060,30 +2060,38 @@ html.dark .ed-resp-type { background: rgba(33,150,243,0.15); color: #90CAF9; }
 }
 
 .synth-kpi-card {
-  background: var(--color-surface);
-  border-radius: 14px;
-  box-shadow: var(--shadow);
-  padding: 1.1rem 1.25rem;
+  border-radius: 16px;
+  padding: 1.4rem 1.25rem 1.2rem;
   display: flex;
+  flex-direction: column;
   align-items: center;
-  gap: 1rem;
-  border-left: 4px solid transparent;
+  text-align: center;
+  gap: 0.4rem;
+  color: #fff;
+  box-shadow: 0 4px 18px rgba(0,0,0,0.13);
+  transition: transform .15s, box-shadow .15s;
 
-  .synth-kpi-icon { font-size: 1.5rem; flex-shrink: 0; }
-  .synth-kpi-val  { font-size: 1.8rem; font-weight: 800; line-height: 1; }
-  .synth-kpi-lbl  { font-size: 0.75rem; color: var(--color-text-light); margin-top: 0.15rem; text-transform: uppercase; letter-spacing: 0.04em; }
+  &:hover { transform: translateY(-3px); box-shadow: 0 8px 28px rgba(0,0,0,0.18); }
 
-  &.synth-kpi--acquis  { border-color: #16a34a; .synth-kpi-val { color: #16a34a; } }
-  &.synth-kpi--encours { border-color: #f59e0b; .synth-kpi-val { color: #f59e0b; } }
-  &.synth-kpi--non     { border-color: #ef4444; .synth-kpi-val { color: #ef4444; } }
-  &.synth-kpi--eleves  { border-color: #6366f1; .synth-kpi-val { color: #6366f1; } }
+  .synth-kpi-icon { font-size: 2rem; line-height: 1; margin-bottom: .15rem; }
+  .synth-kpi-val  { font-size: 2.6rem; font-weight: 900; line-height: 1; color: #fff; }
+  .synth-kpi-lbl  { font-size: 0.7rem; font-weight: 700; text-transform: uppercase;
+                    letter-spacing: 0.07em; opacity: .85; }
+
+  &.synth-kpi--acquis  { background: linear-gradient(135deg, #16a34a, #4ade80); }
+  &.synth-kpi--encours { background: linear-gradient(135deg, #d97706, #fbbf24); }
+  &.synth-kpi--non     { background: linear-gradient(135deg, #dc2626, #f87171); }
+  &.synth-kpi--eleves  { background: linear-gradient(135deg, #4f46e5, #818cf8); }
 
   &.synth-kpi--progress {
     flex-direction: column;
     align-items: stretch;
-    gap: 0.5rem;
-    border-left-color: #6366f1;
-    justify-content: center;
+    text-align: left;
+    gap: 0.6rem;
+    background: var(--color-surface);
+    color: var(--color-text);
+    border: 1px solid var(--color-border);
+    box-shadow: var(--shadow);
   }
 }
 
@@ -2093,11 +2101,11 @@ html.dark .ed-resp-type { background: rgba(33,150,243,0.15); color: #90CAF9; }
   align-items: baseline;
   font-size: 0.82rem;
   color: var(--color-text-light);
-  strong { font-size: 1.25rem; font-weight: 800; color: var(--color-text); }
+  strong { font-size: 1.5rem; font-weight: 900; color: var(--color-text); }
 }
 
 .synth-kpi-progress-track {
-  height: 10px;
+  height: 12px;
   background: #e2e8f0;
   border-radius: 99px;
   overflow: hidden;
@@ -5724,23 +5732,26 @@ html.dark .blog-album-card { background: var(--color-surface); }
 
 /* Widget présences */
 .pd-presence-stats {
-  display: flex; gap: 1rem; margin-bottom: 0.75rem;
+  display: flex; gap: 1rem; margin-bottom: 1rem;
 }
 
 .pd-ps-item {
   flex: 1; text-align: center;
-  display: flex; flex-direction: column; gap: 0.15rem;
+  display: flex; flex-direction: column; align-items: center; gap: 0.25rem;
+  background: var(--color-bg); border: 1px solid var(--color-border);
+  border-radius: var(--radius); padding: 1rem .5rem;
+  box-shadow: var(--shadow);
 
-  .pd-ps-num { font-size: 1.6rem; font-weight: 800; line-height: 1; }
-  .pd-ps-label { font-size: 0.72rem; color: var(--color-text-light); text-transform: uppercase; }
+  .pd-ps-num   { font-size: 2.4rem; font-weight: 800; line-height: 1; }
+  .pd-ps-label { font-size: 0.75rem; color: var(--color-text-light); text-transform: uppercase; letter-spacing: .04em; }
 
-  &.pd-ps-item--present .pd-ps-num { color: #2e7d32; }
-  &.pd-ps-item--absent  .pd-ps-num { color: #c62828; }
-  &.pd-ps-item--taux    .pd-ps-num { color: var(--color-primary); }
+  &.pd-ps-item--present { border-top: 3px solid #4CAF50; .pd-ps-num { color: #2e7d32; } }
+  &.pd-ps-item--absent  { border-top: 3px solid #ef5350; .pd-ps-num { color: #c62828; } }
+  &.pd-ps-item--taux    { border-top: 3px solid var(--color-primary); .pd-ps-num { color: var(--color-primary); } }
 }
 
 .pd-presence-bar {
-  height: 6px; background: var(--color-border); border-radius: 999px; overflow: hidden;
+  height: 8px; background: var(--color-border); border-radius: 999px; overflow: hidden;
   .pd-presence-bar-fill {
     height: 100%; background: linear-gradient(90deg, #4CAF50, #81C784);
     border-radius: 999px; transition: width 0.4s;
@@ -5939,27 +5950,27 @@ html.dark .blog-album-card { background: var(--color-surface); }
 }
 
 /* ── Radar SVG ─────────────────────────────────────────────────────── */
-.pd-widget--radar { grid-column: 1 / -1; }
+.pd-widget--radar    { grid-column: 1 / -1; }
+.pd-widget--presences { grid-column: 1 / -1; }
 
 .radar-svg {
   display: block; width: 100%; max-width: 320px; margin: 0 auto;
 
   .radar-grid {
-    fill: none; stroke: var(--color-border); stroke-width: 1;
-    &:last-of-type { stroke: #d0d0d0; }
+    fill: none; stroke: #ccc; stroke-width: 1;
   }
-  .radar-axis { stroke: var(--color-border); stroke-width: 1; }
+  .radar-axis { stroke: #ccc; stroke-width: 1; }
   .radar-data {
-    fill: rgba(var(--color-primary-rgb, 46,125,50), 0.18);
-    stroke: var(--color-primary, #2e7d32); stroke-width: 2.5;
+    fill: rgba(46, 125, 50, 0.25);
+    stroke: #2e7d32; stroke-width: 2.5;
     stroke-linejoin: round;
   }
   .radar-label {
-    font-size: 9px; font-weight: 700; fill: var(--color-text);
+    font-size: 9px; font-weight: 700; fill: #333;
     font-family: inherit;
   }
   .radar-pct {
-    font-size: 8px; fill: var(--color-primary, #2e7d32); font-weight: 600;
+    font-size: 8px; fill: #2e7d32; font-weight: 700;
     font-family: inherit;
   }
 }
