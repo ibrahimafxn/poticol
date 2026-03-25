@@ -88,7 +88,8 @@ export class ParentDashboardComponent implements OnInit {
         this.enfants.set(enfants);
         const premier = enfants[0];
         if (premier) {
-          this.acquisApi.getByEleve(premier._id, this.periode).subscribe({
+          // Charge tous les acquis (sans filtre période) pour le radar
+          this.acquisApi.getByEleve(premier._id).subscribe({
             next: (list) => {
               this.allAcquis.set(list);
               this.acquisEnfant.set(list.filter(a => a.niveau === 'acquis').slice(0, 5));
