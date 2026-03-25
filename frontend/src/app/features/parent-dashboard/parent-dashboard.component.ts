@@ -46,13 +46,13 @@ export class ParentDashboardComponent implements OnInit {
   ];
   readonly CX = 120; readonly CY = 115; readonly R = 82; readonly N = 6;
 
-  enfants           = signal<Eleve[]>([]);
-  evenements        = signal<Evenement[]>([]);
-  messagesNonLus    = signal(0);
-  notifsNonLues     = this.notifApi.unreadCount;
-  acquisEnfant      = signal<Acquis[]>([]);
-  allAcquis         = signal<Acquis[]>([]);
-  presencesMois     = signal<PresenceRecord[]>([]);
+  enfants             = signal<Eleve[]>([]);
+  evenements          = signal<Evenement[]>([]);
+  messagesNonLus      = signal(0);
+  notifsNonLues       = this.notifApi.unreadCount;
+  acquisEnfant        = signal<Acquis[]>([]);
+  allAcquisMap        = signal<Record<string, Acquis[]>>({});
+  presencesMois       = signal<PresenceRecord[]>([]);
   loading           = signal(true);
   exportingBulletinId = signal<string | null>(null);
 
@@ -88,23 +88,17 @@ export class ParentDashboardComponent implements OnInit {
         this.enfants.set(enfants);
         const premier = enfants[0];
         if (premier) {
-          // Charge tous les acquis (sans filtre période) pour le radar
-          this.acquisApi.getByEleve(premier._id).subscribe({
-            next: (list) => {
-              this.allAcquis.set(list);
-              this.acquisEnfant.set(list.filter(a => a.niveau === 'acquis').slice(0, 5));
-            },
-          });
           this.presencesApi.getByEleveMonth(premier._id, this.anneeActuelle, this.moisActuel).subscribe({
             next: (list) => this.presencesMois.set(list),
           });
         }
-        // Responsables + appréciations par enfant
+        // Acquis + responsables + appréciations par enfant
         if (enfants.length > 0) {
-          type EnfantData = { responsables: ResponsableLegal[]; appreciations: Appreciation[] };
+          type EnfantData = { acquis: Acquis[]; responsables: ResponsableLegal[]; appreciations: Appreciation[] };
           const queries: Record<string, Observable<EnfantData>> = {};
           for (const e of enfants) {
             queries[e._id] = forkJoin({
+              acquis:        this.acquisApi.getByEleve(e._id),
               responsables:  this.familleApi.getResponsables(e._id),
               appreciations: this.appreciationsApi.getByEleve(e._id, this.periode),
             });
@@ -114,12 +108,22 @@ export class ParentDashboardComponent implements OnInit {
             next: (results) => {
               const resp: Record<string, ResponsableLegal[]> = {};
               const appr: Record<string, Appreciation[]> = {};
+              const acqMap: Record<string, Acquis[]> = {};
               for (const id of Object.keys(results)) {
-                resp[id] = results[id].responsables;
-                appr[id] = results[id].appreciations;
+                resp[id]   = results[id].responsables;
+                appr[id]   = results[id].appreciations;
+                acqMap[id] = results[id].acquis;
               }
               this.responsablesParEnfant.set(resp);
               this.appreciationsParEnfant.set(appr);
+              this.allAcquisMap.set(acqMap);
+              // Widget "compétences maîtrisées" : premier enfant avec des acquis
+              const premierAvecAcquis = enfants.find(e => acqMap[e._id]?.length > 0);
+              if (premierAvecAcquis) {
+                this.acquisEnfant.set(
+                  acqMap[premierAvecAcquis._id].filter(a => a.niveau === 'acquis').slice(0, 5)
+                );
+              }
             },
             error: () => {},
           });
@@ -229,21 +233,21 @@ export class ParentDashboardComponent implements OnInit {
   }
 
   // ── Radar SVG ────────────────────────────────────────────────────
-  radarData = computed(() =>
-    this.RADAR_DOMAINS.map(({ key, short }) => {
-      const all = this.allAcquis().filter(a => a.domaine === key);
+  radarDataFor(acquis: Acquis[]) {
+    return this.RADAR_DOMAINS.map(({ key, short }) => {
+      const all = acquis.filter(a => a.domaine === key);
       const acquired = all.filter(a => a.niveau === 'acquis').length;
       return { key, short, pct: all.length > 0 ? acquired / all.length : 0, acquired, total: all.length };
-    })
-  );
+    });
+  }
 
-  radarPolygon = computed(() =>
-    this.radarData().map((d, i) => {
+  radarPolygonFor(acquis: Acquis[]): string {
+    return this.radarDataFor(acquis).map((d, i) => {
       const a = -Math.PI / 2 + i * 2 * Math.PI / this.N;
       const r = this.R * d.pct;
       return `${this.CX + r * Math.cos(a)},${this.CY + r * Math.sin(a)}`;
-    }).join(' ')
-  );
+    }).join(' ');
+  }
 
   radarGrid(level: number): string {
     return Array.from({ length: this.N }, (_, i) => {

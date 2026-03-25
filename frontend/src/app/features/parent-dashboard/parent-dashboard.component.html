@@ -39,6 +39,34 @@
             </button>
           </div>
 
+          <!-- Radar compétences -->
+          @if ((allAcquisMap()[enfant._id]?.length ?? 0) > 0) {
+            <div class="pd-subsection pd-subsection--radar">
+              <div class="pd-subsection-title">🕸️ {{ ts.t('parentDashboard.radarCompetences') }}</div>
+              <svg viewBox="0 0 240 230" class="radar-svg" aria-hidden="true">
+                @for (level of GRID_LEVELS; track level) {
+                  <polygon [attr.points]="radarGrid(level)" class="radar-grid" />
+                }
+                @for (d of radarDataFor(allAcquisMap()[enfant._id]); track $index; let i = $index) {
+                  <line [attr.x1]="CX" [attr.y1]="CY"
+                        [attr.x2]="radarAxisEnd(i).x" [attr.y2]="radarAxisEnd(i).y"
+                        class="radar-axis" />
+                }
+                <polygon [attr.points]="radarPolygonFor(allAcquisMap()[enfant._id])" class="radar-data" />
+                @for (d of radarDataFor(allAcquisMap()[enfant._id]); track $index; let i = $index) {
+                  <text [attr.x]="radarLabel(i).x" [attr.y]="radarLabel(i).y"
+                        class="radar-label" [attr.text-anchor]="radarLabel(i).anchor">{{ d.short }}</text>
+                  @if (d.total > 0) {
+                    <text [attr.x]="radarLabel(i).x" [attr.y]="radarLabel(i).y + 12"
+                          class="radar-pct" [attr.text-anchor]="radarLabel(i).anchor">
+                      {{ (d.pct * 100 | number:'1.0-0') }}%
+                    </text>
+                  }
+                }
+              </svg>
+            </div>
+          }
+
           <!-- Appréciation pédagogique -->
           <div class="pd-subsection">
             <div class="pd-subsection-title">📝 {{ ts.t('parentDashboard.appreciationTitle') }}</div>
@@ -106,48 +134,6 @@
       </section>
     }
 
-    <!-- Widget radar compétences -->
-    @if (allAcquis().length > 0) {
-      <section class="pd-widget pd-widget--radar">
-        <h2 class="pd-widget-title">🕸️ {{ ts.t('parentDashboard.radarCompetences') }}</h2>
-        <svg viewBox="0 0 240 230" class="radar-svg" aria-hidden="true">
-          <!-- Grille -->
-          @for (level of GRID_LEVELS; track level) {
-            <polygon [attr.points]="radarGrid(level)" class="radar-grid" />
-          }
-          <!-- Axes -->
-          @for (d of radarData(); track $index; let i = $index) {
-            <line [attr.x1]="CX" [attr.y1]="CY"
-                  [attr.x2]="radarAxisEnd(i).x" [attr.y2]="radarAxisEnd(i).y"
-                  class="radar-axis" />
-          }
-          <!-- Zone de données -->
-          <polygon [attr.points]="radarPolygon()" class="radar-data" />
-          <!-- Labels + valeurs -->
-          @for (d of radarData(); track $index; let i = $index) {
-            <text [attr.x]="radarLabel(i).x" [attr.y]="radarLabel(i).y"
-                  class="radar-label" [attr.text-anchor]="radarLabel(i).anchor">
-              {{ d.short }}
-            </text>
-            @if (d.total > 0) {
-              <text [attr.x]="radarLabel(i).x" [attr.y]="radarLabel(i).y + 12"
-                    class="radar-pct" [attr.text-anchor]="radarLabel(i).anchor">
-                {{ (d.pct * 100 | number:'1.0-0') }}%
-              </text>
-            }
-          }
-        </svg>
-        <div class="radar-legend">
-          @for (d of radarData(); track d.key) {
-            <div class="radar-legend-item">
-              <span class="radar-legend-dot"></span>
-              <span>{{ d.short }} — {{ d.acquired }}/{{ d.total }}</span>
-            </div>
-          }
-        </div>
-      </section>
-    }
-
     <!-- Widget messages -->
     <section class="pd-widget pd-widget--messages">
       <h2 class="pd-widget-title">✉️ {{ ts.t('parentDashboard.messagerie') }}</h2>
@@ -195,50 +181,59 @@
       </section>
     }
 
-    <!-- Actions rapides -->
-    <section class="pd-widget pd-widget--actions">
-      <h2 class="pd-widget-title">⚡ {{ ts.t('parentDashboard.actionsRapides') }}</h2>
-      <div class="tdb-actions-grid">
-        <a routerLink="/acquis" class="tdb-action-card">
-          <span class="tdb-action-icon">🎯</span>
-          <span class="tdb-action-label">{{ ts.t('nav.acquis') }}</span>
-        </a>
-        <a routerLink="/journal-de-vie" class="tdb-action-card">
-          <span class="tdb-action-icon">📖</span>
-          <span class="tdb-action-label">{{ ts.t('parentDashboard.journalDeVie') }}</span>
-        </a>
-        <a routerLink="/messages" class="tdb-action-card">
-          <span class="tdb-action-icon">✉️</span>
-          <span class="tdb-action-label">{{ ts.t('nav.messages') }}</span>
-          @if (messagesNonLus() > 0) {
-            <span class="tdb-action-badge">{{ messagesNonLus() }}</span>
-          }
-        </a>
-        <a routerLink="/agenda" class="tdb-action-card">
-          <span class="tdb-action-icon">📅</span>
-          <span class="tdb-action-label">{{ ts.t('parentDashboard.agendaEcole') }}</span>
-        </a>
-        <a routerLink="/galerie" class="tdb-action-card">
-          <span class="tdb-action-icon">🖼️</span>
-          <span class="tdb-action-label">{{ ts.t('parentDashboard.galeriePhotos') }}</span>
-        </a>
-        <a routerLink="/consentements" class="tdb-action-card">
-          <span class="tdb-action-icon">🔐</span>
-          <span class="tdb-action-label">{{ ts.t('parentDashboard.consentements') }}</span>
-        </a>
-        <a routerLink="/notifications" class="tdb-action-card">
-          <span class="tdb-action-icon">🔔</span>
-          <span class="tdb-action-label">{{ ts.t('parentDashboard.notifications') }}</span>
-          @if (notifsNonLues() > 0) {
-            <span class="tdb-action-badge">{{ notifsNonLues() }}</span>
-          }
-        </a>
-        <a routerLink="/annuaire" class="tdb-action-card">
-          <span class="tdb-action-icon">📖</span>
-          <span class="tdb-action-label">{{ ts.t('nav.annuaire') }}</span>
-        </a>
-      </div>
-    </section>
-
   </div>
+
+  <!-- Actions rapides — section pleine largeur -->
+  <section class="pd-section pd-section--actions">
+    <h2 class="pd-section-title">⚡ {{ ts.t('parentDashboard.actionsRapides') }}</h2>
+    <div class="tdb-actions-grid">
+      <a routerLink="/acquis" class="tdb-action-card">
+        <span class="tdb-action-icon">🎯</span>
+        <span class="tdb-action-label">{{ ts.t('nav.acquis') }}</span>
+      </a>
+      <a routerLink="/bulletin" class="tdb-action-card">
+        <span class="tdb-action-icon">📄</span>
+        <span class="tdb-action-label">{{ ts.t('nav.bulletin') }}</span>
+      </a>
+      <a routerLink="/presences" class="tdb-action-card">
+        <span class="tdb-action-icon">📆</span>
+        <span class="tdb-action-label">{{ ts.t('nav.presences') }}</span>
+      </a>
+      <a routerLink="/journal-de-vie" class="tdb-action-card">
+        <span class="tdb-action-icon">📖</span>
+        <span class="tdb-action-label">{{ ts.t('parentDashboard.journalDeVie') }}</span>
+      </a>
+      <a routerLink="/messages" class="tdb-action-card">
+        <span class="tdb-action-icon">✉️</span>
+        <span class="tdb-action-label">{{ ts.t('nav.messages') }}</span>
+        @if (messagesNonLus() > 0) {
+          <span class="tdb-action-badge">{{ messagesNonLus() }}</span>
+        }
+      </a>
+      <a routerLink="/agenda" class="tdb-action-card">
+        <span class="tdb-action-icon">📅</span>
+        <span class="tdb-action-label">{{ ts.t('nav.agenda') }}</span>
+      </a>
+      <a routerLink="/galerie" class="tdb-action-card">
+        <span class="tdb-action-icon">🖼️</span>
+        <span class="tdb-action-label">{{ ts.t('nav.galerie') }}</span>
+      </a>
+      <a routerLink="/consentements" class="tdb-action-card">
+        <span class="tdb-action-icon">🔐</span>
+        <span class="tdb-action-label">{{ ts.t('parentDashboard.consentements') }}</span>
+      </a>
+      <a routerLink="/notifications" class="tdb-action-card">
+        <span class="tdb-action-icon">🔔</span>
+        <span class="tdb-action-label">{{ ts.t('parentDashboard.notifications') }}</span>
+        @if (notifsNonLues() > 0) {
+          <span class="tdb-action-badge">{{ notifsNonLues() }}</span>
+        }
+      </a>
+      <a routerLink="/annuaire" class="tdb-action-card">
+        <span class="tdb-action-icon">📖</span>
+        <span class="tdb-action-label">{{ ts.t('nav.annuaire') }}</span>
+      </a>
+    </div>
+  </section>
+
 </div>
