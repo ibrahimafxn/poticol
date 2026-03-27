@@ -27,7 +27,11 @@
     "tableauDeBordEnseignant": "لوحتي",
     "fermerMenu": "إغلاق القائمة",
     "ouvrirMenu": "فتح القائمة",
-    "notifications": "الإشعارات"
+    "notifications": "الإشعارات",
+    "anneeEnChiffres": "سنتي بالأرقام",
+    "rewind": "استعراض السنة",
+    "saisons": "الفصول",
+    "partagerAlbum": "مشاركة"
   },
   "common": {
     "loading": "جارٍ التحميل…",
@@ -577,7 +581,10 @@
     "exportBulletin": "تحميل النشرة PDF",
     "notifications": "الإشعارات",
     "journalDeVie": "مجلة الحياة",
-    "radarCompetences": "مخطط الكفاءات"
+    "radarCompetences": "مخطط الكفاءات",
+    "anneeEnChiffres": "سنتي بالأرقام",
+    "anneeEnChiffresSub": "الحضور، المكتسبات، الأنشطة، المزاج… كل السنة في لمحة.",
+    "voirMesChiffres": "اكتشف أرقامي"
   },
   "hero": {
     "espaceParents": "فضاء الأولياء",
@@ -681,6 +688,22 @@
       "fatigue": "متعب",
       "triste": "حزين"
     }
+  },
+  "anneeChiffres": {
+    "titre": "سنة",
+    "sousTitre": "سنة كاملة من التعلم والذكريات، في لمحة واحدة.",
+    "chargement": "جمع ذكريات السنة…",
+    "joursPresence": "أيام الحضور",
+    "tauxPresence": "نسبة الحضور",
+    "competencesAcquises": "المهارات المكتسبة",
+    "enCours": "قيد الاكتساب",
+    "photosGalerie": "صور المعرض",
+    "activites": "الأنشطة المسجلة",
+    "joursHeureux": "أيام المرح",
+    "appreciations": "التقديرات المستلمة",
+    "humeurs": "مقياس المزاج",
+    "humeurCaption": "من خلال {{ n }} تقارير يومية",
+    "progressionDomaines": "التقدم حسب المجال"
   },
   "bottomNav": {
     "accueil": "الرئيسية",

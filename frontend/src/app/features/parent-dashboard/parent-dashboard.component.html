@@ -266,6 +266,23 @@
         </section>
       }
 
+      <!-- Widget Mon année en chiffres -->
+      @if (enfants().length > 0) {
+        <section class="pd-widget pd-widget--annee pd-anim">
+          <div class="pd-annee-bg">
+            <div class="pd-annee-stars">✨ ⭐ 🌟 ✨</div>
+            <div class="pd-annee-content">
+              <div class="pd-annee-year">🎒 2025 — 2026</div>
+              <h3 class="pd-annee-title">{{ ts.t('parentDashboard.anneeEnChiffres') }}</h3>
+              <p class="pd-annee-sub">{{ ts.t('parentDashboard.anneeEnChiffresSub') }}</p>
+              <a routerLink="/annee-en-chiffres" class="pd-annee-btn">
+                {{ ts.t('parentDashboard.voirMesChiffres') }} →
+              </a>
+            </div>
+          </div>
+        </section>
+      }
+
       <!-- Widget Journal de vie -->
       @if (recentTimeline().length > 0) {
         <section class="pd-widget pd-widget--journal pd-anim">
@@ -329,6 +346,10 @@
         <a routerLink="/galerie" class="tdb-action-card">
           <span class="tdb-action-icon">🖼️</span>
           <span class="tdb-action-label">{{ ts.t('nav.galerie') }}</span>
+        </a>
+        <a routerLink="/annee-en-chiffres" class="tdb-action-card tdb-action-card--featured">
+          <span class="tdb-action-icon">🌟</span>
+          <span class="tdb-action-label">{{ ts.t('nav.anneeEnChiffres') }}</span>
         </a>
         <a routerLink="/consentements" class="tdb-action-card">
           <span class="tdb-action-icon">🔐</span>

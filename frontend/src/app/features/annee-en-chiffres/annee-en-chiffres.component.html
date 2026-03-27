@@ -1,0 +1,123 @@
+<div class="ac-page">
+
+  <!-- Loading -->
+  @if (loading()) {
+    <div class="ac-loading">
+      <div class="ac-spinner"></div>
+      <p>{{ ts.t('anneeChiffres.chargement') }}</p>
+    </div>
+  } @else {
+
+    <!-- Hero -->
+    <div class="ac-hero">
+      <div class="ac-star ac-star-1">✨</div>
+      <div class="ac-star ac-star-2">⭐</div>
+      <div class="ac-star ac-star-3">🌟</div>
+      <div class="ac-star ac-star-4">✨</div>
+      <div class="ac-hero-inner">
+        <div class="ac-year-badge">🎒 2025 — 2026</div>
+        <h1 class="ac-hero-title">
+          {{ ts.t('anneeChiffres.titre') }}
+          @if (prenom) {
+            <span class="ac-prenom">{{ prenom }}</span>
+          }
+        </h1>
+        <p class="ac-hero-sub">{{ ts.t('anneeChiffres.sousTitre') }}</p>
+
+        <!-- Sélecteur enfant -->
+        @if (enfants().length > 1) {
+          <div class="ac-child-tabs">
+            @for (e of enfants(); track e._id) {
+              <button class="ac-child-tab"
+                [class.active]="(selectedEnfant()?._id ?? '') === e._id"
+                (click)="selectEnfant(e._id)">
+                {{ e.prenom }}
+              </button>
+            }
+          </div>
+        }
+      </div>
+    </div>
+
+    <!-- Grille de stats -->
+    <div class="ac-stats-grid">
+      @for (stat of stats(); track stat.key) {
+        <div class="ac-stat-card" [style.background]="stat.color">
+          <div class="ac-stat-icon">{{ stat.icon }}</div>
+          <div class="ac-stat-value">
+            {{ displayed()[stat.key] ?? 0 }}{{ stat.suffix ?? '' }}
+          </div>
+          <div class="ac-stat-label">{{ ts.t(stat.labelKey) }}</div>
+        </div>
+      }
+    </div>
+
+    <!-- Humeurs -->
+    @if (humeurData().total > 0) {
+      <div class="ac-section">
+        <h2 class="ac-section-title">😊 {{ ts.t('anneeChiffres.humeurs') }}</h2>
+        <div class="ac-humeur-bars">
+          <div class="ac-humeur-row">
+            <span class="ac-humeur-emoji">😄</span>
+            <div class="ac-humeur-bar-track">
+              <div class="ac-humeur-bar ac-h-heureux"
+                [style.width.%]="humeurPct(humeurData().heureux)"></div>
+            </div>
+            <span class="ac-humeur-pct">{{ humeurPct(humeurData().heureux) }}%</span>
+          </div>
+          <div class="ac-humeur-row">
+            <span class="ac-humeur-emoji">😐</span>
+            <div class="ac-humeur-bar-track">
+              <div class="ac-humeur-bar ac-h-neutre"
+                [style.width.%]="humeurPct(humeurData().neutre)"></div>
+            </div>
+            <span class="ac-humeur-pct">{{ humeurPct(humeurData().neutre) }}%</span>
+          </div>
+          <div class="ac-humeur-row">
+            <span class="ac-humeur-emoji">😢</span>
+            <div class="ac-humeur-bar-track">
+              <div class="ac-humeur-bar ac-h-triste"
+                [style.width.%]="humeurPct(humeurData().triste)"></div>
+            </div>
+            <span class="ac-humeur-pct">{{ humeurPct(humeurData().triste) }}%</span>
+          </div>
+        </div>
+        <p class="ac-humeur-caption">
+          {{ ts.t('anneeChiffres.humeurCaption').replace('{{ n }}', '' + humeurData().total) }}
+        </p>
+      </div>
+    }
+
+    <!-- Domaines -->
+    @if (domainesData().some(d => d.total > 0)) {
+      <div class="ac-section">
+        <h2 class="ac-section-title">🎯 {{ ts.t('anneeChiffres.progressionDomaines') }}</h2>
+        <div class="ac-domaines-grid">
+          @for (d of domainesData(); track d.key) {
+            @if (d.total > 0) {
+              <div class="ac-domaine-card">
+                <div class="ac-domaine-icon">{{ domainIcon(d.key) }}</div>
+                <div class="ac-domaine-name">{{ domainShort(d.key) }}</div>
+                <div class="ac-domaine-bar-track">
+                  <div class="ac-domaine-bar"
+                    [style.width.%]="(d.acquis / d.total) * 100"></div>
+                </div>
+                <div class="ac-domaine-score">
+                  {{ d.acquis }}<span class="ac-domaine-total"> / {{ d.total }}</span>
+                </div>
+              </div>
+            }
+          }
+        </div>
+      </div>
+    }
+
+    <!-- Retour -->
+    <div class="ac-back-row">
+      <a routerLink="/parent-dashboard" class="btn-secondary">
+        ← {{ ts.t('common.back') }}
+      </a>
+    </div>
+  }
+
+</div>

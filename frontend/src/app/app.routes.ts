@@ -166,5 +166,17 @@ export const routes: Routes = [
     loadComponent: () =>
       import('./features/vie-quotidienne/vie-quotidienne-page.component').then((m) => m.VieQuotidiennePageComponent),
   },
+  {
+    path: 'annee-en-chiffres',
+    canActivate: [authGuard],
+    loadComponent: () =>
+      import('./features/annee-en-chiffres/annee-en-chiffres.component').then((m) => m.AnneeEnChiffresComponent),
+  },
+  {
+    path: 'partage-album/:token',
+    // Route publique — pas de canActivate
+    loadComponent: () =>
+      import('./features/galerie-partage/galerie-partage.component').then((m) => m.GaleriePartageComponent),
+  },
   { path: '**', redirectTo: 'parent-dashboard' },
 ];

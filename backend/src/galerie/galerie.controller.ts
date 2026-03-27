@@ -13,6 +13,18 @@ import { Role } from '../common/enums/roles.enum';
 
 interface AuthRequest { user: { userId: string } }
 
+// ── Contrôleur public (pas de guard) ────────────────────────────────────────
+@Controller('api/v1/galerie-partage')
+export class GaleriePartagePublicController {
+  constructor(private readonly svc: GalerieService) {}
+
+  @Get(':token')
+  getAlbumByToken(@Param('token') token: string) {
+    return this.svc.getAlbumByToken(token);
+  }
+}
+
+// ── Contrôleur principal ─────────────────────────────────────────────────────
 @Controller('api/v1/galerie')
 @UseGuards(JwtAuthGuard, RolesGuard)
 export class GalerieController {
@@ -55,6 +67,14 @@ export class GalerieController {
       body.sectionId,
       body.legende,
     );
+  }
+
+  @Post('partage')
+  @Roles(Role.PARENT, Role.ENSEIGNANT, Role.DIRECTEUR, Role.ADMIN)
+  @HttpCode(HttpStatus.CREATED)
+  createPartageToken(@Body() body: { ecoleId: string; album: string }) {
+    if (!body.ecoleId || !body.album) throw new BadRequestException('ecoleId et album requis');
+    return this.svc.generatePartageToken(body.ecoleId, body.album);
   }
 
   @Delete(':id')

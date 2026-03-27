@@ -31,4 +31,15 @@ export class GalerieApiService {
   delete(id: string) {
     return this.http.delete(`${this.base}/${id}`);
   }
+
+  createPartageToken(ecoleId: string, album: string) {
+    return this.http.post<{ token: string; expiresAt: string }>(
+      `${this.base}/partage`, { ecoleId, album }
+    );
+  }
+
+  getAlbumPartage(token: string) {
+    const base = `${environment.apiUrl}/galerie-partage`;
+    return this.http.get<GaleriePhoto[]>(`${base}/${token}`);
+  }
 }

@@ -27,7 +27,11 @@
     "tableauDeBordEnseignant": "My dashboard",
     "fermerMenu": "Close menu",
     "ouvrirMenu": "Open menu",
-    "notifications": "Notifications"
+    "notifications": "Notifications",
+    "anneeEnChiffres": "My year in numbers",
+    "rewind": "Rewind",
+    "saisons": "Seasons",
+    "partagerAlbum": "Share"
   },
   "common": {
     "loading": "Loading…",
@@ -577,7 +581,10 @@
     "exportBulletin": "Download bulletin PDF",
     "notifications": "Notifications",
     "journalDeVie": "Life journal",
-    "radarCompetences": "Skills radar"
+    "radarCompetences": "Skills radar",
+    "anneeEnChiffres": "My year in numbers",
+    "anneeEnChiffresSub": "Attendance, skills, activities, moods… the whole year at a glance.",
+    "voirMesChiffres": "See my stats"
   },
   "hero": {
     "espaceParents": "PARENTS SPACE",
@@ -681,6 +688,22 @@
       "fatigue": "Tired",
       "triste": "Sad"
     }
+  },
+  "anneeChiffres": {
+    "titre": "The year of",
+    "sousTitre": "A whole year of learning and memories, at a glance.",
+    "chargement": "Compiling the year's memories…",
+    "joursPresence": "Days present",
+    "tauxPresence": "Attendance rate",
+    "competencesAcquises": "Skills acquired",
+    "enCours": "In progress",
+    "photosGalerie": "Gallery photos",
+    "activites": "Recorded activities",
+    "joursHeureux": "Happy days",
+    "appreciations": "Appreciations received",
+    "humeurs": "Mood barometer",
+    "humeurCaption": "Over {{ n }} daily reports",
+    "progressionDomaines": "Progress by domain"
   },
   "bottomNav": {
     "accueil": "Home",

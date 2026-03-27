@@ -8,6 +8,39 @@ import { ConfirmService } from '../../core/services/confirm.service';
 
 interface FileItem { file: File; legende: string; preview: string }
 
+const POLAROID_ANGLES = [-6, -4, -2, 0, 2, 4, 6, -5, 3, -3, 5, -1, 1];
+
+interface Saison {
+  key:    string;
+  label:  string;
+  icon:   string;
+  grad:   string;   // gradient CSS
+  months: number[]; // numéros de mois (1-12)
+}
+
+const SAISONS: Saison[] = [
+  {
+    key: 'rentree', label: 'Rentrée & Automne', icon: '🍂',
+    grad: 'linear-gradient(135deg,#d4611a 0%,#e8a45a 50%,#f5d89a 100%)',
+    months: [9, 10, 11],
+  },
+  {
+    key: 'hiver', label: 'Hiver', icon: '❄️',
+    grad: 'linear-gradient(135deg,#1a4a7a 0%,#4a90c8 50%,#c0dff5 100%)',
+    months: [12, 1, 2],
+  },
+  {
+    key: 'printemps', label: 'Printemps', icon: '🌸',
+    grad: 'linear-gradient(135deg,#9b2d6e 0%,#e86fa8 50%,#fce4f0 100%)',
+    months: [3, 4],
+  },
+  {
+    key: 'finannee', label: "Fin d'année", icon: '☀️',
+    grad: 'linear-gradient(135deg,#c8a400 0%,#f5d020 50%,#fff7a0 100%)',
+    months: [5, 6, 7, 8],
+  },
+];
+
 @Component({
   selector: 'app-galerie',
   standalone: true,
@@ -32,8 +65,26 @@ export class GalerieComponent implements OnInit, OnDestroy {
   uploading = signal(false);
   error     = signal<string | null>(null);
 
-  // Vue : 'grille' ou 'blog'
-  viewMode = signal<'grille' | 'blog'>('grille');
+  // Vue : 'grille', 'blog', 'polaroid' ou 'saisons'
+  viewMode = signal<'grille' | 'blog' | 'polaroid' | 'saisons'>('grille');
+
+  // Saisons
+  readonly saisons = SAISONS;
+
+  readonly photosBySaison = computed(() => {
+    return SAISONS.map(s => ({
+      ...s,
+      photos: this.filteredPhotos().filter(p => {
+        const m = new Date(p.createdAt).getMonth() + 1;
+        return s.months.includes(m);
+      }),
+    })).filter(s => s.photos.length > 0);
+  });
+
+  // Polaroid : favoris stockés en localStorage
+  favorites = signal<Set<string>>(new Set(
+    JSON.parse(localStorage.getItem('galerie-favorites') ?? '[]') as string[]
+  ));
 
   // Blog : album ouvert en détail
   selectedAlbum = signal<string | null>(null);
@@ -109,12 +160,150 @@ export class GalerieComponent implements OnInit, OnDestroy {
     return this.lightboxContext()[idx] ?? null;
   });
 
+  // Polaroid : angle rotatoire déterministe par photo (évite le recalcul)
+  polaroidAngle(photoId: string): number {
+    let hash = 0;
+    for (let i = 0; i < photoId.length; i++) hash = (hash * 31 + photoId.charCodeAt(i)) & 0xffff;
+    return POLAROID_ANGLES[hash % POLAROID_ANGLES.length];
+  }
+
+  isFavorite(photoId: string): boolean { return this.favorites().has(photoId); }
+
+  toggleFavorite(photoId: string): void {
+    this.favorites.update(set => {
+      const next = new Set(set);
+      next.has(photoId) ? next.delete(photoId) : next.add(photoId);
+      localStorage.setItem('galerie-favorites', JSON.stringify([...next]));
+      return next;
+    });
+  }
+
+  readonly favoritePhotos = computed(() =>
+    this.filteredPhotos().filter(p => this.favorites().has(p._id))
+  );
+
+  // ── Rewind de l'année ─────────────────────────────────────────────────────
+  rewindActive  = signal(false);
+  rewindIndex   = signal(0);
+  rewindPlaying = signal(false);
+  private rewindTimer: ReturnType<typeof setInterval> | null = null;
+
+  // Photos triées chrono pour le rewind
+  readonly rewindPhotos = computed(() =>
+    [...this.photos()].sort((a, b) =>
+      new Date(a.createdAt).getTime() - new Date(b.createdAt).getTime()
+    )
+  );
+
+  // Mois courant dans le rewind
+  readonly rewindCurrentMonth = computed(() => {
+    const p = this.rewindPhotos()[this.rewindIndex()];
+    if (!p) return '';
+    return new Date(p.createdAt).toLocaleDateString('fr-FR', { month: 'long', year: 'numeric' });
+  });
+
+  // Détecte le changement de mois (transition de chapitre)
+  readonly rewindIsNewChapter = computed(() => {
+    const idx = this.rewindIndex();
+    if (idx === 0) return true;
+    const cur  = new Date(this.rewindPhotos()[idx]?.createdAt ?? '');
+    const prev = new Date(this.rewindPhotos()[idx - 1]?.createdAt ?? '');
+    return cur.getMonth() !== prev.getMonth() || cur.getFullYear() !== prev.getFullYear();
+  });
+
+  // Compteur de photos dans le mois courant
+  readonly rewindMonthCount = computed(() => {
+    const p = this.rewindPhotos()[this.rewindIndex()];
+    if (!p) return 0;
+    const m = new Date(p.createdAt).getMonth();
+    const y = new Date(p.createdAt).getFullYear();
+    return this.rewindPhotos().filter(x => {
+      const d = new Date(x.createdAt);
+      return d.getMonth() === m && d.getFullYear() === y;
+    }).length;
+  });
+
+  // ── Partage sécurisé ─────────────────────────────────────────────────────
+  partageModal  = signal(false);
+  partageLink   = signal('');
+  partageExpiry = signal('');
+  partageAlbum  = signal('');
+  partageLoading = signal(false);
+  partagecopied  = signal(false);
+
+  openPartageModal(album: string): void {
+    if (this.partageLoading()) return;
+    this.partageAlbum.set(album);
+    this.partageLoading.set(true);
+    this.galerieApi.createPartageToken(this.ecoleId, album).subscribe({
+      next: ({ token, expiresAt }) => {
+        const base = window.location.origin;
+        this.partageLink.set(`${base}/partage-album/${token}`);
+        this.partageExpiry.set(new Date(expiresAt).toLocaleDateString('fr-FR', { day: 'numeric', month: 'long', year: 'numeric' }));
+        this.partageLoading.set(false);
+        this.partageModal.set(true);
+      },
+      error: () => this.partageLoading.set(false),
+    });
+  }
+
+  closePartageModal(): void { this.partageModal.set(false); this.partagecopied.set(false); }
+
+  copyPartageLink(): void {
+    navigator.clipboard.writeText(this.partageLink()).then(() => {
+      this.partagecopied.set(true);
+      setTimeout(() => this.partagecopied.set(false), 2500);
+    }).catch(() => {});
+  }
+
+  openRewind(): void {
+    if (this.rewindPhotos().length === 0) return;
+    this.rewindActive.set(true);
+    this.rewindIndex.set(0);
+    this.startRewind();
+  }
+
+  closeRewind(): void {
+    this.rewindActive.set(false);
+    this.rewindPlaying.set(false);
+    this.stopRewind();
+  }
+
+  startRewind(): void {
+    this.stopRewind();
+    this.rewindPlaying.set(true);
+    this.rewindTimer = setInterval(() => {
+      const n = this.rewindPhotos().length;
+      if (this.rewindIndex() >= n - 1) {
+        this.stopRewind();
+        return;
+      }
+      this.rewindIndex.update(i => i + 1);
+    }, 4500);
+  }
+
+  stopRewind(): void {
+    if (this.rewindTimer) { clearInterval(this.rewindTimer); this.rewindTimer = null; }
+    this.rewindPlaying.set(false);
+  }
+
+  rewindNext(): void {
+    const n = this.rewindPhotos().length;
+    if (this.rewindIndex() < n - 1) this.rewindIndex.update(i => i + 1);
+    this.startRewind();
+  }
+
+  rewindPrev(): void {
+    if (this.rewindIndex() > 0) this.rewindIndex.update(i => i - 1);
+    this.startRewind();
+  }
+
   ngOnInit(): void {
-    if (this.isParent()) this.viewMode.set('blog');
+    if (this.isParent()) this.viewMode.set('polaroid');
     this.loadData();
   }
 
-  ngOnDestroy(): void { this.stopSlideshow(); }
+  ngOnDestroy(): void { this.stopSlideshow(); this.stopRewind(); }
 
   loadData(): void {
     this.loading.set(true);

@@ -8,7 +8,18 @@
           (click)="viewMode.set('grille')">⊞ Grille</button>
         <button class="view-btn" [class.active]="viewMode()==='blog'"
           (click)="viewMode.set('blog'); closeAlbum()">📰 Blog</button>
+        @if (isParent()) {
+          <button class="view-btn" [class.active]="viewMode()==='polaroid'"
+            (click)="viewMode.set('polaroid'); closeAlbum()">📷 Polaroid</button>
+          <button class="view-btn" [class.active]="viewMode()==='saisons'"
+            (click)="viewMode.set('saisons'); closeAlbum()">🍂 Saisons</button>
+        }
       </div>
+      @if (isParent() && photos().length > 0) {
+        <button class="btn-rewind" (click)="openRewind()" title="Rewind de l'année">
+          ▶ Rewind
+        </button>
+      }
       @if (isEditor()) {
         <button class="btn-primary" (click)="showForm.set(!showForm())">
           {{ showForm() ? 'Annuler' : '+ Ajouter des photos' }}
@@ -207,7 +218,15 @@
       <div class="blog-detail-header">
         <button class="btn-secondary" (click)="closeAlbum()">← Tous les albums</button>
         <h2>{{ selectedAlbum() }}</h2>
-        <span class="result-count">{{ albumDetailPhotos().length }} photo(s)</span>
+        <div style="display:flex;align-items:center;gap:.75rem;flex-wrap:wrap">
+          <span class="result-count">{{ albumDetailPhotos().length }} photo(s)</span>
+          @if (isParent()) {
+            <button class="btn-partage" (click)="openPartageModal(selectedAlbum()!)"
+              [disabled]="partageLoading()">
+              {{ partageLoading() ? '⏳' : '🔗' }} Partager
+            </button>
+          }
+        </div>
       </div>
 
       @if (albumDetailPhotos().length > 0) {
@@ -265,7 +284,201 @@
     }
   }
 
+
+  <!-- ══════════════════════════════════════════════════════════════════ -->
+  <!--  VUE POLAROID                                                      -->
+  <!-- ══════════════════════════════════════════════════════════════════ -->
+  @if (viewMode() === 'polaroid') {
+
+    @if (loading()) { <p class="loading">Chargement…</p> }
+
+    <!-- Ma collection (favoris) -->
+    @if (favoritePhotos().length > 0) {
+      <div class="polaroid-section">
+        <h2 class="polaroid-section-title">❤️ Ma collection <span class="polaroid-count">{{ favoritePhotos().length }}</span></h2>
+        <div class="polaroid-wall">
+          @for (p of favoritePhotos(); track p._id; let i = $index) {
+            <div class="polaroid-card polaroid-card--fav"
+              [style.transform]="'rotate(' + polaroidAngle(p._id) + 'deg)'"
+              (click)="openLightbox(p)">
+              <img [src]="p.url" [alt]="p.legende ?? p.album" class="polaroid-img" loading="lazy" />
+              <div class="polaroid-caption">{{ p.legende ?? p.album }}</div>
+              <button class="polaroid-fav-btn polaroid-fav-btn--active"
+                (click)="$event.stopPropagation(); toggleFavorite(p._id)" title="Retirer des favoris">❤️</button>
+            </div>
+          }
+        </div>
+      </div>
+      <div class="polaroid-divider"></div>
+    }
+
+    <!-- Tous les albums -->
+    @for (group of photosByAlbum(); track group.album) {
+      <div class="polaroid-section">
+        <h2 class="polaroid-section-title">📁 {{ group.album }}</h2>
+        <div class="polaroid-wall">
+          @for (p of group.photos; track p._id) {
+            <div class="polaroid-card"
+              [style.transform]="'rotate(' + polaroidAngle(p._id) + 'deg)'"
+              (click)="openLightbox(p)">
+              <img [src]="p.url" [alt]="p.legende ?? p.album" class="polaroid-img" loading="lazy" />
+              <div class="polaroid-caption">{{ p.legende ?? p.album }}</div>
+              <button class="polaroid-fav-btn" [class.polaroid-fav-btn--active]="isFavorite(p._id)"
+                (click)="$event.stopPropagation(); toggleFavorite(p._id)"
+                [title]="isFavorite(p._id) ? 'Retirer des favoris' : 'Ajouter aux favoris'">
+                {{ isFavorite(p._id) ? '❤️' : '🤍' }}
+              </button>
+            </div>
+          }
+        </div>
+      </div>
+    }
+
+    @if (!loading() && photosByAlbum().length === 0) {
+      <p class="empty">Aucune photo dans la galerie.</p>
+    }
+  }
+
 </div>
+
+  <!-- ══════════════════════════════════════════════════════════════════ -->
+  <!--  VUE SAISONS                                                       -->
+  <!-- ══════════════════════════════════════════════════════════════════ -->
+  @if (viewMode() === 'saisons') {
+
+    @if (loading()) { <p class="loading">Chargement…</p> }
+
+    @if (!loading() && photosBySaison().length === 0) {
+      <p class="empty">Aucune photo dans la galerie.</p>
+    }
+
+    @for (saison of photosBySaison(); track saison.key) {
+      <section class="saison-section">
+
+        <!-- En-tête saison -->
+        <div class="saison-header" [style.background]="saison.grad">
+          <!-- Vagues SVG en bas -->
+          <svg class="saison-wave" viewBox="0 0 1200 60" preserveAspectRatio="none" xmlns="http://www.w3.org/2000/svg">
+            <path d="M0,60 L0,25 Q150,0 300,25 Q450,50 600,20 Q750,0 900,28 Q1050,55 1200,22 L1200,60 Z" fill="var(--color-bg)"/>
+          </svg>
+          <div class="saison-header-inner">
+            <span class="saison-icon">{{ saison.icon }}</span>
+            <div>
+              <h2 class="saison-title">{{ saison.label }}</h2>
+              <p class="saison-count">{{ saison.photos.length }} photo{{ saison.photos.length > 1 ? 's' : '' }}</p>
+            </div>
+          </div>
+        </div>
+
+        <!-- Mosaïque masonry -->
+        <div class="saison-mosaic">
+          @for (p of saison.photos; track p._id; let i = $index) {
+            <div class="saison-photo"
+              [class.saison-photo--large]="i % 5 === 0"
+              [class.saison-photo--tall]="i % 7 === 3"
+              (click)="openLightbox(p)">
+              <img [src]="p.url" [alt]="p.legende ?? p.album" class="saison-img" loading="lazy" />
+              <div class="saison-overlay">
+                @if (p.legende) { <span class="saison-legende">{{ p.legende }}</span> }
+                <span class="saison-album-tag">📁 {{ p.album }}</span>
+              </div>
+              @if (isEditor()) {
+                <button class="galerie-delete-btn"
+                  (click)="$event.stopPropagation(); deletePhoto(p)" title="Supprimer">×</button>
+              }
+            </div>
+          }
+        </div>
+
+        <!-- Séparateur décoratif entre saisons -->
+        <div class="saison-divider">
+          <span class="saison-divider-icon">{{ saison.icon }}</span>
+        </div>
+
+      </section>
+    }
+  }
+
+<!-- ── Modale partage sécurisé ──────────────────────────────────────────── -->
+@if (partageModal()) {
+  <div class="partage-backdrop" (click)="closePartageModal()">
+    <div class="partage-modal" (click)="$event.stopPropagation()">
+      <button class="partage-close" (click)="closePartageModal()">×</button>
+      <div class="partage-icon">🔗</div>
+      <h3 class="partage-title">Partager l'album</h3>
+      <p class="partage-album-name">📁 {{ partageAlbum() }}</p>
+      <p class="partage-info">
+        Ce lien permet de consulter l'album <strong>sans compte</strong>, pendant 7 jours
+        (expire le {{ partageExpiry() }}).
+      </p>
+      <div class="partage-link-box">
+        <input class="partage-link-input" [value]="partageLink()" readonly />
+        <button class="partage-copy-btn" (click)="copyPartageLink()">
+          {{ partagecopied() ? '✅ Copié !' : '📋 Copier' }}
+        </button>
+      </div>
+      <p class="partage-hint">
+        💡 Envoyez ce lien par SMS ou e-mail aux grands-parents.
+      </p>
+    </div>
+  </div>
+}
+
+<!-- ── Rewind de l'année ─────────────────────────────────────────────── -->
+@if (rewindActive()) {
+  <div class="rewind-overlay" (keydown.escape)="closeRewind()">
+
+    <!-- Fond Ken Burns -->
+    @for (p of rewindPhotos(); track p._id; let i = $index) {
+      @if (i === rewindIndex()) {
+        <div class="rewind-bg"
+          [style.background-image]="'url(' + p.url + ')'"
+          [class.rewind-bg--new-chapter]="rewindIsNewChapter()">
+        </div>
+      }
+    }
+
+    <!-- Vignette sombre -->
+    <div class="rewind-vignette"></div>
+
+    <!-- En-tête chapitre -->
+    @if (rewindIsNewChapter()) {
+      <div class="rewind-chapter">
+        <div class="rewind-chapter-month">{{ rewindCurrentMonth() }}</div>
+        <div class="rewind-chapter-count">{{ rewindMonthCount() }} photo{{ rewindMonthCount() > 1 ? 's' : '' }}</div>
+      </div>
+    }
+
+    <!-- Info photo en bas -->
+    <div class="rewind-info">
+      @let curPhoto = rewindPhotos()[rewindIndex()];
+      @if (curPhoto?.legende) {
+        <p class="rewind-legende">"{{ curPhoto.legende }}"</p>
+      }
+      <p class="rewind-album">📁 {{ curPhoto?.album }}</p>
+      <div class="rewind-progress">
+        <div class="rewind-progress-bar"
+          [style.width.%]="((rewindIndex() + 1) / rewindPhotos().length) * 100"></div>
+      </div>
+      <span class="rewind-counter">{{ rewindIndex() + 1 }} / {{ rewindPhotos().length }}</span>
+    </div>
+
+    <!-- Contrôles -->
+    <div class="rewind-controls">
+      <button class="rewind-ctrl" (click)="rewindPrev()" [disabled]="rewindIndex() === 0">‹</button>
+      <button class="rewind-ctrl rewind-ctrl--play" (click)="rewindPlaying() ? stopRewind() : startRewind()">
+        {{ rewindPlaying() ? '⏸' : '▶' }}
+      </button>
+      <button class="rewind-ctrl" (click)="rewindNext()" [disabled]="rewindIndex() === rewindPhotos().length - 1">›</button>
+    </div>
+
+    <!-- Fermer -->
+    <button class="rewind-close" (click)="closeRewind()">×</button>
+
+    <!-- Badge Rewind -->
+    <div class="rewind-badge">🎬 Rewind {{ rewindCurrentMonth() | slice:rewindCurrentMonth().lastIndexOf(' ')+1 }}</div>
+  </div>
+}
 
 <!-- ── Lightbox ──────────────────────────────────────────────────────── -->
 @if (lightboxPhoto()) {

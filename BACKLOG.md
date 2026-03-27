@@ -9,6 +9,21 @@
 
 ## À faire (To Do)
 
+### Sprint 11 — Blog Visuel Parents (2026-03-27)
+
+> Objectif : offrir une expérience visuelle mémorable aux parents, différenciante face à la concurrence.
+
+| ID     | Titre                                              | Priorité   | Description                                                                                                                                   |
+|--------|----------------------------------------------------|------------|-----------------------------------------------------------------------------------------------------------------------------------------------|
+| ~~S11-01~~ | ~~"Mon année en chiffres"~~               | ✅ Fait    | Page `/annee-en-chiffres` — 8 compteurs animés (présences, acquis, photos, humeurs…), radar domaines, baromètre humeurs — 2026-03-27          |
+| ~~S11-02~~ | ~~Mur Polaroid dans la galerie parent~~   | ✅ Fait    | Mode Polaroid dans `/galerie` : cards inclinées, hover redressement, ❤️ Ma collection persistée localStorage — 2026-03-27                    |
+| ~~S11-03b~~| ~~Widget "Mon année" dans dashboard~~     | ✅ Fait    | Carte gradient nuit étoilée + CTA dans le parent dashboard + raccourci actions rapides — 2026-03-27                                           |
+| ~~S11-04~~ | ~~"Rewind de l'année" — mini-film~~      | ✅ Fait    | Bouton ▶ Rewind dans la galerie, plein écran Ken Burns, transitions de mois, barre de progression, play/pause — 2026-03-27                   |
+| ~~S11-03~~ | ~~Timeline saisonnière narrative~~            | ✅ Fait    | Vue Saisons dans `/galerie` : 4 saisons (🍂❄️🌸☀️), gradient animé, mosaïque masonry avec grandes cases, séparateurs décoratifs — 2026-03-27  |
+| ~~S11-05~~ | ~~Partage sécurisé famille élargie~~          | ✅ Fait    | `POST /galerie/partage` → JWT 7j, page publique `/partage-album/:token`, modale avec copie lien, no-auth grandparents — 2026-03-27             |
+
+---
+
 ### Sprint 10 — Portail Parents (2026-03-24)
 
 | ID     | Titre                                              | Priorité   | Description                                                                                                                                   |
@@ -16,7 +31,7 @@
 | ~~S10-01~~ | ~~Tableau de bord parent~~                     | ✅ Fait    | `/parent-dashboard` avec widgets présences mois, messages non lus, agenda, acquis validés — redirection auto admin/staff — 2026-03-24         |
 | ~~S10-02~~ | ~~Présences enfant en lecture seule~~          | ✅ Fait    | Backend `GET /presences/enfant/:eleveId` (PARENT), service frontend `getByEleveMonth`, stats dans le widget dashboard — 2026-03-24            |
 | ~~S10-03~~ | ~~Bulletin accessible depuis le menu~~         | ✅ Fait    | Nav parent : 🏡 Mon espace + 📄 Bulletin. Fiche enfant : bouton bulletin visible + Écrire à l'enseignant — 2026-03-24                        |
-| S10-07 | Raccourci « Écrire à l'enseignant »               | ✅ Fait    | Bouton « ✉️ Écrire à l'enseignant » dans la fiche enfant pour les parents → messagerie — 2026-03-24                                          |
+| ~~S10-07~~ | ~~Raccourci « Écrire à l'enseignant »~~       | ✅ Fait    | Bouton « ✉️ Écrire à l'enseignant » dans la fiche enfant pour les parents → messagerie — 2026-03-24                                          |
 | ~~S10-04~~ | ~~Journal de vie (timeline parent)~~           | ✅ Fait    | `/journal-de-vie` — timeline acquis + appréciations par enfant, triée par date — 2026-03-24                                                   |
 | ~~S10-05~~ | ~~Gestion des consentements photo~~            | ✅ Fait    | `/consentements` — statut droit à l'image par enfant + export RGPD JSON (Art. 20) — 2026-03-24                                               |
 | ~~S10-06~~ | ~~Notification badge Agenda~~                  | ✅ Fait    | `AgendaBadgeService` (localStorage seen IDs) — badge rouge sur nav Agenda parents — mark seen au chargement — 2026-03-24                     |
@@ -32,12 +47,12 @@
 | ~~S9-02~~ | ~~Masquer le module Portfolio~~                | ✅ Fait    | Route commentée dans app.routes.ts, nav masquée — code conservé — 2026-03-24                                    |
 | ~~S9-03~~ | ~~Statistiques de présences par élève et par classe~~ | ✅ Fait | Endpoint `/stats-eleves`, onglet Statistiques avec tableau + export CSV — 2026-03-24                         |
 | ~~S9-04~~ | ~~Renommer « Section » en « Classe »~~         | ✅ Fait    | i18n FR/EN/AR mis à jour — 2026-03-24                                                                           |
-| S9-05 | Export PDF des acquis d'un élève                   | 🔴 Haute   | Générer un PDF récapitulatif des compétences (niveau par compétence) pour un élève donné                        |
+| ~~S9-05~~ | ~~Export PDF des acquis d'un élève~~               | ✅ Fait    | `GET /export/:id/export-acquis?periode=`, PDFKit groupé par domaine, bouton dans vue staff + vue parent — 2026-03-27 |
 | ~~S9-06~~ | ~~Renommer « En cours » → « En cours d'acquisition »~~ | ✅ Fait | i18n FR/EN/AR + niveauLabels frontend — 2026-03-24                                                         |
 | ~~S9-07~~ | ~~Ajouter le niveau « Non évalué » dans les acquis~~   | ✅ Fait | enum backend `NON_EVALUE`, default changé, stats étendues, frontend + i18n — 2026-03-24                    |
 | ~~S9-08~~ | ~~Ajout de compétences par admin/enseignant~~   | ✅ Fait    | Domaine requis (backend+frontend), ENSEIGNANT autorisé, formulaire protégé par rôle — 2026-03-24                |
-| S9-10 | Inscription d'un élève à la cantine               | 🔴 Haute   | Permettre à la scolarité (admin/directeur/enseignant) d'inscrire un élève à la cantine (statut persistant)       |
-| S9-09 | Photos d'activités liées aux compétences           | 🟠 Moyenne | Associer des photos de classe (upload MinIO) à une ou plusieurs compétences du référentiel pour contextualiser  |
+| ~~S9-10~~ | ~~Inscription d'un élève à la cantine~~           | ✅ Fait    | `PATCH /eleves/:id/cantine`, `inscritCantine: boolean` schema, toggle UI dans eleve-detail — 2026-03-27        |
+| ~~S9-09~~ | ~~Photos d'activités liées aux compétences~~      | ✅ Fait    | `POST/DELETE/GET /:id/photo(-url)` backend MinIO, panel photo dans référentiel avec upload/suppression — 2026-03-27 |
 
 ---
 
@@ -45,16 +60,15 @@
 
 | ID  | Titre                              | Priorité | Description                                      |
 |-----|------------------------------------|----------|--------------------------------------------------|
-| B03 | Rédiger le README principal        | 🟠 Moyenne | Documentation de présentation du projet         |
-| B04 | Créer les premières issues GitHub  | 🟠 Moyenne | Traduire ce backlog en issues tracées            |
-| B05 | Définir les conventions de code    | 🟢 Basse  | Linting, formatage, style guide                  |
+| ~~B03~~ | ~~Rédiger le README principal~~   | ✅ Fait    | README complet : stack, fonctionnalités, RBAC, RGPD, démarrage, structure — 2026-03-27 |
+| ~~B04~~ | ~~Créer les premières issues GitHub~~ | ✅ Fait | 6 issues créées (tests S9-11, push notifs, mobile, KPIs directeur, multi-école, emploi du temps) + labels — 2026-03-28 |
+| ~~B05~~ | ~~Définir les conventions de code~~   | ✅ Fait | `docs/CONVENTIONS.md` : nommage, signals, RBAC, i18n, git, sécurité — 2026-03-28 |
 
 ---
 
 ## En cours (In Progress)
 
-**Sprint 10 — Portail Parents** — planifié 2026-03-24
-- S10-01 à S10-08 : enrichissement de l'espace parent (dashboard, présences lecture seule, bulletin nav, journal de vie, consentements, notifications, messagerie enseignant, export RGPD)
+Aucun item en cours — tout le backlog planifié est terminé.
 
 ---
 

@@ -14,6 +14,7 @@ export class UploadService implements OnModuleInit {
       useSSL: this.config.get<string>('MINIO_USE_SSL') === 'true',
       accessKey: this.config.getOrThrow<string>('MINIO_ACCESS_KEY'),
       secretKey: this.config.getOrThrow<string>('MINIO_SECRET_KEY'),
+      region: this.config.get<string>('MINIO_REGION') ?? 'auto',
     });
     this.bucket = this.config.getOrThrow<string>('MINIO_BUCKET_PHOTOS');
   }
@@ -60,6 +61,10 @@ export class UploadService implements OnModuleInit {
   }
 
   async getSignedUrl(objectPath: string, expirySeconds = 604800): Promise<string> {
+    const publicBase = this.config.get<string>('MINIO_PUBLIC_URL');
+    if (publicBase) {
+      return `${publicBase.replace(/\/$/, '')}/${objectPath}`;
+    }
     return this.client.presignedGetObject(this.bucket, objectPath, expirySeconds);
   }
 

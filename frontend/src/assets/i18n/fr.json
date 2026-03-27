@@ -27,7 +27,11 @@
     "tableauDeBordEnseignant": "Mon tableau de bord",
     "fermerMenu": "Fermer le menu",
     "ouvrirMenu": "Ouvrir le menu",
-    "notifications": "Notifications"
+    "notifications": "Notifications",
+    "anneeEnChiffres": "Mon année en chiffres",
+    "rewind": "Rewind",
+    "saisons": "Saisons",
+    "partagerAlbum": "Partager"
   },
   "common": {
     "loading": "Chargement…",
@@ -582,7 +586,10 @@
     "exportBulletin": "Télécharger le bulletin PDF",
     "notifications": "Notifications",
     "journalDeVie": "Journal de vie",
-    "radarCompetences": "Radar des compétences"
+    "radarCompetences": "Radar des compétences",
+    "anneeEnChiffres": "Mon année en chiffres",
+    "anneeEnChiffresSub": "Présences, acquis, activités, humeurs… toute l'année en un coup d'œil.",
+    "voirMesChiffres": "Voir mes chiffres"
   },
   "hero": {
     "espaceParents": "ESPACE PARENTS",
@@ -686,6 +693,22 @@
       "fatigue": "Fatigué",
       "triste": "Triste"
     }
+  },
+  "anneeChiffres": {
+    "titre": "L'année de",
+    "sousTitre": "Toute une année d'apprentissage et de souvenirs, en un coup d'œil.",
+    "chargement": "Compilation des souvenirs de l'année…",
+    "joursPresence": "Jours de présence",
+    "tauxPresence": "Taux de présence",
+    "competencesAcquises": "Compétences acquises",
+    "enCours": "En cours d'acquisition",
+    "photosGalerie": "Photos dans la galerie",
+    "activites": "Activités enregistrées",
+    "joursHeureux": "Jours de bonne humeur",
+    "appreciations": "Appréciations reçues",
+    "humeurs": "Baromètre des humeurs",
+    "humeurCaption": "Sur {{ n }} comptes rendus journaliers",
+    "progressionDomaines": "Progression par domaine"
   },
   "bottomNav": {
     "accueil": "Accueil",
