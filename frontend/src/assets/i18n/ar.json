@@ -650,5 +650,48 @@
     "aucune": "لا توجد تنبيهات — جميع التلاميذ في وضع جيد.",
     "absences": "غياب",
     "voirEleve": "عرض الملف"
+  },
+  "vieQuotidienne": {
+    "titre": "تقرير اليوم",
+    "repas": "الوجبة",
+    "sieste": "القيلولة",
+    "humeur": "المزاج",
+    "commentaire": "تعليق",
+    "commentairePlaceholder": "رسالة للأولياء…",
+    "enregistrer": "حفظ",
+    "enregistrement": "جارٍ الحفظ…",
+    "succes": "تم حفظ التقرير ✅",
+    "erreur": "خطأ أثناء الحفظ.",
+    "repasOptions": {
+      "tout": "أكل كل شيء",
+      "bien": "أكل جيداً",
+      "peu": "أكل قليلاً",
+      "rien": "لم يأكل"
+    },
+    "siesteOptions": {
+      "longue": "قيلولة طويلة",
+      "courte": "قيلولة قصيرة",
+      "normale": "عادية",
+      "aucune": "بدون قيلولة"
+    },
+    "humeurOptions": {
+      "heureux": "سعيد",
+      "excite": "متحمس",
+      "neutre": "عادي",
+      "fatigue": "متعب",
+      "triste": "حزين"
+    }
+  },
+  "bottomNav": {
+    "accueil": "الرئيسية",
+    "enfants": "الأطفال",
+    "messages": "الرسائل",
+    "journal": "اليومية",
+    "notifs": "الإشعارات",
+    "tableau": "اللوحة",
+    "eleves": "التلاميذ",
+    "presences": "الحضور",
+    "acquis": "المكتسبات",
+    "agenda": "الأجندة"
   }
 }

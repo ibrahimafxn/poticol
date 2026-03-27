@@ -1,6 +1,6 @@
 <div class="vq-card">
   <div class="vq-header">
-    <span class="vq-title">📋 Compte rendu du jour</span>
+    <span class="vq-title">📋 {{ ts.t('vieQuotidienne.titre') }}</span>
     <span class="vq-date">{{ today }}</span>
   </div>
 
@@ -13,13 +13,13 @@
 
     <!-- Repas -->
     <div class="vq-section">
-      <div class="vq-section-label">🍽️ Repas</div>
+      <div class="vq-section-label">🍽️ {{ ts.t('vieQuotidienne.repas') }}</div>
       <div class="vq-options">
         @for (opt of REPAS_OPTIONS; track opt.value) {
           <button class="vq-option" [class.vq-option--active]="repas() === opt.value"
                   (click)="repas.set(opt.value)" type="button">
             <span class="vq-opt-icon">{{ opt.icon }}</span>
-            <span class="vq-opt-label">{{ opt.label }}</span>
+            <span class="vq-opt-label">{{ ts.t('vieQuotidienne.repasOptions.' + opt.value) }}</span>
           </button>
         }
       </div>
@@ -27,13 +27,13 @@
 
     <!-- Sieste -->
     <div class="vq-section">
-      <div class="vq-section-label">😴 Sieste</div>
+      <div class="vq-section-label">😴 {{ ts.t('vieQuotidienne.sieste') }}</div>
       <div class="vq-options">
         @for (opt of SIESTE_OPTIONS; track opt.value) {
           <button class="vq-option" [class.vq-option--active]="sieste() === opt.value"
                   (click)="sieste.set(opt.value)" type="button">
             <span class="vq-opt-icon">{{ opt.icon }}</span>
-            <span class="vq-opt-label">{{ opt.label }}</span>
+            <span class="vq-opt-label">{{ ts.t('vieQuotidienne.siesteOptions.' + opt.value) }}</span>
           </button>
         }
       </div>
@@ -41,13 +41,13 @@
 
     <!-- Humeur -->
     <div class="vq-section">
-      <div class="vq-section-label">😊 Humeur</div>
+      <div class="vq-section-label">😊 {{ ts.t('vieQuotidienne.humeur') }}</div>
       <div class="vq-options">
         @for (opt of HUMEUR_OPTIONS; track opt.value) {
           <button class="vq-option" [class.vq-option--active]="humeur() === opt.value"
                   (click)="humeur.set(opt.value)" type="button">
             <span class="vq-opt-icon">{{ opt.icon }}</span>
-            <span class="vq-opt-label">{{ opt.label }}</span>
+            <span class="vq-opt-label">{{ ts.t('vieQuotidienne.humeurOptions.' + opt.value) }}</span>
           </button>
         }
       </div>
@@ -55,14 +55,14 @@
 
     <!-- Commentaire -->
     <div class="vq-section">
-      <div class="vq-section-label">💬 Commentaire</div>
+      <div class="vq-section-label">💬 {{ ts.t('vieQuotidienne.commentaire') }}</div>
       <textarea class="vq-textarea" rows="2" [value]="commentaire()"
                 (input)="commentaire.set($any($event.target).value)"
-                placeholder="Message pour les parents..."></textarea>
+                [placeholder]="ts.t('vieQuotidienne.commentairePlaceholder')"></textarea>
     </div>
 
     <button class="btn-primary vq-save" (click)="save()" [disabled]="saving()">
-      {{ saving() ? '⏳ Enregistrement…' : '💾 Enregistrer' }}
+      {{ saving() ? '⏳ ' + ts.t('vieQuotidienne.enregistrement') : '💾 ' + ts.t('vieQuotidienne.enregistrer') }}
     </button>
   }
 </div>

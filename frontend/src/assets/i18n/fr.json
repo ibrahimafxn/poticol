@@ -655,5 +655,48 @@
     "aucune": "Aucune alerte — tous les élèves ont un bon suivi.",
     "absences": "absence(s)",
     "voirEleve": "Voir la fiche"
+  },
+  "vieQuotidienne": {
+    "titre": "Compte rendu du jour",
+    "repas": "Repas",
+    "sieste": "Sieste",
+    "humeur": "Humeur",
+    "commentaire": "Commentaire",
+    "commentairePlaceholder": "Message pour les parents…",
+    "enregistrer": "Enregistrer",
+    "enregistrement": "Enregistrement…",
+    "succes": "Compte rendu enregistré ✅",
+    "erreur": "Erreur lors de l'enregistrement.",
+    "repasOptions": {
+      "tout": "Tout mangé",
+      "bien": "Bien mangé",
+      "peu": "Peu mangé",
+      "rien": "Rien mangé"
+    },
+    "siesteOptions": {
+      "longue": "Longue sieste",
+      "courte": "Courte sieste",
+      "normale": "Normale",
+      "aucune": "Pas de sieste"
+    },
+    "humeurOptions": {
+      "heureux": "Heureux",
+      "excite": "Excité",
+      "neutre": "Neutre",
+      "fatigue": "Fatigué",
+      "triste": "Triste"
+    }
+  },
+  "bottomNav": {
+    "accueil": "Accueil",
+    "enfants": "Enfants",
+    "messages": "Messages",
+    "journal": "Journal",
+    "notifs": "Notifs",
+    "tableau": "TDB",
+    "eleves": "Élèves",
+    "presences": "Présences",
+    "acquis": "Acquis",
+    "agenda": "Agenda"
   }
 }

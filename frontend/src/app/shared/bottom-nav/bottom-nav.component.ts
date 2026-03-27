@@ -4,6 +4,7 @@ import { CommonModule } from '@angular/common';
 import { AuthService } from '../../core/auth/auth.service';
 import { UnreadMessagesService } from '../../core/services/unread-messages.service';
 import { NotificationsApiService } from '../../core/services/notifications-api.service';
+import { TranslationService } from '../../core/services/translation.service';
 
 @Component({
   selector: 'app-bottom-nav',
@@ -13,66 +14,67 @@ import { NotificationsApiService } from '../../core/services/notifications-api.s
     <nav class="bottom-nav">
       @if (isParent()) {
         <a routerLink="/parent-dashboard" routerLinkActive="bn-active" class="bn-item">
-          <span class="bn-icon">🏡</span><span class="bn-label">Accueil</span>
+          <span class="bn-icon">🏡</span><span class="bn-label">{{ ts.t('bottomNav.accueil') }}</span>
         </a>
         <a routerLink="/eleves" routerLinkActive="bn-active" class="bn-item">
-          <span class="bn-icon">👧</span><span class="bn-label">Enfants</span>
+          <span class="bn-icon">👧</span><span class="bn-label">{{ ts.t('bottomNav.enfants') }}</span>
         </a>
         <a routerLink="/messages" routerLinkActive="bn-active" class="bn-item bn-item--badge">
           <span class="bn-icon">✉️</span>
           @if (unreadCount() > 0) { <span class="bn-badge">{{ unreadCount() }}</span> }
-          <span class="bn-label">Messages</span>
+          <span class="bn-label">{{ ts.t('bottomNav.messages') }}</span>
         </a>
         <a routerLink="/journal-de-vie" routerLinkActive="bn-active" class="bn-item">
-          <span class="bn-icon">📖</span><span class="bn-label">Journal</span>
+          <span class="bn-icon">📖</span><span class="bn-label">{{ ts.t('bottomNav.journal') }}</span>
         </a>
         <a routerLink="/notifications" routerLinkActive="bn-active" class="bn-item bn-item--badge">
           <span class="bn-icon">🔔</span>
           @if (notifCount() > 0) { <span class="bn-badge">{{ notifCount() }}</span> }
-          <span class="bn-label">Notifs</span>
+          <span class="bn-label">{{ ts.t('bottomNav.notifs') }}</span>
         </a>
       } @else if (isEnseignant()) {
         <a routerLink="/tableau-de-bord-enseignant" routerLinkActive="bn-active" class="bn-item">
-          <span class="bn-icon">📊</span><span class="bn-label">TDB</span>
+          <span class="bn-icon">📊</span><span class="bn-label">{{ ts.t('bottomNav.tableau') }}</span>
         </a>
         <a routerLink="/eleves" routerLinkActive="bn-active" class="bn-item">
-          <span class="bn-icon">👧</span><span class="bn-label">Élèves</span>
+          <span class="bn-icon">👧</span><span class="bn-label">{{ ts.t('bottomNav.eleves') }}</span>
         </a>
         <a routerLink="/presences" routerLinkActive="bn-active" class="bn-item">
-          <span class="bn-icon">✅</span><span class="bn-label">Présences</span>
+          <span class="bn-icon">✅</span><span class="bn-label">{{ ts.t('bottomNav.presences') }}</span>
         </a>
         <a routerLink="/acquis" routerLinkActive="bn-active" class="bn-item">
-          <span class="bn-icon">🎯</span><span class="bn-label">Acquis</span>
+          <span class="bn-icon">🎯</span><span class="bn-label">{{ ts.t('bottomNav.acquis') }}</span>
         </a>
         <a routerLink="/messages" routerLinkActive="bn-active" class="bn-item bn-item--badge">
           <span class="bn-icon">✉️</span>
           @if (unreadCount() > 0) { <span class="bn-badge">{{ unreadCount() }}</span> }
-          <span class="bn-label">Messages</span>
+          <span class="bn-label">{{ ts.t('bottomNav.messages') }}</span>
         </a>
       } @else {
         <a routerLink="/dashboard" routerLinkActive="bn-active" class="bn-item">
-          <span class="bn-icon">📊</span><span class="bn-label">TDB</span>
+          <span class="bn-icon">📊</span><span class="bn-label">{{ ts.t('bottomNav.tableau') }}</span>
         </a>
         <a routerLink="/eleves" routerLinkActive="bn-active" class="bn-item">
-          <span class="bn-icon">👧</span><span class="bn-label">Élèves</span>
+          <span class="bn-icon">👧</span><span class="bn-label">{{ ts.t('bottomNav.eleves') }}</span>
         </a>
         <a routerLink="/presences" routerLinkActive="bn-active" class="bn-item">
-          <span class="bn-icon">✅</span><span class="bn-label">Présences</span>
+          <span class="bn-icon">✅</span><span class="bn-label">{{ ts.t('bottomNav.presences') }}</span>
         </a>
         <a routerLink="/messages" routerLinkActive="bn-active" class="bn-item bn-item--badge">
           <span class="bn-icon">✉️</span>
           @if (unreadCount() > 0) { <span class="bn-badge">{{ unreadCount() }}</span> }
-          <span class="bn-label">Messages</span>
+          <span class="bn-label">{{ ts.t('bottomNav.messages') }}</span>
         </a>
         <a routerLink="/agenda" routerLinkActive="bn-active" class="bn-item">
-          <span class="bn-icon">📅</span><span class="bn-label">Agenda</span>
+          <span class="bn-icon">📅</span><span class="bn-label">{{ ts.t('bottomNav.agenda') }}</span>
         </a>
       }
     </nav>
   `,
 })
 export class BottomNavComponent {
-  private auth       = inject(AuthService);
+  private auth         = inject(AuthService);
+  readonly ts          = inject(TranslationService);
   readonly unreadCount = inject(UnreadMessagesService).count;
   readonly notifCount  = inject(NotificationsApiService).unreadCount;
 

@@ -33,24 +33,24 @@ export class VieQuotidienneComponent implements OnInit {
   humeur      = signal<Humeur | null>(null);
   commentaire = signal('');
 
-  readonly REPAS_OPTIONS:  { value: Repas;  label: string; icon: string }[] = [
-    { value: 'rien', label: 'Rien',  icon: '😞' },
-    { value: 'peu',  label: 'Peu',   icon: '😐' },
-    { value: 'bien', label: 'Bien',  icon: '😊' },
-    { value: 'tout', label: 'Tout',  icon: '😄' },
+  readonly REPAS_OPTIONS:  { value: Repas;  icon: string }[] = [
+    { value: 'rien', icon: '😞' },
+    { value: 'peu',  icon: '😐' },
+    { value: 'bien', icon: '😊' },
+    { value: 'tout', icon: '😄' },
   ];
-  readonly SIESTE_OPTIONS: { value: Sieste; label: string; icon: string }[] = [
-    { value: 'aucune',  label: 'Aucune',  icon: '😵' },
-    { value: 'courte',  label: 'Courte',  icon: '😴' },
-    { value: 'normale', label: 'Normale', icon: '😌' },
-    { value: 'longue',  label: 'Longue',  icon: '💤' },
+  readonly SIESTE_OPTIONS: { value: Sieste; icon: string }[] = [
+    { value: 'aucune',  icon: '😵' },
+    { value: 'courte',  icon: '😴' },
+    { value: 'normale', icon: '😌' },
+    { value: 'longue',  icon: '💤' },
   ];
-  readonly HUMEUR_OPTIONS: { value: Humeur; label: string; icon: string }[] = [
-    { value: 'triste',  label: 'Triste',  icon: '😢' },
-    { value: 'neutre',  label: 'Neutre',  icon: '😐' },
-    { value: 'heureux', label: 'Heureux', icon: '😊' },
-    { value: 'excite',  label: 'Excité',  icon: '🤩' },
-    { value: 'fatigue', label: 'Fatigué', icon: '😪' },
+  readonly HUMEUR_OPTIONS: { value: Humeur; icon: string }[] = [
+    { value: 'triste',  icon: '😢' },
+    { value: 'neutre',  icon: '😐' },
+    { value: 'heureux', icon: '😊' },
+    { value: 'excite',  icon: '🤩' },
+    { value: 'fatigue', icon: '😪' },
   ];
 
   ngOnInit(): void {
@@ -83,11 +83,11 @@ export class VieQuotidienneComponent implements OnInit {
       next: (saved) => {
         this.vq.set(saved);
         this.saving.set(false);
-        this.toast.success(`Compte rendu de ${this.elevePrenom} enregistré ✅`);
+        this.toast.success(this.ts.t('vieQuotidienne.succes'));
       },
       error: () => {
         this.saving.set(false);
-        this.toast.error('Erreur lors de l\'enregistrement');
+        this.toast.error(this.ts.t('vieQuotidienne.erreur'));
       },
     });
   }

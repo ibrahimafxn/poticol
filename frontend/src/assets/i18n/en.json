@@ -650,5 +650,48 @@
     "aucune": "No alerts — all students have good attendance.",
     "absences": "absence(s)",
     "voirEleve": "View profile"
+  },
+  "vieQuotidienne": {
+    "titre": "Daily report",
+    "repas": "Meal",
+    "sieste": "Nap",
+    "humeur": "Mood",
+    "commentaire": "Comment",
+    "commentairePlaceholder": "Message for parents…",
+    "enregistrer": "Save",
+    "enregistrement": "Saving…",
+    "succes": "Daily report saved ✅",
+    "erreur": "Error saving report.",
+    "repasOptions": {
+      "tout": "All eaten",
+      "bien": "Well eaten",
+      "peu": "Little eaten",
+      "rien": "Nothing eaten"
+    },
+    "siesteOptions": {
+      "longue": "Long nap",
+      "courte": "Short nap",
+      "normale": "Normal nap",
+      "aucune": "No nap"
+    },
+    "humeurOptions": {
+      "heureux": "Happy",
+      "excite": "Excited",
+      "neutre": "Neutral",
+      "fatigue": "Tired",
+      "triste": "Sad"
+    }
+  },
+  "bottomNav": {
+    "accueil": "Home",
+    "enfants": "Children",
+    "messages": "Messages",
+    "journal": "Journal",
+    "notifs": "Notifs",
+    "tableau": "Dashboard",
+    "eleves": "Students",
+    "presences": "Attendance",
+    "acquis": "Skills",
+    "agenda": "Calendar"
   }
 }
