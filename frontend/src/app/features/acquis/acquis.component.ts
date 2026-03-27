@@ -219,7 +219,8 @@ export class AcquisComponent implements OnInit {
     if (!id) return;
     this.loading.set(true);
     this.error.set(null);
-    this.acquisApi.getByEleve(id).pipe(finalize(() => this.loading.set(false))).subscribe({
+    const periode = this.newPeriode() || undefined;
+    this.acquisApi.getByEleve(id, periode).pipe(finalize(() => this.loading.set(false))).subscribe({
       next:  (data) => this.acquisList.set(data),
       error: () => this.error.set('Impossible de charger les acquis.'),
     });
