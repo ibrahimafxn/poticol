@@ -1,6 +1,6 @@
 import { Injectable, NotFoundException } from '@nestjs/common';
 import { InjectModel } from '@nestjs/mongoose';
-import { Model } from 'mongoose';
+import { Model, Types } from 'mongoose';
 // eslint-disable-next-line @typescript-eslint/no-require-imports
 const PDFDocument = require('pdfkit') as typeof import('pdfkit');
 import { Eleve, EleveDocument } from '../eleves/eleve.schema';
@@ -114,7 +114,7 @@ export class ExportService {
     const eleve = await this.eleveModel.findById(eleveId).lean().exec();
     if (!eleve) throw new NotFoundException('Élève introuvable');
 
-    const query: Record<string, unknown> = { eleveId };
+    const query: Record<string, unknown> = { eleveId: new Types.ObjectId(eleveId) };
     if (periode) query.periode = periode;
     const acquisList = await this.acquisModel.find(query).sort({ domaine: 1, competence: 1 }).lean().exec();
 
