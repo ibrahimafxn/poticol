@@ -1,10 +1,11 @@
-import { Injectable, NotFoundException, ForbiddenException } from '@nestjs/common';
+import { Injectable, NotFoundException, ForbiddenException, Inject, forwardRef } from '@nestjs/common';
 import { InjectModel } from '@nestjs/mongoose';
 import { Model, Types } from 'mongoose';
 import { Message, MessageDocument } from './message.schema';
 import { User, UserDocument } from '../auth/user.schema';
 import { SendMessageDto } from './dto/send-message.dto';
 import { CryptoService } from '../crypto/crypto.service';
+import { MessagesGateway } from './messages.gateway';
 
 const TTL_AN = 365 * 24 * 3600 * 1000; // 1 an en ms
 
@@ -14,6 +15,7 @@ export class MessagesService {
     @InjectModel(Message.name) private messageModel: Model<MessageDocument>,
     @InjectModel(User.name)    private userModel:    Model<UserDocument>,
     private crypto: CryptoService,
+    @Inject(forwardRef(() => MessagesGateway)) private gateway: MessagesGateway,
   ) {}
 
   async findInbox(ecoleId: string, userId: string, page = 1, limit = 20) {
@@ -85,7 +87,10 @@ export class MessagesService {
       lu:             false,
       expireAt:       new Date(Date.now() + TTL_AN),
     });
-    return this.decrypt(msg.toObject());
+    const decrypted = this.decrypt(msg.toObject());
+    // Notification temps réel
+    this.gateway.notifyNewMessage(dto.destinataireId, decrypted);
+    return decrypted;
   }
 
   async markAsRead(id: string, userId: string) {
@@ -96,6 +101,8 @@ export class MessagesService {
     }
     msg.lu = true;
     await msg.save();
+    // Notification temps réel à l'expéditeur
+    this.gateway.notifyMessageRead(msg.expediteurId.toString(), id);
     return { message: 'Message marqué comme lu' };
   }
 

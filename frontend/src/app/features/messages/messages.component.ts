@@ -1,6 +1,6 @@
-import { Component, inject, signal, computed, OnInit } from '@angular/core';
+import { Component, inject, signal, computed, OnInit, OnDestroy } from '@angular/core';
 import { CommonModule } from '@angular/common';
-import { finalize } from 'rxjs';
+import { finalize, Subscription } from 'rxjs';
 import { PaginationComponent } from '../../shared/pagination/pagination.component';
 import { smartFilter, paginate } from '../../shared/utils/smart-filter';
 import { MessagesApiService, Message } from '../../core/services/messages-api.service';
@@ -8,6 +8,7 @@ import { FamilleApiService, ParentCompte } from '../../core/services/famille-api
 import { AuthService } from '../../core/auth/auth.service';
 import { ConfirmService } from '../../core/services/confirm.service';
 import { UnreadMessagesService } from '../../core/services/unread-messages.service';
+import { ChatSocketService, SocketNewMessage } from '../../core/services/chat-socket.service';
 
 type DestMode = 'PARENT' | 'ENSEIGNANT' | 'tous';
 
@@ -17,12 +18,15 @@ type DestMode = 'PARENT' | 'ENSEIGNANT' | 'tous';
   imports: [CommonModule, PaginationComponent],
   templateUrl: './messages.component.html',
 })
-export class MessagesComponent implements OnInit {
+export class MessagesComponent implements OnInit, OnDestroy {
   private messagesApi    = inject(MessagesApiService);
   private familleApi     = inject(FamilleApiService);
   readonly auth          = inject(AuthService);
   private confirmSvc     = inject(ConfirmService);
   private unreadMessages = inject(UnreadMessagesService);
+  private chatSocket     = inject(ChatSocketService);
+
+  private socketSubs: Subscription[] = [];
 
   readonly ecoleId = this.auth.currentUser()?.ecoleId ?? '';
 
@@ -85,6 +89,40 @@ export class MessagesComponent implements OnInit {
   ngOnInit(): void {
     this.loadInbox();
     this.loadUnread();
+    this.subscribeToSocket();
+  }
+
+  ngOnDestroy(): void {
+    this.socketSubs.forEach((s) => s.unsubscribe());
+  }
+
+  private subscribeToSocket(): void {
+    const newMsgSub = this.chatSocket.newMessage$.subscribe((msg: SocketNewMessage) => {
+      const myId = this.auth.currentUser()?.userId;
+      if (msg.destinataireId !== myId) return;
+      // Ajout en tête de boîte de réception sans recharger
+      const asMessage: Message = {
+        _id:             msg._id,
+        sujet:           msg.sujet,
+        corps:           msg.corps,
+        expediteurId:    msg.expediteurId,
+        expediteurEmail: msg.expediteurEmail,
+        expediteurRole:  msg.expediteurRole,
+        destinataireId:  msg.destinataireId,
+        lu:              false,
+        createdAt:       msg.createdAt,
+      };
+      this.inbox.update((msgs) => [asMessage, ...msgs]);
+      this.unreadMessages.increment();
+    });
+
+    const readSub = this.chatSocket.messageRead$.subscribe(({ messageId }) => {
+      this.sent.update((msgs) =>
+        msgs.map((m) => m._id === messageId ? { ...m, lu: true } : m)
+      );
+    });
+
+    this.socketSubs.push(newMsgSub, readSub);
   }
 
   openCompose(): void {

@@ -1,7 +1,10 @@
 import { Module } from '@nestjs/common';
 import { MongooseModule } from '@nestjs/mongoose';
+import { JwtModule } from '@nestjs/jwt';
+import { ConfigModule, ConfigService } from '@nestjs/config';
 import { MessagesService } from './messages.service';
 import { MessagesController } from './messages.controller';
+import { MessagesGateway } from './messages.gateway';
 import { Message, MessageSchema } from './message.schema';
 import { User, UserSchema } from '../auth/user.schema';
 import { CryptoModule } from '../crypto/crypto.module';
@@ -13,11 +16,18 @@ import { LogsModule } from '../logs/logs.module';
       { name: Message.name, schema: MessageSchema },
       { name: User.name,    schema: UserSchema },
     ]),
+    JwtModule.registerAsync({
+      imports: [ConfigModule],
+      inject: [ConfigService],
+      useFactory: (config: ConfigService) => ({
+        secret: config.getOrThrow<string>('JWT_SECRET'),
+      }),
+    }),
     CryptoModule,
     LogsModule,
   ],
   controllers: [MessagesController],
-  providers: [MessagesService],
+  providers: [MessagesService, MessagesGateway],
   exports: [MessagesService],
 })
 export class MessagesModule {}

@@ -6,6 +6,7 @@ import { environment } from '../../../environments/environment';
 import { TokenStorageService } from './token-storage.service';
 import { User, TokenResponse } from './auth.models';
 import { jwtDecode } from 'jwt-decode';
+import { ChatSocketService } from '../services/chat-socket.service';
 
 interface JwtPayload {
   sub: string;
@@ -22,10 +23,18 @@ export class AuthService {
   private http = inject(HttpClient);
   private router = inject(Router);
   private tokenStorage = inject(TokenStorageService);
+  private chatSocket = inject(ChatSocketService);
 
   private _currentUser = signal<User | null>(this.loadUserFromToken());
   readonly currentUser = this._currentUser.asReadonly();
   readonly isAuthenticated = computed(() => this._currentUser() !== null);
+
+  constructor() {
+    // Reconnexion WebSocket si déjà authentifié (refresh page)
+    if (this._currentUser()) {
+      this.chatSocket.connect();
+    }
+  }
 
   login(email: string, password: string) {
     return this.http
@@ -34,6 +43,7 @@ export class AuthService {
         tap((tokens) => {
           this.tokenStorage.setTokens(tokens.access_token, tokens.refresh_token);
           this._currentUser.set(this.decodeUser(tokens.access_token));
+          this.chatSocket.connect();
         }),
       );
   }
@@ -65,6 +75,7 @@ export class AuthService {
         .post(`${environment.apiUrl}/auth/logout`, { refresh_token: refreshToken })
         .subscribe({ error: () => {} });
     }
+    this.chatSocket.disconnect();
     this.tokenStorage.clearTokens();
     this._currentUser.set(null);
     void this.router.navigate(['/login']);
