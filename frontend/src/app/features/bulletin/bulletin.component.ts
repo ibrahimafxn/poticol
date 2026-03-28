@@ -195,9 +195,9 @@ export class BulletinComponent implements OnInit {
   <title></title>
   <style>
     ${styles}
-    @page { margin: 1.5cm; size: A4; }
-    body { background: white !important; margin: 0; padding: 0; }
-    .bulletin-page { box-shadow: none !important; margin: 0 !important; max-width: none !important; width: 100% !important; }
+    @page { margin: 0; size: A4; }
+    body { background: white !important; margin: 0; padding: 1.5cm 2cm; box-sizing: border-box; }
+    .bulletin-page { box-shadow: none !important; margin: 0 !important; padding: 0 !important; max-width: none !important; width: 100% !important; }
   </style>
 </head>
 <body>
