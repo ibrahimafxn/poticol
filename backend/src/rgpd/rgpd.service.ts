@@ -80,119 +80,168 @@ export class RgpdService {
   /** Art.20 — Export portabilité PDF */
   async exportPortabilitePdf(eleveId: string): Promise<Buffer> {
     const data = await this.exportPortabilite(eleveId);
-    const eleve = data.eleve as Record<string, unknown>;
-    const presences = data.presences as unknown[];
-    const acquis = data.acquis as unknown as Record<string, unknown>[];
-    const messages = data.messages as Record<string, unknown>[];
+    const eleve     = data.eleve as Record<string, unknown>;
+    const presences = data.presences as unknown as Record<string, unknown>[];
+    const acquis    = data.acquis as unknown as Record<string, unknown>[];
+    const messages  = data.messages as Record<string, unknown>[];
+
+    const fmt = (d: unknown) =>
+      d ? new Date(String(d)).toLocaleDateString('fr-FR') : '—';
 
     return new Promise<Buffer>((resolve, reject) => {
-      const doc = new PDFDocument({ margin: 50 });
+      const doc = new PDFDocument({ margin: 50, size: 'A4' });
       const chunks: Buffer[] = [];
       doc.on('data', (c: Buffer) => chunks.push(c));
       doc.on('end', () => resolve(Buffer.concat(chunks)));
       doc.on('error', reject);
 
-      const line = () => doc.moveTo(50, doc.y).lineTo(545, doc.y).stroke('#cccccc').moveDown(0.5);
+      const hr = () =>
+        doc.moveTo(50, doc.y).lineTo(545, doc.y).stroke('#cccccc').moveDown(0.4);
+
       const section = (title: string) => {
-        doc.moveDown(0.8);
-        doc.fontSize(12).font('Helvetica-Bold').fillColor('#1a1a2e').text(title);
-        line();
-        doc.fontSize(10).font('Helvetica').fillColor('#333');
+        if (doc.y > 700) doc.addPage();
+        doc.moveDown(0.8)
+          .fontSize(12).font('Helvetica-Bold').fillColor('#1e3a5f').text(title);
+        hr();
+        doc.fontSize(10).font('Helvetica').fillColor('#222');
       };
 
-      // En-tête
-      doc.fontSize(18).font('Helvetica-Bold').fillColor('#e55a00')
-        .text('LadoniSô — Export RGPD (Art. 20)', { align: 'center' });
-      doc.fontSize(9).font('Helvetica').fillColor('#666')
-        .text(`Généré le : ${new Date().toLocaleDateString('fr-FR', { day: 'numeric', month: 'long', year: 'numeric' })}`, { align: 'center' });
+      const row = (label: string, value: string) => {
+        doc.font('Helvetica-Bold').text(label, 50, doc.y, { continued: true, width: 180 });
+        doc.font('Helvetica').text(value, { width: 315 });
+      };
+
+      // ── En-tête ──────────────────────────────────────────────────────
+      doc.rect(50, 45, 495, 60).fill('#1e3a5f');
+      doc.fontSize(16).font('Helvetica-Bold').fillColor('#ffffff')
+        .text('DEMANDE DE PORTABILITÉ — ART. 20 RGPD', 50, 58, { align: 'center', width: 495 });
+      doc.fontSize(9).font('Helvetica').fillColor('#aec6e8')
+        .text('Règlement (UE) 2016/679 — Droit à la portabilité des données personnelles', 50, 82, { align: 'center', width: 495 });
+      doc.moveDown(0.3);
+      doc.fontSize(9).font('Helvetica').fillColor('#555')
+        .text(`Responsable de traitement : Direction ENT Maternelle LadoniSô`, { align: 'left' })
+        .text(`Date de génération : ${new Date().toLocaleDateString('fr-FR', { day: 'numeric', month: 'long', year: 'numeric' })}`)
+        .text(`Identifiant interne élève : ${eleveId}`);
       doc.moveDown(0.5);
-      doc.fontSize(9).fillColor('#888')
-        .text('Document confidentiel — Données personnelles au sens du RGPD (UE) 2016/679', { align: 'center' });
-      doc.moveDown(1);
 
-      // Identité
-      section('Identité de l\'enfant');
-      doc.text(`Prénom : ${String(eleve.prenom ?? '—')}`);
-      doc.text(`Nom : ${String(eleve.nom ?? '—')}`);
-      if (eleve.dateNaissance) {
-        doc.text(`Date de naissance : ${new Date(String(eleve.dateNaissance)).toLocaleDateString('fr-FR')}`);
+      // ── 1. Identité ───────────────────────────────────────────────────
+      section('1. Données d\'identité');
+      row('Prénom :', String(eleve['prenom'] ?? '—'));
+      row('Nom :', String(eleve['nom'] ?? '—'));
+      row('Date de naissance :', fmt(eleve['dateNaissance']));
+      row('Genre :', String(eleve['genre'] ?? '—'));
+      row('Section :', String(eleve['section'] ?? '—'));
+      row('Statut :', eleve['actif'] ? 'Actif' : 'Archivé');
+
+      // ── 2. Responsables légaux ────────────────────────────────────────
+      section('2. Responsables légaux');
+      const responsables = eleve['responsablesLegaux'] as Record<string, unknown>[] | undefined;
+      if (responsables?.length) {
+        for (const r of responsables) {
+          doc.font('Helvetica-Bold').text(`${String(r['type'] ?? '').toUpperCase()} — ${String(r['prenom'] ?? '')} ${String(r['nom'] ?? '')}`);
+          doc.font('Helvetica');
+          if (r['telephone']) row('  Téléphone :', String(r['telephone']));
+          if (r['email'])     row('  Email :', String(r['email']));
+          row('  Autorité parentale :', r['autoriteParentale'] ? 'Oui' : 'Non');
+          doc.moveDown(0.3);
+        }
+      } else {
+        doc.text('Aucun responsable légal enregistré.');
       }
-      doc.text(`Statut : ${eleve['actif'] ? 'Actif' : 'Archivé'}`);
 
-      // Consentement image
-      section('Consentement droit à l\'image');
+      // ── 3. Consentement droit à l'image ───────────────────────────────
+      section('3. Consentement — droit à l\'image');
       const consent = eleve['consentementImage'] as Record<string, unknown> | null | undefined;
       if (consent) {
-        doc.text(`Accord : ${consent['accord'] ? 'Accordé' : 'Refusé'}`);
-        if (consent['date']) doc.text(`Date : ${new Date(String(consent['date'])).toLocaleDateString('fr-FR')}`);
-        if (consent['revokedAt']) doc.text(`Révoqué le : ${new Date(String(consent['revokedAt'])).toLocaleDateString('fr-FR')}`);
+        row('Accord :', consent['accord'] ? 'Accordé' : 'Refusé');
+        row('Date de signature :', fmt(consent['dateSignature']));
+        if (consent['dateRetrait']) row('Retiré le :', fmt(consent['dateRetrait']));
       } else {
         doc.text('Aucun consentement enregistré.');
       }
 
-      // Santé / PAI
-      section('Données de santé / PAI');
+      // ── 4. Données de santé / PAI ─────────────────────────────────────
+      section('4. Données de santé / PAI');
       const sante = eleve['sante'] as Record<string, unknown> | null | undefined;
       if (sante) {
-        doc.text(`Allergies : ${String(sante['allergies'] ?? 'Aucune')}`);
-        doc.text(`Pathologies : ${String(sante['pathologies'] ?? 'Aucune')}`);
-        doc.text(`Traitements : ${String(sante['traitements'] ?? 'Aucun')}`);
-        doc.text(`Médecin contact : ${String(sante['medecinContact'] ?? 'Non renseigné')}`);
+        row('Allergies :', String(sante['allergies'] ?? 'Néant'));
+        row('Pathologies :', String(sante['pathologies'] ?? 'Néant'));
+        row('Traitements :', String(sante['traitements'] ?? 'Néant'));
+        row('Médecin contact :', String(sante['medecinContact'] ?? 'Non renseigné'));
+        row('Dernière mise à jour :', fmt(sante['updatedAt']));
       } else {
         doc.text('Aucune donnée de santé enregistrée.');
       }
 
-      // Présences
-      section(`Présences (${presences.length} enregistrement(s))`);
+      // ── 5. Présences ──────────────────────────────────────────────────
+      section(`5. Enregistrements de présence (${presences.length} entrée(s))`);
       if (presences.length === 0) {
         doc.text('Aucune présence enregistrée.');
       } else {
-        const presents = presences.filter((p) => (p as Record<string, unknown>)['present'] === true).length;
-        const absents  = presences.length - presents;
-        doc.text(`Total : ${presences.length}  |  Présents : ${presents}  |  Absents : ${absents}`);
+        const presents = presences.filter(p => p['present'] === true).length;
+        row('Total enregistrements :', String(presences.length));
+        row('Présent :', String(presents));
+        row('Absent :', String(presences.length - presents));
+        // Détail des 15 dernières
+        doc.moveDown(0.3).font('Helvetica-Bold').text('Dernières entrées :').font('Helvetica');
+        for (const p of presences.slice(-15)) {
+          const statut = p['present'] ? 'P' : 'A';
+          const motif  = p['motif'] ? ` (${String(p['motif'])})` : '';
+          doc.text(`  ${fmt(p['date'])}  [${statut}]${motif}`);
+        }
+        if (presences.length > 15) doc.text(`  … et ${presences.length - 15} entrée(s) antérieure(s).`);
       }
 
-      // Acquis
-      section(`Acquis scolaires (${acquis.length} compétence(s))`);
+      // ── 6. Évaluations / acquis ───────────────────────────────────────
+      section(`6. Évaluations (${acquis.length} enregistrement(s))`);
       if (acquis.length === 0) {
-        doc.text('Aucun acquis enregistré.');
+        doc.text('Aucune évaluation enregistrée.');
       } else {
         const niveauLabel: Record<string, string> = {
-          acquis: 'Acquis', en_cours: "En cours d'acquisition", non_evalue: 'Non évalué',
+          acquis: 'Acquis', en_cours: "En cours", non_evalue: 'Non évalué',
         };
-        // Grouper par domaine
-        const byDomaine: Record<string, typeof acquis> = {};
+        // En-têtes de colonnes
+        const x0 = 50, x1 = 150, x2 = 380, x3 = 480;
+        doc.font('Helvetica-Bold').fillColor('#555')
+          .text('Période', x0, doc.y, { width: 95 });
+        doc.text('Compétence', x1, doc.y - doc.currentLineHeight(), { width: 225 });
+        doc.text('Niveau', x2, doc.y - doc.currentLineHeight(), { width: 95 });
+        doc.font('Helvetica').fillColor('#222');
+        hr();
         for (const a of acquis) {
-          const d = String(a['domaine'] ?? 'Général');
-          if (!byDomaine[d]) byDomaine[d] = [];
-          byDomaine[d].push(a);
+          if (doc.y > 740) { doc.addPage(); }
+          const y = doc.y;
+          const niveau = niveauLabel[String(a['niveau'])] ?? String(a['niveau']);
+          doc.fontSize(9)
+            .text(String(a['periode'] ?? '—'), x0, y, { width: 95 })
+            .text(String(a['competence'] ?? '—'), x1, y, { width: 225 })
+            .text(niveau, x2, y, { width: 100 });
+          doc.moveDown(0.1);
+          doc.y = Math.max(doc.y, y + 14);
         }
-        for (const [domaine, items] of Object.entries(byDomaine)) {
-          doc.moveDown(0.3).font('Helvetica-Bold').text(domaine).font('Helvetica');
-          for (const a of items) {
-            const niveau = niveauLabel[String(a['niveau'])] ?? String(a['niveau']);
-            doc.text(`  • ${String(a['competence'])} — ${niveau} (${String(a['periode'] ?? '—')})`);
-          }
-        }
+        doc.fontSize(10);
       }
 
-      // Messages
-      section(`Messages envoyés (${messages.length})`);
+      // ── 7. Messages envoyés ───────────────────────────────────────────
+      section(`7. Messages envoyés (${messages.length} enregistrement(s))`);
       if (messages.length === 0) {
         doc.text('Aucun message envoyé.');
       } else {
-        for (const m of messages.slice(0, 10)) {
-          const date = m['createdAt'] ? new Date(String(m['createdAt'])).toLocaleDateString('fr-FR') : '—';
-          doc.text(`  • [${date}] ${String(m['sujet'] ?? '(sans sujet)')}`);
+        for (const m of messages.slice(0, 20)) {
+          doc.text(`  ${fmt(m['createdAt'])}  — ${String(m['sujet'] ?? '(sans sujet)')}`);
         }
-        if (messages.length > 10) doc.text(`  … et ${messages.length - 10} autre(s).`);
+        if (messages.length > 20) doc.text(`  … et ${messages.length - 20} autre(s).`);
       }
 
-      // Pied de page RGPD
+      // ── Pied de page ──────────────────────────────────────────────────
       doc.moveDown(1.5);
-      line();
-      doc.fontSize(8).fillColor('#999')
-        .text('Ce document a été généré automatiquement conformément à l\'Art. 20 du RGPD (droit à la portabilité des données).', { align: 'center' });
+      hr();
+      doc.fontSize(8).fillColor('#888')
+        .text(
+          'Document généré automatiquement en vertu de l\'Art. 20 RGPD (UE) 2016/679 — droit à la portabilité. ' +
+          'Données confidentielles, à l\'usage exclusif de la personne concernée ou de son représentant légal.',
+          { align: 'center' },
+        );
 
       doc.end();
     });
