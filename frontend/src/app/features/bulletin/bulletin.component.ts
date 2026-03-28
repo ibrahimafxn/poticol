@@ -53,7 +53,7 @@ export class BulletinComponent implements OnInit {
   exportingPdf      = signal(false);
   modalApprec       = signal('');
 
-  readonly canEdit = this.auth.hasRole('directeur') || this.auth.hasRole('admin') || this.auth.hasRole('enseignant');
+  readonly canEdit = this.auth.hasRole('DIRECTEUR') || this.auth.hasRole('ADMIN') || this.auth.hasRole('ENSEIGNANT');
 
   // Acquis regroupés par domaine
   parDomaine = computed((): DomaineBlock[] => {
