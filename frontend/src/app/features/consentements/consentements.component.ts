@@ -24,10 +24,9 @@ export class ConsentsComponent implements OnInit {
 
   readonly ecoleId = this.auth.currentUser()?.ecoleId ?? '';
 
-  rows     = signal<EnfantConsent[]>([]);
-  loading  = signal(true);
-  exporting    = signal<string | null>(null);   // eleveId en cours d'export JSON
-  exportingPdf = signal<string | null>(null);   // eleveId en cours d'export PDF
+  rows         = signal<EnfantConsent[]>([]);
+  loading      = signal(true);
+  exportingPdf = signal<string | null>(null);
   exportMsg    = signal<string | null>(null);
 
   ngOnInit(): void {
@@ -50,28 +49,6 @@ export class ConsentsComponent implements OnInit {
         });
       },
       error: () => this.loading.set(false),
-    });
-  }
-
-  exportRGPD(eleveId: string, prenom: string): void {
-    this.exporting.set(eleveId);
-    this.exportMsg.set(null);
-    this.rgpdApi.exportPortabilite(eleveId).subscribe({
-      next: (data) => {
-        const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
-        const url  = URL.createObjectURL(blob);
-        const a    = document.createElement('a');
-        a.href     = url;
-        a.download = `export-rgpd-${prenom.toLowerCase()}.json`;
-        a.click();
-        URL.revokeObjectURL(url);
-        this.exporting.set(null);
-        this.exportMsg.set(`Données de ${prenom} exportées.`);
-      },
-      error: () => {
-        this.exporting.set(null);
-        this.exportMsg.set('Erreur lors de l\'export.');
-      },
     });
   }
 

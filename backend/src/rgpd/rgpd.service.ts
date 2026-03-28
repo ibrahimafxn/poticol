@@ -225,12 +225,12 @@ export class RgpdService {
       // ── 7. Messages envoyés ───────────────────────────────────────────
       section(`7. Messages envoyés (${messages.length} enregistrement(s))`);
       if (messages.length === 0) {
-        doc.text('Aucun message envoyé.');
+        doc.text('Aucun message envoyé.', 50, doc.y);
       } else {
         for (const m of messages.slice(0, 20)) {
-          doc.text(`  ${fmt(m['createdAt'])}  — ${String(m['sujet'] ?? '(sans sujet)')}`);
+          doc.text(`  ${fmt(m['createdAt'])}  — ${String(m['sujet'] ?? '(sans sujet)')}`, 50, doc.y);
         }
-        if (messages.length > 20) doc.text(`  … et ${messages.length - 20} autre(s).`);
+        if (messages.length > 20) doc.text(`  … et ${messages.length - 20} autre(s).`, 50, doc.y);
       }
 
       // ── Pied de page ──────────────────────────────────────────────────
