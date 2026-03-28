@@ -4,12 +4,15 @@ import { Model, Types } from 'mongoose';
 import { Acquis, AcquisDocument, NiveauMaitrise } from './acquis.schema';
 import { Eleve, EleveDocument } from '../eleves/eleve.schema';
 import { UpsertAcquisDto } from './dto/upsert-acquis.dto';
+import { NotificationsService } from '../notifications/notifications.service';
+import { TypeNotification } from '../notifications/notification.schema';
 
 @Injectable()
 export class AcquisService {
   constructor(
     @InjectModel(Acquis.name) private acquisModel: Model<AcquisDocument>,
     @InjectModel(Eleve.name)  private eleveModel:  Model<EleveDocument>,
+    private notifService: NotificationsService,
   ) {}
 
   async findByEleve(eleveId: string, periode?: string) {
@@ -32,7 +35,7 @@ export class AcquisService {
     // pour ne pas écraser un domaine existant lors d'un simple changement de niveau
     if (dto.domaine !== undefined) setFields['domaine'] = dto.domaine;
 
-    return this.acquisModel.findOneAndUpdate(
+    const result = await this.acquisModel.findOneAndUpdate(
       {
         eleveId:    new Types.ObjectId(dto.eleveId),
         competence: dto.competence,
@@ -44,6 +47,25 @@ export class AcquisService {
       },
       { upsert: true, returnDocument: 'after' },
     ).lean().exec();
+
+    // Notifier les parents si la compétence est nouvellement acquise
+    if (dto.niveau === NiveauMaitrise.ACQUIS) {
+      const eleve = await this.eleveModel.findById(dto.eleveId).select('prenom nom parentIds').lean().exec();
+      if (eleve?.parentIds?.length) {
+        for (const parentId of eleve.parentIds) {
+          this.notifService.create({
+            ecoleId:        dto.ecoleId,
+            destinataireId: parentId.toString(),
+            type:           TypeNotification.NOUVEAU_ACQUIS,
+            titre:          `Nouvelle compétence acquise — ${eleve.prenom}`,
+            corps:          `${eleve.prenom} a acquis : « ${dto.competence} ».`,
+            ressourceId:    dto.eleveId,
+          }).catch(() => {});
+        }
+      }
+    }
+
+    return result;
   }
 
   async applyFromReferentiel(

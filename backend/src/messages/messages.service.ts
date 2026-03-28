@@ -6,6 +6,8 @@ import { User, UserDocument } from '../auth/user.schema';
 import { SendMessageDto } from './dto/send-message.dto';
 import { CryptoService } from '../crypto/crypto.service';
 import { MessagesGateway } from './messages.gateway';
+import { NotificationsService } from '../notifications/notifications.service';
+import { TypeNotification } from '../notifications/notification.schema';
 
 const TTL_AN = 365 * 24 * 3600 * 1000; // 1 an en ms
 
@@ -16,6 +18,7 @@ export class MessagesService {
     @InjectModel(User.name)    private userModel:    Model<UserDocument>,
     private crypto: CryptoService,
     @Inject(forwardRef(() => MessagesGateway)) private gateway: MessagesGateway,
+    private notifService: NotificationsService,
   ) {}
 
   async findInbox(ecoleId: string, userId: string, page = 1, limit = 20) {
@@ -88,8 +91,17 @@ export class MessagesService {
       expireAt:       new Date(Date.now() + TTL_AN),
     });
     const decrypted = this.decrypt(msg.toObject());
-    // Notification temps réel
+    // Notification temps réel (WebSocket)
     this.gateway.notifyNewMessage(dto.destinataireId, decrypted);
+    // Notification persistante
+    this.notifService.create({
+      ecoleId:        dto.ecoleId,
+      destinataireId: dto.destinataireId,
+      type:           TypeNotification.NOUVEAU_MESSAGE,
+      titre:          'Nouveau message',
+      corps:          dto.sujet ?? 'Vous avez reçu un nouveau message.',
+      ressourceId:    msg._id.toString(),
+    }).catch(() => {});
     return decrypted;
   }
 

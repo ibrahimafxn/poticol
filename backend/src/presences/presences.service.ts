@@ -3,14 +3,19 @@ import { InjectModel } from '@nestjs/mongoose';
 import { Model, Types } from 'mongoose';
 import { Presence, PresenceDocument, SessionPresence, StatutPresence } from './presence.schema';
 import { User, UserDocument } from '../auth/user.schema';
+import { Eleve, EleveDocument } from '../eleves/eleve.schema';
 import { BulkPresenceDto } from './dto/bulk-presence.dto';
 import { UpdatePresenceDto } from './dto/update-presence.dto';
+import { NotificationsService } from '../notifications/notifications.service';
+import { TypeNotification } from '../notifications/notification.schema';
 
 @Injectable()
 export class PresencesService {
   constructor(
     @InjectModel(Presence.name) private presenceModel: Model<PresenceDocument>,
     @InjectModel(User.name)     private userModel: Model<UserDocument>,
+    @InjectModel(Eleve.name)    private eleveModel: Model<EleveDocument>,
+    private notifService: NotificationsService,
   ) {}
 
   async findByClasseAndDate(ecoleId: string, date: string, sectionId?: string, session?: string) {
@@ -65,6 +70,29 @@ export class PresencesService {
     }));
 
     const result = await this.presenceModel.bulkWrite(ops);
+
+    // Notifier les parents pour chaque absence enregistrée
+    const absents = dto.presences.filter(p =>
+      p.statut === StatutPresence.ABSENT || p.statut === StatutPresence.JUSTIFIE
+    );
+    if (absents.length > 0) {
+      const dateStr = new Date(dto.date).toLocaleDateString('fr-FR');
+      for (const p of absents) {
+        const eleve = await this.eleveModel.findById(p.eleveId).select('prenom nom parentIds ecoleId').lean().exec();
+        if (!eleve?.parentIds?.length) continue;
+        for (const parentId of eleve.parentIds) {
+          this.notifService.create({
+            ecoleId:        dto.ecoleId,
+            destinataireId: parentId.toString(),
+            type:           TypeNotification.ABSENCE_ENREGISTREE,
+            titre:          `Absence enregistrée — ${eleve.prenom} ${eleve.nom}`,
+            corps:          `Une absence a été enregistrée pour ${eleve.prenom} le ${dateStr}.`,
+            ressourceId:    p.eleveId,
+          }).catch(() => {});
+        }
+      }
+    }
+
     return {
       upserted:  result.upsertedCount,
       modified:  result.modifiedCount,

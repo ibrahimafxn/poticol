@@ -9,6 +9,7 @@ import { Message, MessageSchema } from './message.schema';
 import { User, UserSchema } from '../auth/user.schema';
 import { CryptoModule } from '../crypto/crypto.module';
 import { LogsModule } from '../logs/logs.module';
+import { NotificationsModule } from '../notifications/notifications.module';
 
 @Module({
   imports: [
@@ -25,6 +26,7 @@ import { LogsModule } from '../logs/logs.module';
     }),
     CryptoModule,
     LogsModule,
+    NotificationsModule,
   ],
   controllers: [MessagesController],
   providers: [MessagesService, MessagesGateway],
