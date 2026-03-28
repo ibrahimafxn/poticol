@@ -97,7 +97,7 @@
             <!-- Appréciation pédagogique -->
             <div class="pd-subsection">
               <div class="pd-subsection-title">📝 {{ ts.t('parentDashboard.appreciationTitle') }}</div>
-              @if (appreciationsParEnfant()[enfant._id].length > 0) {
+              @if ((appreciationsParEnfant()[enfant._id]?.length ?? 0) > 0) {
                 <p class="pd-appreciation-text">{{ appreciationsParEnfant()[enfant._id][0].texte }}</p>
               } @else {
                 <p class="pd-empty-sm">{{ ts.t('parentDashboard.aucuneAppreciation') }}</p>
@@ -107,7 +107,7 @@
             <!-- Responsables légaux -->
             <div class="pd-subsection">
               <div class="pd-subsection-title">👨‍👩‍👧 {{ ts.t('parentDashboard.responsablesTitle') }}</div>
-              @if (responsablesParEnfant()[enfant._id].length > 0) {
+              @if ((responsablesParEnfant()[enfant._id]?.length ?? 0) > 0) {
                 <div class="pd-resp-list">
                   @for (r of responsablesParEnfant()[enfant._id]; track $index) {
                     <div class="pd-resp-item">
@@ -320,7 +320,7 @@
           <span class="tdb-action-icon">🎯</span>
           <span class="tdb-action-label">{{ ts.t('nav.acquis') }}</span>
         </a>
-        <a routerLink="/bulletin" class="tdb-action-card">
+        <a routerLink="/bulletins" class="tdb-action-card">
           <span class="tdb-action-icon">📄</span>
           <span class="tdb-action-label">{{ ts.t('nav.bulletin') }}</span>
         </a>

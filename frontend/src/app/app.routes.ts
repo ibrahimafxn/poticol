@@ -125,6 +125,12 @@ export const routes: Routes = [
       import('./features/galerie/galerie.component').then((m) => m.GalerieComponent),
   },
   {
+    path: 'bulletins',
+    canActivate: [authGuard],
+    loadComponent: () =>
+      import('./features/bulletins-parent/bulletins-parent.component').then((m) => m.BulletinsParentComponent),
+  },
+  {
     path: 'bulletin/:eleveId',
     canActivate: [authGuard],
     loadComponent: () =>

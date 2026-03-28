@@ -128,6 +128,13 @@
     "aucunAcquisEnfant": "Aucun acquis enregistré pour l'instant.",
     "aucunEnfant": "Aucun enfant associé à votre compte."
   },
+  "bulletins": {
+    "subtitle": "Consultez et téléchargez les bulletins scolaires de vos enfants.",
+    "voir": "Voir le bulletin",
+    "acquises": "compétences acquises",
+    "aucunAcquis": "Aucune évaluation",
+    "aucunEnfant": "Aucun enfant associé à ce compte."
+  },
   "bulletin": {
     "title": "Bulletin scolaire",
     "annee": "Année",
