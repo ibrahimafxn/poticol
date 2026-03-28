@@ -4475,6 +4475,8 @@ $niveau-colors: (
 }
 
 /* ── Print styles ── */
+@page { margin: 1cm; }
+
 @media print {
   /* ── Masquer UI ── */
   .no-print,
