@@ -80,9 +80,9 @@ export class ReferentielController {
     return this.referentielService.update(id, dto);
   }
 
-  /** DELETE /:id — suppression (ADMIN) */
+  /** DELETE /:id — suppression (ENSEIGNANT, DIRECTEUR, ADMIN) */
   @Delete(':id')
-  @Roles(Role.ADMIN)
+  @Roles(Role.ENSEIGNANT, Role.DIRECTEUR, Role.ADMIN)
   remove(@Param('id') id: string) {
     return this.referentielService.remove(id);
   }
