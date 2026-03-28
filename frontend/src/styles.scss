@@ -4454,7 +4454,14 @@ $niveau-colors: (
   font-style: italic;
   min-height: 3rem;
 }
-.bulletin-appreciation-empty { color: #999; font-style: italic; }
+.bulletin-apprec-edit {
+  display: flex; flex-direction: column; gap: .5rem; margin-bottom: .75rem;
+}
+.bulletin-apprec-textarea {
+  width: 100%; padding: .6rem .75rem; border: 1px solid #d1d5db;
+  border-radius: 6px; font-size: .95rem; font-family: inherit; resize: vertical;
+  &:focus { outline: none; border-color: var(--color-primary); box-shadow: 0 0 0 3px rgba(79,70,229,.15); }
+}
 
 .bulletin-footer { margin-top: 2rem; }
 .bulletin-signature { display: flex; gap: 2rem; justify-content: flex-end; }
@@ -5716,34 +5723,49 @@ html.dark .blog-album-card { background: var(--color-surface); }
 
 .pd-enfant-card {
   display: flex;
-  align-items: center;
-  gap: 1rem;
+  align-items: flex-start;
+  gap: 1.25rem;
   background: var(--color-surface);
   border: 1px solid var(--color-border);
   border-radius: 14px;
-  padding: 1rem 1.25rem;
+  padding: 1.25rem;
   transition: box-shadow 0.15s;
   &:hover { box-shadow: 0 4px 16px rgba(0,0,0,0.08); }
 }
 
 .pd-enfant-avatar {
-  width: 48px; height: 48px;
+  width: 56px; height: 56px;
   border-radius: 50%;
   background: linear-gradient(135deg, #FECFEF, #C3A8FF);
   display: flex; align-items: center; justify-content: center;
-  font-weight: 800; font-size: 1.1rem; color: #5E0080;
+  font-weight: 800; font-size: 1.2rem; color: #5E0080;
   flex-shrink: 0;
 }
 
-.pd-enfant-info {
-  flex: 1;
-  display: flex; flex-direction: column; gap: 0.2rem;
-  .pd-enfant-name { font-weight: 700; font-size: 1rem; }
+/* Col 2 : nom + genre + boutons */
+.pd-enfant-left {
+  display: flex; flex-direction: column; gap: 0.4rem;
+  min-width: 150px;
+  .pd-enfant-name  { font-weight: 700; font-size: 1rem; }
   .pd-enfant-genre { font-size: 0.8rem; color: var(--color-text-light); }
 }
 
 .pd-enfant-actions {
-  display: flex; gap: 0.5rem; flex-wrap: wrap;
+  display: flex; flex-direction: column; gap: 0.35rem; margin-top: 0.25rem;
+}
+
+/* Col 3 : radar + appréciation */
+.pd-enfant-middle {
+  flex: 1;
+  display: flex; flex-direction: column; gap: 0.5rem;
+  min-width: 0;
+  .radar-svg { width: 100%; max-width: 260px; height: auto; }
+}
+
+/* Col 4 : responsables */
+.pd-enfant-right {
+  min-width: 180px; max-width: 240px;
+  display: flex; flex-direction: column; gap: 0.5rem;
 }
 
 /* ── Skeleton loaders ────────────────────────────────────────────── */
@@ -5971,7 +5993,7 @@ html.dark .blog-album-card { background: var(--color-surface); }
 
 @media (max-width: 600px) {
   .pd-enfant-card { flex-wrap: wrap; }
-  .pd-enfant-actions { width: 100%; }
+  .pd-enfant-left, .pd-enfant-middle, .pd-enfant-right { width: 100%; min-width: 0; max-width: none; }
   .pd-grid { grid-template-columns: 1fr; }
 }
 

@@ -1,5 +1,6 @@
 import { Component, inject, signal, computed, OnInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
+import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { forkJoin } from 'rxjs';
 import { ElevesApiService, Eleve } from '../../core/services/eleves-api.service';
@@ -20,7 +21,7 @@ interface DomaineBlock {
 @Component({
   selector: 'app-bulletin',
   standalone: true,
-  imports: [CommonModule, RouterLink],
+  imports: [CommonModule, RouterLink, FormsModule],
   templateUrl: './bulletin.component.html',
 })
 export class BulletinComponent implements OnInit {
@@ -42,9 +43,13 @@ export class BulletinComponent implements OnInit {
   section      = signal<Section | null>(null);
   acquisList   = signal<Acquis[]>([]);
   stats        = signal<PresenceStats | null>(null);
-  appreciation = signal<Appreciation | null>(null);
-  loading      = signal(false);
-  error        = signal<string | null>(null);
+  appreciation  = signal<Appreciation | null>(null);
+  loading       = signal(false);
+  error         = signal<string | null>(null);
+  savingApprec  = signal(false);
+  appreciationTexte = signal('');
+
+  readonly canEdit = this.auth.hasRole('directeur') || this.auth.hasRole('admin') || this.auth.hasRole('enseignant');
 
   // Acquis regroupés par domaine
   parDomaine = computed((): DomaineBlock[] => {
@@ -112,12 +117,31 @@ export class BulletinComponent implements OnInit {
         this.acquisList.set(acquis);
         this.stats.set(stats);
         this.appreciation.set(appreciations[0] ?? null);
+        this.appreciationTexte.set(appreciations[0]?.texte ?? '');
         this.loading.set(false);
       },
       error: () => {
         this.error.set('Impossible de charger les données du bulletin.');
         this.loading.set(false);
       },
+    });
+  }
+
+  saveApprec(): void {
+    const texte = this.appreciationTexte().trim();
+    if (!texte) return;
+    this.savingApprec.set(true);
+    this.appreciationsApi.upsert({
+      eleveId: this.eleveId(),
+      ecoleId: this.ecoleId,
+      periode: this.periode(),
+      texte,
+    }).subscribe({
+      next: (a) => {
+        this.appreciation.set(a);
+        this.savingApprec.set(false);
+      },
+      error: () => this.savingApprec.set(false),
     });
   }
 
