@@ -4479,6 +4479,12 @@ $niveau-colors: (
   /* ── Masquer UI ── */
   .no-print,
   app-nav,
+  app-parent-hero,
+  app-staff-hero,
+  app-footer,
+  app-bottom-nav,
+  app-toast,
+  app-confirm-modal,
   .nav-hamburger,
   .nav-overlay,
   .bulletin-toolbar { display: none !important; }
