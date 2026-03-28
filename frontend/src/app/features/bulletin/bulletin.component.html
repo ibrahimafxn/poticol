@@ -5,7 +5,9 @@
     <option value="2025-2026">2025-2026</option>
     <option value="2026-2027">2026-2027</option>
   </select>
-  <button class="btn-secondary btn-sm" (click)="print()" [disabled]="loading()">🖨 Imprimer</button>
+  <button class="btn-secondary btn-sm" (click)="print()" [disabled]="loading() || printingPdf()">
+    {{ printingPdf() ? '⏳' : '🖨' }} Imprimer
+  </button>
   @if (canEdit) {
     <button class="btn-primary" (click)="openExportModal()" [disabled]="loading()">📄 Export PDF</button>
   }

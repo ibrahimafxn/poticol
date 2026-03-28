@@ -171,11 +171,18 @@ export class BulletinComponent implements OnInit {
       });
   }
 
+  printingPdf = signal(false);
+
   print(): void {
-    document.body.classList.add('print-no-footer');
-    window.print();
-    window.matchMedia('print').addEventListener('change', (m) => {
-      if (!m.matches) document.body.classList.remove('print-no-footer');
-    }, { once: true });
+    this.printingPdf.set(true);
+    this.elevesApi.exportAcquisPdf(this.eleveId(), this.periode())
+      .pipe(finalize(() => this.printingPdf.set(false)))
+      .subscribe({
+        next: (blob) => {
+          const url = URL.createObjectURL(blob as Blob);
+          window.open(url, '_blank');
+        },
+        error: () => {},
+      });
   }
 }
