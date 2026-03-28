@@ -46,6 +46,7 @@ export class AnneeEnChiffresComponent implements OnInit, OnDestroy {
   domainesData = signal<{ key: string; acquis: number; total: number }[]>([]);
   humeurData   = signal({ heureux: 0, neutre: 0, triste: 0, total: 0 });
   photos       = signal<GaleriePhoto[]>([]);
+  lightboxUrl  = signal<string | null>(null);
 
   private animIntervals: ReturnType<typeof setInterval>[] = [];
 
@@ -96,7 +97,7 @@ export class AnneeEnChiffresComponent implements OnInit, OnDestroy {
   private loadForEnfant(eleveId: string): void {
     forkJoin({
       acquis:        this.acquisApi.getByEleve(eleveId),
-      galerie:       this.galerieApi.getByEcole(this.ecoleId),
+      galerie:       this.galerieApi.getByEcole(this.ecoleId, undefined, eleveId),
       vq:            this.vqApi.getByEleve(eleveId),
       appreciations: this.appreciationsApi.getByEleve(eleveId, '2025-2026'),
     }).subscribe({

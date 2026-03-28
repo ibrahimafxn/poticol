@@ -3,8 +3,10 @@ import { CommonModule } from '@angular/common';
 import { firstValueFrom, finalize } from 'rxjs';
 import { GalerieApiService, GaleriePhoto } from '../../core/services/galerie-api.service';
 import { SectionsApiService, Section } from '../../core/services/sections-api.service';
+import { ElevesApiService, Eleve } from '../../core/services/eleves-api.service';
 import { AuthService } from '../../core/auth/auth.service';
 import { ConfirmService } from '../../core/services/confirm.service';
+import { TranslationService } from '../../core/services/translation.service';
 
 interface FileItem { file: File; legende: string; preview: string }
 
@@ -50,8 +52,10 @@ const SAISONS: Saison[] = [
 export class GalerieComponent implements OnInit, OnDestroy {
   private galerieApi  = inject(GalerieApiService);
   private sectionsApi = inject(SectionsApiService);
+  private elevesApi   = inject(ElevesApiService);
   readonly auth       = inject(AuthService);
   private confirmSvc  = inject(ConfirmService);
+  readonly ts         = inject(TranslationService);
 
   readonly ecoleId  = this.auth.currentUser()?.ecoleId ?? '';
   readonly isEditor = computed(() =>
@@ -61,6 +65,7 @@ export class GalerieComponent implements OnInit, OnDestroy {
 
   photos    = signal<GaleriePhoto[]>([]);
   sections  = signal<Section[]>([]);
+  eleves    = signal<Eleve[]>([]);
   loading   = signal(false);
   uploading = signal(false);
   error     = signal<string | null>(null);
@@ -100,6 +105,7 @@ export class GalerieComponent implements OnInit, OnDestroy {
   showForm    = signal(false);
   formAlbum   = signal('');
   formSection = signal('');
+  formEleve   = signal('');
 
   // Sélection multiple de fichiers
   selectedFiles  = signal<FileItem[]>([]);
@@ -308,6 +314,9 @@ export class GalerieComponent implements OnInit, OnDestroy {
   loadData(): void {
     this.loading.set(true);
     this.sectionsApi.getByEcole(this.ecoleId).subscribe({ next: (s) => this.sections.set(s) });
+    if (this.isEditor()) {
+      this.elevesApi.getEleves(this.ecoleId).subscribe({ next: (e) => this.eleves.set(e) });
+    }
     this.galerieApi.getByEcole(this.ecoleId)
       .pipe(finalize(() => this.loading.set(false)))
       .subscribe({
@@ -411,6 +420,7 @@ export class GalerieComponent implements OnInit, OnDestroy {
       fd.append('album', album);
       fd.append('legende', legendeFinale);
       if (section) fd.append('sectionId', section);
+      if (this.formEleve()) fd.append('eleveId', this.formEleve());
 
       try {
         const photo = await firstValueFrom(this.galerieApi.addPhoto(fd));

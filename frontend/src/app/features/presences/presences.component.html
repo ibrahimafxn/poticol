@@ -27,7 +27,7 @@
           {{ ts.t('presences.chargerStats') }}
         </button>
         @if (statsRows().length > 0) {
-          <button class="btn-secondary" (click)="exportStats()">📥 CSV</button>
+          <button class="btn-secondary" (click)="exportStats()">📥 {{ ts.t('presences.exportCsv') }}</button>
         }
       </div>
 

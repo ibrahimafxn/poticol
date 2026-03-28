@@ -1,15 +1,15 @@
 <div class="bulletin-toolbar no-print">
-  <a [routerLink]="['/eleves', eleveId()]" class="btn-secondary btn-sm">← Retour</a>
+  <a [routerLink]="['/eleves', eleveId()]" class="btn-secondary btn-sm">{{ ts.t('bulletin.retour') }}</a>
   <select [value]="periode()" (change)="periode.set($any($event.target).value); load()" style="margin-left:auto">
     <option value="2024-2025">2024-2025</option>
     <option value="2025-2026">2025-2026</option>
     <option value="2026-2027">2026-2027</option>
   </select>
   <button class="btn-secondary btn-sm" (click)="print()" [disabled]="loading() || printingPdf()">
-    {{ printingPdf() ? '⏳' : '🖨' }} Imprimer
+    {{ printingPdf() ? '⏳' : '🖨' }} {{ ts.t('bulletin.imprimer') }}
   </button>
   @if (canEdit) {
-    <button class="btn-primary" (click)="openExportModal()" [disabled]="loading()">📄 Export PDF</button>
+    <button class="btn-primary" (click)="openExportModal()" [disabled]="loading()">{{ ts.t('bulletin.exportPdf') }}</button>
   }
 </div>
 
@@ -17,24 +17,24 @@
 @if (showExportModal()) {
   <div class="bltn-modal-overlay no-print" (click)="showExportModal.set(false)">
     <div class="bltn-modal" (click)="$event.stopPropagation()">
-      <h3 class="bltn-modal-title">📝 Appréciation générale</h3>
-      <p class="bltn-modal-hint">Ce texte sera inclus dans le PDF exporté.</p>
+      <h3 class="bltn-modal-title">{{ ts.t('bulletin.modalTitreAppreciation') }}</h3>
+      <p class="bltn-modal-hint">{{ ts.t('bulletin.modalHintAppreciation') }}</p>
       <textarea class="bulletin-apprec-textarea" rows="4"
-                placeholder="Saisir l'appréciation de l'enseignant(e)…"
+                [placeholder]="ts.t('bulletin.placeholderAppreciationModal')"
                 [ngModel]="modalApprec()"
                 (ngModelChange)="modalApprec.set($event)">
       </textarea>
       <div class="bltn-modal-actions">
-        <button class="btn-secondary btn-sm" (click)="showExportModal.set(false)">Annuler</button>
+        <button class="btn-secondary btn-sm" (click)="showExportModal.set(false)">{{ ts.t('common.cancel') }}</button>
         <button class="btn-primary" (click)="confirmExportPdf()" [disabled]="exportingPdf()">
-          {{ exportingPdf() ? '⏳ Génération…' : '📄 Générer le PDF' }}
+          {{ exportingPdf() ? ts.t('bulletin.generationEnCours') : ts.t('bulletin.genererPdf') }}
         </button>
       </div>
     </div>
   </div>
 }
 
-@if (loading()) { <p class="loading no-print">Chargement du bulletin…</p> }
+@if (loading()) { <p class="loading no-print">{{ ts.t('bulletin.chargement') }}</p> }
 @if (error())   { <p class="error-message no-print">{{ error() }}</p> }
 
 @if (!loading() && eleve()) {
@@ -43,15 +43,15 @@
     <!-- En-tête -->
     <header class="bulletin-header">
       <div class="bulletin-school">
-        <strong>École Ladoniso</strong>
-        <span>ENT Maternelle</span>
+        <strong>{{ ts.t('bulletin.ecoleNom') }}</strong>
+        <span>{{ ts.t('bulletin.ecole') }}</span>
       </div>
       <div class="bulletin-title">
-        <h1>Bulletin scolaire</h1>
-        <span class="bulletin-periode">Année {{ periode() }}</span>
+        <h1>{{ ts.t('bulletin.title') }}</h1>
+        <span class="bulletin-periode">{{ ts.t('bulletin.annee') }} {{ periode() }}</span>
       </div>
       <div class="bulletin-date">
-        Édité le {{ today }}
+        {{ ts.t('bulletin.edite') }} {{ today }}
       </div>
     </header>
 
@@ -60,15 +60,15 @@
     <!-- Identité de l'élève -->
     <section class="bulletin-identity">
       <div class="bulletin-identity-row">
-        <span class="bulletin-label">Élève :</span>
+        <span class="bulletin-label">{{ ts.t('bulletin.eleveLabel') }}</span>
         <span class="bulletin-value bulletin-name">{{ eleve()!.prenom }} {{ eleve()!.nom }}</span>
       </div>
       <div class="bulletin-identity-row">
-        <span class="bulletin-label">Section :</span>
+        <span class="bulletin-label">{{ ts.t('bulletin.sectionLabel') }}</span>
         <span class="bulletin-value">{{ section()?.nom ?? '—' }} ({{ section()?.niveau ?? '—' }})</span>
       </div>
       <div class="bulletin-identity-row">
-        <span class="bulletin-label">Né(e) le :</span>
+        <span class="bulletin-label">{{ ts.t('bulletin.naissanceLabel') }}</span>
         <span class="bulletin-value">{{ eleve()!.dateNaissance | date:'dd/MM/yyyy' }}</span>
       </div>
     </section>
@@ -77,24 +77,24 @@
 
     <!-- Résumé présences -->
     <section class="bulletin-section">
-      <h2 class="bulletin-section-title">Assiduité</h2>
+      <h2 class="bulletin-section-title">{{ ts.t('bulletin.assiduite') }}</h2>
       @if (stats(); as s) {
         <div class="bulletin-presences">
           <div class="bulletin-pres-item bulletin-pres--present">
             <span class="bulletin-pres-nb">{{ s.present }}</span>
-            <span class="bulletin-pres-lbl">Présent(s)</span>
+            <span class="bulletin-pres-lbl">{{ ts.t('bulletin.presents') }}</span>
           </div>
           <div class="bulletin-pres-item bulletin-pres--absent">
             <span class="bulletin-pres-nb">{{ s.absent }}</span>
-            <span class="bulletin-pres-lbl">Absent(s)</span>
+            <span class="bulletin-pres-lbl">{{ ts.t('bulletin.absents') }}</span>
           </div>
           <div class="bulletin-pres-item bulletin-pres--justifie">
             <span class="bulletin-pres-nb">{{ s.justifie }}</span>
-            <span class="bulletin-pres-lbl">Justifié(s)</span>
+            <span class="bulletin-pres-lbl">{{ ts.t('bulletin.justifies') }}</span>
           </div>
           <div class="bulletin-pres-item bulletin-pres--cantine">
             <span class="bulletin-pres-nb">{{ s.cantine }}</span>
-            <span class="bulletin-pres-lbl">Cantine</span>
+            <span class="bulletin-pres-lbl">{{ ts.t('bulletin.cantineLabel') }}</span>
           </div>
         </div>
       }
@@ -103,11 +103,11 @@
     <!-- Acquis par domaine -->
     <section class="bulletin-section">
       <h2 class="bulletin-section-title">
-        Compétences — {{ totalAcquis() }}/{{ totalItems() }} acquises ({{ pct() }}%)
+        {{ ts.t('bulletin.competences') }} — {{ totalAcquis() }}/{{ totalItems() }} {{ ts.t('bulletin.acquises') }} ({{ pct() }}%)
       </h2>
 
       @if (totalItems() === 0) {
-        <p class="empty">Aucune compétence saisie pour cette période.</p>
+        <p class="empty">{{ ts.t('bulletin.aucuneCompetence') }}</p>
       }
 
       @for (bloc of parDomaine(); track bloc.domaine) {
@@ -138,19 +138,19 @@
 
     <!-- Appréciation -->
     <section class="bulletin-section">
-      <h2 class="bulletin-section-title">Appréciation</h2>
+      <h2 class="bulletin-section-title">{{ ts.t('bulletin.appreciation') }}</h2>
       @if (canEdit) {
         <div class="bulletin-apprec-edit no-print">
           <textarea class="bulletin-apprec-textarea"
                     rows="3"
-                    placeholder="Saisir une appréciation…"
+                    [placeholder]="ts.t('bulletin.placeholderAppreciation')"
                     [(ngModel)]="appreciationTexte"
                     [ngModel]="appreciationTexte()"
                     (ngModelChange)="appreciationTexte.set($event)">
           </textarea>
           <button class="btn-primary btn-sm" (click)="saveApprec()"
                   [disabled]="savingApprec() || !appreciationTexte().trim()">
-            {{ savingApprec() ? '⏳' : '💾' }} Enregistrer
+            {{ savingApprec() ? '⏳' : '💾' }} {{ ts.t('bulletin.enregistrer') }}
           </button>
         </div>
       }
@@ -162,10 +162,10 @@
     <footer class="bulletin-footer no-print-hide">
       <div class="bulletin-signature">
         <div class="bulletin-sig-box">
-          <span>Signature de l'enseignant(e)</span>
+          <span>{{ ts.t('bulletin.signature') }}</span>
         </div>
         <div class="bulletin-sig-box">
-          <span>Signature des parents</span>
+          <span>{{ ts.t('bulletin.signatureParents') }}</span>
         </div>
       </div>
     </footer>

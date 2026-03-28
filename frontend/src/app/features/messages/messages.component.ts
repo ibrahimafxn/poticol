@@ -10,6 +10,7 @@ import { AuthService } from '../../core/auth/auth.service';
 import { ConfirmService } from '../../core/services/confirm.service';
 import { UnreadMessagesService } from '../../core/services/unread-messages.service';
 import { ChatSocketService, SocketNewMessage } from '../../core/services/chat-socket.service';
+import { TranslationService } from '../../core/services/translation.service';
 
 type DestMode = 'PARENT' | 'ENSEIGNANT' | 'tous';
 
@@ -27,6 +28,7 @@ export class MessagesComponent implements OnInit, OnDestroy {
   private unreadMessages = inject(UnreadMessagesService);
   private chatSocket     = inject(ChatSocketService);
   private route          = inject(ActivatedRoute);
+  readonly ts            = inject(TranslationService);
 
   private socketSubs: Subscription[] = [];
 

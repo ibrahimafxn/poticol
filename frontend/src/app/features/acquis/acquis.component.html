@@ -85,8 +85,13 @@
           @if (card.expanded) {
             <div class="child-acquis-list">
               @for (acquis of card.acquisList; track acquis._id) {
+                @let cardPhotos = competencePhotos(card.allCompetences, acquis.competence, card.photoMap);
                 <div class="acquis-item"
                   [class.acquis-item--acquis]="acquis.niveau === 'acquis'">
+                  @if (cardPhotos.length > 0) {
+                    <img [src]="cardPhotos[0]" class="acquis-comp-thumb" [alt]="acquis.competence"
+                         (click)="lightboxUrl.set(cardPhotos[0])" />
+                  }
                   <span class="acquis-competence">{{ acquis.competence }}</span>
                   <span class="acquis-niveau niveau-{{ acquis.niveau }}">
                     {{ niveauLabels[acquis.niveau] }}
@@ -195,8 +200,13 @@
         }
 
         @for (acquis of acquisPaged(); track acquis._id) {
+          @let compPhotos = competencePhotos(allCompetencesStaff(), acquis.competence, photoUrls());
           <div class="acquis-item"
             [class.acquis-item--acquis]="acquis.niveau === 'acquis'">
+            @if (compPhotos.length > 0) {
+              <img [src]="compPhotos[0]" class="acquis-comp-thumb" [alt]="acquis.competence"
+                   (click)="lightboxUrl.set(compPhotos[0])" />
+            }
             <span class="acquis-competence">{{ acquis.competence }}</span>
             @if (editingId() === acquis._id) {
               <div class="niveau-choices">
@@ -212,6 +222,7 @@
               <span class="acquis-niveau niveau-{{ acquis.niveau }}">{{ niveauLabels[acquis.niveau] }}</span>
               <span class="acquis-periode">{{ acquis.periode }}</span>
               <button class="btn-edit-acquis" (click)="startEditNiveau(acquis)" [title]="ts.t('common.edit')">✏️</button>
+              <button class="btn-delete-acquis" (click)="deleteAcquis(acquis)" [title]="ts.t('common.supprimer')">🗑️</button>
             }
           </div>
         } @empty {
@@ -393,3 +404,11 @@
 
   }
 </div>
+
+<!-- Lightbox photo compétence -->
+@if (lightboxUrl()) {
+  <div class="acquis-lightbox" (click)="lightboxUrl.set(null)">
+    <button class="acquis-lightbox-close" (click)="lightboxUrl.set(null)">✕</button>
+    <img [src]="lightboxUrl()!" class="acquis-lightbox-img" (click)="$event.stopPropagation()" />
+  </div>
+}

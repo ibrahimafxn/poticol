@@ -2,11 +2,11 @@
 
   <!-- En-tête -->
   <div class="page-header">
-    <h1>Portfolio</h1>
+    <h1>{{ ts.t('portfolio.title') }}</h1>
     @if (!isParent() || eleves().length > 1) {
       <div class="form-group eleve-select">
         <select [value]="selectedEleveId()" (change)="selectEleve($any($event.target).value)">
-          <option value="">-- Choisir un élève --</option>
+          <option value="">{{ ts.t('portfolio.choisirEleve') }}</option>
           @for (eleve of eleves(); track eleve._id) {
             <option [value]="eleve._id">{{ eleve.prenom }} {{ eleve.nom }}{{ sectionLabel(eleve) }}</option>
           }
@@ -17,25 +17,25 @@
 
   @if (error()) { <p class="alert alert-error">{{ error() }}</p> }
   @if (success()) { <p class="alert alert-success">{{ success() }}</p> }
-  @if (loading()) { <p class="loading">Chargement...</p> }
+  @if (loading()) { <p class="loading">{{ ts.t('portfolio.chargement') }}</p> }
 
   @if (selectedEleveId()) {
 
     <!-- Formulaire d'ajout (enseignant / directeur) -->
     @if (!isParent()) {
       <section class="upload-section">
-        <h2>Ajouter une réalisation</h2>
+        <h2>{{ ts.t('portfolio.ajouterRealisation') }}</h2>
 
         <div class="form-row">
           <div class="form-group">
-            <label>Titre *</label>
-            <input type="text" [ngModel]="newTitre()" (ngModelChange)="newTitre.set($event)" placeholder="Ex : Mon dessin de printemps" />
+            <label>{{ ts.t('portfolio.titreStar') }}</label>
+            <input type="text" [ngModel]="newTitre()" (ngModelChange)="newTitre.set($event)" [placeholder]="ts.t('portfolio.placeholderTitre')" />
           </div>
 
           <div class="form-group">
-            <label>Domaine pédagogique</label>
+            <label>{{ ts.t('portfolio.domainePedago') }}</label>
             <select [ngModel]="newDomaine()" (ngModelChange)="newDomaine.set($event)">
-              <option value="">-- Choisir --</option>
+              <option value="">{{ ts.t('portfolio.choisir') }}</option>
               @for (d of domaines; track d.value) {
                 <option [value]="d.value">{{ d.label }}</option>
               }
@@ -45,7 +45,7 @@
 
         @if (competencesFiltrees().length > 0) {
           <div class="form-group">
-            <label>Compétences liées</label>
+            <label>{{ ts.t('portfolio.competencesLiees') }}</label>
             <div class="competences-list">
               @for (c of competencesFiltrees(); track c._id) {
                 <label class="competence-chip" [class.selected]="newCompetenceIds().includes(c._id)">
@@ -58,12 +58,12 @@
         }
 
         <div class="form-group">
-          <label>Commentaire pour les parents</label>
-          <textarea [ngModel]="newCommentaire()" (ngModelChange)="newCommentaire.set($event)" rows="2" placeholder="Décrivez ce que l'enfant a réalisé..."></textarea>
+          <label>{{ ts.t('portfolio.commentaireParents') }}</label>
+          <textarea [ngModel]="newCommentaire()" (ngModelChange)="newCommentaire.set($event)" rows="2" [placeholder]="ts.t('portfolio.placeholderCommentaire')"></textarea>
         </div>
 
         <div class="form-group">
-          <label>Ressenti de l'enfant</label>
+          <label>{{ ts.t('portfolio.ressentiEnfant') }}</label>
           <div class="smiley-picker">
             @for (s of smileys; track s.value) {
               <button type="button" class="smiley-btn" [class.active]="newNiveauEleve() === s.value" (click)="setNiveau(s.value)" [title]="s.label">
@@ -78,18 +78,18 @@
 
         <div class="form-row">
           <div class="form-group">
-            <label>Fichier * (image, PDF, audio, vidéo — max 50 Mo)</label>
+            <label>{{ ts.t('portfolio.fichierStar') }}</label>
             <input type="file" accept="image/*,application/pdf,audio/*,video/mp4,video/webm" (change)="onFileSelected($event)" />
           </div>
           @if (filePreviewUrl()) {
             <div class="file-preview">
-              <img [src]="filePreviewUrl()" alt="Aperçu" />
+              <img [src]="filePreviewUrl()" [alt]="ts.t('portfolio.apercu')" />
             </div>
           }
         </div>
 
         <button class="btn-primary" (click)="uploadFile()" [disabled]="uploading() || !selectedFile() || !newTitre()">
-          @if (uploading()) { Envoi en cours... } @else { Ajouter au portfolio }
+          @if (uploading()) { {{ ts.t('portfolio.envoiEnCours') }} } @else { {{ ts.t('portfolio.ajouterPortfolio') }} }
         </button>
       </section>
     }
@@ -99,12 +99,12 @@
       <div class="search-row">
         <div class="search-bar">
           <input type="text" [value]="searchQuery()" (input)="onSearch($any($event.target).value)"
-            placeholder="Rechercher dans le portfolio…" />
+            [placeholder]="ts.t('portfolio.rechercherPortfolio')" />
         </div>
-        <span class="result-count">{{ itemsFiltres().length }} réalisation(s)</span>
+        <span class="result-count">{{ itemsFiltres().length }} {{ ts.t('portfolio.realisations') }}</span>
       </div>
       <div class="domaine-filters">
-        <button class="filter-chip" [class.active]="activeFilter() === ''" (click)="setFilter('')">Tous ({{ items().length }})</button>
+        <button class="filter-chip" [class.active]="activeFilter() === ''" (click)="setFilter('')">{{ ts.t('portfolio.tous') }} ({{ items().length }})</button>
         @for (d of domaines; track d.value) {
           @if (items().some(i => i.domaine === d.value)) {
             <button class="filter-chip" [class.active]="activeFilter() === d.value"
@@ -157,18 +157,18 @@
             <p class="card-date">{{ item.createdAt | date:'d MMMM yyyy' }}</p>
 
             @if (item.url) {
-              <a [href]="item.url" target="_blank" class="btn-sm">Ouvrir</a>
+              <a [href]="item.url" target="_blank" class="btn-sm">{{ ts.t('portfolio.ouvrir') }}</a>
             }
 
             @if (!isParent()) {
-              <button class="btn-sm btn-danger" (click)="deleteItem(item._id)">Supprimer</button>
+              <button class="btn-sm btn-danger" (click)="deleteItem(item._id)">{{ ts.t('portfolio.supprimer') }}</button>
             }
           </div>
 
         </article>
       } @empty {
         @if (!loading()) {
-          <p class="empty">{{ searchQuery() ? 'Aucun résultat pour "' + searchQuery() + '".' : 'Aucune réalisation dans le portfolio.' }}</p>
+          <p class="empty">{{ searchQuery() ? ts.t('portfolio.aucunResultat') + ' "' + searchQuery() + '".' : ts.t('portfolio.aucuneRealisation') }}</p>
         }
       }
     </div>

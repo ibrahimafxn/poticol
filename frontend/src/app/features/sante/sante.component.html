@@ -1,5 +1,5 @@
 <div class="sante">
-  <h1>Santé — PAI</h1>
+  <h1>{{ ts.t('sante.title') }}</h1>
 
   @if (error()) {
     <p class="error">{{ error() }}</p>
@@ -10,9 +10,9 @@
   }
 
   <div class="form-group">
-    <label>Sélectionner un élève</label>
+    <label>{{ ts.t('sante.selectionnerEleve') }}</label>
     <select [value]="selectedEleveId()" (change)="selectEleve($any($event.target).value)">
-      <option value="">-- Choisir un élève --</option>
+      <option value="">{{ ts.t('sante.choisirEleve') }}</option>
       @for (eleve of eleves(); track eleve._id) {
         <option [value]="eleve._id">{{ eleve.prenom }} {{ eleve.nom }}</option>
       }
@@ -21,57 +21,57 @@
 
   @if (selectedEleveId()) {
     @if (loading()) {
-      <p class="loading">Chargement...</p>
+      <p class="loading">{{ ts.t('sante.chargement') }}</p>
     }
 
     @if (!editMode()) {
       <div class="sante-view">
         @if (sante(); as s) {
           <div class="sante-field">
-            <label>Allergies</label>
-            <p>{{ s.allergies || 'Aucune' }}</p>
+            <label>{{ ts.t('sante.allergies') }}</label>
+            <p>{{ s.allergies || ts.t('sante.aucune') }}</p>
           </div>
           <div class="sante-field">
-            <label>Pathologies</label>
-            <p>{{ s.pathologies || 'Aucune' }}</p>
+            <label>{{ ts.t('sante.pathologies') }}</label>
+            <p>{{ s.pathologies || ts.t('sante.aucune') }}</p>
           </div>
           <div class="sante-field">
-            <label>Traitements</label>
-            <p>{{ s.traitements || 'Aucun' }}</p>
+            <label>{{ ts.t('sante.traitements') }}</label>
+            <p>{{ s.traitements || ts.t('sante.aucun') }}</p>
           </div>
           <div class="sante-field">
-            <label>Médecin contact</label>
-            <p>{{ s.medecinContact || 'Non renseigné' }}</p>
+            <label>{{ ts.t('sante.medecinContact') }}</label>
+            <p>{{ s.medecinContact || ts.t('sante.nonRenseigne') }}</p>
           </div>
         } @else {
           @if (!loading()) {
-            <p class="empty">Aucune information de santé enregistrée.</p>
+            <p class="empty">{{ ts.t('sante.aucuneInfo') }}</p>
           }
         }
-        <button class="btn-primary" (click)="enableEdit()">Modifier</button>
+        <button class="btn-primary" (click)="enableEdit()">{{ ts.t('sante.modifier') }}</button>
       </div>
     } @else {
       <div class="sante-form">
-        <h2>Modifier les informations de santé</h2>
+        <h2>{{ ts.t('sante.modifierInfos') }}</h2>
         <div class="form-group">
-          <label>Allergies</label>
-          <textarea [value]="allergies()" (input)="allergies.set($any($event.target).value)" rows="3" placeholder="Ex: Arachides, lait..."></textarea>
+          <label>{{ ts.t('sante.allergies') }}</label>
+          <textarea [value]="allergies()" (input)="allergies.set($any($event.target).value)" rows="3" [placeholder]="ts.t('sante.placeholderAllergies')"></textarea>
         </div>
         <div class="form-group">
-          <label>Pathologies</label>
-          <textarea [value]="pathologies()" (input)="pathologies.set($any($event.target).value)" rows="3" placeholder="Ex: Asthme, diabète..."></textarea>
+          <label>{{ ts.t('sante.pathologies') }}</label>
+          <textarea [value]="pathologies()" (input)="pathologies.set($any($event.target).value)" rows="3" [placeholder]="ts.t('sante.placeholderPathologies')"></textarea>
         </div>
         <div class="form-group">
-          <label>Traitements</label>
-          <textarea [value]="traitements()" (input)="traitements.set($any($event.target).value)" rows="3" placeholder="Ex: Ventoline..."></textarea>
+          <label>{{ ts.t('sante.traitements') }}</label>
+          <textarea [value]="traitements()" (input)="traitements.set($any($event.target).value)" rows="3" [placeholder]="ts.t('sante.placeholderTraitements')"></textarea>
         </div>
         <div class="form-group">
-          <label>Médecin contact</label>
-          <input type="text" [value]="medecinContact()" (input)="medecinContact.set($any($event.target).value)" placeholder="Nom et téléphone du médecin" />
+          <label>{{ ts.t('sante.medecinContact') }}</label>
+          <input type="text" [value]="medecinContact()" (input)="medecinContact.set($any($event.target).value)" [placeholder]="ts.t('sante.placeholderMedecin')" />
         </div>
         <div class="form-actions">
-          <button class="btn-primary" (click)="saveSante()" [disabled]="loading()">Enregistrer</button>
-          <button class="btn-secondary" (click)="editMode.set(false)">Annuler</button>
+          <button class="btn-primary" (click)="saveSante()" [disabled]="loading()">{{ ts.t('sante.enregistrer') }}</button>
+          <button class="btn-secondary" (click)="editMode.set(false)">{{ ts.t('sante.annuler') }}</button>
         </div>
       </div>
     }

@@ -1,4 +1,4 @@
-import { Component, inject, signal, OnInit } from '@angular/core';
+import { Component, inject, signal, computed, OnInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { RouterLink } from '@angular/router';
 import { forkJoin, map } from 'rxjs';
@@ -8,21 +8,34 @@ import { AcquisApiService } from '../../core/services/acquis-api.service';
 import { AppreciationsApiService } from '../../core/services/appreciations-api.service';
 import { TranslationService } from '../../core/services/translation.service';
 import { ReferentielApiService, CompetenceRef } from '../../core/services/referentiel-api.service';
+import { VieQuotidienneApiService, VieQuotidienne } from '../../core/services/vie-quotidienne-api.service';
 
-export type TimelineType = 'acquis' | 'appreciation';
+export type TimelineType = 'acquis' | 'appreciation' | 'vie';
 
 export interface TimelineItem {
-  type: TimelineType;
-  date: string;
-  label: string;
-  icon: string;
-  niveau?: string;
+  type:       TimelineType;
+  date:       string;        // YYYY-MM-DD (ou hex 8 pour acquis)
+  label:      string;        // prénom + nom enfant
+  enfantId:   string;
+  icon:       string;
+  niveau?:    string;
   competence?: string;
-  domaine?: string | null;
-  texte?: string;
-  refId?: string;
-  photos?: string[];
+  domaine?:   string | null;
+  texte?:     string;
+  refId?:     string;
+  photos?:    string[];
+  vq?:        VieQuotidienne;
 }
+
+export interface MonthGroup {
+  mois:  string;   // ex. "Mars 2026"
+  key:   string;   // "2026-03"
+  items: TimelineItem[];
+}
+
+const REPAS_ICON:  Record<string, string> = { tout: '🍽️', bien: '👍', peu: '🍴', rien: '❌' };
+const SIESTE_ICON: Record<string, string> = { longue: '😴💤', normale: '😴', courte: '💤', aucune: '⚡' };
+const HUMEUR_ICON: Record<string, string> = { heureux: '😊', excite: '🤩', neutre: '😐', fatigue: '😴', triste: '😢' };
 
 @Component({
   selector: 'app-parent-timeline',
@@ -37,21 +50,55 @@ export class ParentTimelineComponent implements OnInit {
   private acquisApi    = inject(AcquisApiService);
   private appreciationsApi = inject(AppreciationsApiService);
   private referentielApi   = inject(ReferentielApiService);
+  private vqApi            = inject(VieQuotidienneApiService);
 
   readonly ecoleId = this.auth.currentUser()?.ecoleId ?? '';
   readonly periode = '2025-2026';
 
-  enfants       = signal<Eleve[]>([]);
-  items         = signal<TimelineItem[]>([]);
-  photoUrlsMap  = signal<Record<string, string>>({});
-  loading       = signal(true);
-  error         = signal<string | null>(null);
+  enfants        = signal<Eleve[]>([]);
+  allItems       = signal<TimelineItem[]>([]);
+  photoUrlsMap   = signal<Record<string, string>>({});
+  loading        = signal(true);
+  error          = signal<string | null>(null);
+  lightboxUrl    = signal<string | null>(null);
+
+  // Filtres
+  filterEnfant = signal<string>('all');
+  filterType   = signal<string>('all');
+
+  readonly filteredItems = computed(() => {
+    let items = this.allItems();
+    const fe = this.filterEnfant();
+    const ft = this.filterType();
+    if (fe !== 'all') items = items.filter(i => i.enfantId === fe);
+    if (ft !== 'all') items = items.filter(i => i.type === ft);
+    return items;
+  });
+
+  readonly groupedItems = computed((): MonthGroup[] => {
+    const groups = new Map<string, TimelineItem[]>();
+    for (const item of this.filteredItems()) {
+      const key = this.monthKey(item.date);
+      if (!groups.has(key)) groups.set(key, []);
+      groups.get(key)!.push(item);
+    }
+    return [...groups.entries()]
+      .sort(([a], [b]) => b.localeCompare(a))
+      .map(([key, items]) => ({ key, mois: this.formatMonthKey(key), items }));
+  });
 
   niveauLabel(niveau: string): string {
     const icon: Record<string, string> = { acquis: '✅', en_cours: '🔄', non_evalue: '—', non_acquis: '—' };
-    const key: Record<string, string>  = { acquis: 'acquis.acquis', en_cours: 'acquis.enCours', non_evalue: 'acquis.nonEvalue', non_acquis: 'acquis.nonEvalue' };
+    const key:  Record<string, string> = { acquis: 'acquis.acquis', en_cours: 'acquis.enCours', non_evalue: 'acquis.nonEvalue', non_acquis: 'acquis.nonEvalue' };
     return `${icon[niveau] ?? ''} ${this.ts.t(key[niveau] ?? niveau)}`.trim();
   }
+
+  repasIcon(v: string | null)  { return v ? (REPAS_ICON[v]  ?? v) : null; }
+  siesteIcon(v: string | null) { return v ? (SIESTE_ICON[v] ?? v) : null; }
+  humeurIcon(v: string | null) { return v ? (HUMEUR_ICON[v] ?? v) : null; }
+  repasLabel(v: string | null)  { return v ? this.ts.t(`vieQuotidienne.repasOptions.${v}`)  : null; }
+  siesteLabel(v: string | null) { return v ? this.ts.t(`vieQuotidienne.siesteOptions.${v}`) : null; }
+  humeurLabel(v: string | null) { return v ? this.ts.t(`vieQuotidienne.humeurOptions.${v}`) : null; }
 
   ngOnInit(): void {
     forkJoin({
@@ -61,11 +108,12 @@ export class ParentTimelineComponent implements OnInit {
       next: ({ enfants, refs }) => {
         this.enfants.set(enfants);
         if (enfants.length === 0) { this.loading.set(false); return; }
-        // Build lookup: "libelle_domaine" → CompetenceRef (only those with photos)
+        // Clé = libelle seulement : les acquis peuvent avoir domaine:null
+        // même si le référentiel a un domaine renseigné
         const refMap = new Map<string, CompetenceRef>();
         for (const r of refs) {
-          if ((r.photos?.length ?? 0) > 0) {
-            refMap.set(`${r.libelle}_${r.domaine ?? ''}`, r);
+          if ((r.photos?.length ?? 0) > 0 && !refMap.has(r.libelle)) {
+            refMap.set(r.libelle, r);
           }
         }
         this.loadTimeline(enfants, refMap);
@@ -82,17 +130,19 @@ export class ParentTimelineComponent implements OnInit {
       forkJoin({
         acquis:        this.acquisApi.getByEleve(enfant._id, this.periode),
         appreciations: this.appreciationsApi.getByEleve(enfant._id, this.periode),
+        vq:            this.vqApi.getByEleve(enfant._id),
       }).subscribe({
-        next: ({ acquis, appreciations }) => {
+        next: ({ acquis, appreciations, vq }) => {
           const nomEnfant = `${enfant.prenom} ${enfant.nom}`;
 
           for (const a of acquis) {
             if (a.niveau === 'non_evalue') continue;
-            const ref = refMap.get(`${a.competence}_${a.domaine ?? ''}`);
+            const ref = refMap.get(a.competence);
             all.push({
               type:       'acquis',
-              date:       a._id.slice(0, 8),
+              date:       this.objectIdToDate(a._id),
               label:      nomEnfant,
+              enfantId:   enfant._id,
               icon:       '🎯',
               niveau:     a.niveau,
               competence: a.competence,
@@ -104,18 +154,32 @@ export class ParentTimelineComponent implements OnInit {
 
           for (const ap of appreciations) {
             all.push({
-              type:  'appreciation',
-              date:  ap.createdAt?.slice(0, 10) ?? ap._id.slice(0, 8),
-              label: nomEnfant,
-              icon:  '📝',
-              texte: ap.texte,
+              type:     'appreciation',
+              date:     ap.createdAt?.slice(0, 10) ?? this.objectIdToDate(ap._id),
+              label:    nomEnfant,
+              enfantId: enfant._id,
+              icon:     '📝',
+              texte:    ap.texte,
+            });
+          }
+
+          for (const v of vq) {
+            if (!v.repas && !v.sieste && !v.humeur && !v.commentaire && !v.activites?.length) continue;
+            const humeurIc = v.humeur ? (HUMEUR_ICON[v.humeur] ?? '📋') : '📋';
+            all.push({
+              type:     'vie',
+              date:     v.date,
+              label:    nomEnfant,
+              enfantId: enfant._id,
+              icon:     humeurIc,
+              vq:       v,
             });
           }
 
           remaining--;
           if (remaining === 0) {
-            const sorted = all.sort((a, b) => b.date.localeCompare(a.date)).slice(0, 50);
-            this.items.set(sorted);
+            const sorted = all.sort((a, b) => b.date.localeCompare(a.date));
+            this.allItems.set(sorted);
             this.loading.set(false);
             this.fetchPhotoUrls(sorted);
           }
@@ -147,13 +211,29 @@ export class ParentTimelineComponent implements OnInit {
     });
   }
 
+  private objectIdToDate(id: string): string {
+    if (id.length < 8) return id;
+    try {
+      const ts = parseInt(id.slice(0, 8), 16) * 1000;
+      return new Date(ts).toISOString().slice(0, 10);
+    } catch { return id; }
+  }
+
+  private monthKey(date: string): string {
+    if (!date || date.length < 7) return '0000-00';
+    return date.slice(0, 7); // "YYYY-MM"
+  }
+
+  private formatMonthKey(key: string): string {
+    const [y, m] = key.split('-');
+    const d = new Date(+y, +m - 1, 1);
+    return d.toLocaleDateString('fr-FR', { month: 'long', year: 'numeric' });
+  }
+
   formatDate(d: string): string {
     if (!d || d.length < 8) return '';
     try {
-      const ts = d.length === 8
-        ? parseInt(d, 16) * 1000   // ObjectId timestamp
-        : new Date(d).getTime();
-      return new Date(ts).toLocaleDateString('fr-FR', { day: 'numeric', month: 'long', year: 'numeric' });
+      return new Date(d).toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' });
     } catch { return d; }
   }
 }

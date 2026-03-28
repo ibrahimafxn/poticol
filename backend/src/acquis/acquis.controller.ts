@@ -2,6 +2,7 @@ import {
   Controller,
   Get,
   Post,
+  Delete,
   Param,
   Body,
   Query,
@@ -53,6 +54,14 @@ export class AcquisController {
     @Query('periode') periode: string,
   ) {
     return this.acquisService.getSynthese(eleveId, periode);
+  }
+
+  /** DELETE /:id — supprimer un acquis (ENSEIGNANT, DIRECTEUR, ADMIN) */
+  @Delete(':id')
+  @Roles(Role.ENSEIGNANT, Role.DIRECTEUR, Role.ADMIN)
+  @HttpCode(HttpStatus.OK)
+  remove(@Param('id') id: string) {
+    return this.acquisService.remove(id);
   }
 
   /** POST — ENSEIGNANT, DIRECTEUR */

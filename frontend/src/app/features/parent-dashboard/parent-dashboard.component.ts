@@ -11,9 +11,7 @@ import { MessagesApiService } from '../../core/services/messages-api.service';
 import { AcquisApiService, Acquis } from '../../core/services/acquis-api.service';
 import { PresencesApiService, PresenceRecord } from '../../core/services/presences-api.service';
 import { FamilleApiService, ResponsableLegal } from '../../core/services/famille-api.service';
-import { AppreciationsApiService, Appreciation } from '../../core/services/appreciations-api.service';
 import { NotificationsApiService } from '../../core/services/notifications-api.service';
-import { TimelineItem } from '../parent-timeline/parent-timeline.component';
 
 @Component({
   selector: 'app-parent-dashboard',
@@ -31,7 +29,6 @@ export class ParentDashboardComponent implements OnInit {
   private acquisApi       = inject(AcquisApiService);
   private presencesApi    = inject(PresencesApiService);
   private familleApi      = inject(FamilleApiService);
-  private appreciationsApi = inject(AppreciationsApiService);
   private notifApi         = inject(NotificationsApiService);
 
   readonly ecoleId = this.auth.currentUser()?.ecoleId ?? '';
@@ -58,48 +55,10 @@ export class ParentDashboardComponent implements OnInit {
   exportingBulletinId = signal<string | null>(null);
 
   responsablesParEnfant  = signal<Record<string, ResponsableLegal[]>>({});
-  appreciationsParEnfant = signal<Record<string, Appreciation[]>>({});
+  radarLightboxId        = signal<string | null>(null);
 
   readonly moisActuel   = new Date().getMonth() + 1;
   readonly anneeActuelle = new Date().getFullYear();
-
-  // ── Journal de vie : 4 derniers items (acquis + appréciations) ──────
-  readonly recentTimeline = computed<TimelineItem[]>(() => {
-    const items: TimelineItem[] = [];
-    const acqMap  = this.allAcquisMap();
-    const apprMap = this.appreciationsParEnfant();
-    const enfants = this.enfants();
-
-    for (const enfant of enfants) {
-      const prenom = enfant.prenom;
-      for (const a of (acqMap[enfant._id] ?? [])) {
-        if (a.niveau === 'acquis') {
-          items.push({
-            type: 'acquis',
-            date: a.periode,
-            label: prenom,
-            icon: '🎯',
-            niveau: a.niveau,
-            competence: a.competence,
-            domaine: a.domaine ?? null,
-          });
-        }
-      }
-      for (const ap of (apprMap[enfant._id] ?? [])) {
-        items.push({
-          type: 'appreciation',
-          date: ap.createdAt ?? ap.periode,
-          label: prenom,
-          icon: '📝',
-          texte: ap.texte,
-        });
-      }
-    }
-
-    return items
-      .sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime())
-      .slice(0, 4);
-  });
 
   ngOnInit(): void {
     if (this.auth.hasRole('ADMIN') || this.auth.hasRole('DIRECTEUR')) {
@@ -129,35 +88,30 @@ export class ParentDashboardComponent implements OnInit {
           type EnfantData = {
             acquis: Acquis[];
             responsables: ResponsableLegal[];
-            appreciations: Appreciation[];
             presences: PresenceRecord[];
           };
           const queries: Record<string, Observable<EnfantData>> = {};
           for (const e of enfants) {
             queries[e._id] = forkJoin({
-              acquis:        this.acquisApi.getByEleve(e._id),
-              responsables:  this.familleApi.getResponsables(e._id),
-              appreciations: this.appreciationsApi.getByEleve(e._id, this.periode),
-              presences:     this.presencesApi.getByEleveMonth(e._id, this.anneeActuelle, this.moisActuel),
+              acquis:       this.acquisApi.getByEleve(e._id),
+              responsables: this.familleApi.getResponsables(e._id),
+              presences:    this.presencesApi.getByEleveMonth(e._id, this.anneeActuelle, this.moisActuel),
             });
           }
 
           forkJoin(queries).subscribe({
             next: (results) => {
               const resp:    Record<string, ResponsableLegal[]> = {};
-              const appr:    Record<string, Appreciation[]>     = {};
               const acqMap:  Record<string, Acquis[]>           = {};
               const presMap: Record<string, PresenceRecord[]>   = {};
 
               for (const id of Object.keys(results)) {
                 resp[id]    = results[id].responsables;
-                appr[id]    = results[id].appreciations;
                 acqMap[id]  = results[id].acquis;
                 presMap[id] = results[id].presences;
               }
 
               this.responsablesParEnfant.set(resp);
-              this.appreciationsParEnfant.set(appr);
               this.allAcquisMap.set(acqMap);
               this.presencesParEnfant.set(presMap);
 
@@ -287,10 +241,6 @@ export class ParentDashboardComponent implements OnInit {
 
   formatDate(d: string): string {
     return new Date(d).toLocaleDateString('fr-FR', { weekday: 'short', day: 'numeric', month: 'long' });
-  }
-
-  formatTimelineDate(d: string): string {
-    return new Date(d).toLocaleDateString('fr-FR', { day: 'numeric', month: 'short' });
   }
 
   moisLabel(): string {

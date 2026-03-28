@@ -12,6 +12,7 @@ import { ReferentielApiService, CompetenceRef } from '../../core/services/refere
 import { AuthService } from '../../core/auth/auth.service';
 import { ConfirmService } from '../../core/services/confirm.service';
 import { DOMAINES_MATERNELLE } from '../../core/constants/domaines';
+import { TranslationService } from '../../core/services/translation.service';
 
 export const SMILEYS = [
   { value: 1, emoji: '😕', label: 'Pas encore' },
@@ -32,6 +33,7 @@ export class PortfolioComponent implements OnInit {
   private referentielApi = inject(ReferentielApiService);
   private confirmSvc    = inject(ConfirmService);
   readonly auth         = inject(AuthService);
+  readonly ts           = inject(TranslationService);
 
   readonly ecoleId  = this.auth.currentUser()?.ecoleId ?? '';
   readonly isParent = computed(() => this.auth.hasRole('PARENT') && !this.auth.hasRole('ENSEIGNANT') && !this.auth.hasRole('DIRECTEUR'));

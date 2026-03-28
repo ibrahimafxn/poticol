@@ -11,6 +11,7 @@ import { SectionsApiService, Section } from '../../core/services/sections-api.se
 import { AuthService } from '../../core/auth/auth.service';
 import { ConfirmService } from '../../core/services/confirm.service';
 import { AgendaBadgeService } from '../../core/services/agenda-badge.service';
+import { TranslationService } from '../../core/services/translation.service';
 
 @Component({
   selector: 'app-agenda',
@@ -24,6 +25,7 @@ export class AgendaComponent implements OnInit {
   readonly auth        = inject(AuthService);
   private confirmSvc   = inject(ConfirmService);
   private agendaBadge  = inject(AgendaBadgeService);
+  readonly ts          = inject(TranslationService);
 
   readonly ecoleId = this.auth.currentUser()?.ecoleId ?? '';
 

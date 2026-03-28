@@ -59,7 +59,7 @@
         <button class="cs-btn cs-btn--pdf" (click)="exportRGPDPdf(row.enfant._id, row.enfant.prenom)"
                 [disabled]="exportingPdf() === row.enfant._id">
           @if (exportingPdf() === row.enfant._id) {
-            ⏳ Génération PDF…
+            {{ ts.t('common.generationEnCours') }}
           } @else {
             📄 PDF — {{ row.enfant.prenom }}
           }

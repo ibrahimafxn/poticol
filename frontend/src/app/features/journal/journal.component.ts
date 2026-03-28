@@ -2,6 +2,7 @@ import { Component, inject, signal, computed, OnInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { AuthService } from '../../core/auth/auth.service';
 import { LogsApiService, JournalEntry } from '../../core/services/logs-api.service';
+import { TranslationService } from '../../core/services/translation.service';
 
 const ACTION_LABELS: Record<string, string> = {
   LOGIN:                  'Connexion',
@@ -55,6 +56,7 @@ const ACTION_LABELS: Record<string, string> = {
 export class JournalComponent implements OnInit {
   private auth    = inject(AuthService);
   private logsApi = inject(LogsApiService);
+  readonly ts     = inject(TranslationService);
 
   readonly ecoleId = this.auth.currentUser()?.ecoleId ?? '';
 

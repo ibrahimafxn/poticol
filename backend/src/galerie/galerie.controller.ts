@@ -33,10 +33,11 @@ export class GalerieController {
   @Get()
   @Roles(Role.ENSEIGNANT, Role.ATSEM, Role.DIRECTEUR, Role.ADMIN, Role.PARENT)
   findByEcole(
-    @Query('ecoleId') ecoleId: string,
+    @Query('ecoleId')   ecoleId: string,
     @Query('sectionId') sectionId?: string,
+    @Query('eleveId')   eleveId?: string,
   ) {
-    return this.svc.findByEcole(ecoleId, sectionId);
+    return this.svc.findByEcole(ecoleId, sectionId, undefined, eleveId);
   }
 
   @Post()
@@ -55,7 +56,7 @@ export class GalerieController {
   @HttpCode(HttpStatus.CREATED)
   addPhoto(
     @UploadedFile() file: Express.Multer.File,
-    @Body() body: { ecoleId: string; album: string; sectionId?: string; legende?: string },
+    @Body() body: { ecoleId: string; album: string; sectionId?: string; legende?: string; eleveId?: string },
     @Request() req: AuthRequest,
   ) {
     if (!file) throw new BadRequestException('Aucun fichier fourni');
@@ -66,6 +67,7 @@ export class GalerieController {
       req.user.userId,
       body.sectionId,
       body.legende,
+      body.eleveId,
     );
   }
 

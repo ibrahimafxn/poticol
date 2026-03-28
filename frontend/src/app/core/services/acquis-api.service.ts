@@ -56,6 +56,10 @@ export class AcquisApiService {
     return this.http.post<Acquis>(this.base, dto);
   }
 
+  delete(id: string) {
+    return this.http.delete<{ deleted: boolean }>(`${this.base}/${id}`);
+  }
+
   getSyntheseSection(ecoleId: string, periode: string, sectionId?: string) {
     let url = `${this.base}/synthese-section?ecoleId=${ecoleId}&periode=${periode}`;
     if (sectionId) url += `&sectionId=${sectionId}`;

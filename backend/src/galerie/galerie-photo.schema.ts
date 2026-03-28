@@ -11,6 +11,9 @@ export class GaleriePhoto {
   @Prop({ type: Types.ObjectId, default: null })
   sectionId: Types.ObjectId | null;
 
+  @Prop({ type: Types.ObjectId, default: null, index: true })
+  eleveId: Types.ObjectId | null;
+
   @Prop({ required: true })
   album: string; // nom de l'album / événement
 

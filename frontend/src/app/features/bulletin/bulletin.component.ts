@@ -10,6 +10,7 @@ import { AcquisApiService, Acquis } from '../../core/services/acquis-api.service
 import { PresencesApiService, PresenceStats } from '../../core/services/presences-api.service';
 import { AppreciationsApiService, Appreciation } from '../../core/services/appreciations-api.service';
 import { AuthService } from '../../core/auth/auth.service';
+import { TranslationService } from '../../core/services/translation.service';
 
 interface DomaineBlock {
   domaine: string;
@@ -33,6 +34,7 @@ export class BulletinComponent implements OnInit {
   private presencesApi    = inject(PresencesApiService);
   private appreciationsApi = inject(AppreciationsApiService);
   readonly auth           = inject(AuthService);
+  readonly ts             = inject(TranslationService);
 
   readonly ecoleId = this.auth.currentUser()?.ecoleId ?? '';
   readonly today   = new Date().toLocaleDateString('fr-FR', { day: 'numeric', month: 'long', year: 'numeric' });

@@ -15,7 +15,7 @@
       <div class="ac-star ac-star-3">🌟</div>
       <div class="ac-star ac-star-4">✨</div>
       <div class="ac-hero-inner">
-        <div class="ac-year-badge">🎒 2025 — 2026</div>
+        <div class="ac-year-badge">{{ ts.t('anneeChiffres.anneeLabel') }}</div>
         <h1 class="ac-hero-title">
           {{ ts.t('anneeChiffres.titre') }}
           @if (prenom) {
@@ -118,7 +118,8 @@
         <h2 class="ac-section-title">📸 {{ ts.t('anneeChiffres.photosGalerie') }}</h2>
         <div class="ac-photos-grid">
           @for (p of photos(); track p._id) {
-            <img [src]="p.url" [alt]="p.legende ?? ''" class="ac-photo" />
+            <img [src]="p.url" [alt]="p.legende ?? ''" class="ac-photo"
+                 (click)="lightboxUrl.set(p.url)" />
           }
         </div>
       </div>
@@ -133,3 +134,10 @@
   }
 
 </div>
+
+@if (lightboxUrl()) {
+  <div class="acquis-lightbox" (click)="lightboxUrl.set(null)">
+    <button class="acquis-lightbox-close" (click)="lightboxUrl.set(null)">✕</button>
+    <img [src]="lightboxUrl()!" class="acquis-lightbox-img" (click)="$event.stopPropagation()" />
+  </div>
+}

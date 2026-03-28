@@ -5,6 +5,7 @@ import { forkJoin } from 'rxjs';
 import { ElevesApiService, Eleve } from '../../core/services/eleves-api.service';
 import { SectionsApiService, Section } from '../../core/services/sections-api.service';
 import { AuthService } from '../../core/auth/auth.service';
+import { TranslationService } from '../../core/services/translation.service';
 
 @Component({
   selector: 'app-recherche',
@@ -18,6 +19,7 @@ export class RechercheComponent implements OnInit {
   readonly auth       = inject(AuthService);
   private route       = inject(ActivatedRoute);
   private router      = inject(Router);
+  readonly ts         = inject(TranslationService);
 
   readonly ecoleId = this.auth.currentUser()?.ecoleId ?? '';
 

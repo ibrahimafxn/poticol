@@ -93,7 +93,7 @@ export class PresencesController {
   }
 
   @Get('stats')
-  @Roles(Role.ENSEIGNANT, Role.ATSEM, Role.DIRECTEUR, Role.ADMIN)
+  @Roles(Role.PARENT, Role.ENSEIGNANT, Role.ATSEM, Role.DIRECTEUR, Role.ADMIN)
   getStats(
     @Query('ecoleId') ecoleId: string,
     @Query('dateDebut') dateDebut: string,

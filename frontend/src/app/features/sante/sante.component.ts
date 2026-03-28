@@ -7,6 +7,7 @@ import { ElevesApiService, Eleve } from '../../core/services/eleves-api.service'
 
 import { AuthService } from '../../core/auth/auth.service';
 import { ConfirmService } from '../../core/services/confirm.service';
+import { TranslationService } from '../../core/services/translation.service';
 @Component({
   selector: 'app-sante',
   standalone: true,
@@ -18,6 +19,7 @@ export class SanteComponent implements OnInit {
   readonly auth = inject(AuthService);
   private confirmSvc = inject(ConfirmService);
   private elevesApi = inject(ElevesApiService);
+  readonly ts       = inject(TranslationService);
 
   readonly ecoleId = this.auth.currentUser()?.ecoleId ?? '';
 

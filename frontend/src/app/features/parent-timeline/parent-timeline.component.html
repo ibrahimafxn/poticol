@@ -6,54 +6,139 @@
     <p class="ptl-subtitle">{{ ts.t('acquis.sousTitre') }} {{ periode }}</p>
   </div>
 
+  <!-- Filtres -->
+  @if (!loading() && allItems().length > 0) {
+    <div class="ptl-filters">
+
+      @if (enfants().length > 1) {
+        <div class="ptl-filter-group">
+          <button class="ptl-pill" [class.ptl-pill--active]="filterEnfant() === 'all'"
+                  (click)="filterEnfant.set('all')">Tous</button>
+          @for (e of enfants(); track e._id) {
+            <button class="ptl-pill" [class.ptl-pill--active]="filterEnfant() === e._id"
+                    (click)="filterEnfant.set(e._id)">{{ e.prenom }}</button>
+          }
+        </div>
+      }
+
+      <div class="ptl-filter-group">
+        <button class="ptl-pill" [class.ptl-pill--active]="filterType() === 'all'"
+                (click)="filterType.set('all')">Tout</button>
+        <button class="ptl-pill ptl-pill--vie" [class.ptl-pill--active]="filterType() === 'vie'"
+                (click)="filterType.set('vie')">😊 Journée</button>
+        <button class="ptl-pill ptl-pill--acquis" [class.ptl-pill--active]="filterType() === 'acquis'"
+                (click)="filterType.set('acquis')">🎯 Compétences</button>
+        <button class="ptl-pill ptl-pill--appreciation" [class.ptl-pill--active]="filterType() === 'appreciation'"
+                (click)="filterType.set('appreciation')">📝 Appréciations</button>
+      </div>
+    </div>
+  }
+
   @if (loading()) { <p class="loading">{{ ts.t('common.loading') }}</p> }
   @if (error())   { <p class="error">{{ error() }}</p> }
 
-  @if (!loading() && items().length === 0) {
+  @if (!loading() && filteredItems().length === 0) {
     <div class="ptl-empty">
       <div class="ptl-empty-icon">📭</div>
       <p>{{ ts.t('acquis.aucunAcquisEnfant') }}</p>
     </div>
   }
 
-  <div class="ptl-list">
-    @for (item of items(); track $index) {
-      <div class="ptl-item"
-           [class.ptl-item--acquis]="item.type === 'acquis'"
-           [class.ptl-item--appreciation]="item.type === 'appreciation'"
-           [class.ptl-item--has-photos]="(item.photos?.length ?? 0) > 0">
-        <div class="ptl-left">
-          <div class="ptl-icon">{{ item.icon }}</div>
-          <div class="ptl-line"></div>
-        </div>
-        <div class="ptl-body">
-          <div class="ptl-meta">
-            <span class="ptl-name">{{ item.label }}</span>
-            <span class="ptl-date">{{ formatDate(item.date) }}</span>
-          </div>
-          @if (item.type === 'acquis') {
-            <p class="ptl-detail">
-              <span class="ptl-niveau-badge ptl-niveau-badge--{{ item.niveau }}">{{ niveauLabel(item.niveau!) }}</span>
-              {{ item.competence }}
-              @if (item.domaine) { <span class="ptl-domaine">{{ item.domaine }}</span> }
-            </p>
-          } @else {
-            <p class="ptl-detail ptl-appreciation-text">{{ item.texte }}</p>
-          }
-          @if ((item.photos?.length ?? 0) > 0) {
-            <div class="ptl-photos">
-              @for (p of item.photos!; track p) {
-                @if (photoUrlsMap()[p]) {
-                  <img [src]="photoUrlsMap()[p]" class="ptl-photo-thumb" alt="Photo activité" loading="lazy" />
-                } @else {
-                  <div class="ptl-photo-skeleton"></div>
+  <!-- Groupes par mois -->
+  @for (group of groupedItems(); track group.key) {
+    <div class="ptl-month-group">
+      <div class="ptl-month-header">
+        <span class="ptl-month-label">{{ group.mois }}</span>
+        <span class="ptl-month-count">{{ group.items.length }}</span>
+      </div>
+
+      <div class="ptl-list">
+        @for (item of group.items; track $index) {
+          <div class="ptl-item"
+               [class.ptl-item--acquis]="item.type === 'acquis'"
+               [class.ptl-item--appreciation]="item.type === 'appreciation'"
+               [class.ptl-item--vie]="item.type === 'vie'"
+               [class.ptl-item--has-photos]="(item.photos?.length ?? 0) > 0">
+            <div class="ptl-left">
+              <div class="ptl-icon">{{ item.icon }}</div>
+              <div class="ptl-line"></div>
+            </div>
+            <div class="ptl-body">
+              <div class="ptl-meta">
+                @if (enfants().length > 1) {
+                  <span class="ptl-name">{{ item.label }}</span>
                 }
+                <span class="ptl-date">{{ formatDate(item.date) }}</span>
+              </div>
+
+              <!-- Acquis -->
+              @if (item.type === 'acquis') {
+                <p class="ptl-detail">
+                  <span class="ptl-niveau-badge ptl-niveau-badge--{{ item.niveau }}">{{ niveauLabel(item.niveau!) }}</span>
+                  {{ item.competence }}
+                  @if (item.domaine) { <span class="ptl-domaine">{{ item.domaine }}</span> }
+                </p>
+              }
+
+              <!-- Appréciation -->
+              @if (item.type === 'appreciation') {
+                <p class="ptl-detail ptl-appreciation-text">{{ item.texte }}</p>
+              }
+
+              <!-- Vie quotidienne -->
+              @if (item.type === 'vie' && item.vq) {
+                <div class="ptl-vq">
+                  @if (item.vq.repas) {
+                    <span class="ptl-vq-chip ptl-vq-chip--repas">
+                      {{ repasIcon(item.vq.repas) }} {{ repasLabel(item.vq.repas) }}
+                    </span>
+                  }
+                  @if (item.vq.sieste) {
+                    <span class="ptl-vq-chip ptl-vq-chip--sieste">
+                      {{ siesteIcon(item.vq.sieste) }} {{ siesteLabel(item.vq.sieste) }}
+                    </span>
+                  }
+                  @if (item.vq.humeur) {
+                    <span class="ptl-vq-chip ptl-vq-chip--humeur">
+                      {{ humeurIcon(item.vq.humeur) }} {{ humeurLabel(item.vq.humeur) }}
+                    </span>
+                  }
+                  @if (item.vq.activites.length) {
+                    <span class="ptl-vq-chip ptl-vq-chip--activite">
+                      🎨 {{ item.vq.activites.join(', ') }}
+                    </span>
+                  }
+                  @if (item.vq.commentaire) {
+                    <p class="ptl-vq-commentaire">💬 {{ item.vq.commentaire }}</p>
+                  }
+                </div>
+              }
+
+              <!-- Photos -->
+              @if ((item.photos?.length ?? 0) > 0) {
+                <div class="ptl-photos">
+                  @for (p of item.photos!; track p) {
+                    @if (photoUrlsMap()[p]) {
+                      <img [src]="photoUrlsMap()[p]" class="ptl-photo-thumb" alt="Photo activité" loading="lazy"
+                           (click)="lightboxUrl.set(photoUrlsMap()[p])" />
+                    } @else {
+                      <div class="ptl-photo-skeleton"></div>
+                    }
+                  }
+                </div>
               }
             </div>
-          }
-        </div>
+          </div>
+        }
       </div>
-    }
-  </div>
+    </div>
+  }
 
 </div>
+
+@if (lightboxUrl()) {
+  <div class="acquis-lightbox" (click)="lightboxUrl.set(null)">
+    <button class="acquis-lightbox-close" (click)="lightboxUrl.set(null)">✕</button>
+    <img [src]="lightboxUrl()!" class="acquis-lightbox-img" (click)="$event.stopPropagation()" />
+  </div>
+}

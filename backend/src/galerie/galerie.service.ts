@@ -16,10 +16,11 @@ export class GalerieService {
     private readonly jwtService: JwtService,
   ) {}
 
-  async findByEcole(ecoleId: string, sectionId?: string, album?: string) {
+  async findByEcole(ecoleId: string, sectionId?: string, album?: string, eleveId?: string) {
     const filter: Record<string, unknown> = { ecoleId: new Types.ObjectId(ecoleId) };
     if (sectionId) filter.sectionId = new Types.ObjectId(sectionId);
     if (album)     filter.album = album;
+    if (eleveId)   filter.eleveId = new Types.ObjectId(eleveId);
     const photos = await this.model.find(filter).sort({ createdAt: -1 }).lean().exec();
 
     return Promise.all(
@@ -37,6 +38,7 @@ export class GalerieService {
     uploadedBy: string,
     sectionId?: string,
     legende?: string,
+    eleveId?: string,
   ) {
     const ext = file.mimetype.split('/')[1] ?? 'jpg';
     const objectPath = `${ecoleId}/galerie/${album}/${uuidv4()}.${ext}`;
@@ -45,6 +47,7 @@ export class GalerieService {
     const photo = await this.model.create({
       ecoleId:    new Types.ObjectId(ecoleId),
       sectionId:  sectionId ? new Types.ObjectId(sectionId) : null,
+      eleveId:    eleveId   ? new Types.ObjectId(eleveId)   : null,
       album,
       minioPath:  objectPath,
       legende:    legende ?? null,

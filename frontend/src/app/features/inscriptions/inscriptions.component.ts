@@ -8,6 +8,7 @@ import { SectionsApiService, Section } from '../../core/services/sections-api.se
 
 import { AuthService } from '../../core/auth/auth.service';
 import { ConfirmService } from '../../core/services/confirm.service';
+import { TranslationService } from '../../core/services/translation.service';
 @Component({
   selector: 'app-inscriptions',
   standalone: true,
@@ -20,6 +21,7 @@ export class InscriptionsComponent implements OnInit {
   private confirmSvc = inject(ConfirmService);
   private elevesApi = inject(ElevesApiService);
   private sectionsApi = inject(SectionsApiService);
+  readonly ts         = inject(TranslationService);
 
   readonly ecoleId = this.auth.currentUser()?.ecoleId ?? '';
 

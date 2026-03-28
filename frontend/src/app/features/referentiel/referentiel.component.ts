@@ -7,6 +7,7 @@ import { ReferentielApiService, CompetenceRef, NiveauSection } from '../../core/
 import { DOMAINES_MATERNELLE } from '../../core/constants/domaines';
 import { AuthService } from '../../core/auth/auth.service';
 import { ConfirmService } from '../../core/services/confirm.service';
+import { TranslationService } from '../../core/services/translation.service';
 
 @Component({
   selector: 'app-referentiel',
@@ -18,6 +19,7 @@ export class ReferentielComponent implements OnInit {
   private api = inject(ReferentielApiService);
   readonly auth = inject(AuthService);
   private confirmSvc = inject(ConfirmService);
+  readonly ts        = inject(TranslationService);
 
   readonly ecoleId = this.auth.currentUser()?.ecoleId ?? '';
 
