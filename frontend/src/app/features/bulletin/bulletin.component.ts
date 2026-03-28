@@ -174,15 +174,37 @@ export class BulletinComponent implements OnInit {
   printingPdf = signal(false);
 
   print(): void {
-    this.printingPdf.set(true);
-    this.elevesApi.exportAcquisPdf(this.eleveId(), this.periode())
-      .pipe(finalize(() => this.printingPdf.set(false)))
-      .subscribe({
-        next: (blob) => {
-          const url = URL.createObjectURL(blob as Blob);
-          window.open(url, '_blank');
-        },
-        error: () => {},
-      });
+    const content = document.querySelector('.bulletin-page');
+    if (!content) return;
+
+    // Récupérer tous les styles de la page
+    const styles = Array.from(document.styleSheets)
+      .flatMap(ss => {
+        try { return Array.from(ss.cssRules).map(r => r.cssText); }
+        catch { return []; }
+      })
+      .join('\n');
+
+    const win = window.open('', '_blank', 'width=900,height=700');
+    if (!win) return;
+
+    win.document.write(`<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="utf-8">
+  <title></title>
+  <style>
+    ${styles}
+    @page { margin: 1.5cm; size: A4; }
+    body { background: white !important; margin: 0; padding: 0; }
+    .bulletin-page { box-shadow: none !important; margin: 0 !important; max-width: none !important; width: 100% !important; }
+  </style>
+</head>
+<body>
+  <div class="bulletin-page">${content.innerHTML}</div>
+  <script>window.onload = function() { window.print(); window.close(); }<\/script>
+</body>
+</html>`);
+    win.document.close();
   }
 }
