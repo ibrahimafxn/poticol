@@ -3077,6 +3077,26 @@ $niveau-colors: (
   &:hover { background: #fee2e2; border-color: #dc2626; }
 }
 
+.btn-delete-acquis {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  border: 1.5px solid #fca5a5;
+  border-radius: 6px;
+  background: transparent;
+  color: #dc2626;
+  font-size: 0.9rem;
+  cursor: pointer;
+  transition: all 0.15s;
+  flex-shrink: 0;
+  line-height: 1;
+
+  &:hover { background: #fee2e2; border-color: #dc2626; }
+}
+
 // ── Détail expandable
 .scard-detail {
   border-top: 1.5px solid #eef2f7;
@@ -6089,10 +6109,55 @@ html.dark .blog-album-card { background: var(--color-surface); }
 .parent-timeline {
   max-width: 780px; margin: 0 auto; padding: 1.5rem 1rem 3rem;
   .ptl-header {
-    margin-bottom: 1.75rem;
+    margin-bottom: 1.25rem;
     h1 { margin: 0.4rem 0 0.2rem; font-size: 1.55rem; font-weight: 800; }
   }
   .ptl-subtitle { color: var(--color-text-light); font-size: 0.88rem; margin: 0; }
+}
+
+/* Filtres */
+.ptl-filters {
+  display: flex; flex-direction: column; gap: 0.5rem;
+  margin-bottom: 1.75rem; padding: 1rem; background: var(--color-surface-alt, #f8f9fa);
+  border-radius: 12px;
+}
+
+.ptl-filter-group {
+  display: flex; flex-wrap: wrap; gap: 0.4rem;
+}
+
+.ptl-pill {
+  font-size: 0.8rem; font-weight: 600; padding: 0.3rem 0.75rem;
+  border-radius: 20px; border: 1.5px solid var(--color-border);
+  background: var(--color-surface); color: var(--color-text-light);
+  cursor: pointer; transition: all 0.15s;
+  &:hover { border-color: var(--color-primary); color: var(--color-primary); }
+  &.ptl-pill--active {
+    background: var(--color-primary); color: #fff; border-color: var(--color-primary);
+  }
+  &.ptl-pill--vie.ptl-pill--active      { background: #0277bd; border-color: #0277bd; }
+  &.ptl-pill--acquis.ptl-pill--active    { background: #2e7d32; border-color: #2e7d32; }
+  &.ptl-pill--appreciation.ptl-pill--active { background: #6a1b9a; border-color: #6a1b9a; }
+}
+
+/* Groupe mois */
+.ptl-month-group { margin-bottom: 0.5rem; }
+
+.ptl-month-header {
+  display: flex; align-items: center; gap: 0.75rem;
+  padding: 0.6rem 0 0.5rem; position: sticky; top: 0;
+  background: var(--color-bg); z-index: 2;
+}
+
+.ptl-month-label {
+  font-size: 0.82rem; font-weight: 800; text-transform: capitalize;
+  color: var(--color-text-light); letter-spacing: 0.04em;
+}
+
+.ptl-month-count {
+  font-size: 0.72rem; font-weight: 700; color: var(--color-text-light);
+  background: var(--color-border); border-radius: 20px;
+  padding: 0.1rem 0.5rem;
 }
 
 .ptl-empty {
@@ -6105,23 +6170,23 @@ html.dark .blog-album-card { background: var(--color-surface); }
 .ptl-item {
   display: flex; gap: 1rem; padding: 1rem 0 1.25rem;
   position: relative;
-
   &.ptl-item--has-photos { padding-bottom: 1.5rem; }
 }
 
 .ptl-left {
-  display: flex; flex-direction: column; align-items: center; flex-shrink: 0; width: 32px;
+  display: flex; flex-direction: column; align-items: center; flex-shrink: 0; width: 36px;
 }
 
 .ptl-icon {
-  font-size: 1.4rem; line-height: 1;
+  font-size: 1.25rem; line-height: 1;
   background: var(--color-surface); border: 2px solid var(--color-border);
   border-radius: 50%; width: 36px; height: 36px;
   display: flex; align-items: center; justify-content: center;
   z-index: 1; flex-shrink: 0;
 
-  .ptl-item--acquis & { border-color: #2e7d32; background: #e8f5e9; }
+  .ptl-item--acquis      & { border-color: #2e7d32; background: #e8f5e9; }
   .ptl-item--appreciation & { border-color: #6a1b9a; background: #f3e5f5; }
+  .ptl-item--vie          & { border-color: #0277bd; background: #e1f5fe; }
 }
 
 .ptl-line {
@@ -6134,7 +6199,7 @@ html.dark .blog-album-card { background: var(--color-surface); }
 .ptl-meta {
   display: flex; align-items: center; gap: 0.6rem; flex-wrap: wrap; margin-bottom: 0.35rem;
   .ptl-name { font-weight: 700; font-size: 0.88rem; }
-  .ptl-date { font-size: 0.75rem; color: var(--color-text-light); }
+  .ptl-date { font-size: 0.78rem; color: var(--color-text-light); text-transform: capitalize; }
 }
 
 .ptl-detail { margin: 0 0 0.5rem; font-size: 0.875rem; color: var(--color-text); display: flex; flex-wrap: wrap; align-items: center; gap: 0.4rem; }
@@ -6151,6 +6216,24 @@ html.dark .blog-album-card { background: var(--color-surface); }
 .ptl-domaine {
   font-size: 0.72rem; background: #e3f2fd; color: #1565c0;
   padding: 0.15rem 0.5rem; border-radius: 20px;
+}
+
+/* Vie quotidienne chips */
+.ptl-vq {
+  display: flex; flex-wrap: wrap; align-items: flex-start; gap: 0.4rem;
+}
+
+.ptl-vq-chip {
+  font-size: 0.78rem; font-weight: 600; padding: 0.2rem 0.6rem; border-radius: 20px;
+  &--repas   { background: #fff8e1; color: #f57f17; }
+  &--sieste  { background: #e8eaf6; color: #3949ab; }
+  &--humeur  { background: #fce4ec; color: #c62828; }
+  &--activite { background: #e0f2f1; color: #00695c; }
+}
+
+.ptl-vq-commentaire {
+  margin: 0.4rem 0 0; font-size: 0.85rem; font-style: italic;
+  color: var(--color-text-light); width: 100%;
 }
 
 .ptl-photos {
@@ -6534,8 +6617,8 @@ html.dark .blog-album-card { background: var(--color-surface); }
 
 /* Sidebar */
 .ann-sidebar {
-  width: 260px;
-  min-width: 240px;
+  width: 280px;
+  min-width: 260px;
   flex-shrink: 0;
   background: var(--color-surface);
   border-right: 1px solid var(--color-border);
@@ -6629,6 +6712,7 @@ html.dark .blog-album-card { background: var(--color-surface); }
   cursor: pointer;
   display: flex;
   align-items: center;
+  flex-shrink: 0;
   &:hover { background: var(--color-primary-dark, #e55a00); }
 }
 
@@ -6690,8 +6774,8 @@ html.dark .blog-album-card { background: var(--color-surface); }
 /* Grille */
 .ann-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
-  gap: 1rem;
+  grid-template-columns: repeat(auto-fill, minmax(190px, 1fr));
+  gap: 1.25rem;
 }
 
 /* Card */
@@ -6714,13 +6798,13 @@ html.dark .blog-album-card { background: var(--color-surface); }
   display: flex;
   align-items: flex-end;
   justify-content: center;
-  padding-top: 1rem;
-  min-height: 120px;
+  padding-top: 1.5rem;
+  min-height: 180px;
 }
 
 .ann-silhouette {
-  width: 80px;
-  height: 80px;
+  width: 110px;
+  height: 110px;
   display: block;
 }
 
@@ -7511,9 +7595,14 @@ html[dir="rtl"] {
 
 .rewind-bg {
   position: absolute; inset: 0;
-  background-size: cover; background-position: center;
+  overflow: hidden;
   animation: rewind-kenburns 4.5s ease-in-out forwards;
   will-change: transform;
+}
+.rewind-bg-img {
+  position: absolute; inset: 0;
+  width: 100%; height: 100%;
+  object-fit: cover; object-position: center;
 }
 @keyframes rewind-kenburns {
   0%   { transform: scale(1)    translate(0, 0); }

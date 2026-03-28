@@ -1,28 +1,28 @@
 <div class="page-container">
 
   <div class="page-header">
-    <h1>🖼️ Galerie photos</h1>
+    <h1>🖼️ {{ ts.t('galerie.title') }}</h1>
     <div style="display:flex;gap:.75rem;align-items:center;flex-wrap:wrap">
       <div class="view-toggle">
         <button class="view-btn" [class.active]="viewMode()==='grille'"
-          (click)="viewMode.set('grille')">⊞ Grille</button>
+          (click)="viewMode.set('grille')">⊞ {{ ts.t('galerie.grille') }}</button>
         <button class="view-btn" [class.active]="viewMode()==='blog'"
-          (click)="viewMode.set('blog'); closeAlbum()">📰 Blog</button>
+          (click)="viewMode.set('blog'); closeAlbum()">📰 {{ ts.t('galerie.blog') }}</button>
         @if (isParent()) {
           <button class="view-btn" [class.active]="viewMode()==='polaroid'"
-            (click)="viewMode.set('polaroid'); closeAlbum()">📷 Polaroid</button>
+            (click)="viewMode.set('polaroid'); closeAlbum()">{{ ts.t('galerie.polaroid') }}</button>
           <button class="view-btn" [class.active]="viewMode()==='saisons'"
-            (click)="viewMode.set('saisons'); closeAlbum()">🍂 Saisons</button>
+            (click)="viewMode.set('saisons'); closeAlbum()">{{ ts.t('galerie.saisonsBtn') }}</button>
         }
       </div>
       @if (isParent() && photos().length > 0) {
-        <button class="btn-rewind" (click)="openRewind()" title="Rewind de l'année">
+        <button class="btn-rewind" (click)="openRewind()" [title]="ts.t('galerie.rewindTitre')">
           ▶ Rewind
         </button>
       }
       @if (isEditor()) {
         <button class="btn-primary" (click)="showForm.set(!showForm())">
-          {{ showForm() ? 'Annuler' : '+ Ajouter des photos' }}
+          {{ showForm() ? ts.t('common.cancel') : '+ ' + ts.t('galerie.ajouterPhotos') }}
         </button>
       }
     </div>
@@ -33,43 +33,52 @@
   <!-- Formulaire upload multi-photos -->
   @if (showForm()) {
     <div class="form-card" style="margin-bottom:1.5rem">
-      <h3>Ajouter des photos</h3>
+      <h3>{{ ts.t('galerie.ajouterPhotos') }}</h3>
       <div class="form-row">
         <div class="form-group" style="flex:2">
-          <label>Album *</label>
+          <label>{{ ts.t('galerie.albumLabel') }}</label>
           <input type="text" [value]="formAlbum()" (input)="formAlbum.set($any($event.target).value)"
-            placeholder="Ex: Sortie parc, Fête de Noël…" list="albums-list" />
+            [placeholder]="ts.t('galerie.albumPlaceholder')" list="albums-list" />
           <datalist id="albums-list">
             @for (a of albums(); track a) { <option [value]="a">{{ a }}</option> }
           </datalist>
         </div>
         <div class="form-group">
-          <label>Section (optionnel)</label>
+          <label>{{ ts.t('galerie.sectionOptionnelle') }}</label>
           <select [value]="formSection()" (change)="formSection.set($any($event.target).value)">
-            <option value="">— Toute l'école —</option>
+            <option value="">{{ ts.t('galerie.touteEcole') }}</option>
             @for (s of sections(); track s._id) {
               <option [value]="s._id">{{ s.nom }} ({{ s.niveau }})</option>
             }
           </select>
         </div>
+        <div class="form-group">
+          <label>{{ ts.t('galerie.eleveOptionnelLabel') }}</label>
+          <select [value]="formEleve()" (change)="formEleve.set($any($event.target).value)">
+            <option value="">{{ ts.t('galerie.aucun') }}</option>
+            @for (e of eleves(); track e._id) {
+              <option [value]="e._id">{{ e.prenom }} {{ e.nom }}</option>
+            }
+          </select>
+        </div>
       </div>
       <div class="form-group">
-        <label>Photos * (JPEG, PNG, WebP — max 10 Mo chacune)</label>
+        <label>{{ ts.t('galerie.photosMax') }}</label>
         <input type="file" accept="image/jpeg,image/png,image/webp,image/gif"
           multiple (change)="onFileSelect($event)" />
       </div>
       @if (selectedFiles().length > 0) {
         <p style="font-size:.82rem;color:var(--color-text-light);margin:.25rem 0 .6rem">
-          {{ selectedFiles().length }} photo(s) — ajoutez une légende pour chacune (optionnel)
+          {{ selectedFiles().length }} {{ ts.t('galerie.legendeOptionnelle') }}
         </p>
         <div class="upload-preview-grid">
           @for (item of selectedFiles(); track item.preview; let i = $index) {
             <div class="upload-preview-item">
               <img [src]="item.preview" [alt]="item.file.name" class="upload-preview-thumb" />
-              <button class="upload-remove-btn" (click)="removeFile(i)" title="Retirer">×</button>
+              <button class="upload-remove-btn" (click)="removeFile(i)" [title]="ts.t('galerie.retirer')">×</button>
               <input type="text" [value]="item.legende"
                 (input)="updateLegende(i, $any($event.target).value)"
-                placeholder="Légende…" class="upload-legende-input" />
+                [placeholder]="ts.t('galerie.legendePlaceholder')" class="upload-legende-input" />
             </div>
           }
         </div>
@@ -78,16 +87,16 @@
         <div class="upload-progress">
           <div class="upload-progress-bar"
             [style.width.%]="(uploadProgress()!.done / uploadProgress()!.total) * 100"></div>
-          <span>{{ uploadProgress()!.done }} / {{ uploadProgress()!.total }} photo(s) uploadée(s)…</span>
+          <span>{{ uploadProgress()!.done }} / {{ uploadProgress()!.total }} {{ ts.t('galerie.uploadEnCours') }}</span>
         </div>
       }
       <div class="form-actions">
         <button class="btn-primary" (click)="uploadPhotos()"
           [disabled]="uploading() || !selectedFiles().length || !formAlbum().trim()">
           @if (uploading()) {
-            {{ uploadProgress()!.done }} / {{ uploadProgress()!.total }} en cours…
+            {{ uploadProgress()!.done }} / {{ uploadProgress()!.total }} {{ ts.t('galerie.enCours') }}
           } @else {
-            Ajouter {{ selectedFiles().length || '' }} photo{{ selectedFiles().length > 1 ? 's' : '' }}
+            {{ ts.t('galerie.ajouterPhotos') }}
           }
         </button>
       </div>
@@ -100,14 +109,14 @@
   @if (viewMode() === 'grille') {
     <div class="search-row" style="margin-bottom:1rem">
       <div class="filter-tabs">
-        <button class="tab-btn" [class.active]="filterAlbum() === ''" (click)="filterAlbum.set('')">Tous les albums</button>
+        <button class="tab-btn" [class.active]="filterAlbum() === ''" (click)="filterAlbum.set('')">{{ ts.t('galerie.tousAlbums') }}</button>
         @for (a of albums(); track a) {
           <button class="tab-btn" [class.active]="filterAlbum() === a" (click)="filterAlbum.set(a)">{{ a }}</button>
         }
       </div>
       @if (sections().length > 1) {
         <select [value]="filterSection()" (change)="filterSection.set($any($event.target).value)" style="font-size:0.85rem">
-          <option value="">Toutes les sections</option>
+          <option value="">{{ ts.t('galerie.touteSections') }}</option>
           @for (s of sections(); track s._id) {
             <option [value]="s._id">{{ s.nom }}</option>
           }
@@ -115,13 +124,13 @@
       }
     </div>
 
-    @if (loading()) { <p class="loading">Chargement…</p> }
+    @if (loading()) { <p class="loading">{{ ts.t('common.loading') }}</p> }
 
     @for (group of photosByAlbum(); track group.album) {
       <section class="galerie-album">
         <div class="galerie-album-header">
           <h2 class="galerie-album-title">📁 {{ group.album }}</h2>
-          <span class="result-count">{{ group.photos.length }} photo(s)</span>
+          <span class="result-count">{{ group.photos.length }} {{ ts.t('galerie.photos') }}</span>
         </div>
         <div class="galerie-grid">
           @for (p of group.photos; track p._id) {
@@ -138,7 +147,7 @@
     }
 
     @if (!loading() && photosByAlbum().length === 0) {
-      <p class="empty">Aucune photo dans la galerie. {{ isEditor() ? 'Commencez par en ajouter !' : '' }}</p>
+      <p class="empty">{{ ts.t('galerie.aucuneGalerie') }} {{ isEditor() ? ts.t('galerie.commencer') : '' }}</p>
     }
   }
 
@@ -147,7 +156,7 @@
   <!-- ══════════════════════════════════════════════════════════════════ -->
   @if (viewMode() === 'blog') {
 
-    @if (loading()) { <p class="loading">Chargement…</p> }
+    @if (loading()) { <p class="loading">{{ ts.t('common.loading') }}</p> }
 
     <!-- ── Liste des albums ─────────────────────────────────────────── -->
     @if (!selectedAlbum()) {
@@ -155,7 +164,7 @@
       @if (sections().length > 1) {
         <div style="margin-bottom:1.25rem">
           <select [value]="filterSection()" (change)="filterSection.set($any($event.target).value)" style="font-size:0.85rem">
-            <option value="">Toutes les sections</option>
+            <option value="">{{ ts.t('galerie.touteSections') }}</option>
             @for (s of sections(); track s._id) {
               <option [value]="s._id">{{ s.nom }}</option>
             }
@@ -164,7 +173,7 @@
       }
 
       @if (!loading() && !blogFeatured()) {
-        <p class="empty">Aucune photo dans la galerie. {{ isEditor() ? 'Commencez par en ajouter !' : '' }}</p>
+        <p class="empty">{{ ts.t('galerie.aucuneGalerie') }} {{ isEditor() ? ts.t('galerie.commencer') : '' }}</p>
       }
 
       <!-- Album à la une -->
@@ -172,10 +181,10 @@
         <div class="blog-hero" (click)="openAlbum(blogFeatured()!.album)">
           <img [src]="blogFeatured()!.photos[0].url" [alt]="blogFeatured()!.album" class="blog-hero-img" />
           <div class="blog-hero-overlay">
-            <span class="blog-hero-badge">✨ Album à la une</span>
+            <span class="blog-hero-badge">{{ ts.t('galerie.albumUne') }}</span>
             <h2 class="blog-hero-title">{{ blogFeatured()!.album }}</h2>
             <p class="blog-hero-sub">
-              {{ blogFeatured()!.photos.length }} photo{{ blogFeatured()!.photos.length > 1 ? 's' : '' }}
+              {{ blogFeatured()!.photos.length }} {{ ts.t('galerie.photos') }}
               @if (sectionNom(blogFeatured()!.photos[0].sectionId)) {
                 · {{ sectionNom(blogFeatured()!.photos[0].sectionId) }}
               }
@@ -183,14 +192,14 @@
             @if (blogFeatured()!.photos[0].legende) {
               <p class="blog-hero-legende">"{{ blogFeatured()!.photos[0].legende }}"</p>
             }
-            <span class="blog-hero-btn">Voir l'album →</span>
+            <span class="blog-hero-btn">{{ ts.t('galerie.voirAlbum') }}</span>
           </div>
         </div>
       }
 
       <!-- Autres albums -->
       @if (blogAlbums().length > 0) {
-        <h3 class="blog-section-title">Tous les albums</h3>
+        <h3 class="blog-section-title">{{ ts.t('galerie.tousLesAlbums') }}</h3>
         <div class="blog-albums-grid">
           @for (a of blogAlbums(); track a.album; let i = $index) {
             <div class="blog-album-card" (click)="openAlbum(a.album)"
@@ -198,7 +207,7 @@
               <div class="blog-album-cover-wrap">
                 <img [src]="a.cover.url" [alt]="a.album" class="blog-album-cover" loading="lazy" />
                 <div class="blog-album-overlay">
-                  <span class="blog-album-count">{{ a.count }} photo{{ a.count > 1 ? 's' : '' }}</span>
+                  <span class="blog-album-count">{{ a.count }} {{ ts.t('galerie.photos') }}</span>
                 </div>
               </div>
               <div class="blog-album-info">
@@ -216,14 +225,14 @@
     <!-- ── Détail album : diaporama ─────────────────────────────────── -->
     @if (selectedAlbum()) {
       <div class="blog-detail-header">
-        <button class="btn-secondary" (click)="closeAlbum()">← Tous les albums</button>
+        <button class="btn-secondary" (click)="closeAlbum()">{{ ts.t('galerie.retourAlbums') }}</button>
         <h2>{{ selectedAlbum() }}</h2>
         <div style="display:flex;align-items:center;gap:.75rem;flex-wrap:wrap">
-          <span class="result-count">{{ albumDetailPhotos().length }} photo(s)</span>
+          <span class="result-count">{{ albumDetailPhotos().length }} {{ ts.t('galerie.photos') }}</span>
           @if (isParent()) {
             <button class="btn-partage" (click)="openPartageModal(selectedAlbum()!)"
               [disabled]="partageLoading()">
-              {{ partageLoading() ? '⏳' : '🔗' }} Partager
+              {{ partageLoading() ? '⏳' : '🔗' }} {{ ts.t('nav.partagerAlbum') }}
             </button>
           }
         </div>
@@ -290,12 +299,12 @@
   <!-- ══════════════════════════════════════════════════════════════════ -->
   @if (viewMode() === 'polaroid') {
 
-    @if (loading()) { <p class="loading">Chargement…</p> }
+    @if (loading()) { <p class="loading">{{ ts.t('common.loading') }}</p> }
 
     <!-- Ma collection (favoris) -->
     @if (favoritePhotos().length > 0) {
       <div class="polaroid-section">
-        <h2 class="polaroid-section-title">❤️ Ma collection <span class="polaroid-count">{{ favoritePhotos().length }}</span></h2>
+        <h2 class="polaroid-section-title">❤️ {{ ts.t('galerie.maCollection') }} <span class="polaroid-count">{{ favoritePhotos().length }}</span></h2>
         <div class="polaroid-wall">
           @for (p of favoritePhotos(); track p._id; let i = $index) {
             <div class="polaroid-card polaroid-card--fav"
@@ -304,7 +313,7 @@
               <img [src]="p.url" [alt]="p.legende ?? p.album" class="polaroid-img" loading="lazy" />
               <div class="polaroid-caption">{{ p.legende ?? p.album }}</div>
               <button class="polaroid-fav-btn polaroid-fav-btn--active"
-                (click)="$event.stopPropagation(); toggleFavorite(p._id)" title="Retirer des favoris">❤️</button>
+                (click)="$event.stopPropagation(); toggleFavorite(p._id)" [title]="ts.t('galerie.retirerFavoris')">❤️</button>
             </div>
           }
         </div>
@@ -325,7 +334,7 @@
               <div class="polaroid-caption">{{ p.legende ?? p.album }}</div>
               <button class="polaroid-fav-btn" [class.polaroid-fav-btn--active]="isFavorite(p._id)"
                 (click)="$event.stopPropagation(); toggleFavorite(p._id)"
-                [title]="isFavorite(p._id) ? 'Retirer des favoris' : 'Ajouter aux favoris'">
+                [title]="isFavorite(p._id) ? ts.t('galerie.retirerFavoris') : ts.t('galerie.ajouterFavoris')">
                 {{ isFavorite(p._id) ? '❤️' : '🤍' }}
               </button>
             </div>
@@ -335,7 +344,7 @@
     }
 
     @if (!loading() && photosByAlbum().length === 0) {
-      <p class="empty">Aucune photo dans la galerie.</p>
+      <p class="empty">{{ ts.t('galerie.aucuneGalerie') }}</p>
     }
   }
 
@@ -346,10 +355,10 @@
   <!-- ══════════════════════════════════════════════════════════════════ -->
   @if (viewMode() === 'saisons') {
 
-    @if (loading()) { <p class="loading">Chargement…</p> }
+    @if (loading()) { <p class="loading">{{ ts.t('common.loading') }}</p> }
 
     @if (!loading() && photosBySaison().length === 0) {
-      <p class="empty">Aucune photo dans la galerie.</p>
+      <p class="empty">{{ ts.t('galerie.aucuneGalerie') }}</p>
     }
 
     @for (saison of photosBySaison(); track saison.key) {
@@ -365,7 +374,7 @@
             <span class="saison-icon">{{ saison.icon }}</span>
             <div>
               <h2 class="saison-title">{{ saison.label }}</h2>
-              <p class="saison-count">{{ saison.photos.length }} photo{{ saison.photos.length > 1 ? 's' : '' }}</p>
+              <p class="saison-count">{{ saison.photos.length }} {{ ts.t('galerie.photos') }}</p>
             </div>
           </div>
         </div>
@@ -405,20 +414,19 @@
     <div class="partage-modal" (click)="$event.stopPropagation()">
       <button class="partage-close" (click)="closePartageModal()">×</button>
       <div class="partage-icon">🔗</div>
-      <h3 class="partage-title">Partager l'album</h3>
+      <h3 class="partage-title">{{ ts.t('galerie.partagerAlbumTitre') }}</h3>
       <p class="partage-album-name">📁 {{ partageAlbum() }}</p>
       <p class="partage-info">
-        Ce lien permet de consulter l'album <strong>sans compte</strong>, pendant 7 jours
-        (expire le {{ partageExpiry() }}).
+        {{ ts.t('galerie.partageInfo1') }} <strong>{{ ts.t('galerie.partageInfoSansCompte') }}</strong>{{ ts.t('galerie.partageInfo2') }} {{ partageExpiry() }}).
       </p>
       <div class="partage-link-box">
         <input class="partage-link-input" [value]="partageLink()" readonly />
         <button class="partage-copy-btn" (click)="copyPartageLink()">
-          {{ partagecopied() ? '✅ Copié !' : '📋 Copier' }}
+          {{ partagecopied() ? ts.t('galerie.copie') : ts.t('galerie.copier') }}
         </button>
       </div>
       <p class="partage-hint">
-        💡 Envoyez ce lien par SMS ou e-mail aux grands-parents.
+        {{ ts.t('galerie.partageHint') }}
       </p>
     </div>
   </div>
@@ -431,9 +439,8 @@
     <!-- Fond Ken Burns -->
     @for (p of rewindPhotos(); track p._id; let i = $index) {
       @if (i === rewindIndex()) {
-        <div class="rewind-bg"
-          [style.background-image]="'url(' + p.url + ')'"
-          [class.rewind-bg--new-chapter]="rewindIsNewChapter()">
+        <div class="rewind-bg" [class.rewind-bg--new-chapter]="rewindIsNewChapter()">
+          <img [src]="p.url" alt="" class="rewind-bg-img" />
         </div>
       }
     }
@@ -445,7 +452,7 @@
     @if (rewindIsNewChapter()) {
       <div class="rewind-chapter">
         <div class="rewind-chapter-month">{{ rewindCurrentMonth() }}</div>
-        <div class="rewind-chapter-count">{{ rewindMonthCount() }} photo{{ rewindMonthCount() > 1 ? 's' : '' }}</div>
+        <div class="rewind-chapter-count">{{ rewindMonthCount() }} {{ ts.t('galerie.photos') }}</div>
       </div>
     }
 
@@ -493,7 +500,7 @@
         <p class="lightbox-legende">{{ lightboxPhoto()!.legende }}</p>
       }
       <p class="lightbox-meta">
-        Album : <strong>{{ lightboxPhoto()!.album }}</strong>
+        {{ ts.t('galerie.album2') }} <strong>{{ lightboxPhoto()!.album }}</strong>
         @if (sectionNom(lightboxPhoto()!.sectionId)) {
           · {{ sectionNom(lightboxPhoto()!.sectionId) }}
         }
