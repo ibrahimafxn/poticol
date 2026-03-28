@@ -16,8 +16,8 @@ import { TranslationService } from '../../core/services/translation.service';
         <a routerLink="/parent-dashboard" routerLinkActive="bn-active" class="bn-item">
           <span class="bn-icon">🏡</span><span class="bn-label">{{ ts.t('bottomNav.accueil') }}</span>
         </a>
-        <a routerLink="/eleves" routerLinkActive="bn-active" class="bn-item">
-          <span class="bn-icon">👧</span><span class="bn-label">{{ ts.t('bottomNav.enfants') }}</span>
+        <a routerLink="/bulletins" routerLinkActive="bn-active" class="bn-item">
+          <span class="bn-icon">📄</span><span class="bn-label">{{ ts.t('nav.bulletin') }}</span>
         </a>
         <a routerLink="/messages" routerLinkActive="bn-active" class="bn-item bn-item--badge">
           <span class="bn-icon">✉️</span>
