@@ -60,9 +60,10 @@ export class ElevesApiService {
     return this.http.get(`${this.base}/${id}/export`, { responseType: 'blob' });
   }
 
-  exportAcquisPdf(id: string, periode?: string) {
+  exportAcquisPdf(id: string, periode?: string, appreciation?: string) {
     let params = new HttpParams();
-    if (periode) params = params.set('periode', periode);
+    if (periode)       params = params.set('periode', periode);
+    if (appreciation)  params = params.set('appreciation', appreciation);
     return this.http.get(`${this.base}/${id}/export-acquis`, { responseType: 'blob', params });
   }
 }

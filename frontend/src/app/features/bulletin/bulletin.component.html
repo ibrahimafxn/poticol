@@ -5,8 +5,32 @@
     <option value="2025-2026">2025-2026</option>
     <option value="2026-2027">2026-2027</option>
   </select>
-  <button class="btn-primary" (click)="print()" [disabled]="loading()">🖨 Imprimer / PDF</button>
+  <button class="btn-secondary btn-sm" (click)="print()" [disabled]="loading()">🖨 Imprimer</button>
+  @if (canEdit) {
+    <button class="btn-primary" (click)="openExportModal()" [disabled]="loading()">📄 Export PDF</button>
+  }
 </div>
+
+<!-- Modal appréciation avant export PDF -->
+@if (showExportModal()) {
+  <div class="bltn-modal-overlay no-print" (click)="showExportModal.set(false)">
+    <div class="bltn-modal" (click)="$event.stopPropagation()">
+      <h3 class="bltn-modal-title">📝 Appréciation générale</h3>
+      <p class="bltn-modal-hint">Ce texte sera inclus dans le PDF exporté.</p>
+      <textarea class="bulletin-apprec-textarea" rows="4"
+                placeholder="Saisir l'appréciation de l'enseignant(e)…"
+                [ngModel]="modalApprec()"
+                (ngModelChange)="modalApprec.set($event)">
+      </textarea>
+      <div class="bltn-modal-actions">
+        <button class="btn-secondary btn-sm" (click)="showExportModal.set(false)">Annuler</button>
+        <button class="btn-primary" (click)="confirmExportPdf()" [disabled]="exportingPdf()">
+          {{ exportingPdf() ? '⏳ Génération…' : '📄 Générer le PDF' }}
+        </button>
+      </div>
+    </div>
+  </div>
+}
 
 @if (loading()) { <p class="loading no-print">Chargement du bulletin…</p> }
 @if (error())   { <p class="error-message no-print">{{ error() }}</p> }

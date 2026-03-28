@@ -36,9 +36,10 @@ export class ExportController {
   async exportAcquisPdf(
     @Param('id') id: string,
     @Query('periode') periode: string | undefined,
+    @Query('appreciation') appreciation: string | undefined,
     @Res() res: Response,
   ) {
-    const buffer = await this.exportService.exportAcquisPdf(id, periode);
+    const buffer = await this.exportService.exportAcquisPdf(id, periode, appreciation);
     const suffix = periode ? `-${periode}` : '';
     res.set({
       'Content-Type':        'application/pdf',

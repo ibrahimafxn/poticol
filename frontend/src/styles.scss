@@ -4483,6 +4483,9 @@ $niveau-colors: (
   .nav-overlay,
   .bulletin-toolbar { display: none !important; }
 
+  /* Bouton Imprimer : masquer pied de page et signatures */
+  .print-no-footer .bulletin-footer { display: none !important; }
+
   body:has(app-nav) main { margin-left: 0 !important; }
   main { padding: 0 !important; }
   body { background: white !important; color: black !important; font-size: 11pt; }
@@ -5754,6 +5757,29 @@ html.dark .blog-album-card { background: var(--color-surface); }
   display: flex; flex-direction: column; gap: 0.35rem; margin-top: 0.25rem;
 }
 
+.radar-svg--clickable {
+  cursor: zoom-in;
+  transition: filter .15s;
+  &:hover { filter: drop-shadow(0 0 6px rgba(99,102,241,.45)); }
+}
+
+.radar-lightbox-card {
+  background: #fff;
+  border-radius: 18px;
+  padding: 2rem;
+  max-width: min(560px, 92vw);
+  width: 100%;
+  box-shadow: 0 8px 40px rgba(0,0,0,.35);
+  cursor: default;
+}
+.radar-lightbox-title {
+  font-size: 1rem; font-weight: 700;
+  margin-bottom: 1rem; text-align: center;
+  color: var(--color-primary);
+}
+.radar-lightbox-svg { width: 100%; height: auto; display: block; }
+.radar-lightbox-legend { display: flex; flex-direction: column; gap: .5rem; margin-top: 1.25rem; }
+
 /* Col 3 : radar + appréciation */
 .pd-enfant-middle {
   flex: 1;
@@ -6189,7 +6215,7 @@ html.dark .blog-album-card { background: var(--color-surface); }
   font-size: 1.1rem; font-weight: 700; color: var(--color-text);
 }
 
-.radar-svg {
+.radar-svg, .radar-lightbox-svg {
   display: block; width: 100%; max-width: 100%; margin: 0 auto;
 
   .radar-grid {
@@ -6197,8 +6223,8 @@ html.dark .blog-album-card { background: var(--color-surface); }
   }
   .radar-axis { stroke: #ddd; stroke-width: 1; }
   .radar-data {
-    fill: rgba(79, 70, 229, 0.18);
-    stroke: #4f46e5; stroke-width: 2.5;
+    fill: rgba(22, 163, 74, 0.2);
+    stroke: #16a34a; stroke-width: 2.5;
     stroke-linejoin: round;
   }
   .radar-label {
@@ -6230,7 +6256,7 @@ html.dark .blog-album-card { background: var(--color-surface); }
 
 .pd-radar-legend-fill {
   display: block; height: 100%; border-radius: 3px;
-  background: linear-gradient(90deg, #4f46e5, #10b981);
+  background: linear-gradient(90deg, #16a34a, #4ade80);
   transition: width 0.6s ease;
 }
 
@@ -7873,3 +7899,17 @@ html[dir="rtl"] {
   &--primary  { background: var(--color-primary); color: #fff; }
   &--secondary { background: #f3f4f6; color: var(--color-text); border: 1px solid #e5e7eb; }
 }
+
+// ── Modal bulletin export PDF ─────────────────────────────────────────────────
+.bltn-modal-overlay {
+  position: fixed; inset: 0; background: rgba(0,0,0,.45);
+  display: flex; align-items: center; justify-content: center; z-index: 9000;
+}
+.bltn-modal {
+  background: var(--color-surface); border-radius: var(--radius-lg);
+  padding: 1.75rem; width: min(480px, 94vw); box-shadow: 0 8px 32px rgba(0,0,0,.18);
+  display: flex; flex-direction: column; gap: 1rem;
+}
+.bltn-modal-title { font-size: 1.1rem; font-weight: 700; color: var(--color-text); margin: 0; }
+.bltn-modal-hint  { font-size: .85rem; color: var(--color-text-light); margin: 0; }
+.bltn-modal-actions { display: flex; justify-content: flex-end; gap: .6rem; }

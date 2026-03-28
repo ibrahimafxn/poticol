@@ -3,6 +3,7 @@ import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { forkJoin } from 'rxjs';
+import { finalize } from 'rxjs/operators';
 import { ElevesApiService, Eleve } from '../../core/services/eleves-api.service';
 import { SectionsApiService, Section } from '../../core/services/sections-api.service';
 import { AcquisApiService, Acquis } from '../../core/services/acquis-api.service';
@@ -46,8 +47,11 @@ export class BulletinComponent implements OnInit {
   appreciation  = signal<Appreciation | null>(null);
   loading       = signal(false);
   error         = signal<string | null>(null);
-  savingApprec  = signal(false);
+  savingApprec      = signal(false);
   appreciationTexte = signal('');
+  showExportModal   = signal(false);
+  exportingPdf      = signal(false);
+  modalApprec       = signal('');
 
   readonly canEdit = this.auth.hasRole('directeur') || this.auth.hasRole('admin') || this.auth.hasRole('enseignant');
 
@@ -145,7 +149,33 @@ export class BulletinComponent implements OnInit {
     });
   }
 
+  openExportModal(): void {
+    this.modalApprec.set(this.appreciationTexte());
+    this.showExportModal.set(true);
+  }
+
+  confirmExportPdf(): void {
+    this.exportingPdf.set(true);
+    this.elevesApi.exportAcquisPdf(this.eleveId(), this.periode(), this.modalApprec().trim() || undefined)
+      .pipe(finalize(() => { this.exportingPdf.set(false); this.showExportModal.set(false); }))
+      .subscribe({
+        next: (blob) => {
+          const url = URL.createObjectURL(blob as Blob);
+          const a = document.createElement('a');
+          a.href = url;
+          a.download = `bulletin-${this.eleve()?.prenom?.toLowerCase() ?? this.eleveId()}-${this.periode()}.pdf`;
+          a.click();
+          URL.revokeObjectURL(url);
+        },
+        error: () => {},
+      });
+  }
+
   print(): void {
+    document.body.classList.add('print-no-footer');
     window.print();
+    window.matchMedia('print').addEventListener('change', (m) => {
+      if (!m.matches) document.body.classList.remove('print-no-footer');
+    }, { once: true });
   }
 }

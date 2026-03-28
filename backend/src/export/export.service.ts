@@ -110,7 +110,7 @@ export class ExportService {
     });
   }
 
-  async exportAcquisPdf(eleveId: string, periode?: string): Promise<Buffer> {
+  async exportAcquisPdf(eleveId: string, periode?: string, appreciation?: string): Promise<Buffer> {
     const eleve = await this.eleveModel.findById(eleveId).lean().exec();
     if (!eleve) throw new NotFoundException('Élève introuvable');
 
@@ -204,8 +204,26 @@ export class ExportService {
         doc.fillColor('black');
       }
 
-      // ── Pied de page ──
+      // ── Appréciation ──
+      if (appreciation?.trim()) {
+        doc.moveDown(0.5);
+        doc.fontSize(13).font('Helvetica-Bold').fillColor('#000').text('Appréciation');
+        doc.moveTo(50, doc.y).lineTo(545, doc.y).stroke(); doc.moveDown(0.4);
+        doc.fontSize(11).font('Helvetica').fillColor('#000').text(appreciation.trim());
+      }
+
+      // ── Signatures ──
       doc.moveDown(2);
+      const sigY = doc.y;
+      doc.fontSize(10).font('Helvetica').fillColor('#000');
+      doc.rect(55,  sigY, 200, 50).stroke();
+      doc.rect(340, sigY, 200, 50).stroke();
+      doc.fontSize(9).fillColor('#555')
+        .text("Signature de l'enseignant(e)", 55,  sigY + 36, { width: 200, align: 'center' })
+        .text('Signature des parents',         340, sigY + 36, { width: 200, align: 'center' });
+
+      // ── Pied de page ──
+      doc.moveDown(4);
       doc.fontSize(8).fillColor('gray')
         .text('Document généré par LadoniSô ENT. Usage pédagogique interne.', { align: 'center' });
 
