@@ -56,14 +56,24 @@
       <div class="cs-section">
         <h3 class="cs-section-title">📤 {{ ts.t('consentements.exportRGPD') }}</h3>
         <p class="cs-info">{{ ts.t('consentements.exportInfo') }} {{ row.enfant.prenom }} {{ ts.t('consentements.exportInfoSuffix') }}</p>
-        <button class="cs-btn" (click)="exportRGPD(row.enfant._id, row.enfant.prenom)"
-                [disabled]="exporting() === row.enfant._id">
-          @if (exporting() === row.enfant._id) {
-            ⏳ {{ ts.t('consentements.exportEnCours') }}
-          } @else {
-            📥 {{ ts.t('consentements.exporterDonnees') }} {{ row.enfant.prenom }}
-          }
-        </button>
+        <div class="cs-export-btns">
+          <button class="cs-btn" (click)="exportRGPD(row.enfant._id, row.enfant.prenom)"
+                  [disabled]="exporting() === row.enfant._id">
+            @if (exporting() === row.enfant._id) {
+              ⏳ {{ ts.t('consentements.exportEnCours') }}
+            } @else {
+              📥 JSON — {{ row.enfant.prenom }}
+            }
+          </button>
+          <button class="cs-btn cs-btn--pdf" (click)="exportRGPDPdf(row.enfant._id, row.enfant.prenom)"
+                  [disabled]="exportingPdf() === row.enfant._id">
+            @if (exportingPdf() === row.enfant._id) {
+              ⏳ Génération PDF…
+            } @else {
+              📄 PDF — {{ row.enfant.prenom }}
+            }
+          </button>
+        </div>
       </div>
 
     </div>

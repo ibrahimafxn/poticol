@@ -59,24 +59,47 @@ export class AnnuaireComponent implements OnInit {
     return map[role] ?? role;
   }
 
-  search = signal('');
-  filterType = signal<'all' | 'eleve' | 'staff'>('all');
-  loading = signal(true);
+  search      = signal('');
+  filterRole    = signal<string>('all');
+  filterSection = signal<string>('all');
+  loading     = signal(true);
 
+  sections    = signal<Section[]>([]);
   private allCards = signal<AnnuaireCard[]>([]);
 
+  readonly roleOptions = [
+    { value: 'all',       label: 'Tous les profils' },
+    { value: 'ELEVE',     label: 'Élèves' },
+    { value: 'PARENT',    label: 'Parents' },
+    { value: 'ENSEIGNANT',label: 'Enseignants' },
+    { value: 'DIRECTEUR', label: 'Directeurs' },
+    { value: 'ATSEM',     label: 'ATSEM' },
+  ];
+
   filtered = computed(() => {
-    const q = this.search().toLowerCase().trim();
-    const t = this.filterType();
+    const q  = this.search().toLowerCase().trim();
+    const r  = this.filterRole();
+    const s  = this.filterSection();
     return this.allCards().filter(c => {
-      const matchType = t === 'all' || c.type === t;
+      const matchRole    = r === 'all' || c.role === r;
+      const matchSection = s === 'all' || c.detail === s;
       const matchQ = !q
         || c.prenom.toLowerCase().includes(q)
         || c.nom.toLowerCase().includes(q)
         || (c.detail ?? '').toLowerCase().includes(q);
-      return matchType && matchQ;
+      return matchRole && matchSection && matchQ;
     });
   });
+
+  hasActiveFilter = computed(() =>
+    this.search() !== '' || this.filterRole() !== 'all' || this.filterSection() !== 'all'
+  );
+
+  resetFilters(): void {
+    this.search.set('');
+    this.filterRole.set('all');
+    this.filterSection.set('all');
+  }
 
   get isParent(): boolean { return this.auth.hasRole('PARENT'); }
 
@@ -95,6 +118,7 @@ export class AnnuaireComponent implements OnInit {
     // Load sections for section name mapping
     this.sectionsApi.getByEcole(ecoleId).subscribe({
       next: (sections) => {
+        this.sections.set(sections);
         const sectionMap = new Map<string, string>(
           sections.map(s => [s._id, `${s.nom} (${s.niveau})`])
         );

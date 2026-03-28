@@ -1,4 +1,4 @@
-import { Injectable, NotFoundException } from '@nestjs/common';
+import { Injectable, NotFoundException, ConflictException } from '@nestjs/common';
 import { InjectModel } from '@nestjs/mongoose';
 import { Model, Types } from 'mongoose';
 import { CompetenceRef, CompetenceRefDocument } from './competence-ref.schema';
@@ -43,8 +43,20 @@ export class ReferentielService {
   }
 
   async remove(id: string) {
-    const doc = await this.model.findByIdAndDelete(id).lean().exec();
+    const doc = await this.model.findById(id).lean().exec();
     if (!doc) throw new NotFoundException('Compétence introuvable');
+
+    const usages = await this.acquisService.countByCompetenceLibelle(
+      doc.ecoleId.toString(),
+      doc.libelle,
+    );
+    if (usages > 0) {
+      throw new ConflictException(
+        `Impossible de supprimer : cette compétence est utilisée dans ${usages} acquis d'élève(s).`,
+      );
+    }
+
+    await this.model.findByIdAndDelete(id).exec();
     return { deleted: true };
   }
 

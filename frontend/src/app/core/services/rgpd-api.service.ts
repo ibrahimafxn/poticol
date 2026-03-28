@@ -10,4 +10,8 @@ export class RgpdApiService {
   exportPortabilite(eleveId: string) {
     return this.http.get<Record<string, unknown>>(`${this.base}/export/${eleveId}`);
   }
+
+  exportPortabilitePdf(eleveId: string) {
+    return this.http.get(`${this.base}/export/${eleveId}/pdf`, { responseType: 'blob' });
+  }
 }

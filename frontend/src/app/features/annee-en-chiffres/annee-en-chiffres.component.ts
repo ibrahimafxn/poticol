@@ -42,13 +42,14 @@ export class AnneeEnChiffresComponent implements OnInit, OnDestroy {
   selectedId   = signal<string | null>(null);
   loading      = signal(true);
   stats        = signal<Stat[]>([]);
-  displayed    = signal<Record<string, number>>({});
+  displayed    = signal<Record<string, number | undefined>>({});
   domainesData = signal<{ key: string; acquis: number; total: number }[]>([]);
   humeurData   = signal({ heureux: 0, neutre: 0, triste: 0, total: 0 });
+  photos       = signal<GaleriePhoto[]>([]);
 
   private animIntervals: ReturnType<typeof setInterval>[] = [];
 
-  readonly selectedEnfant = computed(() =>
+  readonly selectedEnfant = computed((): Eleve | null =>
     this.enfants().find(e => e._id === this.selectedId()) ?? this.enfants()[0] ?? null
   );
 
@@ -139,6 +140,8 @@ export class AnneeEnChiffresComponent implements OnInit, OnDestroy {
       triste:  vq.filter(r => r.humeur === 'triste').length,
       total:   vq.filter(r => r.humeur !== null).length,
     });
+
+    this.photos.set(galerie);
 
     this.domainesData.set(this.DOMAINS.map(key => ({
       key,

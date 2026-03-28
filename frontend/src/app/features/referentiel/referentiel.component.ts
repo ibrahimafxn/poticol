@@ -266,7 +266,10 @@ export class ReferentielComponent implements OnInit {
           this.success.set('Compétence supprimée.');
           this.load();
         },
-        error: () => this.error.set('Impossible de supprimer la compétence.'),
+        error: (err) => {
+          const msg: string = err?.error?.message ?? '';
+          this.error.set(msg.includes('acquis') ? msg : 'Impossible de supprimer la compétence.');
+        },
       });
   }
 }

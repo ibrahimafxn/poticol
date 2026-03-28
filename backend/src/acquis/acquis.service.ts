@@ -153,6 +153,13 @@ export class AcquisService {
     return { eleves: rows, totaux };
   }
 
+  async countByCompetenceLibelle(ecoleId: string, libelle: string): Promise<number> {
+    return this.acquisModel.countDocuments({
+      ecoleId:    new Types.ObjectId(ecoleId),
+      competence: libelle,
+    }).exec();
+  }
+
   async getSynthese(eleveId: string, periode: string) {
     const items = await this.acquisModel
       .find({ eleveId: new Types.ObjectId(eleveId), periode })

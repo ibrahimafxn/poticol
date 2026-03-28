@@ -1,4 +1,6 @@
 import { Injectable, NotFoundException } from '@nestjs/common';
+// eslint-disable-next-line @typescript-eslint/no-require-imports
+const PDFDocument = require('pdfkit') as typeof import('pdfkit');
 import { InjectModel } from '@nestjs/mongoose';
 import { Model, Types } from 'mongoose';
 import { Eleve, EleveDocument } from '../eleves/eleve.schema';
@@ -73,6 +75,127 @@ export class RgpdService {
         corps: this.crypto.decryptIfPresent(m.corps as string) ?? '',
       })),
     };
+  }
+
+  /** Art.20 — Export portabilité PDF */
+  async exportPortabilitePdf(eleveId: string): Promise<Buffer> {
+    const data = await this.exportPortabilite(eleveId);
+    const eleve = data.eleve as Record<string, unknown>;
+    const presences = data.presences as unknown[];
+    const acquis = data.acquis as unknown as Record<string, unknown>[];
+    const messages = data.messages as Record<string, unknown>[];
+
+    return new Promise<Buffer>((resolve, reject) => {
+      const doc = new PDFDocument({ margin: 50 });
+      const chunks: Buffer[] = [];
+      doc.on('data', (c: Buffer) => chunks.push(c));
+      doc.on('end', () => resolve(Buffer.concat(chunks)));
+      doc.on('error', reject);
+
+      const line = () => doc.moveTo(50, doc.y).lineTo(545, doc.y).stroke('#cccccc').moveDown(0.5);
+      const section = (title: string) => {
+        doc.moveDown(0.8);
+        doc.fontSize(12).font('Helvetica-Bold').fillColor('#1a1a2e').text(title);
+        line();
+        doc.fontSize(10).font('Helvetica').fillColor('#333');
+      };
+
+      // En-tête
+      doc.fontSize(18).font('Helvetica-Bold').fillColor('#e55a00')
+        .text('LadoniSô — Export RGPD (Art. 20)', { align: 'center' });
+      doc.fontSize(9).font('Helvetica').fillColor('#666')
+        .text(`Généré le : ${new Date().toLocaleDateString('fr-FR', { day: 'numeric', month: 'long', year: 'numeric' })}`, { align: 'center' });
+      doc.moveDown(0.5);
+      doc.fontSize(9).fillColor('#888')
+        .text('Document confidentiel — Données personnelles au sens du RGPD (UE) 2016/679', { align: 'center' });
+      doc.moveDown(1);
+
+      // Identité
+      section('Identité de l\'enfant');
+      doc.text(`Prénom : ${String(eleve.prenom ?? '—')}`);
+      doc.text(`Nom : ${String(eleve.nom ?? '—')}`);
+      if (eleve.dateNaissance) {
+        doc.text(`Date de naissance : ${new Date(String(eleve.dateNaissance)).toLocaleDateString('fr-FR')}`);
+      }
+      doc.text(`Statut : ${eleve['actif'] ? 'Actif' : 'Archivé'}`);
+
+      // Consentement image
+      section('Consentement droit à l\'image');
+      const consent = eleve['consentementImage'] as Record<string, unknown> | null | undefined;
+      if (consent) {
+        doc.text(`Accord : ${consent['accord'] ? 'Accordé' : 'Refusé'}`);
+        if (consent['date']) doc.text(`Date : ${new Date(String(consent['date'])).toLocaleDateString('fr-FR')}`);
+        if (consent['revokedAt']) doc.text(`Révoqué le : ${new Date(String(consent['revokedAt'])).toLocaleDateString('fr-FR')}`);
+      } else {
+        doc.text('Aucun consentement enregistré.');
+      }
+
+      // Santé / PAI
+      section('Données de santé / PAI');
+      const sante = eleve['sante'] as Record<string, unknown> | null | undefined;
+      if (sante) {
+        doc.text(`Allergies : ${String(sante['allergies'] ?? 'Aucune')}`);
+        doc.text(`Pathologies : ${String(sante['pathologies'] ?? 'Aucune')}`);
+        doc.text(`Traitements : ${String(sante['traitements'] ?? 'Aucun')}`);
+        doc.text(`Médecin contact : ${String(sante['medecinContact'] ?? 'Non renseigné')}`);
+      } else {
+        doc.text('Aucune donnée de santé enregistrée.');
+      }
+
+      // Présences
+      section(`Présences (${presences.length} enregistrement(s))`);
+      if (presences.length === 0) {
+        doc.text('Aucune présence enregistrée.');
+      } else {
+        const presents = presences.filter((p) => (p as Record<string, unknown>)['present'] === true).length;
+        const absents  = presences.length - presents;
+        doc.text(`Total : ${presences.length}  |  Présents : ${presents}  |  Absents : ${absents}`);
+      }
+
+      // Acquis
+      section(`Acquis scolaires (${acquis.length} compétence(s))`);
+      if (acquis.length === 0) {
+        doc.text('Aucun acquis enregistré.');
+      } else {
+        const niveauLabel: Record<string, string> = {
+          acquis: 'Acquis', en_cours: "En cours d'acquisition", non_evalue: 'Non évalué',
+        };
+        // Grouper par domaine
+        const byDomaine: Record<string, typeof acquis> = {};
+        for (const a of acquis) {
+          const d = String(a['domaine'] ?? 'Général');
+          if (!byDomaine[d]) byDomaine[d] = [];
+          byDomaine[d].push(a);
+        }
+        for (const [domaine, items] of Object.entries(byDomaine)) {
+          doc.moveDown(0.3).font('Helvetica-Bold').text(domaine).font('Helvetica');
+          for (const a of items) {
+            const niveau = niveauLabel[String(a['niveau'])] ?? String(a['niveau']);
+            doc.text(`  • ${String(a['competence'])} — ${niveau} (${String(a['periode'] ?? '—')})`);
+          }
+        }
+      }
+
+      // Messages
+      section(`Messages envoyés (${messages.length})`);
+      if (messages.length === 0) {
+        doc.text('Aucun message envoyé.');
+      } else {
+        for (const m of messages.slice(0, 10)) {
+          const date = m['createdAt'] ? new Date(String(m['createdAt'])).toLocaleDateString('fr-FR') : '—';
+          doc.text(`  • [${date}] ${String(m['sujet'] ?? '(sans sujet)')}`);
+        }
+        if (messages.length > 10) doc.text(`  … et ${messages.length - 10} autre(s).`);
+      }
+
+      // Pied de page RGPD
+      doc.moveDown(1.5);
+      line();
+      doc.fontSize(8).fillColor('#999')
+        .text('Ce document a été généré automatiquement conformément à l\'Art. 20 du RGPD (droit à la portabilité des données).', { align: 'center' });
+
+      doc.end();
+    });
   }
 
   /** Art.17 — Droit à l'oubli (anonymisation complète) */

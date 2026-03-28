@@ -26,8 +26,9 @@ export class ConsentsComponent implements OnInit {
 
   rows     = signal<EnfantConsent[]>([]);
   loading  = signal(true);
-  exporting = signal<string | null>(null);  // eleveId en cours d'export
-  exportMsg = signal<string | null>(null);
+  exporting    = signal<string | null>(null);   // eleveId en cours d'export JSON
+  exportingPdf = signal<string | null>(null);   // eleveId en cours d'export PDF
+  exportMsg    = signal<string | null>(null);
 
   ngOnInit(): void {
     this.elevesApi.getEleves(this.ecoleId).subscribe({
@@ -70,6 +71,27 @@ export class ConsentsComponent implements OnInit {
       error: () => {
         this.exporting.set(null);
         this.exportMsg.set('Erreur lors de l\'export.');
+      },
+    });
+  }
+
+  exportRGPDPdf(eleveId: string, prenom: string): void {
+    this.exportingPdf.set(eleveId);
+    this.exportMsg.set(null);
+    this.rgpdApi.exportPortabilitePdf(eleveId).subscribe({
+      next: (blob) => {
+        const url = URL.createObjectURL(blob as Blob);
+        const a   = document.createElement('a');
+        a.href     = url;
+        a.download = `export-rgpd-${prenom.toLowerCase()}.pdf`;
+        a.click();
+        URL.revokeObjectURL(url);
+        this.exportingPdf.set(null);
+        this.exportMsg.set(`PDF de ${prenom} exporté.`);
+      },
+      error: () => {
+        this.exportingPdf.set(null);
+        this.exportMsg.set('Erreur lors de l\'export PDF.');
       },
     });
   }

@@ -1,8 +1,9 @@
 import {
   Controller, Get, Delete, Post,
-  Param, Body, UseGuards, Request,
+  Param, Body, UseGuards, Request, Res,
   HttpCode, HttpStatus,
 } from '@nestjs/common';
+import type { Response } from 'express';
 import { RgpdService } from './rgpd.service';
 import { OppositionDto } from './dto/opposition.dto';
 import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
@@ -34,6 +35,29 @@ export class RgpdController {
       .log(ActionLog.EXPORT, `rgpd-export:${eleveId}`, { userId: req.user.userId, userEmail: req.user.email, ecoleId: req.user.ecoleId ?? '' })
       .catch(() => {});
     return data;
+  }
+
+  /**
+   * GET /api/v1/rgpd/export/:eleveId/pdf — Art.20 portabilité PDF
+   * Accès : PARENT (son enfant), DIRECTEUR, ADMIN
+   */
+  @Get('export/:eleveId/pdf')
+  @Roles(Role.PARENT, Role.DIRECTEUR, Role.ADMIN)
+  async exportPortabilitePdf(
+    @Param('eleveId') eleveId: string,
+    @Request() req: AuthRequest,
+    @Res() res: Response,
+  ) {
+    const buffer = await this.rgpdService.exportPortabilitePdf(eleveId);
+    this.logsService
+      .log(ActionLog.EXPORT, `rgpd-export-pdf:${eleveId}`, { userId: req.user.userId, userEmail: req.user.email, ecoleId: req.user.ecoleId ?? '' })
+      .catch(() => {});
+    res.set({
+      'Content-Type': 'application/pdf',
+      'Content-Disposition': `attachment; filename="rgpd-${eleveId}.pdf"`,
+      'Content-Length': buffer.length,
+    });
+    res.end(buffer);
   }
 
   /**

@@ -1,5 +1,6 @@
 import { Component, inject, signal, computed, OnInit, OnDestroy } from '@angular/core';
 import { CommonModule } from '@angular/common';
+import { ActivatedRoute } from '@angular/router';
 import { finalize, Subscription } from 'rxjs';
 import { PaginationComponent } from '../../shared/pagination/pagination.component';
 import { smartFilter, paginate } from '../../shared/utils/smart-filter';
@@ -25,6 +26,7 @@ export class MessagesComponent implements OnInit, OnDestroy {
   private confirmSvc     = inject(ConfirmService);
   private unreadMessages = inject(UnreadMessagesService);
   private chatSocket     = inject(ChatSocketService);
+  private route          = inject(ActivatedRoute);
 
   private socketSubs: Subscription[] = [];
 
@@ -90,6 +92,24 @@ export class MessagesComponent implements OnInit, OnDestroy {
     this.loadInbox();
     this.loadUnread();
     this.subscribeToSocket();
+    this.handleQueryParams();
+  }
+
+  private handleQueryParams(): void {
+    const toId = this.route.snapshot.queryParamMap.get('to');
+    if (!toId) return;
+    this.destMode.set('tous');
+    this.showCompose.set(true);
+    this.usersLoading.set(true);
+    this.familleApi.listUsers(undefined).subscribe({
+      next: (users) => {
+        this.usersList.set(users);
+        this.usersLoading.set(false);
+        const found = users.find(u => u._id === toId);
+        if (found) this.newDestinataire.set(found._id);
+      },
+      error: () => this.usersLoading.set(false),
+    });
   }
 
   ngOnDestroy(): void {
