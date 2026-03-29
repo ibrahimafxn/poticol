@@ -1,0 +1,543 @@
+<div class="page-container">
+
+  <!-- ─────────────── EN-TÊTE ─────────────── -->
+  <div class="page-header">
+    <div>
+      <h1>🎬 {{ ts.t('animations.title') }}</h1>
+      <p style="color:var(--color-text-light);margin-top:.25rem;font-size:.9rem">
+        {{ ts.t('animations.subtitle') }}
+      </p>
+    </div>
+    @if (isEditor()) {
+      <button class="btn-primary" (click)="showForm.set(!showForm())">
+        {{ showForm() ? ts.t('common.cancel') : '+ ' + ts.t('animations.creer') }}
+      </button>
+    }
+  </div>
+
+  @if (error()) { <div class="error-message">{{ error() }}</div> }
+
+  <!-- ─────────────── FORMULAIRE DE CRÉATION ─────────────── -->
+  @if (showForm()) {
+    <div class="form-card anim-form" style="margin-bottom:1.5rem">
+      <h3>🎬 {{ ts.t('animations.nouvelleAnimation') }}</h3>
+
+      <div class="form-row">
+        <div class="form-group" style="flex:2">
+          <label>{{ ts.t('animations.titreLabel') }} *</label>
+          <input type="text" [value]="formTitre()"
+            (input)="formTitre.set($any($event.target).value)"
+            [placeholder]="ts.t('animations.titrePlaceholder')" />
+        </div>
+        <div class="form-group" style="flex:3">
+          <label>{{ ts.t('animations.descriptionLabel') }}</label>
+          <input type="text" [value]="formDesc()"
+            (input)="formDesc.set($any($event.target).value)"
+            [placeholder]="ts.t('animations.descriptionPlaceholder')" />
+        </div>
+      </div>
+
+      <div class="form-row">
+        <div class="form-group">
+          <label>{{ ts.t('animations.classeOptionnelle') }}</label>
+          <select [value]="formSection()" (change)="formSection.set($any($event.target).value); formEleve.set('')">
+            <option value="">{{ ts.t('animations.touteEcole') }}</option>
+            @for (s of sections(); track s._id) {
+              <option [value]="s._id">{{ s.nom }} ({{ s.niveau }})</option>
+            }
+          </select>
+        </div>
+        <div class="form-group">
+          <label>{{ ts.t('animations.eleveOptionnel') }}</label>
+          <select [value]="formEleve()" (change)="formEleve.set($any($event.target).value); formSection.set('')"
+            [disabled]="!!formSection()">
+            <option value="">{{ ts.t('animations.aucun') }}</option>
+            @for (e of eleves(); track e._id) {
+              <option [value]="e._id">{{ e.prenom }} {{ e.nom }}</option>
+            }
+          </select>
+        </div>
+      </div>
+
+      <!-- Zone de dépôt fichiers -->
+      <div class="anim-dropzone" (click)="fileInput.click()">
+        <span class="anim-drop-icon">📁</span>
+        <span>{{ ts.t('animations.deposerFichiers') }}</span>
+        <span style="font-size:.8rem;color:var(--color-text-light)">
+          {{ ts.t('animations.formatsAcceptes') }}
+        </span>
+        <input #fileInput type="file" multiple accept="image/*,video/*"
+          style="display:none" (change)="onFileSelect($event)" />
+      </div>
+
+      <!-- Aperçus fichiers sélectionnés -->
+      @if (selectedFiles().length > 0) {
+        <div class="anim-previews">
+          @for (item of selectedFiles(); track item.file.name; let i = $index) {
+            <div class="anim-preview-item">
+              @if (item.preview) {
+                <img [src]="item.preview" alt="" />
+              } @else {
+                <div class="anim-video-thumb">🎬</div>
+              }
+              <span class="anim-preview-name" [title]="item.file.name">
+                {{ item.file.name.length > 18 ? item.file.name.slice(0,15) + '…' : item.file.name }}
+              </span>
+              <button class="anim-preview-remove" (click)="removeFile(i)" title="Retirer">✕</button>
+            </div>
+          }
+        </div>
+        <p style="font-size:.85rem;color:var(--color-text-light);margin:.25rem 0 .5rem">
+          {{ selectedFiles().length }} {{ ts.t('animations.fichierSelectionne') }}
+        </p>
+      }
+
+      <!-- Barre de progression upload -->
+      @if (uploadProgress()) {
+        <div class="anim-upload-bar">
+          <div class="anim-upload-fill"
+            [style.width.%]="(uploadProgress()!.done / uploadProgress()!.total) * 100">
+          </div>
+          <span class="anim-upload-label">
+            {{ uploadProgress()!.done }} / {{ uploadProgress()!.total }}
+          </span>
+        </div>
+      }
+
+      <div style="display:flex;gap:.75rem;margin-top:1rem">
+        <button class="btn-primary"
+          [disabled]="uploading() || !formTitre().trim() || !selectedFiles().length"
+          (click)="createAnimation()">
+          {{ uploading() ? ts.t('animations.envoi') : ts.t('animations.publier') }}
+        </button>
+        <button class="btn-secondary" (click)="showForm.set(false)">
+          {{ ts.t('common.cancel') }}
+        </button>
+      </div>
+    </div>
+  }
+
+  <!-- ─────────────── CHARGEMENT ─────────────── -->
+  @if (loading()) {
+    <div class="loading-spinner">{{ ts.t('common.loading') }}</div>
+  }
+
+  <!-- ─────────────── LISTE VIDE ─────────────── -->
+  @if (!loading() && animations().length === 0) {
+    <div class="empty-state">
+      <div class="empty-state-icon">🎬</div>
+      <p>{{ ts.t('animations.aucuneAnimation') }}</p>
+      @if (isEditor()) {
+        <button class="btn-primary" (click)="showForm.set(true)">
+          + {{ ts.t('animations.creer') }}
+        </button>
+      }
+    </div>
+  }
+
+  <!-- ─────────────── GRILLE DES ANIMATIONS ─────────────── -->
+  @if (!loading() && animations().length > 0) {
+    <div class="anim-grid">
+      @for (anim of animations(); track anim._id) {
+        <div class="anim-card" (click)="openPlayer(anim)">
+
+          <!-- Couverture -->
+          <div class="anim-card-cover">
+            @if (coverUrl(anim)) {
+              <img [src]="coverUrl(anim)" [alt]="anim.titre" loading="lazy" />
+            } @else {
+              <div class="anim-card-cover-placeholder">🎬</div>
+            }
+            <!-- Badge nombre de médias -->
+            <span class="anim-media-badge">
+              {{ anim.medias.length }}
+              {{ anim.medias.length > 1 ? ts.t('animations.medias') : ts.t('animations.media') }}
+            </span>
+            <!-- Overlay play -->
+            <div class="anim-play-overlay">
+              <span class="anim-play-btn">▶</span>
+            </div>
+          </div>
+
+          <!-- Infos -->
+          <div class="anim-card-body">
+            <h3 class="anim-card-titre">{{ anim.titre }}</h3>
+            @if (anim.description) {
+              <p class="anim-card-desc">{{ anim.description }}</p>
+            }
+            <div class="anim-card-meta">
+              @if (anim.sectionId) {
+                <span class="anim-tag anim-tag-section">🏛️ {{ sectionNom(anim.sectionId) }}</span>
+              }
+              @if (anim.eleveId) {
+                <span class="anim-tag anim-tag-eleve">👧 {{ eleveNom(anim.eleveId) }}</span>
+              }
+              @if (!anim.sectionId && !anim.eleveId) {
+                <span class="anim-tag">🏫 {{ ts.t('animations.touteEcole') }}</span>
+              }
+              <span class="anim-card-date">{{ formatDate(anim.createdAt) }}</span>
+            </div>
+          </div>
+
+          <!-- Actions -->
+          @if (isEditor()) {
+            <div class="anim-card-actions" (click)="$event.stopPropagation()">
+              <button class="btn-danger-sm" (click)="deleteAnimation(anim)"
+                [title]="ts.t('common.delete')">🗑️</button>
+            </div>
+          }
+        </div>
+      }
+    </div>
+  }
+
+</div>
+
+<!-- ═════════════════════════════════════════════
+     PLAYER IMMERSIF
+═════════════════════════════════════════════ -->
+@if (playerActive() && playerAnim()) {
+  <div class="anim-player" (click)="closePlayer()">
+    <div class="anim-player-inner" (click)="$event.stopPropagation()">
+
+      <!-- Bouton fermer -->
+      <button class="anim-player-close" (click)="closePlayer()">✕</button>
+
+      <!-- Titre -->
+      <div class="anim-player-header">
+        <span class="anim-player-titre">🎬 {{ playerAnim()!.titre }}</span>
+        @if (playerAnim()!.sectionId) {
+          <span class="anim-tag">🏛️ {{ sectionNom(playerAnim()!.sectionId) }}</span>
+        }
+        @if (playerAnim()!.eleveId) {
+          <span class="anim-tag">👧 {{ eleveNom(playerAnim()!.eleveId) }}</span>
+        }
+      </div>
+
+      <!-- Zone média -->
+      <div class="anim-player-stage">
+        @if (isPhoto(playerMedia())) {
+          <img
+            [src]="playerMedia()!.url"
+            [alt]="playerMedia()!.legende ?? ''"
+            [class]="'anim-kb ' + playerKbClass()"
+          />
+        } @else if (playerMedia()?.type === 'video') {
+          <video
+            [src]="playerMedia()!.url"
+            class="anim-player-video"
+            autoplay
+            controls
+            (ended)="onVideoEnded()"
+          ></video>
+        }
+
+        <!-- Légende -->
+        @if (playerMedia()?.legende) {
+          <div class="anim-player-legende">{{ playerMedia()!.legende }}</div>
+        }
+
+        <!-- Flèches -->
+        @if (playerIndex() > 0) {
+          <button class="anim-arrow anim-arrow-left" (click)="prevMedia()">‹</button>
+        }
+        @if (playerIndex() < playerAnim()!.medias.length - 1) {
+          <button class="anim-arrow anim-arrow-right" (click)="nextMedia()">›</button>
+        }
+      </div>
+
+      <!-- Barre de progression + contrôles -->
+      <div class="anim-player-footer">
+        <!-- Points de navigation -->
+        <div class="anim-player-dots">
+          @for (m of playerAnim()!.medias; track m.minioPath; let i = $index) {
+            <button
+              class="anim-dot"
+              [class.active]="i === playerIndex()"
+              [class.is-video]="m.type === 'video'"
+              (click)="goToMedia(i)"
+            ></button>
+          }
+        </div>
+
+        <!-- Barre de progression globale -->
+        <div class="anim-progress-bar">
+          <div class="anim-progress-fill" [style.width.%]="playerProgress()"></div>
+        </div>
+
+        <!-- Compteur -->
+        <span class="anim-player-counter">
+          {{ playerIndex() + 1 }} / {{ playerAnim()!.medias.length }}
+        </span>
+
+        <!-- Play / Pause (pour photos) -->
+        @if (isPhoto(playerMedia())) {
+          <button class="anim-playpause" (click)="togglePlayPause()">
+            {{ playerPlaying() ? '⏸' : '▶' }}
+          </button>
+        }
+      </div>
+
+    </div>
+  </div>
+}
+
+<!-- ════════════════════════ STYLES ════════════════════════ -->
+<style>
+/* ── Grille ── */
+.anim-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+  gap: 1.5rem;
+  margin-top: 1rem;
+}
+
+/* ── Card ── */
+.anim-card {
+  background: var(--color-surface);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow);
+  overflow: hidden;
+  cursor: pointer;
+  transition: transform .2s, box-shadow .2s;
+  position: relative;
+}
+.anim-card:hover { transform: translateY(-4px); box-shadow: var(--shadow-md); }
+
+.anim-card-cover {
+  position: relative;
+  height: 200px;
+  background: #1e1b4b;
+  overflow: hidden;
+}
+.anim-card-cover img {
+  width: 100%; height: 100%;
+  object-fit: cover;
+  transition: transform .4s;
+}
+.anim-card:hover .anim-card-cover img { transform: scale(1.05); }
+.anim-card-cover-placeholder {
+  display: flex; align-items: center; justify-content: center;
+  height: 100%; font-size: 3rem;
+}
+.anim-media-badge {
+  position: absolute; top: .6rem; right: .6rem;
+  background: rgba(0,0,0,.6); color: #fff;
+  font-size: .75rem; padding: .2rem .6rem; border-radius: 20px;
+}
+.anim-play-overlay {
+  position: absolute; inset: 0;
+  display: flex; align-items: center; justify-content: center;
+  background: rgba(0,0,0,0); transition: background .2s;
+}
+.anim-card:hover .anim-play-overlay { background: rgba(0,0,0,.3); }
+.anim-play-btn {
+  font-size: 2.5rem; color: #fff; opacity: 0;
+  text-shadow: 0 2px 8px rgba(0,0,0,.5);
+  transition: opacity .2s;
+}
+.anim-card:hover .anim-play-btn { opacity: 1; }
+
+.anim-card-body { padding: 1rem 1rem .5rem; }
+.anim-card-titre { font-size: 1rem; font-weight: 700; margin: 0 0 .35rem; }
+.anim-card-desc {
+  font-size: .82rem; color: var(--color-text-light);
+  margin: 0 0 .5rem;
+  display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;
+}
+.anim-card-meta { display: flex; flex-wrap: wrap; gap: .4rem; align-items: center; margin-top: .25rem; }
+.anim-card-date { font-size: .75rem; color: var(--color-text-light); margin-left: auto; }
+
+.anim-tag {
+  font-size: .75rem; padding: .2rem .6rem;
+  background: var(--color-primary-light); color: var(--color-primary);
+  border-radius: 20px; font-weight: 600;
+}
+.anim-tag-section { background: #e0f2fe; color: #0369a1; }
+.anim-tag-eleve   { background: #fef3c7; color: #92400e; }
+
+.anim-card-actions {
+  position: absolute; top: .6rem; left: .6rem;
+  display: flex; gap: .4rem; opacity: 0; transition: opacity .2s;
+}
+.anim-card:hover .anim-card-actions { opacity: 1; }
+
+.btn-danger-sm {
+  background: rgba(239,68,68,.85); color: #fff;
+  border: none; border-radius: 8px; padding: .3rem .5rem;
+  cursor: pointer; font-size: .85rem; transition: background .15s;
+}
+.btn-danger-sm:hover { background: var(--color-danger-dark); }
+
+/* ── Formulaire ── */
+.anim-form { animation: fadeSlideDown .25s ease; }
+@keyframes fadeSlideDown { from { opacity:0; transform:translateY(-8px); } to { opacity:1; transform:none; } }
+
+.anim-dropzone {
+  border: 2px dashed var(--color-border);
+  border-radius: var(--radius);
+  padding: 1.5rem;
+  display: flex; flex-direction: column; align-items: center; gap: .4rem;
+  cursor: pointer; transition: border-color .2s, background .2s;
+  margin-top: .75rem;
+}
+.anim-dropzone:hover { border-color: var(--color-primary); background: var(--color-primary-light); }
+.anim-drop-icon { font-size: 2rem; }
+
+.anim-previews {
+  display: flex; flex-wrap: wrap; gap: .75rem; margin-top: .75rem;
+}
+.anim-preview-item {
+  position: relative; width: 80px; text-align: center;
+}
+.anim-preview-item img {
+  width: 80px; height: 80px; object-fit: cover;
+  border-radius: 8px; display: block;
+}
+.anim-video-thumb {
+  width: 80px; height: 80px; border-radius: 8px;
+  background: #1e1b4b; display: flex; align-items: center;
+  justify-content: center; font-size: 2rem;
+}
+.anim-preview-name {
+  display: block; font-size: .7rem; color: var(--color-text-light);
+  margin-top: .2rem; word-break: break-all;
+}
+.anim-preview-remove {
+  position: absolute; top: -6px; right: -6px;
+  width: 20px; height: 20px; border-radius: 50%;
+  background: var(--color-danger); color: #fff;
+  border: none; cursor: pointer; font-size: .7rem;
+  display: flex; align-items: center; justify-content: center;
+}
+
+.anim-upload-bar {
+  height: 8px; border-radius: 4px;
+  background: var(--color-border); position: relative; overflow: hidden;
+  margin-top: .75rem;
+}
+.anim-upload-fill {
+  height: 100%; background: var(--color-primary);
+  border-radius: 4px; transition: width .3s;
+}
+.anim-upload-label {
+  position: absolute; right: 0; top: -1.2rem;
+  font-size: .75rem; color: var(--color-text-light);
+}
+
+/* ── Player ── */
+.anim-player {
+  position: fixed; inset: 0; z-index: 9000;
+  background: rgba(0,0,0,.92);
+  display: flex; align-items: center; justify-content: center;
+  animation: fadeIn .25s ease;
+}
+@keyframes fadeIn { from { opacity:0; } to { opacity:1; } }
+
+.anim-player-inner {
+  position: relative; width: 100%; max-width: 960px; height: 100%;
+  max-height: 100vh;
+  display: flex; flex-direction: column;
+  padding: 1rem 1rem .75rem;
+}
+
+.anim-player-close {
+  position: absolute; top: .75rem; right: .75rem; z-index: 10;
+  background: rgba(255,255,255,.15); color: #fff;
+  border: none; border-radius: 50%; width: 36px; height: 36px;
+  font-size: 1rem; cursor: pointer; transition: background .15s;
+}
+.anim-player-close:hover { background: rgba(255,255,255,.3); }
+
+.anim-player-header {
+  display: flex; align-items: center; gap: .75rem; padding: .5rem 2.5rem .5rem 0;
+  flex-wrap: wrap;
+}
+.anim-player-titre { color: #fff; font-size: 1.1rem; font-weight: 700; }
+.anim-player-header .anim-tag { background: rgba(255,255,255,.15); color: #e0d9ff; }
+
+.anim-player-stage {
+  flex: 1; position: relative; display: flex;
+  align-items: center; justify-content: center; overflow: hidden;
+  border-radius: var(--radius); background: #000;
+  min-height: 0;
+}
+
+/* Ken Burns */
+.anim-kb {
+  position: absolute; inset: 0; width: 100%; height: 100%;
+  object-fit: contain; will-change: transform;
+  animation-duration: 5s; animation-timing-function: ease-in-out; animation-fill-mode: both;
+}
+.kb-1 { animation-name: kb1; }
+.kb-2 { animation-name: kb2; }
+.kb-3 { animation-name: kb3; }
+.kb-4 { animation-name: kb4; }
+
+@keyframes kb1 { from { transform:scale(1)    translate(0,0);        } to { transform:scale(1.08) translate(-1.5%,-1.5%); } }
+@keyframes kb2 { from { transform:scale(1)    translate(0,0);        } to { transform:scale(1.08) translate(1.5%,1.5%);   } }
+@keyframes kb3 { from { transform:scale(1.08) translate(-1.5%,1.5%); } to { transform:scale(1)    translate(1.5%,-1.5%);  } }
+@keyframes kb4 { from { transform:scale(1.08) translate(1.5%,-1.5%); } to { transform:scale(1)    translate(-1.5%,1.5%);  } }
+
+.anim-player-video {
+  max-width: 100%; max-height: 100%; border-radius: 8px;
+}
+
+.anim-player-legende {
+  position: absolute; bottom: 0; left: 0; right: 0;
+  background: linear-gradient(transparent, rgba(0,0,0,.7));
+  color: #fff; padding: 1.5rem 1rem .75rem;
+  font-size: .9rem; text-align: center;
+}
+
+.anim-arrow {
+  position: absolute; top: 50%; transform: translateY(-50%);
+  background: rgba(255,255,255,.15); color: #fff;
+  border: none; border-radius: 50%; width: 44px; height: 44px;
+  font-size: 1.6rem; cursor: pointer; transition: background .15s;
+  display: flex; align-items: center; justify-content: center;
+  line-height: 1;
+}
+.anim-arrow:hover { background: rgba(255,255,255,.3); }
+.anim-arrow-left  { left: .75rem; }
+.anim-arrow-right { right: .75rem; }
+
+/* Footer player */
+.anim-player-footer {
+  display: flex; align-items: center; gap: .75rem;
+  padding-top: .6rem; flex-wrap: wrap;
+}
+.anim-player-dots { display: flex; gap: .4rem; align-items: center; }
+.anim-dot {
+  width: 10px; height: 10px; border-radius: 50%;
+  background: rgba(255,255,255,.3); border: none; cursor: pointer;
+  transition: background .15s, transform .15s; padding: 0;
+}
+.anim-dot.active { background: #fff; transform: scale(1.3); }
+.anim-dot.is-video { border-radius: 3px; width: 16px; }
+
+.anim-progress-bar {
+  flex: 1; height: 4px; border-radius: 2px;
+  background: rgba(255,255,255,.2); overflow: hidden;
+}
+.anim-progress-fill {
+  height: 100%; background: var(--color-accent);
+  border-radius: 2px; transition: width .4s;
+}
+.anim-player-counter { color: rgba(255,255,255,.7); font-size: .8rem; white-space: nowrap; }
+.anim-playpause {
+  background: none; border: none; color: #fff; font-size: 1.3rem;
+  cursor: pointer; padding: .2rem .4rem; transition: opacity .15s;
+}
+.anim-playpause:hover { opacity: .8; }
+
+/* ── État vide ── */
+.empty-state { text-align: center; padding: 4rem 2rem; }
+.empty-state-icon { font-size: 4rem; margin-bottom: 1rem; }
+.empty-state p { color: var(--color-text-light); margin-bottom: 1.5rem; }
+
+/* ── Dark mode ── */
+html.dark .anim-card { background: var(--color-surface); }
+html.dark .anim-dropzone { border-color: var(--color-border); }
+html.dark .anim-dropzone:hover { background: rgba(79,70,229,.1); }
+</style>

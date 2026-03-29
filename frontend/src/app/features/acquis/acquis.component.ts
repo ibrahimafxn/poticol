@@ -1,7 +1,6 @@
 import { Component, inject, signal, computed, OnInit } from '@angular/core';
 import { CommonModule, DecimalPipe } from '@angular/common';
-import { finalize, forkJoin, of } from 'rxjs';
-import { catchError, switchMap } from 'rxjs/operators';
+import { catchError, finalize, forkJoin, map, of, switchMap } from 'rxjs';
 import { PaginationComponent } from '../../shared/pagination/pagination.component';
 import { smartFilter, paginate } from '../../shared/utils/smart-filter';
 import { AcquisApiService, Acquis, NiveauMaitrise, SyntheseSection, SyntheseEleveRow } from '../../core/services/acquis-api.service';
@@ -16,7 +15,9 @@ export interface ChildCard {
   eleve: Eleve;
   section: Section | null;
   acquisList: Acquis[];
-  competences: CompetenceRef[];
+  competences: CompetenceRef[];     // filtrées par niveau (pour stats)
+  allCompetences: CompetenceRef[];  // toutes (pour lookup photo)
+  photoMap: Record<string, string>; // minioPath → signed URL
   expanded: boolean;
 }
 
@@ -49,7 +50,8 @@ export class AcquisComponent implements OnInit {
   eleves             = signal<Eleve[]>([]);
   sections           = signal<Section[]>([]);
   acquisList         = signal<Acquis[]>([]);
-  sectionCompetences = signal<CompetenceRef[]>([]);
+  sectionCompetences    = signal<CompetenceRef[]>([]);
+  allCompetencesStaff   = signal<CompetenceRef[]>([]); // toutes niveaux, pour photos
 
   // Vue parent
   childCards = signal<ChildCard[]>([]);
@@ -60,6 +62,9 @@ export class AcquisComponent implements OnInit {
     if (referentiel.length === 0) return null;
     return this.computeStats(acquis, referentiel);
   });
+
+  photoUrls    = signal<Record<string, string>>({});
+  lightboxUrl  = signal<string | null>(null);
 
   newPeriode   = signal('2025-2026');
   loading      = signal(false);
@@ -156,26 +161,57 @@ export class AcquisComponent implements OnInit {
     if (eleves.length === 0) return;
     this.loading.set(true);
 
-    const requests = eleves.map((eleve) => {
-      const section = eleve.sectionId ? (sections.find((s) => s._id === eleve.sectionId) ?? null) : null;
-      return forkJoin({
-        acquisList:  this.acquisApi.getByEleve(eleve._id).pipe(catchError(() => of<Acquis[]>([]))),
-        competences: section
-          ? this.referentielApi.getAll(this.ecoleId, section.niveau).pipe(catchError(() => of<CompetenceRef[]>([])))
-          : of<CompetenceRef[]>([]),
-      }).pipe(
-        switchMap(({ acquisList, competences }) =>
-          of<ChildCard>({ eleve, section, acquisList, competences, expanded: eleves.length === 1 })
-        ),
-      );
-    });
+    // 1. Charger toutes les compétences (tous niveaux) pour matcher les photos
+    this.referentielApi.getAll(this.ecoleId).pipe(
+      catchError(() => of<CompetenceRef[]>([])),
+      switchMap((allCompetences) => {
+        // 2. Résoudre les URLs de toutes les photos avant de créer les cards
+        const photoEntries = allCompetences.flatMap((c) =>
+          (c.photos ?? []).map((p) => ({ refId: c._id, path: p }))
+        );
+        const urlRequests$ = photoEntries.length > 0
+          ? forkJoin(photoEntries.map(({ refId, path }) =>
+              this.referentielApi.getPhotoUrl(refId, path).pipe(
+                map((r) => ({ path, url: r.url })),
+                catchError(() => of({ path, url: '' })),
+              )
+            ))
+          : of<Array<{ path: string; url: string }>>([]);
 
-    forkJoin(requests)
-      .pipe(finalize(() => this.loading.set(false)))
-      .subscribe({
-        next:  (cards) => this.childCards.set(cards),
-        error: () => this.error.set('Impossible de charger les données.'),
-      });
+        return urlRequests$.pipe(
+          switchMap((urlResults) => {
+            // 3. Construire photoMap : minioPath → URL
+            const photoMap: Record<string, string> = {};
+            for (const { path, url } of urlResults) {
+              if (url) photoMap[path] = url;
+            }
+            // 4. Charger les acquis de chaque enfant et créer les cards
+            const cardRequests = eleves.map((eleve) => {
+              const section = eleve.sectionId
+                ? (sections.find((s) => s._id === eleve.sectionId) ?? null)
+                : null;
+              return this.acquisApi.getByEleve(eleve._id).pipe(
+                catchError(() => of<Acquis[]>([])),
+                map((acquisList): ChildCard => ({
+                  eleve, section, acquisList,
+                  competences: section
+                    ? allCompetences.filter(c => c.niveau === section.niveau)
+                    : allCompetences,
+                  allCompetences,
+                  photoMap,
+                  expanded: eleves.length === 1,
+                })),
+              );
+            });
+            return forkJoin(cardRequests);
+          }),
+        );
+      }),
+      finalize(() => this.loading.set(false)),
+    ).subscribe({
+      next:  (cards) => this.childCards.set(cards),
+      error: () => this.error.set('Impossible de charger les données.'),
+    });
   }
 
   computeStats(acquis: Acquis[], competences: CompetenceRef[]) {
@@ -186,6 +222,25 @@ export class AcquisComponent implements OnInit {
     const nonSaisi     = Math.max(0, total - acquis.length);
     const pct          = total > 0 ? Math.round((acquisCount / total) * 100) : 0;
     return { total, acquis: acquisCount, enCours: enCoursCount, nonEvalue, nonSaisi, pct };
+  }
+
+  /** Résout les URLs des photos de compétences depuis MinIO/R2 */
+  private resolvePhotos(competences: CompetenceRef[]): void {
+    for (const c of competences) {
+      for (const p of (c.photos ?? [])) {
+        if (this.photoUrls()[p]) continue;
+        this.referentielApi.getPhotoUrl(c._id, p).subscribe((res) => {
+          this.photoUrls.update((m) => ({ ...m, [p]: res.url }));
+        });
+      }
+    }
+  }
+
+  /** Retourne les URLs résolues des photos d'une compétence (par libelle) */
+  competencePhotos(competences: CompetenceRef[], libelle: string, photoMap: Record<string, string>): string[] {
+    // Chercher dans toutes les compétences passées (évite les exclusions par niveau)
+    const ref = competences.find((c) => c.libelle === libelle);
+    return (ref?.photos ?? []).map((p) => photoMap[p]).filter(Boolean) as string[];
   }
 
   toggleCard(index: number): void {
@@ -230,14 +285,18 @@ export class AcquisComponent implements OnInit {
     this.selectedEleveId.set(eleveId);
     this.sectionCompetences.set([]);
     this.loadAcquis();
-    const eleve   = this.eleves().find((e) => e._id === eleveId);
-    const section = eleve?.sectionId ? this.sections().find((s) => s._id === eleve.sectionId) : null;
-    if (section) {
-      this.referentielApi.getAll(this.ecoleId, section.niveau).subscribe({
-        next:  (comps) => this.sectionCompetences.set(comps),
-        error: () => {},
-      });
-    }
+    // Charger toutes les compétences (tous niveaux) pour les photos
+    this.referentielApi.getAll(this.ecoleId).subscribe({
+      next: (comps) => {
+        const eleve   = this.eleves().find((e) => e._id === eleveId);
+        const section = eleve?.sectionId ? this.sections().find((s) => s._id === eleve.sectionId) : null;
+        const filtered = section ? comps.filter(c => c.niveau === section.niveau) : comps;
+        this.sectionCompetences.set(filtered);
+        this.allCompetencesStaff.set(comps);
+        this.resolvePhotos(comps);
+      },
+      error: () => {},
+    });
   }
 
   loadSynthese(): void {
@@ -285,6 +344,25 @@ export class AcquisComponent implements OnInit {
       .subscribe({
         next: () => { this.editingId.set(null); this.success.set('Niveau mis à jour.'); this.loadAcquis(); },
         error: () => this.error.set('Impossible de modifier le niveau.'),
+      });
+  }
+
+  async deleteAcquis(acquis: Acquis): Promise<void> {
+    const eleve = this.eleves().find(e => e._id === this.selectedEleveId());
+    const ok = await this.confirmSvc.confirm({
+      title: this.ts.t('acquis.supprimerTitre'),
+      message: `Supprimer "${acquis.competence}" du dossier de ${eleve?.prenom ?? ''} ?`,
+      confirmLabel: this.ts.t('common.supprimer'),
+      type: 'danger',
+    });
+    if (!ok) return;
+    this.loading.set(true);
+    this.error.set(null);
+    this.acquisApi.delete(acquis._id)
+      .pipe(finalize(() => this.loading.set(false)))
+      .subscribe({
+        next:  () => { this.success.set(this.ts.t('acquis.supprime')); this.loadAcquis(); },
+        error: () => this.error.set(this.ts.t('acquis.erreurSuppression')),
       });
   }
 

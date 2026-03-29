@@ -19,6 +19,11 @@
         <button class="btn-rewind" (click)="openRewind()" [title]="ts.t('galerie.rewindTitre')">
           ▶ Rewind
         </button>
+        <button class="btn-rewind btn-rewind--animer"
+          (click)="filterAlbum() ? openAlbumRewind(filterAlbum()) : openRewind()"
+          [title]="filterAlbum() ? 'Animer : ' + filterAlbum() : 'Animer la galerie'">
+          🎬 Animer
+        </button>
       }
       @if (isEditor()) {
         <button class="btn-primary" (click)="showForm.set(!showForm())">
@@ -32,7 +37,7 @@
 
   <!-- Formulaire upload multi-photos -->
   @if (showForm()) {
-    <div class="form-card" style="margin-bottom:1.5rem">
+    <div class="form-card" style="margin-top:1.5rem;margin-bottom:1.5rem">
       <h3>{{ ts.t('galerie.ajouterPhotos') }}</h3>
       <div class="form-row">
         <div class="form-group" style="flex:2">
@@ -107,21 +112,21 @@
   <!--  VUE GRILLE                                                        -->
   <!-- ══════════════════════════════════════════════════════════════════ -->
   @if (viewMode() === 'grille') {
-    <div class="search-row" style="margin-bottom:1rem">
-      <div class="filter-tabs">
-        <button class="tab-btn" [class.active]="filterAlbum() === ''" (click)="filterAlbum.set('')">{{ ts.t('galerie.tousAlbums') }}</button>
-        @for (a of albums(); track a) {
-          <button class="tab-btn" [class.active]="filterAlbum() === a" (click)="filterAlbum.set(a)">{{ a }}</button>
-        }
-      </div>
+    <div class="search-row">
       @if (sections().length > 1) {
-        <select [value]="filterSection()" (change)="filterSection.set($any($event.target).value)" style="font-size:0.85rem">
+        <select class="galerie-filter-select" [value]="filterSection()" (change)="filterSection.set($any($event.target).value)">
           <option value="">{{ ts.t('galerie.touteSections') }}</option>
           @for (s of sections(); track s._id) {
             <option [value]="s._id">{{ s.nom }}</option>
           }
         </select>
       }
+      <div class="filter-tabs">
+        <button class="tab-btn" [class.active]="filterAlbum() === ''" (click)="filterAlbum.set('')">{{ ts.t('galerie.tousAlbums') }}</button>
+        @for (a of albums(); track a) {
+          <button class="tab-btn" [class.active]="filterAlbum() === a" (click)="filterAlbum.set(a)">{{ a }}</button>
+        }
+      </div>
     </div>
 
     @if (loading()) { <p class="loading">{{ ts.t('common.loading') }}</p> }
@@ -163,7 +168,7 @@
 
       @if (sections().length > 1) {
         <div style="margin-bottom:1.25rem">
-          <select [value]="filterSection()" (change)="filterSection.set($any($event.target).value)" style="font-size:0.85rem">
+          <select class="galerie-filter-select" [value]="filterSection()" (change)="filterSection.set($any($event.target).value)">
             <option value="">{{ ts.t('galerie.touteSections') }}</option>
             @for (s of sections(); track s._id) {
               <option [value]="s._id">{{ s.nom }}</option>
@@ -192,7 +197,15 @@
             @if (blogFeatured()!.photos[0].legende) {
               <p class="blog-hero-legende">"{{ blogFeatured()!.photos[0].legende }}"</p>
             }
-            <span class="blog-hero-btn">{{ ts.t('galerie.voirAlbum') }}</span>
+            <div style="display:flex;gap:.6rem;align-items:center;flex-wrap:wrap">
+              <span class="blog-hero-btn" (click)="$event.stopPropagation(); openAlbum(blogFeatured()!.album)">
+                {{ ts.t('galerie.voirAlbum') }}
+              </span>
+              <button class="btn-rewind" style="font-size:.8rem;padding:.45rem 1rem"
+                (click)="$event.stopPropagation(); openAlbumRewind(blogFeatured()!.album)">
+                ▶ Animer
+              </button>
+            </div>
           </div>
         </div>
       }
@@ -208,6 +221,11 @@
                 <img [src]="a.cover.url" [alt]="a.album" class="blog-album-cover" loading="lazy" />
                 <div class="blog-album-overlay">
                   <span class="blog-album-count">{{ a.count }} {{ ts.t('galerie.photos') }}</span>
+                  <button class="blog-album-rewind-btn"
+                    (click)="$event.stopPropagation(); openAlbumRewind(a.album)"
+                    title="Animer cet album">
+                    ▶
+                  </button>
                 </div>
               </div>
               <div class="blog-album-info">
@@ -298,7 +316,7 @@
   <!--  VUE POLAROID                                                      -->
   <!-- ══════════════════════════════════════════════════════════════════ -->
   @if (viewMode() === 'polaroid') {
-
+    <div style="margin-top:1.75rem"></div>
     @if (loading()) { <p class="loading">{{ ts.t('common.loading') }}</p> }
 
     <!-- Ma collection (favoris) -->
@@ -354,7 +372,7 @@
   <!--  VUE SAISONS                                                       -->
   <!-- ══════════════════════════════════════════════════════════════════ -->
   @if (viewMode() === 'saisons') {
-
+    <div style="margin-top:1.75rem"></div>
     @if (loading()) { <p class="loading">{{ ts.t('common.loading') }}</p> }
 
     @if (!loading() && photosBySaison().length === 0) {

@@ -15,6 +15,11 @@ export class AcquisService {
     private notifService: NotificationsService,
   ) {}
 
+  async remove(id: string) {
+    await this.acquisModel.findByIdAndDelete(id).exec();
+    return { deleted: true };
+  }
+
   async findByEleve(eleveId: string, periode?: string) {
     const filter: Record<string, unknown> = { eleveId: new Types.ObjectId(eleveId) };
     if (periode) filter.periode = periode;
@@ -41,10 +46,7 @@ export class AcquisService {
         competence: dto.competence,
         periode:    dto.periode,
       },
-      {
-        $set: setFields,
-        $setOnInsert: { domaine: dto.domaine ?? null },
-      },
+      { $set: setFields },
       { upsert: true, returnDocument: 'after' },
     ).lean().exec();
 

@@ -189,17 +189,21 @@ export class GalerieComponent implements OnInit, OnDestroy {
   );
 
   // ── Rewind de l'année ─────────────────────────────────────────────────────
-  rewindActive  = signal(false);
-  rewindIndex   = signal(0);
-  rewindPlaying = signal(false);
+  rewindActive      = signal(false);
+  rewindIndex       = signal(0);
+  rewindPlaying     = signal(false);
+  rewindAlbumFilter = signal<string | null>(null);
   private rewindTimer: ReturnType<typeof setInterval> | null = null;
 
-  // Photos triées chrono pour le rewind
-  readonly rewindPhotos = computed(() =>
-    [...this.photos()].sort((a, b) =>
+  // Photos triées chrono pour le rewind (filtrées par album si demandé)
+  readonly rewindPhotos = computed(() => {
+    let list = [...this.photos()];
+    const album = this.rewindAlbumFilter();
+    if (album) list = list.filter((p) => p.album === album);
+    return list.sort((a, b) =>
       new Date(a.createdAt).getTime() - new Date(b.createdAt).getTime()
-    )
-  );
+    );
+  });
 
   // Mois courant dans le rewind
   readonly rewindCurrentMonth = computed(() => {
@@ -269,9 +273,15 @@ export class GalerieComponent implements OnInit, OnDestroy {
     this.startRewind();
   }
 
+  openAlbumRewind(album: string): void {
+    this.rewindAlbumFilter.set(album);
+    this.openRewind();
+  }
+
   closeRewind(): void {
     this.rewindActive.set(false);
     this.rewindPlaying.set(false);
+    this.rewindAlbumFilter.set(null);
     this.stopRewind();
   }
 

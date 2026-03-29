@@ -1,0 +1,79 @@
+import {
+  Controller, Get, Post, Delete,
+  Param, Body, Query, Request,
+  UseGuards, UseInterceptors, UploadedFiles,
+  BadRequestException, HttpCode, HttpStatus,
+} from '@nestjs/common';
+import { FilesInterceptor } from '@nestjs/platform-express';
+import { AnimationsService } from './animations.service';
+import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
+import { RolesGuard } from '../auth/guards/roles.guard';
+import { Roles } from '../auth/decorators/roles.decorator';
+import { Role } from '../common/enums/roles.enum';
+
+interface AuthRequest { user: { userId: string } }
+
+@Controller('api/v1/animations')
+@UseGuards(JwtAuthGuard, RolesGuard)
+export class AnimationsController {
+  constructor(private readonly svc: AnimationsService) {}
+
+  @Get()
+  @Roles(Role.ENSEIGNANT, Role.ATSEM, Role.DIRECTEUR, Role.ADMIN, Role.PARENT)
+  findByEcole(
+    @Query('ecoleId')   ecoleId: string,
+    @Query('sectionId') sectionId?: string,
+    @Query('eleveId')   eleveId?: string,
+  ) {
+    return this.svc.findByEcole(ecoleId, sectionId, eleveId);
+  }
+
+  @Get(':id')
+  @Roles(Role.ENSEIGNANT, Role.ATSEM, Role.DIRECTEUR, Role.ADMIN, Role.PARENT)
+  findById(@Param('id') id: string) {
+    return this.svc.findById(id);
+  }
+
+  @Post()
+  @Roles(Role.DIRECTEUR, Role.ADMIN)
+  @UseInterceptors(
+    FilesInterceptor('medias', 50, {
+      limits: { fileSize: 200 * 1024 * 1024 }, // 200 MB par fichier
+      fileFilter: (
+        _: unknown,
+        file: { mimetype: string },
+        cb: (e: Error | null, ok: boolean) => void,
+      ) => {
+        if (!file.mimetype.match(/^(image\/(jpeg|png|webp|gif)|video\/(mp4|quicktime|webm|avi|mov|x-msvideo))$/)) {
+          return cb(new BadRequestException('Formats acceptés : JPEG, PNG, WebP, GIF, MP4, MOV, WebM'), false);
+        }
+        cb(null, true);
+      },
+    }),
+  )
+  @HttpCode(HttpStatus.CREATED)
+  create(
+    @UploadedFiles() files: Express.Multer.File[],
+    @Body() body: { ecoleId: string; titre: string; description?: string; sectionId?: string; eleveId?: string },
+    @Request() req: AuthRequest,
+  ) {
+    if (!files?.length) throw new BadRequestException('Au moins un fichier est requis');
+    if (!body.titre?.trim()) throw new BadRequestException('Le titre est requis');
+    return this.svc.create(
+      body.ecoleId,
+      body.titre.trim(),
+      req.user.userId,
+      files,
+      body.description,
+      body.sectionId,
+      body.eleveId,
+    );
+  }
+
+  @Delete(':id')
+  @Roles(Role.DIRECTEUR, Role.ADMIN)
+  @HttpCode(HttpStatus.OK)
+  remove(@Param('id') id: string) {
+    return this.svc.remove(id);
+  }
+}

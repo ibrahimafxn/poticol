@@ -31,7 +31,9 @@
     "anneeEnChiffres": "Mon année en chiffres",
     "rewind": "Rewind",
     "saisons": "Saisons",
-    "partagerAlbum": "Partager"
+    "partagerAlbum": "Partager",
+    "animations": "Animations",
+    "animer": "Animer"
   },
   "common": {
     "loading": "Chargement…",
@@ -47,7 +49,10 @@
     "back": "Retour",
     "print": "Imprimer",
     "export": "Exporter",
-    "close": "Fermer"
+    "close": "Fermer",
+    "agrandir": "Agrandir",
+    "generationEnCours": "Génération PDF…",
+    "supprimer": "Supprimer"
   },
   "presences": {
     "title": "Présences",
@@ -126,7 +131,11 @@
     "sousTitre": "Retrouvez ici les compétences et acquis de chacun de vos enfants.",
     "progressionLabel": "Progression :",
     "aucunAcquisEnfant": "Aucun acquis enregistré pour l'instant.",
-    "aucunEnfant": "Aucun enfant associé à votre compte."
+    "aucunEnfant": "Aucun enfant associé à votre compte.",
+    "supprimerTitre": "Supprimer la compétence",
+    "supprime": "Compétence supprimée.",
+    "erreurSuppression": "Erreur lors de la suppression.",
+    "niveau": "Niveau"
   },
   "bulletins": {
     "subtitle": "Consultez et téléchargez les bulletins scolaires de vos enfants.",
@@ -161,7 +170,16 @@
     "cantineLabel": "Cantine",
     "aucuneCompetence": "Aucune compétence saisie pour cette période.",
     "aucuneAppreciation": "Aucune appréciation saisie.",
-    "acquises": "acquises"
+    "acquises": "acquises",
+    "ecoleNom": "École Ladoniso",
+    "exportPdf": "📄 Export PDF",
+    "modalTitreAppreciation": "📝 Appréciation générale",
+    "modalHintAppreciation": "Ce texte sera inclus dans le PDF exporté.",
+    "generationEnCours": "⏳ Génération…",
+    "genererPdf": "📄 Générer le PDF",
+    "enregistrer": "Enregistrer",
+    "placeholderAppreciationModal": "Saisir l'appréciation de l'enseignant(e)…",
+    "placeholderAppreciation": "Saisir une appréciation…"
   },
   "galerie": {
     "title": "Galerie photos",
@@ -186,7 +204,54 @@
     "retourAlbums": "← Tous les albums",
     "aucuneGalerie": "Aucune photo dans la galerie.",
     "commencer": "Commencez par en ajouter !",
-    "album2": "Album :"
+    "album2": "Album :",
+    "polaroid": "📷 Polaroid",
+    "saisonsBtn": "🍂 Saisons",
+    "rewindTitre": "Rewind de l'année",
+    "albumLabel": "Album *",
+    "albumPlaceholder": "Ex: Sortie parc, Fête de Noël…",
+    "eleveOptionnelLabel": "Élève concerné (optionnel)",
+    "aucun": "— Aucun —",
+    "legendePlaceholder": "Légende…",
+    "uploadEnCours": "photo(s) uploadée(s)…",
+    "enCours": "en cours…",
+    "photos": "photo(s)",
+    "maCollection": "Ma collection",
+    "retirerFavoris": "Retirer des favoris",
+    "ajouterFavoris": "Ajouter aux favoris",
+    "partagerAlbumTitre": "Partager l'album",
+    "partageInfo1": "Ce lien permet de consulter l'album",
+    "partageInfoSansCompte": "sans compte",
+    "partageInfo2": ", pendant 7 jours (expire le",
+    "copier": "📋 Copier",
+    "copie": "✅ Copié !",
+    "partageHint": "💡 Envoyez ce lien par SMS ou e-mail aux grands-parents."
+  },
+  "animations": {
+    "title": "Animations pédagogiques",
+    "subtitle": "Créez des diaporamas photo/vidéo pour partager les moments forts avec les familles.",
+    "creer": "Créer une animation",
+    "nouvelleAnimation": "Nouvelle animation",
+    "titreLabel": "Titre",
+    "titrePlaceholder": "Ex: Fête de Noël 2025",
+    "descriptionLabel": "Description (facultatif)",
+    "descriptionPlaceholder": "Quelques mots sur cet événement…",
+    "classeOptionnelle": "Classe (facultatif)",
+    "eleveOptionnel": "Élève (facultatif)",
+    "touteEcole": "Toute l'école",
+    "aucun": "Aucun",
+    "deposerFichiers": "Cliquer pour choisir les photos / vidéos",
+    "formatsAcceptes": "JPEG, PNG, WebP, GIF, MP4, MOV, WebM — max 200 Mo par fichier",
+    "fichierSelectionne": "fichier(s) sélectionné(s)",
+    "publier": "Publier l'animation",
+    "envoi": "Envoi en cours…",
+    "media": "média",
+    "medias": "médias",
+    "aucuneAnimation": "Aucune animation pour le moment.",
+    "erreurChargement": "Impossible de charger les animations.",
+    "erreurCreation": "Erreur lors de la création de l'animation.",
+    "supprimerTitre": "Supprimer l'animation",
+    "supprimerConfirm": "Supprimer définitivement l'animation"
   },
   "roles": {
     "enseignant": "Enseignant(e)",
@@ -205,7 +270,20 @@
     "rechercher": "Rechercher par nom, prénom…",
     "chargement": "Chargement de l'annuaire…",
     "aucunResultat": "Aucun résultat pour cette recherche.",
-    "voirDossier": "Voir le dossier →"
+    "voirDossier": "Voir le dossier →",
+    "ongletUtilisateurs": "Utilisateurs",
+    "ongletGroupes": "Groupes",
+    "ongletFavoris": "Favoris",
+    "rechercherUtilisateur": "Rechercher un utilisateur",
+    "placeholderRecherche": "Recherche par nom ou prénom",
+    "toutesClasses": "Toutes les classes",
+    "reinitialiserFiltres": "Réinitialiser les filtres",
+    "resultats": "résultat(s)",
+    "chargementAnnuaire": "Chargement de l'annuaire…",
+    "aucunResultatTitre": "Aucun résultat",
+    "aucunResultatSub": "Modifiez vos critères de recherche.",
+    "dossier": "Dossier",
+    "ecrireA": "Écrire à"
   },
   "dashboard": {
     "title": "Tableau de bord",
@@ -436,7 +514,16 @@
     "photos": "Photos",
     "ajouterPhoto": "+ Ajouter une photo",
     "uploadEnCours": "Upload…",
-    "supprimerPhoto": "Supprimer cette photo ?"
+    "supprimerPhoto": "Supprimer cette photo ?",
+    "supprimerTitre": "Supprimer",
+    "photoAlt": "Photo activité",
+    "domaineLabel": "Domaine",
+    "choisirDomaine": "-- Choisir un domaine --",
+    "reparerDomaines": "🔧 Réparer les domaines",
+    "reparationEnCours": "Réparation…",
+    "reparerDomainesTitre": "Rattache le domaine aux acquis qui n'en ont pas",
+    "aucunResultat": "Aucun résultat pour",
+    "chargement": "Chargement..."
   },
   "sante": {
     "title": "Santé — PAI",
@@ -457,7 +544,8 @@
     "placeholderTraitements": "Ex: Ventoline...",
     "placeholderMedecin": "Nom et téléphone du médecin",
     "enregistrer": "Enregistrer",
-    "annuler": "Annuler"
+    "annuler": "Annuler",
+    "chargement": "Chargement..."
   },
   "messages": {
     "title": "Messages",
@@ -537,7 +625,8 @@
     "ouvrir": "Ouvrir",
     "supprimer": "Supprimer",
     "aucuneRealisation": "Aucune réalisation dans le portfolio.",
-    "aucunResultat": "Aucun résultat pour"
+    "aucunResultat": "Aucun résultat pour",
+    "chargement": "Chargement..."
   },
   "recherche": {
     "title": "Recherche",
@@ -547,7 +636,8 @@
     "sections": "Classes",
     "places": "places",
     "aucunResultat": "Aucun résultat pour",
-    "inviteRecherche": "Tapez un nom d'élève ou de classe pour rechercher."
+    "inviteRecherche": "Tapez un nom d'élève ou de classe pour rechercher.",
+    "chargement": "Chargement..."
   },
   "consentements": {
     "subtitle": "Consultez le statut du droit à l'image et exportez les données de vos enfants.",
@@ -596,7 +686,8 @@
     "radarCompetences": "Radar des compétences",
     "anneeEnChiffres": "Mon année en chiffres",
     "anneeEnChiffresSub": "Présences, acquis, activités, humeurs… toute l'année en un coup d'œil.",
-    "voirMesChiffres": "Voir mes chiffres"
+    "voirMesChiffres": "Voir mes chiffres",
+    "voirJournal": "Voir tout le journal →"
   },
   "hero": {
     "espaceParents": "ESPACE PARENTS",
@@ -661,7 +752,8 @@
     "action": "Action",
     "ressource": "Ressource",
     "ip": "IP",
-    "aucuneEntree": "Aucune entrée dans le journal."
+    "aucuneEntree": "Aucune entrée dans le journal.",
+    "chargement": "Chargement..."
   },
   "alertes": {
     "titre": "⚠️ Alertes absences",
@@ -715,7 +807,19 @@
     "appreciations": "Appréciations reçues",
     "humeurs": "Baromètre des humeurs",
     "humeurCaption": "Sur {{ n }} comptes rendus journaliers",
-    "progressionDomaines": "Progression par domaine"
+    "progressionDomaines": "Progression par domaine",
+    "anneeLabel": "🎒 2025 — 2026"
+  },
+  "login": {
+    "titre": "Connexion",
+    "sousTitre": "Accédez à votre espace numérique",
+    "email": "Adresse e-mail",
+    "motDePasse": "Mot de passe",
+    "seConnecter": "Se connecter",
+    "connexionEnCours": "Connexion en cours...",
+    "schoolName": "LadoniSô",
+    "schoolSub": "Crèche · Maternelle · Élémentaire",
+    "schoolDesc": "Un espace conçu et pensé pour accueillir vos enfants dans les meilleures conditions."
   },
   "bottomNav": {
     "accueil": "Accueil",

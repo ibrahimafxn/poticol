@@ -31,7 +31,9 @@
     "anneeEnChiffres": "My year in numbers",
     "rewind": "Rewind",
     "saisons": "Seasons",
-    "partagerAlbum": "Share"
+    "partagerAlbum": "Share",
+    "animations": "Animations",
+    "animer": "Animate"
   },
   "common": {
     "loading": "Loading…",
@@ -47,7 +49,10 @@
     "back": "Back",
     "print": "Print",
     "export": "Export",
-    "close": "Close"
+    "close": "Close",
+    "agrandir": "Enlarge",
+    "generationEnCours": "Generating PDF…",
+    "supprimer": "Delete"
   },
   "presences": {
     "title": "Attendance",
@@ -126,7 +131,11 @@
     "sousTitre": "Find here the skills and outcomes for each of your children.",
     "progressionLabel": "Progress:",
     "aucunAcquisEnfant": "No outcomes recorded yet.",
-    "aucunEnfant": "No children linked to your account."
+    "aucunEnfant": "No children linked to your account.",
+    "supprimerTitre": "Delete skill",
+    "supprime": "Skill deleted.",
+    "erreurSuppression": "Error deleting skill.",
+    "niveau": "Level"
   },
   "bulletin": {
     "title": "Report card",
@@ -154,7 +163,23 @@
     "cantineLabel": "Lunch",
     "aucuneCompetence": "No skills entered for this period.",
     "aucuneAppreciation": "No comments entered.",
-    "acquises": "acquired"
+    "acquises": "acquired",
+    "ecoleNom": "École Ladoniso",
+    "exportPdf": "📄 Export PDF",
+    "modalTitreAppreciation": "📝 General comment",
+    "modalHintAppreciation": "This text will be included in the exported PDF.",
+    "generationEnCours": "⏳ Generating…",
+    "genererPdf": "📄 Generate PDF",
+    "enregistrer": "Save",
+    "placeholderAppreciationModal": "Enter the teacher's comment…",
+    "placeholderAppreciation": "Enter a comment…"
+  },
+  "bulletins": {
+    "subtitle": "View and download your children's report cards.",
+    "voir": "View report card",
+    "acquises": "skills acquired",
+    "aucunAcquis": "No assessment",
+    "aucunEnfant": "No child linked to your account."
   },
   "galerie": {
     "title": "Photo gallery",
@@ -179,7 +204,54 @@
     "retourAlbums": "← All albums",
     "aucuneGalerie": "No photos in the gallery.",
     "commencer": "Start by adding some!",
-    "album2": "Album:"
+    "album2": "Album:",
+    "polaroid": "📷 Polaroid",
+    "saisonsBtn": "🍂 Seasons",
+    "rewindTitre": "Year rewind",
+    "albumLabel": "Album *",
+    "albumPlaceholder": "e.g.: Park trip, Christmas party…",
+    "eleveOptionnelLabel": "Student (optional)",
+    "aucun": "— None —",
+    "legendePlaceholder": "Caption…",
+    "uploadEnCours": "photo(s) uploaded…",
+    "enCours": "in progress…",
+    "photos": "photo(s)",
+    "maCollection": "My collection",
+    "retirerFavoris": "Remove from favourites",
+    "ajouterFavoris": "Add to favourites",
+    "partagerAlbumTitre": "Share album",
+    "partageInfo1": "This link lets you view the album",
+    "partageInfoSansCompte": "without an account",
+    "partageInfo2": ", for 7 days (expires on",
+    "copier": "📋 Copy",
+    "copie": "✅ Copied!",
+    "partageHint": "💡 Send this link by SMS or email to grandparents."
+  },
+  "animations": {
+    "title": "Educational Animations",
+    "subtitle": "Create photo/video slideshows to share memorable moments with families.",
+    "creer": "Create animation",
+    "nouvelleAnimation": "New animation",
+    "titreLabel": "Title",
+    "titrePlaceholder": "E.g. Christmas Party 2025",
+    "descriptionLabel": "Description (optional)",
+    "descriptionPlaceholder": "A few words about this event…",
+    "classeOptionnelle": "Class (optional)",
+    "eleveOptionnel": "Student (optional)",
+    "touteEcole": "Whole school",
+    "aucun": "None",
+    "deposerFichiers": "Click to select photos / videos",
+    "formatsAcceptes": "JPEG, PNG, WebP, GIF, MP4, MOV, WebM — max 200 MB per file",
+    "fichierSelectionne": "file(s) selected",
+    "publier": "Publish animation",
+    "envoi": "Uploading…",
+    "media": "media",
+    "medias": "media",
+    "aucuneAnimation": "No animations yet.",
+    "erreurChargement": "Could not load animations.",
+    "erreurCreation": "Error creating the animation.",
+    "supprimerTitre": "Delete animation",
+    "supprimerConfirm": "Permanently delete animation"
   },
   "roles": {
     "enseignant": "Teacher",
@@ -198,7 +270,20 @@
     "rechercher": "Search by name…",
     "chargement": "Loading directory…",
     "aucunResultat": "No results for this search.",
-    "voirDossier": "View profile →"
+    "voirDossier": "View profile →",
+    "ongletUtilisateurs": "Users",
+    "ongletGroupes": "Groups",
+    "ongletFavoris": "Favourites",
+    "rechercherUtilisateur": "Search for a user",
+    "placeholderRecherche": "Search by last or first name",
+    "toutesClasses": "All classes",
+    "reinitialiserFiltres": "Reset filters",
+    "resultats": "result(s)",
+    "chargementAnnuaire": "Loading directory…",
+    "aucunResultatTitre": "No results",
+    "aucunResultatSub": "Try changing your search criteria.",
+    "dossier": "Profile",
+    "ecrireA": "Write to"
   },
   "dashboard": {
     "title": "Dashboard",
@@ -309,7 +394,12 @@
     "modifierEleve": "Edit student",
     "sauvegarder": "Save",
     "ans": "years old",
-    "ecrireEnseignant": "Write to teacher"
+    "ecrireEnseignant": "Write to teacher",
+    "cantine": "Lunch",
+    "inscritCantine": "Enrolled for lunch",
+    "nonInscritCantine": "Not enrolled",
+    "inscrireCantine": "Enroll for lunch",
+    "desinscrireCantine": "Unenroll from lunch"
   },
   "sections": {
     "title": "Classes",
@@ -424,7 +514,16 @@
     "photos": "Photos",
     "ajouterPhoto": "+ Add a photo",
     "uploadEnCours": "Uploading…",
-    "supprimerPhoto": "Delete this photo?"
+    "supprimerPhoto": "Delete this photo?",
+    "supprimerTitre": "Delete",
+    "photoAlt": "Activity photo",
+    "domaineLabel": "Domain",
+    "choisirDomaine": "-- Choose a domain --",
+    "reparerDomaines": "🔧 Fix domains",
+    "reparationEnCours": "Fixing…",
+    "reparerDomainesTitre": "Re-attach the domain to skills that don't have one",
+    "aucunResultat": "No results for",
+    "chargement": "Loading..."
   },
   "sante": {
     "title": "Health — PAI",
@@ -445,7 +544,8 @@
     "placeholderTraitements": "Ex: Inhaler...",
     "placeholderMedecin": "Physician name and phone",
     "enregistrer": "Save",
-    "annuler": "Cancel"
+    "annuler": "Cancel",
+    "chargement": "Loading..."
   },
   "messages": {
     "title": "Messages",
@@ -525,7 +625,8 @@
     "ouvrir": "Open",
     "supprimer": "Delete",
     "aucuneRealisation": "No achievements in the portfolio.",
-    "aucunResultat": "No results for"
+    "aucunResultat": "No results for",
+    "chargement": "Loading..."
   },
   "recherche": {
     "title": "Search",
@@ -535,7 +636,8 @@
     "sections": "Classes",
     "places": "spots",
     "aucunResultat": "No results for",
-    "inviteRecherche": "Type a student or class name to search."
+    "inviteRecherche": "Type a student or class name to search.",
+    "chargement": "Loading..."
   },
   "consentements": {
     "subtitle": "View the image rights status and export your children's data.",
@@ -584,7 +686,8 @@
     "radarCompetences": "Skills radar",
     "anneeEnChiffres": "My year in numbers",
     "anneeEnChiffresSub": "Attendance, skills, activities, moods… the whole year at a glance.",
-    "voirMesChiffres": "See my stats"
+    "voirMesChiffres": "See my stats",
+    "voirJournal": "View full journal →"
   },
   "hero": {
     "espaceParents": "PARENTS SPACE",
@@ -649,7 +752,8 @@
     "action": "Action",
     "ressource": "Resource",
     "ip": "IP",
-    "aucuneEntree": "No entries in the log."
+    "aucuneEntree": "No entries in the log.",
+    "chargement": "Loading..."
   },
   "alertes": {
     "titre": "⚠️ Absence alerts",
@@ -703,7 +807,19 @@
     "appreciations": "Appreciations received",
     "humeurs": "Mood barometer",
     "humeurCaption": "Over {{ n }} daily reports",
-    "progressionDomaines": "Progress by domain"
+    "progressionDomaines": "Progress by domain",
+    "anneeLabel": "🎒 2025 — 2026"
+  },
+  "login": {
+    "titre": "Login",
+    "sousTitre": "Access your digital space",
+    "email": "Email address",
+    "motDePasse": "Password",
+    "seConnecter": "Sign in",
+    "connexionEnCours": "Signing in...",
+    "schoolName": "LadoniSô",
+    "schoolSub": "Nursery · Kindergarten · Primary",
+    "schoolDesc": "A space designed and built to welcome your children in the best conditions."
   },
   "bottomNav": {
     "accueil": "Home",

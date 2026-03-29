@@ -63,6 +63,7 @@
 | ~~B03~~ | ~~Rédiger le README principal~~   | ✅ Fait    | README complet : stack, fonctionnalités, RBAC, RGPD, démarrage, structure — 2026-03-27 |
 | ~~B04~~ | ~~Créer les premières issues GitHub~~ | ✅ Fait | 6 issues créées (tests S9-11, push notifs, mobile, KPIs directeur, multi-école, emploi du temps) + labels — 2026-03-28 |
 | ~~B05~~ | ~~Définir les conventions de code~~   | ✅ Fait | `docs/CONVENTIONS.md` : nommage, signals, RBAC, i18n, git, sécurité — 2026-03-28 |
+| B06 | Animations pédagogiques visuelles (direction) | 🟠 Moyenne | La direction crée un événement multimédia : titre, classe ou élève ciblé(s), upload photos/vidéos → animation fluide et stylée diffusée aux parents (diaporama Ken Burns, transitions douces, musique optionnelle). RBAC : ADMIN/DIRECTION uniquement en création ; PARENT en lecture. Stockage MinIO. Accessible depuis la galerie parent et le dashboard parent. Archivage automatique après 365 jours (cron TTL, purge MinIO + MongoDB). |
 
 ---
 

@@ -31,7 +31,9 @@
     "anneeEnChiffres": "سنتي بالأرقام",
     "rewind": "استعراض السنة",
     "saisons": "الفصول",
-    "partagerAlbum": "مشاركة"
+    "partagerAlbum": "مشاركة",
+    "animations": "الرسوم المتحركة",
+    "animer": "تحريك"
   },
   "common": {
     "loading": "جارٍ التحميل…",
@@ -47,7 +49,10 @@
     "back": "رجوع",
     "print": "طباعة",
     "export": "تصدير",
-    "close": "إغلاق"
+    "close": "إغلاق",
+    "agrandir": "تكبير",
+    "generationEnCours": "جارٍ إنشاء PDF…",
+    "supprimer": "حذف"
   },
   "presences": {
     "title": "الحضور",
@@ -126,7 +131,11 @@
     "sousTitre": "تجد هنا كفاءات ومكتسبات كل طفل من أطفالك.",
     "progressionLabel": "التقدم:",
     "aucunAcquisEnfant": "لا توجد مكتسبات مسجَّلة بعد.",
-    "aucunEnfant": "لا يوجد أطفال مرتبطون بحسابك."
+    "aucunEnfant": "لا يوجد أطفال مرتبطون بحسابك.",
+    "supprimerTitre": "حذف الكفاءة",
+    "supprime": "تم حذف الكفاءة.",
+    "erreurSuppression": "خطأ أثناء الحذف.",
+    "niveau": "المستوى"
   },
   "bulletin": {
     "title": "كشف النتائج",
@@ -154,7 +163,23 @@
     "cantineLabel": "مطعم",
     "aucuneCompetence": "لا توجد كفاءات مسجَّلة لهذه الفترة.",
     "aucuneAppreciation": "لا يوجد تقدير مسجَّل.",
-    "acquises": "مكتسبة"
+    "acquises": "مكتسبة",
+    "ecoleNom": "مدرسة لادونيسو",
+    "exportPdf": "📄 تصدير PDF",
+    "modalTitreAppreciation": "📝 التقدير العام",
+    "modalHintAppreciation": "سيُدرج هذا النص في ملف PDF المصدَّر.",
+    "generationEnCours": "⏳ جارٍ الإنشاء…",
+    "genererPdf": "📄 إنشاء PDF",
+    "enregistrer": "حفظ",
+    "placeholderAppreciationModal": "أدخل تقدير المعلم(ة)…",
+    "placeholderAppreciation": "أدخل تقديراً…"
+  },
+  "bulletins": {
+    "subtitle": "اطّلع على كشوف نتائج أطفالك وحمِّلها.",
+    "voir": "عرض كشف النتائج",
+    "acquises": "كفاءة مكتسبة",
+    "aucunAcquis": "لا يوجد تقييم",
+    "aucunEnfant": "لا يوجد طفل مرتبط بحسابك."
   },
   "galerie": {
     "title": "معرض الصور",
@@ -179,7 +204,54 @@
     "retourAlbums": "← جميع الألبومات",
     "aucuneGalerie": "لا توجد صور في المعرض.",
     "commencer": "ابدأ بإضافة بعضها!",
-    "album2": "الألبوم:"
+    "album2": "الألبوم:",
+    "polaroid": "📷 بولارويد",
+    "saisonsBtn": "🍂 الفصول",
+    "rewindTitre": "استعراض السنة",
+    "albumLabel": "الألبوم *",
+    "albumPlaceholder": "مثال: رحلة الحديقة، حفل الميلاد…",
+    "eleveOptionnelLabel": "التلميذ المعني (اختياري)",
+    "aucun": "— لا أحد —",
+    "legendePlaceholder": "وصف…",
+    "uploadEnCours": "صورة مرفوعة…",
+    "enCours": "جارٍ الرفع…",
+    "photos": "صورة",
+    "maCollection": "مجموعتي",
+    "retirerFavoris": "إزالة من المفضلة",
+    "ajouterFavoris": "إضافة إلى المفضلة",
+    "partagerAlbumTitre": "مشاركة الألبوم",
+    "partageInfo1": "يتيح هذا الرابط عرض الألبوم",
+    "partageInfoSansCompte": "بدون حساب",
+    "partageInfo2": "، لمدة 7 أيام (تنتهي في",
+    "copier": "📋 نسخ",
+    "copie": "✅ تم النسخ!",
+    "partageHint": "💡 أرسل هذا الرابط عبر SMS أو بريد إلكتروني للأجداد."
+  },
+  "animations": {
+    "title": "الرسوم التعليمية المتحركة",
+    "subtitle": "أنشئ عروض صور/فيديو لمشاركة اللحظات المميزة مع الأسر.",
+    "creer": "إنشاء عرض",
+    "nouvelleAnimation": "عرض جديد",
+    "titreLabel": "العنوان",
+    "titrePlaceholder": "مثال: حفل رأس السنة 2025",
+    "descriptionLabel": "الوصف (اختياري)",
+    "descriptionPlaceholder": "بضع كلمات عن هذا الحدث…",
+    "classeOptionnelle": "القسم (اختياري)",
+    "eleveOptionnel": "التلميذ (اختياري)",
+    "touteEcole": "كل المدرسة",
+    "aucun": "لا أحد",
+    "deposerFichiers": "انقر لاختيار الصور / الفيديوهات",
+    "formatsAcceptes": "JPEG, PNG, WebP, GIF, MP4, MOV, WebM — بحد أقصى 200 ميغابايت للملف",
+    "fichierSelectionne": "ملف(ات) محددة",
+    "publier": "نشر العرض",
+    "envoi": "جارٍ الرفع…",
+    "media": "وسيط",
+    "medias": "وسائط",
+    "aucuneAnimation": "لا توجد عروض حتى الآن.",
+    "erreurChargement": "تعذّر تحميل العروض.",
+    "erreurCreation": "خطأ أثناء إنشاء العرض.",
+    "supprimerTitre": "حذف العرض",
+    "supprimerConfirm": "حذف العرض نهائياً"
   },
   "roles": {
     "enseignant": "المعلم/ة",
@@ -198,7 +270,20 @@
     "rechercher": "البحث بالاسم…",
     "chargement": "جارٍ تحميل الدليل…",
     "aucunResultat": "لا توجد نتائج لهذا البحث.",
-    "voirDossier": "عرض الملف ←"
+    "voirDossier": "عرض الملف ←",
+    "ongletUtilisateurs": "المستخدمون",
+    "ongletGroupes": "المجموعات",
+    "ongletFavoris": "المفضلة",
+    "rechercherUtilisateur": "البحث عن مستخدم",
+    "placeholderRecherche": "البحث بالاسم أو اللقب",
+    "toutesClasses": "جميع الأقسام",
+    "reinitialiserFiltres": "إعادة تعيين الفلاتر",
+    "resultats": "نتيجة/نتائج",
+    "chargementAnnuaire": "جارٍ تحميل الدليل…",
+    "aucunResultatTitre": "لا توجد نتائج",
+    "aucunResultatSub": "عدِّل معايير البحث.",
+    "dossier": "الملف",
+    "ecrireA": "مراسلة"
   },
   "dashboard": {
     "title": "لوحة القيادة",
@@ -309,7 +394,12 @@
     "modifierEleve": "تعديل التلميذ",
     "sauvegarder": "حفظ",
     "ans": "سنة/سنوات",
-    "ecrireEnseignant": "مراسلة المعلم"
+    "ecrireEnseignant": "مراسلة المعلم",
+    "cantine": "المطعم",
+    "inscritCantine": "مسجَّل في المطعم",
+    "nonInscritCantine": "غير مسجَّل",
+    "inscrireCantine": "التسجيل في المطعم",
+    "desinscrireCantine": "إلغاء التسجيل من المطعم"
   },
   "sections": {
     "title": "الأقسام",
@@ -424,7 +514,16 @@
     "photos": "صور",
     "ajouterPhoto": "+ إضافة صورة",
     "uploadEnCours": "جارٍ الرفع…",
-    "supprimerPhoto": "حذف هذه الصورة؟"
+    "supprimerPhoto": "حذف هذه الصورة؟",
+    "supprimerTitre": "حذف",
+    "photoAlt": "صورة النشاط",
+    "domaineLabel": "المجال",
+    "choisirDomaine": "-- اختر مجالاً --",
+    "reparerDomaines": "🔧 إصلاح المجالات",
+    "reparationEnCours": "جارٍ الإصلاح…",
+    "reparerDomainesTitre": "ربط المجال بالمكتسبات التي لا تحمل مجالاً",
+    "aucunResultat": "لا توجد نتائج لـ",
+    "chargement": "جارٍ التحميل..."
   },
   "sante": {
     "title": "الصحة — PAI",
@@ -445,7 +544,8 @@
     "placeholderTraitements": "مثال: بخاخ الربو...",
     "placeholderMedecin": "اسم الطبيب ورقم هاتفه",
     "enregistrer": "حفظ",
-    "annuler": "إلغاء"
+    "annuler": "إلغاء",
+    "chargement": "جارٍ التحميل..."
   },
   "messages": {
     "title": "الرسائل",
@@ -525,7 +625,8 @@
     "ouvrir": "فتح",
     "supprimer": "حذف",
     "aucuneRealisation": "لا توجد إنجازات في الملف.",
-    "aucunResultat": "لا توجد نتائج لـ"
+    "aucunResultat": "لا توجد نتائج لـ",
+    "chargement": "جارٍ التحميل..."
   },
   "recherche": {
     "title": "البحث",
@@ -535,7 +636,8 @@
     "sections": "الأقسام",
     "places": "مقعد",
     "aucunResultat": "لا توجد نتائج لـ",
-    "inviteRecherche": "اكتب اسم تلميذ أو قسم للبحث."
+    "inviteRecherche": "اكتب اسم تلميذ أو قسم للبحث.",
+    "chargement": "جارٍ التحميل..."
   },
   "consentements": {
     "subtitle": "اطّلع على وضعية حق الصورة وصدِّر بيانات أطفالك.",
@@ -584,7 +686,8 @@
     "radarCompetences": "مخطط الكفاءات",
     "anneeEnChiffres": "سنتي بالأرقام",
     "anneeEnChiffresSub": "الحضور، المكتسبات، الأنشطة، المزاج… كل السنة في لمحة.",
-    "voirMesChiffres": "اكتشف أرقامي"
+    "voirMesChiffres": "اكتشف أرقامي",
+    "voirJournal": "← عرض المجلة كاملةً"
   },
   "hero": {
     "espaceParents": "فضاء الأولياء",
@@ -649,7 +752,8 @@
     "action": "الإجراء",
     "ressource": "المورد",
     "ip": "عنوان IP",
-    "aucuneEntree": "لا توجد إدخالات في السجل."
+    "aucuneEntree": "لا توجد إدخالات في السجل.",
+    "chargement": "جارٍ التحميل..."
   },
   "alertes": {
     "titre": "⚠️ تنبيهات الغياب",
@@ -703,7 +807,19 @@
     "appreciations": "التقديرات المستلمة",
     "humeurs": "مقياس المزاج",
     "humeurCaption": "من خلال {{ n }} تقارير يومية",
-    "progressionDomaines": "التقدم حسب المجال"
+    "progressionDomaines": "التقدم حسب المجال",
+    "anneeLabel": "🎒 2025 — 2026"
+  },
+  "login": {
+    "titre": "تسجيل الدخول",
+    "sousTitre": "ادخل إلى فضائك الرقمي",
+    "email": "البريد الإلكتروني",
+    "motDePasse": "كلمة المرور",
+    "seConnecter": "تسجيل الدخول",
+    "connexionEnCours": "جارٍ التسجيل...",
+    "schoolName": "لادونيسو",
+    "schoolSub": "حضانة · روضة · ابتدائي",
+    "schoolDesc": "فضاء مُصمَّم خصيصاً لاستقبال أطفالكم في أفضل الظروف."
   },
   "bottomNav": {
     "accueil": "الرئيسية",

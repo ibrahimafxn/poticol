@@ -8,6 +8,7 @@ import { PortfolioItem, PortfolioItemDocument } from '../portfolio/portfolio-ite
 import { Acquis, AcquisDocument } from '../acquis/acquis.schema';
 import { JournalAcces, JournalAccesDocument } from '../logs/journal-acces.schema';
 import { UploadService } from '../upload/upload.service';
+import { AnimationsService } from '../animations/animations.service';
 
 @Injectable()
 export class PurgeService {
@@ -20,6 +21,7 @@ export class PurgeService {
     @InjectModel(Acquis.name)        private acquisModel: Model<AcquisDocument>,
     @InjectModel(JournalAcces.name)  private journalModel: Model<JournalAccesDocument>,
     private upload: UploadService,
+    private animationsService: AnimationsService,
   ) {}
 
   /**
@@ -104,6 +106,19 @@ export class PurgeService {
     const result = await this.acquisModel.deleteMany({ periode: { $regex: pattern } });
     if (result.deletedCount > 0) {
       this.logger.log(`Purge acquis : ${result.deletedCount} entrées pour période ${annee}-*`);
+    }
+  }
+
+  /**
+   * Purge des animations pédagogiques de plus de 365 jours.
+   * Supprime les fichiers MinIO puis les documents MongoDB.
+   * Tous les dimanches à 03h00.
+   */
+  @Cron('0 3 * * 0')
+  async purgeOldAnimations() {
+    const count = await this.animationsService.purgeExpired();
+    if (count > 0) {
+      this.logger.log(`Purge animations : ${count} animation(s) supprimée(s) (TTL 365 jours)`);
     }
   }
 

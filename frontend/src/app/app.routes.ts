@@ -179,6 +179,12 @@ export const routes: Routes = [
       import('./features/annee-en-chiffres/annee-en-chiffres.component').then((m) => m.AnneeEnChiffresComponent),
   },
   {
+    path: 'animations',
+    canActivate: [authGuard],
+    loadComponent: () =>
+      import('./features/animations/animations.component').then((m) => m.AnimationsComponent),
+  },
+  {
     path: 'partage-album/:token',
     // Route publique — pas de canActivate
     loadComponent: () =>

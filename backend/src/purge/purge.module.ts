@@ -8,6 +8,7 @@ import { PortfolioItem, PortfolioItemSchema } from '../portfolio/portfolio-item.
 import { Acquis, AcquisSchema } from '../acquis/acquis.schema';
 import { JournalAcces, JournalAccesSchema } from '../logs/journal-acces.schema';
 import { UploadModule } from '../upload/upload.module';
+import { AnimationsModule } from '../animations/animations.module';
 
 @Module({
   imports: [
@@ -20,6 +21,7 @@ import { UploadModule } from '../upload/upload.module';
       { name: JournalAcces.name,  schema: JournalAccesSchema },
     ]),
     UploadModule,
+    AnimationsModule,
   ],
   providers: [PurgeService],
   exports: [PurgeService],

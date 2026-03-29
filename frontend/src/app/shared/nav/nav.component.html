@@ -167,6 +167,11 @@
         <span class="nav-icon">🖼️</span> {{ ts.t('nav.galerie') }}
       </a>
     </li>
+    <li>
+      <a routerLink="/animations" routerLinkActive="active">
+        <span class="nav-icon">🎬</span> {{ ts.t('nav.animations') }}
+      </a>
+    </li>
     @if (isDirecteurOrAdmin()) {
       <li>
         <a routerLink="/journal" routerLinkActive="active">

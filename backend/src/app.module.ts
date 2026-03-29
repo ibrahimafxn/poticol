@@ -33,6 +33,7 @@ import { AppreciationsModule } from './appreciations/appreciations.module';
 import { EmploiDuTempsModule } from './emploi-du-temps/emploi-du-temps.module';
 import { GalerieModule } from './galerie/galerie.module';
 import { VieQuotidienneModule } from './vie-quotidienne/vie-quotidienne.module';
+import { AnimationsModule } from './animations/animations.module';
 
 @Module({
   imports: [
@@ -72,6 +73,7 @@ import { VieQuotidienneModule } from './vie-quotidienne/vie-quotidienne.module';
     EmploiDuTempsModule,
     GalerieModule,
     VieQuotidienneModule,
+    AnimationsModule,
   ],
   controllers: [AppController],
   providers: [
