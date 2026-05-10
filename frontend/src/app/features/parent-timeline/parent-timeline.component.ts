@@ -9,8 +9,9 @@ import { AppreciationsApiService } from '../../core/services/appreciations-api.s
 import { TranslationService } from '../../core/services/translation.service';
 import { ReferentielApiService, CompetenceRef } from '../../core/services/referentiel-api.service';
 import { VieQuotidienneApiService, VieQuotidienne } from '../../core/services/vie-quotidienne-api.service';
+import { PostsDuJourApiService, PostDuJour } from '../../core/services/posts-du-jour-api.service';
 
-export type TimelineType = 'acquis' | 'appreciation' | 'vie';
+export type TimelineType = 'acquis' | 'appreciation' | 'vie' | 'post';
 
 export interface TimelineItem {
   type:       TimelineType;
@@ -25,6 +26,7 @@ export interface TimelineItem {
   refId?:     string;
   photos?:    string[];
   vq?:        VieQuotidienne;
+  post?:      PostDuJour;
 }
 
 export interface MonthGroup {
@@ -51,6 +53,7 @@ export class ParentTimelineComponent implements OnInit {
   private appreciationsApi = inject(AppreciationsApiService);
   private referentielApi   = inject(ReferentielApiService);
   private vqApi            = inject(VieQuotidienneApiService);
+  private postsApi         = inject(PostsDuJourApiService);
 
   readonly ecoleId = this.auth.currentUser()?.ecoleId ?? '';
   readonly periode = '2025-2026';
@@ -178,14 +181,58 @@ export class ParentTimelineComponent implements OnInit {
 
           remaining--;
           if (remaining === 0) {
-            const sorted = all.sort((a, b) => b.date.localeCompare(a.date));
-            this.allItems.set(sorted);
-            this.loading.set(false);
-            this.fetchPhotoUrls(sorted);
+            this.loadPosts(enfants, all);
           }
         },
-        error: () => { remaining--; if (remaining === 0) this.loading.set(false); },
+        error: () => { remaining--; if (remaining === 0) this.loadPosts(enfants, all); },
       });
+    });
+  }
+
+  loadPosts(enfants: Eleve[], all: TimelineItem[]): void {
+    const sectionIds = [...new Set(enfants.map(e => e.sectionId).filter((s): s is string => !!s))];
+    if (sectionIds.length === 0) {
+      const sorted = all.sort((a, b) => b.date.localeCompare(a.date));
+      this.allItems.set(sorted);
+      this.loading.set(false);
+      this.fetchPhotoUrls(sorted);
+      return;
+    }
+
+    // Un enfant par sectionId pour le label
+    const enfantParSection = new Map(
+      enfants.filter(e => e.sectionId).map(e => [e.sectionId!, e])
+    );
+
+    forkJoin(
+      sectionIds.map(sid => this.postsApi.getBySection(this.ecoleId, sid, 60))
+    ).subscribe({
+      next: (results) => {
+        results.forEach((posts, i) => {
+          const sid    = sectionIds[i];
+          const enfant = enfantParSection.get(sid);
+          for (const p of posts) {
+            all.push({
+              type:     'post',
+              date:     p.date,
+              label:    enfant ? `${enfant.prenom} ${enfant.nom}` : 'Classe',
+              enfantId: enfant?._id ?? 'classe',
+              icon:     '📸',
+              post:     p,
+            });
+          }
+        });
+        const sorted = all.sort((a, b) => b.date.localeCompare(a.date));
+        this.allItems.set(sorted);
+        this.loading.set(false);
+        this.fetchPhotoUrls(sorted);
+      },
+      error: () => {
+        const sorted = all.sort((a, b) => b.date.localeCompare(a.date));
+        this.allItems.set(sorted);
+        this.loading.set(false);
+        this.fetchPhotoUrls(sorted);
+      },
     });
   }
 

@@ -35,6 +35,14 @@
     </div>
   }
 
+  <!-- Post du jour ────────────────────────────────────────────────────── -->
+  @if (!loading() && selectedSectionId()) {
+    <app-post-du-jour-widget
+      [sectionId]="selectedSectionId()"
+      class="sj-pdj-widget">
+    </app-post-du-jour-widget>
+  }
+
   <!-- Boutons de remplissage rapide ───────────────────────────────────── -->
   @if (!loading() && elevesDeSection().length > 0) {
     <div class="sj-quick-fill">
@@ -49,7 +57,7 @@
   <!-- État de chargement ───────────────────────────────────────────────── -->
   @if (loading()) {
     <div class="sj-loading">
-      <div class="sj-sk" *ngFor="let i of [1,2,3,4,5]"></div>
+      @for (i of [1,2,3,4,5]; track i) { <div class="sj-sk"></div> }
     </div>
   }
 

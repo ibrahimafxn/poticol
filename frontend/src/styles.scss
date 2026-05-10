@@ -6198,6 +6198,7 @@ html.dark .blog-album-card { background: var(--color-surface); }
   &.ptl-pill--vie.ptl-pill--active      { background: #0277bd; border-color: #0277bd; }
   &.ptl-pill--acquis.ptl-pill--active    { background: #2e7d32; border-color: #2e7d32; }
   &.ptl-pill--appreciation.ptl-pill--active { background: #6a1b9a; border-color: #6a1b9a; }
+  &.ptl-pill--post.ptl-pill--active         { background: #00838f; border-color: #00838f; }
 }
 
 /* Groupe mois */
@@ -6294,6 +6295,33 @@ html.dark .blog-album-card { background: var(--color-surface); }
 .ptl-vq-commentaire {
   margin: 0.4rem 0 0; font-size: 0.85rem; font-style: italic;
   color: var(--color-text-light); width: 100%;
+}
+
+/* Post du jour dans la timeline */
+.ptl-item--post .ptl-icon { background: #e0f7fa; }
+
+.ptl-post {
+  margin-top: 0.5rem;
+  border-radius: 12px;
+  overflow: hidden;
+  border: 1.5px solid #b2ebf2;
+  max-width: 380px;
+}
+
+.ptl-post-img {
+  width: 100%; max-height: 260px; object-fit: cover; display: block;
+  cursor: zoom-in;
+  transition: opacity 0.15s;
+  &:hover { opacity: 0.92; }
+}
+
+.ptl-post-legende {
+  margin: 0;
+  padding: 0.5rem 0.75rem;
+  font-size: 0.85rem;
+  color: #444;
+  background: #f0fdfe;
+  border-top: 1px solid #b2ebf2;
 }
 
 .ptl-photos {

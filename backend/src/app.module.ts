@@ -34,6 +34,11 @@ import { EmploiDuTempsModule } from './emploi-du-temps/emploi-du-temps.module';
 import { GalerieModule } from './galerie/galerie.module';
 import { VieQuotidienneModule } from './vie-quotidienne/vie-quotidienne.module';
 import { AnimationsModule } from './animations/animations.module';
+import { SchoolsModule } from './schools/schools.module';
+import { AdminModule } from './admin/admin.module';
+import { MailModule } from './mail/mail.module';
+import { SubscriptionsModule } from './subscriptions/subscriptions.module';
+import { PostsDuJourModule } from './posts-du-jour/posts-du-jour.module';
 
 @Module({
   imports: [
@@ -74,6 +79,11 @@ import { AnimationsModule } from './animations/animations.module';
     GalerieModule,
     VieQuotidienneModule,
     AnimationsModule,
+    SchoolsModule,
+    AdminModule,
+    MailModule,
+    SubscriptionsModule,
+    PostsDuJourModule,
   ],
   controllers: [AppController],
   providers: [

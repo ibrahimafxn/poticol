@@ -91,6 +91,13 @@
   &.niveau-tps { background: #6a1b9a; }
 }
 
+// ── Post du jour widget ───────────────────────────────────────────────────────
+.sj-pdj-widget {
+  display: block;
+  margin-bottom: 1rem;
+  max-width: 480px;
+}
+
 // ── Remplissage rapide ────────────────────────────────────────────────────────
 .sj-quick-fill {
   display: flex;

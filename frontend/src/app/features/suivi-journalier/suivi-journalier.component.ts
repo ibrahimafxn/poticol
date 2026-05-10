@@ -2,6 +2,7 @@ import { Component, inject, signal, computed, OnInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { forkJoin, finalize } from 'rxjs';
+import { PostDuJourWidgetComponent } from '../post-du-jour/post-du-jour-widget.component';
 import { AuthService } from '../../core/auth/auth.service';
 import { ElevesApiService, Eleve } from '../../core/services/eleves-api.service';
 import { SectionsApiService, Section } from '../../core/services/sections-api.service';
@@ -48,7 +49,7 @@ function emptyRow(): RowState {
 @Component({
   selector: 'app-suivi-journalier',
   standalone: true,
-  imports: [CommonModule, FormsModule],
+  imports: [CommonModule, FormsModule, PostDuJourWidgetComponent],
   templateUrl: './suivi-journalier.component.html',
   styleUrls: ['./suivi-journalier.component.scss'],
 })

@@ -30,6 +30,8 @@
                 (click)="filterType.set('acquis')">🎯 Compétences</button>
         <button class="ptl-pill ptl-pill--appreciation" [class.ptl-pill--active]="filterType() === 'appreciation'"
                 (click)="filterType.set('appreciation')">📝 Appréciations</button>
+        <button class="ptl-pill ptl-pill--post" [class.ptl-pill--active]="filterType() === 'post'"
+                (click)="filterType.set('post')">📸 Photos du jour</button>
       </div>
     </div>
   }
@@ -58,6 +60,7 @@
                [class.ptl-item--acquis]="item.type === 'acquis'"
                [class.ptl-item--appreciation]="item.type === 'appreciation'"
                [class.ptl-item--vie]="item.type === 'vie'"
+               [class.ptl-item--post]="item.type === 'post'"
                [class.ptl-item--has-photos]="(item.photos?.length ?? 0) > 0">
             <div class="ptl-left">
               <div class="ptl-icon">{{ item.icon }}</div>
@@ -114,7 +117,21 @@
                 </div>
               }
 
-              <!-- Photos -->
+              <!-- Post du jour -->
+              @if (item.type === 'post' && item.post) {
+                <div class="ptl-post">
+                  <img [src]="item.post.url"
+                       [alt]="item.post.legende ?? 'Photo du jour'"
+                       class="ptl-post-img"
+                       loading="lazy"
+                       (click)="lightboxUrl.set(item.post.url)" />
+                  @if (item.post.legende) {
+                    <p class="ptl-post-legende">{{ item.post.legende }}</p>
+                  }
+                </div>
+              }
+
+              <!-- Photos compétences -->
               @if ((item.photos?.length ?? 0) > 0) {
                 <div class="ptl-photos">
                   @for (p of item.photos!; track p) {
