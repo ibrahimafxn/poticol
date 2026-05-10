@@ -309,10 +309,10 @@
                 @for (seg of donutSegments(); track seg.key) {
                   <circle cx="18" cy="18" r="15.9" fill="none"
                     [attr.stroke]="seg.color"
-                    stroke-width="4"
-                    stroke-dasharray="{{ seg.pct }} {{ 100 - seg.pct }}"
+                    [attr.stroke-width]="4"
+                    [attr.stroke-dasharray]="seg.pct + ' ' + (100 - seg.pct)"
                     [attr.stroke-dashoffset]="25 - seg.offset"
-                    stroke-linecap="round"
+                    [attr.stroke-linecap]="'round'"
                     transform="rotate(-90 18 18)"/>
                 }
               </svg>
