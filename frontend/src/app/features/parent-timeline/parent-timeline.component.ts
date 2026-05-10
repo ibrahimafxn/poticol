@@ -44,6 +44,7 @@ const HUMEUR_ICON: Record<string, string> = { heureux: '😊', excite: '🤩', n
   standalone: true,
   imports: [CommonModule, RouterLink],
   templateUrl: './parent-timeline.component.html',
+  styleUrls: ['./parent-timeline.component.scss'],
 })
 export class ParentTimelineComponent implements OnInit {
   readonly auth        = inject(AuthService);
@@ -275,6 +276,10 @@ export class ParentTimelineComponent implements OnInit {
     const [y, m] = key.split('-');
     const d = new Date(+y, +m - 1, 1);
     return d.toLocaleDateString('fr-FR', { month: 'long', year: 'numeric' });
+  }
+
+  countByType(type: TimelineType): number {
+    return this.allItems().filter(i => i.type === type).length;
   }
 
   formatDate(d: string): string {
