@@ -1,4 +1,4 @@
-import { Injectable, NotFoundException } from '@nestjs/common';
+import { Injectable, NotFoundException, ForbiddenException } from '@nestjs/common';
 import { InjectModel } from '@nestjs/mongoose';
 import { Model, Types } from 'mongoose';
 import { Presence, PresenceDocument, SessionPresence, StatutPresence } from './presence.schema';
@@ -8,23 +8,35 @@ import { BulkPresenceDto } from './dto/bulk-presence.dto';
 import { UpdatePresenceDto } from './dto/update-presence.dto';
 import { NotificationsService } from '../notifications/notifications.service';
 import { TypeNotification } from '../notifications/notification.schema';
+import { SectionAccessService } from '../sections/section-access.service';
+import { Role } from '../common/enums/roles.enum';
 
 @Injectable()
 export class PresencesService {
   constructor(
     @InjectModel(Presence.name) private presenceModel: Model<PresenceDocument>,
     @InjectModel(User.name)     private userModel: Model<UserDocument>,
-    @InjectModel(Eleve.name)    private eleveModel: Model<EleveDocument>,
-    private notifService: NotificationsService,
+    @InjectModel(Eleve.name)  private eleveModel:  Model<EleveDocument>,
+    private sectionAccess: SectionAccessService,
+    private notifService:  NotificationsService,
   ) {}
 
-  async findByClasseAndDate(ecoleId: string, date: string, sectionId?: string, session?: string) {
+  async findByClasseAndDate(
+    ecoleId: string,
+    date: string,
+    userId: string,
+    roles: string[],
+    sectionId?: string,
+    session?: string,
+  ) {
+    const allowedSectionId = await this.sectionAccess.resolveAllowed(userId, roles, ecoleId, sectionId);
+
     const filter: Record<string, unknown> = {
       ecoleId: new Types.ObjectId(ecoleId),
       date: new Date(date),
     };
-    if (sectionId) {
-      filter.sectionId = new Types.ObjectId(sectionId);
+    if (allowedSectionId) {
+      filter.sectionId = new Types.ObjectId(allowedSectionId);
     }
     if (session) {
       filter.session = session;
@@ -46,7 +58,15 @@ export class PresencesService {
     }));
   }
 
-  async bulkUpsert(dto: BulkPresenceDto, saisiPar: string) {
+  async bulkUpsert(dto: BulkPresenceDto, saisiPar: string, roles: string[] = []) {
+    // ENSEIGNANT/ATSEM : vérifier qu'ils saisissent bien pour leur propre section
+    const isTeacher = roles.includes(Role.ENSEIGNANT) || roles.includes(Role.ATSEM);
+    if (isTeacher) {
+      const allowedId = await this.sectionAccess.resolveAllowed(saisiPar, roles, dto.ecoleId);
+      if (allowedId && dto.sectionId && dto.sectionId !== allowedId) {
+        throw new ForbiddenException('Vous ne pouvez saisir les présences que pour votre propre classe.');
+      }
+    }
     const date = new Date(dto.date);
     const ecoleId = new Types.ObjectId(dto.ecoleId);
 
@@ -145,11 +165,23 @@ export class PresencesService {
     return { ...result, total, dateDebut, dateFin };
   }
 
-  async getStatsEleves(ecoleId: string, dateDebut: string, dateFin: string, session?: string) {
+  async getStatsEleves(
+    ecoleId: string,
+    dateDebut: string,
+    dateFin: string,
+    userId: string,
+    roles: string[],
+    session?: string,
+  ) {
+    const allowedSectionId = await this.resolveAllowedSectionId(userId, roles, ecoleId);
+
     const match: Record<string, unknown> = {
       ecoleId: new Types.ObjectId(ecoleId),
       date: { $gte: new Date(dateDebut), $lte: new Date(dateFin) },
     };
+    if (allowedSectionId) {
+      match.sectionId = new Types.ObjectId(allowedSectionId);
+    }
     if (session) match.session = session;
 
     const agg = await this.presenceModel.aggregate([

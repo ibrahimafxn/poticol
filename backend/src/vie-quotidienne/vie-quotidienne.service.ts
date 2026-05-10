@@ -42,10 +42,9 @@ export class VieQuotidienneService {
       .exec();
   }
 
-  async getByEcoleDate(ecoleId: string, date: string): Promise<VieQuotidienne[]> {
-    return this.model
-      .find({ ecoleId: new Types.ObjectId(ecoleId), date })
-      .lean()
-      .exec();
+  async getByEcoleDate(ecoleId: string, date: string, sectionId?: string): Promise<VieQuotidienne[]> {
+    const filter: Record<string, unknown> = { ecoleId: new Types.ObjectId(ecoleId), date };
+    if (sectionId) filter.sectionId = new Types.ObjectId(sectionId);
+    return this.model.find(filter).lean().exec();
   }
 }

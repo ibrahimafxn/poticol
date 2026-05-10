@@ -8,6 +8,7 @@ import {
   UseGuards,
   HttpCode,
   HttpStatus,
+  Request,
 } from '@nestjs/common';
 import { PointageService } from './pointage.service';
 import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
@@ -17,20 +18,29 @@ import { TenantGuard } from '../auth/guards/tenant.guard';
 import { Roles } from '../auth/decorators/roles.decorator';
 import { CurrentEcole } from '../auth/decorators/current-ecole.decorator';
 import { Role } from '../common/enums/roles.enum';
+import { SectionAccessService } from '../sections/section-access.service';
+import type { AuthRequest } from '../auth/interfaces/auth-request.interface';
 
 @Controller('api/v1/pointage')
 @UseGuards(JwtAuthGuard, MfaGuard, RolesGuard, TenantGuard)
 export class PointageController {
-  constructor(private readonly pointageService: PointageService) {}
+  constructor(
+    private readonly pointageService: PointageService,
+    private readonly sectionAccess: SectionAccessService,
+  ) {}
 
   @Get()
   @Roles(Role.ENSEIGNANT, Role.ATSEM, Role.DIRECTEUR, Role.ADMIN)
-  getBySection(
+  async getBySection(
     @CurrentEcole() ecoleId: string,
     @Query('sectionId') sectionId: string,
     @Query('date') date: string,
+    @Request() req: AuthRequest,
   ) {
-    return this.pointageService.getBySection(ecoleId, sectionId, date);
+    const allowedSectionId = await this.sectionAccess.resolveAllowed(
+      req.user.userId, req.user.roles, ecoleId, sectionId,
+    );
+    return this.pointageService.getBySection(ecoleId, allowedSectionId, date);
   }
 
   @Patch(':eleveId/arrivee')

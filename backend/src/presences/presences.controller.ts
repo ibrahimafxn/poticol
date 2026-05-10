@@ -59,10 +59,13 @@ export class PresencesController {
   findByClasseAndDate(
     @CurrentEcole() ecoleId: string,
     @Query('date') date: string,
-    @Query('sectionId') sectionId?: string,
-    @Query('session') session?: string,
+    @Query('sectionId') sectionId: string | undefined,
+    @Query('session') session: string | undefined,
+    @Request() req: AuthRequest,
   ) {
-    return this.presencesService.findByClasseAndDate(ecoleId, date, sectionId, session);
+    return this.presencesService.findByClasseAndDate(
+      ecoleId, date, req.user.userId, req.user.roles, sectionId, session,
+    );
   }
 
   /**
@@ -73,7 +76,7 @@ export class PresencesController {
   @Roles(Role.ENSEIGNANT, Role.ATSEM, Role.DIRECTEUR, Role.ADMIN)
   @HttpCode(HttpStatus.OK)
   bulkUpsert(@Body() dto: BulkPresenceDto, @Request() req: AuthRequest) {
-    return this.presencesService.bulkUpsert(dto, req.user.userId);
+    return this.presencesService.bulkUpsert(dto, req.user.userId, req.user.roles);
   }
 
   /**
@@ -86,9 +89,12 @@ export class PresencesController {
     @CurrentEcole() ecoleId: string,
     @Query('dateDebut') dateDebut: string,
     @Query('dateFin') dateFin: string,
-    @Query('session') session?: string,
+    @Query('session') session: string | undefined,
+    @Request() req: AuthRequest,
   ) {
-    return this.presencesService.getStatsEleves(ecoleId, dateDebut, dateFin, session);
+    return this.presencesService.getStatsEleves(
+      ecoleId, dateDebut, dateFin, req.user.userId, req.user.roles, session,
+    );
   }
 
   @Get('stats')

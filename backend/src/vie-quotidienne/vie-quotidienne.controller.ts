@@ -8,11 +8,15 @@ import { Roles } from '../auth/decorators/roles.decorator';
 import { CurrentEcole } from '../auth/decorators/current-ecole.decorator';
 import { Role } from '../common/enums/roles.enum';
 import type { AuthRequest } from '../auth/interfaces/auth-request.interface';
+import { SectionAccessService } from '../sections/section-access.service';
 
 @Controller('api/v1/vie-quotidienne')
 @UseGuards(JwtAuthGuard, RolesGuard, TenantGuard)
 export class VieQuotidienneController {
-  constructor(private readonly service: VieQuotidienneService) {}
+  constructor(
+    private readonly service: VieQuotidienneService,
+    private readonly sectionAccess: SectionAccessService,
+  ) {}
 
   /** POST — saisie/maj compte rendu (ENSEIGNANT, DIRECTEUR, ADMIN) */
   @Post()
@@ -21,14 +25,19 @@ export class VieQuotidienneController {
     return this.service.upsert(dto, req.user.userId);
   }
 
-  /** GET /ecole?ecoleId=&date= — toute l'école pour une date (STAFF) */
+  /** GET /ecole?ecoleId=&date= — toute l'école pour une date (STAFF).
+   *  ENSEIGNANT/ATSEM : automatiquement filtré sur leur section. */
   @Get('ecole')
   @Roles(Role.ENSEIGNANT, Role.DIRECTEUR, Role.ADMIN, Role.ATSEM)
-  getByEcoleDate(
+  async getByEcoleDate(
     @CurrentEcole() ecoleId: string,
-    @Query('date')    date: string,
+    @Query('date')   date: string,
+    @Request()       req: AuthRequest,
   ) {
-    return this.service.getByEcoleDate(ecoleId, date);
+    const sectionId = await this.sectionAccess.resolveAllowed(
+      req.user.userId, req.user.roles, ecoleId,
+    );
+    return this.service.getByEcoleDate(ecoleId, date, sectionId);
   }
 
   /** GET /:eleveId?date= — pour un élève à une date (tous) */

@@ -4,6 +4,7 @@ import { PointageController } from './pointage.controller';
 import { PointageService } from './pointage.service';
 import { Pointage, PointageSchema } from './pointage.schema';
 import { Eleve, EleveSchema } from '../eleves/eleve.schema';
+import { SectionsModule } from '../sections/sections.module';
 
 @Module({
   imports: [
@@ -11,6 +12,7 @@ import { Eleve, EleveSchema } from '../eleves/eleve.schema';
       { name: Pointage.name, schema: PointageSchema },
       { name: Eleve.name,    schema: EleveSchema },
     ]),
+    SectionsModule,
   ],
   controllers: [PointageController],
   providers:   [PointageService],

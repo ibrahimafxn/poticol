@@ -7,6 +7,10 @@ export class BulkPresenceDto {
   @IsMongoId()
   ecoleId: string;
 
+  @IsOptional()
+  @IsMongoId()
+  sectionId?: string;
+
   @IsDateString()
   date: string;
 
