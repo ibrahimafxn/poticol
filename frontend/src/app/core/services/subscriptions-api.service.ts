@@ -34,7 +34,7 @@ export interface InitierPaiementResult {
 @Injectable({ providedIn: 'root' })
 export class SubscriptionsApiService {
   private readonly http = inject(HttpClient);
-  private readonly base = `${environment.apiUrl}/api/v1/subscriptions`;
+  private readonly base = `${environment.apiUrl}/subscriptions`;
 
   plans(): Promise<PlanInfo[]> {
     return firstValueFrom(this.http.get<PlanInfo[]>(`${this.base}/plans`));
