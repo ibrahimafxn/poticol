@@ -27,6 +27,24 @@ export enum TypeResponsable {
   TUTEUR = 'tuteur',
 }
 
+@Schema({ _id: true })
+export class PersonneAutoriseeRetrait {
+  @Prop({ required: true, trim: true })
+  prenom: string;
+
+  @Prop({ required: true, trim: true })
+  nom: string;
+
+  @Prop({ type: String, default: null })
+  telephone: string | null;
+
+  @Prop({ required: true, trim: true })
+  lienAvecEnfant: string; // "nourrice", "grand-mère", "chauffeur"…
+
+  @Prop({ type: String, default: null })
+  photoMinioPath: string | null;
+}
+
 @Schema({ _id: false })
 export class ResponsableLegalSubdoc {
   @Prop({ required: true, enum: TypeResponsable })
@@ -108,6 +126,9 @@ export class Eleve {
 
   @Prop({ type: [ResponsableLegalSubdoc], default: [] })
   responsablesLegaux: ResponsableLegalSubdoc[];
+
+  @Prop({ type: [PersonneAutoriseeRetrait], default: [] })
+  personnesAutorisees: PersonneAutoriseeRetrait[];
 
   @Prop({ type: SanteSubdoc, default: null })
   sante: SanteSubdoc | null;

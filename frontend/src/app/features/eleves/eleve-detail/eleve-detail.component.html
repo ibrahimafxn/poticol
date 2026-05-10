@@ -311,6 +311,85 @@
     </div>
   }
 
+  <!-- ── Personnes autorisées retrait ── -->
+  @if (!auth.hasRole('PARENT')) {
+    <div class="ed-section">
+      <div class="ed-section-header">
+        <div class="ed-section-title"><span>🚪</span> Personnes autorisées au retrait</div>
+        <button class="btn-secondary btn-sm" (click)="showPersonneForm.set(!showPersonneForm())">
+          {{ showPersonneForm() ? 'Annuler' : '+ Ajouter' }}
+        </button>
+      </div>
+
+      @if (personneSuccess()) { <p class="success">{{ personneSuccess() }}</p> }
+      @if (personneError())   { <p class="error-message">{{ personneError() }}</p> }
+
+      @if (showPersonneForm()) {
+        <div class="parent-form">
+          <div class="form-row">
+            <div class="form-group">
+              <label>Prénom *</label>
+              <input type="text" [value]="personnePrenom()" (input)="personnePrenom.set($any($event.target).value)" placeholder="Prénom" />
+            </div>
+            <div class="form-group">
+              <label>Nom *</label>
+              <input type="text" [value]="personneNom()" (input)="personneNom.set($any($event.target).value)" placeholder="Nom" />
+            </div>
+            <div class="form-group">
+              <label>Lien avec l'enfant *</label>
+              <input type="text" [value]="personneLien()" (input)="personneLien.set($any($event.target).value)" placeholder="ex : grand-mère, nourrice…" />
+            </div>
+          </div>
+          <div class="form-row">
+            <div class="form-group">
+              <label>Téléphone</label>
+              <input type="tel" [value]="personneTelephone()" (input)="personneTelephone.set($any($event.target).value)" placeholder="+225 XX XX XX XX XX" />
+            </div>
+            <div class="form-group">
+              <label>Photo d'identité (optionnel)</label>
+              <input type="file" accept="image/jpeg,image/png,image/webp" (change)="onPersonnePhotoChange($event)" />
+              @if (personnePhotoPreview()) {
+                <img [src]="personnePhotoPreview()!" class="personne-photo-preview" alt="Aperçu" />
+              }
+            </div>
+          </div>
+          <button class="btn-primary" (click)="addPersonneAutorisee()"
+                  [disabled]="personneLoading() || !personnePrenom() || !personneNom() || !personneLien()">
+            {{ personneLoading() ? 'Enregistrement…' : 'Ajouter la personne' }}
+          </button>
+        </div>
+      }
+
+      @if (personnesAutorisees().length > 0) {
+        <div class="ed-resp-list">
+          @for (p of personnesAutorisees(); track p._id) {
+            <div class="ed-resp-card">
+              @if (p.photoUrl) {
+                <img [src]="p.photoUrl" [alt]="p.prenom" class="personne-badge-photo" />
+              } @else {
+                <div class="ed-resp-avatar ed-resp-avatar--personne">{{ personneInitiales(p) }}</div>
+              }
+              <div class="ed-resp-info">
+                <div class="ed-resp-name">
+                  {{ p.prenom }} {{ p.nom }}
+                  <span class="ed-resp-type">{{ p.lienAvecEnfant }}</span>
+                </div>
+                <div class="ed-resp-chips">
+                  @if (p.telephone) { <span class="ed-chip">📞 {{ p.telephone }}</span> }
+                </div>
+              </div>
+              <button class="btn-sm btn-danger" (click)="removePersonneAutorisee(p._id, p.prenom + ' ' + p.nom)">
+                Supprimer
+              </button>
+            </div>
+          }
+        </div>
+      } @else {
+        <p class="ed-empty">Aucune personne autorisée enregistrée.</p>
+      }
+    </div>
+  }
+
   <!-- ── Consentement photo (droit à l'image) ── -->
   @if (canManageConsent() || auth.hasRole('PARENT')) {
     <div class="ed-section">

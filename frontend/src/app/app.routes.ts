@@ -179,6 +179,12 @@ export const routes: Routes = [
       import('./features/suivi-journalier/suivi-journalier.component').then((m) => m.SuiviJournalierComponent),
   },
   {
+    path: 'gestion-sorties',
+    canActivate: [authGuard],
+    loadComponent: () =>
+      import('./features/gestion-sorties/gestion-sorties.component').then((m) => m.GestionSortiesComponent),
+  },
+  {
     path: 'annee-en-chiffres',
     canActivate: [authGuard],
     loadComponent: () =>

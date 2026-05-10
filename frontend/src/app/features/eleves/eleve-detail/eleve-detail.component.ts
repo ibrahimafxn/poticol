@@ -2,7 +2,7 @@ import { Component, inject, signal, computed, OnInit, Input } from '@angular/cor
 import { CommonModule } from '@angular/common';
 import { Router, RouterLink } from '@angular/router';
 import { finalize } from 'rxjs';
-import { ElevesApiService, Eleve, Genre } from '../../../core/services/eleves-api.service';
+import { ElevesApiService, Eleve, Genre, PersonneAutorisee, AddPersonneDto } from '../../../core/services/eleves-api.service';
 import { FamilleApiService, ParentCompte, ResponsableLegal, TypeResponsable } from '../../../core/services/famille-api.service';
 import { AuthService } from '../../../core/auth/auth.service';
 import { ConfirmService } from '../../../core/services/confirm.service';
@@ -192,6 +192,82 @@ export class EleveDetailComponent implements OnInit {
     return new Date(d).toLocaleDateString('fr-FR', { day: 'numeric', month: 'long', year: 'numeric' });
   }
 
+  // Personnes autorisées retrait
+  personnesAutorisees  = signal<PersonneAutorisee[]>([]);
+  showPersonneForm     = signal(false);
+  personnePrenom       = signal('');
+  personneNom          = signal('');
+  personneTelephone    = signal('');
+  personneLien         = signal('');
+  personnePhoto        = signal<File | null>(null);
+  personnePhotoPreview = signal<string | null>(null);
+  personneLoading      = signal(false);
+  personneError        = signal<string | null>(null);
+  personneSuccess      = signal<string | null>(null);
+
+  loadPersonnesAutorisees(): void {
+    this.elevesApi.getPersonnesAutorisees(this.id).subscribe({
+      next: (list) => this.personnesAutorisees.set(list),
+      error: () => {},
+    });
+  }
+
+  onPersonnePhotoChange(event: Event): void {
+    const file = (event.target as HTMLInputElement).files?.[0] ?? null;
+    this.personnePhoto.set(file);
+    if (file) {
+      const reader = new FileReader();
+      reader.onload = (e) => this.personnePhotoPreview.set(e.target?.result as string);
+      reader.readAsDataURL(file);
+    } else {
+      this.personnePhotoPreview.set(null);
+    }
+  }
+
+  personneInitiales(p: PersonneAutorisee): string {
+    return `${p.prenom[0] ?? ''}${p.nom[0] ?? ''}`.toUpperCase();
+  }
+
+  async addPersonneAutorisee(): Promise<void> {
+    if (!this.personnePrenom() || !this.personneNom() || !this.personneLien()) return;
+    const dto: AddPersonneDto = {
+      prenom:         this.personnePrenom(),
+      nom:            this.personneNom(),
+      lienAvecEnfant: this.personneLien(),
+      telephone:      this.personneTelephone() || undefined,
+    };
+    this.personneLoading.set(true);
+    this.personneError.set(null);
+    this.elevesApi.addPersonneAutorisee(this.id, dto, this.personnePhoto() ?? undefined)
+      .pipe(finalize(() => this.personneLoading.set(false)))
+      .subscribe({
+        next: (list) => {
+          this.personnesAutorisees.set(list);
+          this.personneSuccess.set('Personne ajoutée.');
+          this.showPersonneForm.set(false);
+          this.personnePrenom.set(''); this.personneNom.set('');
+          this.personneTelephone.set(''); this.personneLien.set('');
+          this.personnePhoto.set(null); this.personnePhotoPreview.set(null);
+          setTimeout(() => this.personneSuccess.set(null), 3000);
+        },
+        error: () => this.personneError.set("Impossible d'ajouter la personne."),
+      });
+  }
+
+  async removePersonneAutorisee(personneId: string, nom: string): Promise<void> {
+    const ok = await this.confirmSvc.confirm({
+      title: 'Supprimer la personne autorisée',
+      message: `Supprimer ${nom} de la liste des retraits autorisés ?`,
+      confirmLabel: 'Supprimer',
+      type: 'danger',
+    });
+    if (!ok) return;
+    this.elevesApi.removePersonneAutorisee(this.id, personneId).subscribe({
+      next: () => this.loadPersonnesAutorisees(),
+      error: () => this.personneError.set('Impossible de supprimer la personne.'),
+    });
+  }
+
   // Appréciations
   appreciations      = signal<Appreciation[]>([]);
   appreciationPeriode = signal('2025-2026');
@@ -241,6 +317,7 @@ export class EleveDetailComponent implements OnInit {
         this.loadResponsables();
         this.loadAppreciations();
         this.loadConsentement();
+        this.loadPersonnesAutorisees();
       },
       error: () => { this.error.set('Impossible de charger le dossier.'); this.loading.set(false); },
     });

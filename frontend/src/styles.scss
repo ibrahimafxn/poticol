@@ -7839,6 +7839,49 @@ html[dir="rtl"] {
   .tdb-action-icon { filter: none; }
 }
 
+// Action card highlight (Suivi journalier)
+.tdb-action-card--highlight {
+  background: linear-gradient(135deg, rgba(0,150,136,.12), rgba(0,121,107,.08));
+  border: 1.5px solid rgba(0,150,136,.4) !important;
+  color: #00796b;
+  .tdb-action-icon { filter: none; }
+}
+
+// Action card sorties
+.tdb-action-card--sorties {
+  background: linear-gradient(135deg, rgba(255,152,0,.12), rgba(230,81,0,.08));
+  border: 1.5px solid rgba(255,152,0,.4) !important;
+  color: #e65100;
+  .tdb-action-icon { filter: none; }
+}
+
+// Personne autorisée — photo preview dans formulaire
+.personne-photo-preview {
+  display: block;
+  margin-top: 0.5rem;
+  width: 64px;
+  height: 64px;
+  border-radius: 50%;
+  object-fit: cover;
+  border: 2px solid var(--color-border);
+}
+
+// Personne autorisée — badge photo dans liste dossier
+.personne-badge-photo {
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  object-fit: cover;
+  flex-shrink: 0;
+  border: 2px solid var(--color-border);
+}
+
+// Avatar personne autorisée (initiales)
+.ed-resp-avatar--personne {
+  background: linear-gradient(135deg, #ff8a65, #e64a19);
+  color: #fff;
+}
+
 // ── Timeline Saisonnière ───────────────────────────────────────────────────
 
 .saison-section { margin-bottom: 1rem; }

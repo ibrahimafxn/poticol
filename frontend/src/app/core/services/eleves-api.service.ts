@@ -17,6 +17,23 @@ export interface Eleve {
   inscritCantine: boolean;
 }
 
+export interface PersonneAutorisee {
+  _id:             string;
+  prenom:          string;
+  nom:             string;
+  telephone:       string | null;
+  lienAvecEnfant:  string;
+  photoMinioPath:  string | null;
+  photoUrl:        string | null;
+}
+
+export interface AddPersonneDto {
+  prenom:         string;
+  nom:            string;
+  telephone?:     string;
+  lienAvecEnfant: string;
+}
+
 export interface CreateElevePayload {
   ecoleId: string;
   prenom: string;
@@ -65,5 +82,31 @@ export class ElevesApiService {
     if (periode)       params = params.set('periode', periode);
     if (appreciation)  params = params.set('appreciation', appreciation);
     return this.http.get(`${this.base}/${id}/export-acquis`, { responseType: 'blob', params });
+  }
+
+  // ── Personnes autorisées retrait ───────────────────────────────────────────
+
+  getPersonnesAutorisees(eleveId: string) {
+    return this.http.get<PersonneAutorisee[]>(`${this.base}/${eleveId}/personnes-autorisees`);
+  }
+
+  addPersonneAutorisee(eleveId: string, dto: AddPersonneDto, photo?: File) {
+    const formData = new FormData();
+    formData.append('prenom',         dto.prenom);
+    formData.append('nom',            dto.nom);
+    formData.append('lienAvecEnfant', dto.lienAvecEnfant);
+    if (dto.telephone) formData.append('telephone', dto.telephone);
+    if (photo)         formData.append('photo', photo);
+    return this.http.post<PersonneAutorisee[]>(`${this.base}/${eleveId}/personnes-autorisees`, formData);
+  }
+
+  uploadPhotoPersonne(eleveId: string, personneId: string, photo: File) {
+    const formData = new FormData();
+    formData.append('photo', photo);
+    return this.http.post<PersonneAutorisee>(`${this.base}/${eleveId}/personnes-autorisees/${personneId}/photo`, formData);
+  }
+
+  removePersonneAutorisee(eleveId: string, personneId: string) {
+    return this.http.delete(`${this.base}/${eleveId}/personnes-autorisees/${personneId}`);
   }
 }

@@ -1,0 +1,80 @@
+<div class="gs-page">
+  <div class="gs-header">
+    <a routerLink="/tableau-de-bord-enseignant" class="back-link">← Tableau de bord</a>
+    <h2 class="gs-title">🚪 Gestion des sorties</h2>
+    <p class="gs-subtitle">Personnes autorisées à récupérer chaque enfant</p>
+  </div>
+
+  @if (error()) {
+    <div class="error-message" role="alert">{{ error() }}</div>
+  }
+
+  <!-- Onglets sections -->
+  @if (sections().length > 0) {
+    <div class="gs-tabs">
+      @for (s of sections(); track s._id) {
+        <button class="gs-tab" [class.gs-tab--active]="selectedSectionId() === s._id"
+                (click)="selectSection(s._id)">
+          {{ s.nom }}
+          <span class="gs-tab-niveau">{{ s.niveau }}</span>
+        </button>
+      }
+    </div>
+  }
+
+  @if (loading()) {
+    <div class="gs-skeleton-grid">
+      @for (i of [1,2,3,4,5,6]; track i) {
+        <div class="gs-skeleton-card"></div>
+      }
+    </div>
+  } @else if (eleves().length === 0 && selectedSectionId()) {
+    <p class="gs-empty">Aucun élève dans cette section.</p>
+  } @else {
+    <div class="gs-grid">
+      @for (e of eleves(); track e._id) {
+        <div class="gs-card">
+          <!-- En-tête élève -->
+          <div class="gs-card-header" [class.gs-card-header--fille]="e.genre === 'Fille'">
+            @if (e.photoUrl) {
+              <img [src]="e.photoUrl" [alt]="e.prenom" class="gs-eleve-photo" />
+            } @else {
+              <div class="gs-eleve-avatar">{{ initiales(e) }}</div>
+            }
+            <div class="gs-eleve-name">
+              <strong>{{ e.prenom }} {{ e.nom }}</strong>
+              <span class="gs-eleve-genre">{{ e.genre === 'Fille' ? '👧' : '👦' }}</span>
+            </div>
+            <a [routerLink]="['/eleves', e._id]" class="gs-detail-link" title="Voir le dossier">→</a>
+          </div>
+
+          <!-- Personnes autorisées -->
+          <div class="gs-personnes">
+            @if (e.loadingPersonnes) {
+              <div class="gs-personne-skeleton"></div>
+            } @else if (e.personnesAutorisees.length === 0) {
+              <p class="gs-no-personne">⚠️ Aucune personne enregistrée</p>
+            } @else {
+              @for (p of e.personnesAutorisees; track p._id) {
+                <div class="gs-personne-badge">
+                  @if (p.photoUrl) {
+                    <img [src]="p.photoUrl" [alt]="p.prenom" class="gs-personne-photo" />
+                  } @else {
+                    <div class="gs-personne-avatar">{{ personneInitiales(p) }}</div>
+                  }
+                  <div class="gs-personne-info">
+                    <span class="gs-personne-name">{{ p.prenom }} {{ p.nom }}</span>
+                    <span class="gs-personne-lien">{{ p.lienAvecEnfant }}</span>
+                    @if (p.telephone) {
+                      <span class="gs-personne-tel">{{ p.telephone }}</span>
+                    }
+                  </div>
+                </div>
+              }
+            }
+          </div>
+        </div>
+      }
+    </div>
+  }
+</div>

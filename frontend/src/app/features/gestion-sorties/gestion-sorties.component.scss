@@ -1,0 +1,252 @@
+.gs-page {
+  padding: 1.5rem;
+  max-width: 1100px;
+  margin: 0 auto;
+}
+
+.back-link {
+  display: inline-block;
+  margin-bottom: 0.75rem;
+  color: var(--color-primary);
+  font-size: 0.875rem;
+  text-decoration: none;
+  &:hover { text-decoration: underline; }
+}
+
+.gs-header {
+  margin-bottom: 1.5rem;
+}
+
+.gs-title {
+  margin: 0 0 0.25rem;
+  font-size: 1.5rem;
+  font-weight: 700;
+  color: var(--color-text);
+}
+
+.gs-subtitle {
+  margin: 0;
+  font-size: 0.9rem;
+  color: var(--color-text-light);
+}
+
+// ── Onglets sections ─────────────────────────────────────────────────────────
+.gs-tabs {
+  display: flex;
+  gap: 0.5rem;
+  flex-wrap: wrap;
+  margin-bottom: 1.5rem;
+}
+
+.gs-tab {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  padding: 0.45rem 1rem;
+  border: 2px solid var(--color-border);
+  border-radius: 20px;
+  background: transparent;
+  cursor: pointer;
+  font-size: 0.875rem;
+  font-weight: 500;
+  color: var(--color-text-light);
+  transition: all 0.15s;
+
+  &:hover { border-color: var(--color-primary); color: var(--color-primary); }
+
+  &--active {
+    background: var(--color-primary);
+    border-color: var(--color-primary);
+    color: #fff;
+    .gs-tab-niveau { color: rgba(255,255,255,0.75); }
+  }
+}
+
+.gs-tab-niveau {
+  font-size: 0.75rem;
+  color: var(--color-text-light);
+  background: var(--color-bg-light, #f5f5f5);
+  padding: 0.1rem 0.35rem;
+  border-radius: 4px;
+}
+
+// ── Grille cartes ─────────────────────────────────────────────────────────────
+.gs-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+  gap: 1.25rem;
+}
+
+.gs-card {
+  background: var(--color-surface, #fff);
+  border: 1px solid var(--color-border);
+  border-radius: 12px;
+  overflow: hidden;
+  box-shadow: 0 2px 8px rgba(0,0,0,0.06);
+}
+
+.gs-card-header {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 0.85rem 1rem;
+  background: linear-gradient(135deg, #e3f2fd 0%, #bbdefb 100%);
+
+  &--fille { background: linear-gradient(135deg, #fce4ec 0%, #f8bbd0 100%); }
+}
+
+.gs-eleve-photo {
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  object-fit: cover;
+  border: 2px solid rgba(255,255,255,0.8);
+}
+
+.gs-eleve-avatar {
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  background: rgba(255,255,255,0.6);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-weight: 700;
+  font-size: 1rem;
+  color: var(--color-text);
+  flex-shrink: 0;
+}
+
+.gs-eleve-name {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  gap: 0.35rem;
+  font-size: 0.9rem;
+}
+
+.gs-eleve-genre { font-size: 1rem; }
+
+.gs-detail-link {
+  color: var(--color-text-light);
+  font-size: 1rem;
+  text-decoration: none;
+  opacity: 0.6;
+  &:hover { opacity: 1; color: var(--color-primary); }
+}
+
+// ── Personnes ────────────────────────────────────────────────────────────────
+.gs-personnes {
+  padding: 0.75rem 1rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  min-height: 64px;
+}
+
+.gs-no-personne {
+  font-size: 0.8rem;
+  color: var(--color-warning, #e65100);
+  margin: 0;
+}
+
+.gs-personne-badge {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  padding: 0.5rem 0.6rem;
+  background: var(--color-bg-light, #f9f9f9);
+  border-radius: 8px;
+  border: 1px solid var(--color-border);
+}
+
+.gs-personne-photo {
+  width: 38px;
+  height: 38px;
+  border-radius: 50%;
+  object-fit: cover;
+  flex-shrink: 0;
+}
+
+.gs-personne-avatar {
+  width: 38px;
+  height: 38px;
+  border-radius: 50%;
+  background: var(--color-primary-light, #b2dfdb);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 0.8rem;
+  font-weight: 700;
+  color: var(--color-primary-dark, #004d40);
+  flex-shrink: 0;
+}
+
+.gs-personne-info {
+  display: flex;
+  flex-direction: column;
+  gap: 0.1rem;
+  min-width: 0;
+}
+
+.gs-personne-name {
+  font-size: 0.85rem;
+  font-weight: 600;
+  color: var(--color-text);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.gs-personne-lien {
+  font-size: 0.75rem;
+  color: var(--color-text-light);
+  font-style: italic;
+}
+
+.gs-personne-tel {
+  font-size: 0.75rem;
+  color: var(--color-text-light);
+}
+
+// ── Skeleton ──────────────────────────────────────────────────────────────────
+.gs-skeleton-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+  gap: 1.25rem;
+}
+
+.gs-skeleton-card {
+  height: 180px;
+  border-radius: 12px;
+  background: linear-gradient(90deg, #f0f0f0 25%, #e0e0e0 50%, #f0f0f0 75%);
+  background-size: 200% 100%;
+  animation: shimmer 1.4s infinite;
+}
+
+@keyframes shimmer {
+  0% { background-position: 200% 0; }
+  100% { background-position: -200% 0; }
+}
+
+.gs-personne-skeleton {
+  height: 46px;
+  border-radius: 8px;
+  background: linear-gradient(90deg, #f0f0f0 25%, #e0e0e0 50%, #f0f0f0 75%);
+  background-size: 200% 100%;
+  animation: shimmer 1.4s infinite;
+}
+
+.gs-empty {
+  padding: 2rem;
+  text-align: center;
+  color: var(--color-text-light);
+}
+
+.error-message {
+  background: #fdecea;
+  color: #c62828;
+  padding: 0.75rem 1rem;
+  border-radius: 8px;
+  margin-bottom: 1rem;
+}

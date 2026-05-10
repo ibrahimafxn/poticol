@@ -7,33 +7,35 @@ import {
   Delete,
   Body,
   Param,
-  Query,
   UseGuards,
+  UseInterceptors,
+  UploadedFile,
   Request,
   HttpCode,
   HttpStatus,
+  BadRequestException,
 } from '@nestjs/common';
+import { FileInterceptor } from '@nestjs/platform-express';
 import { ElevesService } from './eleves.service';
 import { CreateEleveDto } from './dto/create-eleve.dto';
 import { UpdateEleveDto } from './dto/update-eleve.dto';
 import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
 import { RolesGuard } from '../auth/guards/roles.guard';
 import { MfaGuard } from '../auth/guards/mfa.guard';
+import { TenantGuard } from '../auth/guards/tenant.guard';
 import { Roles } from '../auth/decorators/roles.decorator';
+import { CurrentEcole } from '../auth/decorators/current-ecole.decorator';
 import { Role } from '../common/enums/roles.enum';
-
-interface AuthRequest {
-  user: { userId: string; roles: string[] };
-}
+import type { AuthRequest } from '../auth/interfaces/auth-request.interface';
 
 @Controller('api/v1/eleves')
-@UseGuards(JwtAuthGuard, MfaGuard, RolesGuard)
+@UseGuards(JwtAuthGuard, MfaGuard, RolesGuard, TenantGuard)
 export class ElevesController {
   constructor(private readonly elevesService: ElevesService) {}
 
   @Get()
   @Roles(Role.PARENT, Role.ENSEIGNANT, Role.ATSEM, Role.DIRECTEUR, Role.ADMIN)
-  findAll(@Request() req: AuthRequest, @Query('ecoleId') ecoleId: string) {
+  findAll(@Request() req: AuthRequest, @CurrentEcole() ecoleId: string) {
     return this.elevesService.findAll(req.user, ecoleId);
   }
 
@@ -66,5 +68,62 @@ export class ElevesController {
   @Roles(Role.DIRECTEUR, Role.ADMIN)
   archive(@Param('id') id: string) {
     return this.elevesService.archive(id);
+  }
+
+  // ── Personnes autorisées retrait ─────────────────────────────────────────
+
+  @Get(':id/personnes-autorisees')
+  @Roles(Role.PARENT, Role.ENSEIGNANT, Role.ATSEM, Role.DIRECTEUR, Role.ADMIN)
+  getPersonnesAutorisees(@Param('id') id: string) {
+    return this.elevesService.getPersonnesAutorisees(id);
+  }
+
+  @Post(':id/personnes-autorisees')
+  @Roles(Role.PARENT, Role.ENSEIGNANT, Role.DIRECTEUR, Role.ADMIN)
+  @UseInterceptors(FileInterceptor('photo', {
+    limits: { fileSize: 5 * 1024 * 1024 },
+    fileFilter: (_: unknown, file: { mimetype: string }, cb: (e: Error | null, ok: boolean) => void) => {
+      if (!file.mimetype.match(/^image\/(jpeg|png|webp)$/)) cb(new BadRequestException('JPEG/PNG/WebP uniquement'), false);
+      else cb(null, true);
+    },
+  }))
+  @HttpCode(HttpStatus.CREATED)
+  addPersonneAutorisee(
+    @Param('id')       eleveId: string,
+    @Body()            body: { prenom: string; nom: string; telephone?: string; lienAvecEnfant: string },
+    @UploadedFile()    file?: Express.Multer.File,
+  ) {
+    if (!body.prenom || !body.nom || !body.lienAvecEnfant) {
+      throw new BadRequestException('prenom, nom et lienAvecEnfant sont requis');
+    }
+    return this.elevesService.addPersonneAutorisee(eleveId, body, file);
+  }
+
+  @Post(':id/personnes-autorisees/:personneId/photo')
+  @Roles(Role.PARENT, Role.ENSEIGNANT, Role.DIRECTEUR, Role.ADMIN)
+  @UseInterceptors(FileInterceptor('photo', {
+    limits: { fileSize: 5 * 1024 * 1024 },
+    fileFilter: (_: unknown, file: { mimetype: string }, cb: (e: Error | null, ok: boolean) => void) => {
+      if (!file.mimetype.match(/^image\/(jpeg|png|webp)$/)) cb(new BadRequestException('JPEG/PNG/WebP uniquement'), false);
+      else cb(null, true);
+    },
+  }))
+  uploadPhotoPersonne(
+    @Param('id')          eleveId: string,
+    @Param('personneId')  personneId: string,
+    @UploadedFile()       file: Express.Multer.File,
+  ) {
+    if (!file) throw new BadRequestException('Photo requise');
+    return this.elevesService.uploadPhotoPersonne(eleveId, personneId, file);
+  }
+
+  @Delete(':id/personnes-autorisees/:personneId')
+  @Roles(Role.PARENT, Role.ENSEIGNANT, Role.DIRECTEUR, Role.ADMIN)
+  @HttpCode(HttpStatus.OK)
+  removePersonneAutorisee(
+    @Param('id')         eleveId: string,
+    @Param('personneId') personneId: string,
+  ) {
+    return this.elevesService.removePersonneAutorisee(eleveId, personneId);
   }
 }

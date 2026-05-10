@@ -2,6 +2,7 @@ import {
   Injectable,
   NotFoundException,
   ForbiddenException,
+  BadRequestException,
 } from '@nestjs/common';
 import { InjectModel } from '@nestjs/mongoose';
 import { Model, Types } from 'mongoose';
@@ -87,6 +88,91 @@ export class ElevesService {
       .exec();
     if (!eleve) throw new NotFoundException('Élève introuvable');
     return eleve;
+  }
+
+  // ── Personnes autorisées retrait ─────────────────────────────────────────
+
+  async getPersonnesAutorisees(eleveId: string) {
+    const eleve = await this.eleveModel.findById(eleveId).lean().exec();
+    if (!eleve) throw new NotFoundException('Élève introuvable');
+    return Promise.all(
+      (eleve.personnesAutorisees ?? []).map(async (p) => ({
+        ...p,
+        photoUrl: p.photoMinioPath ? await this.uploadService.getSignedUrl(p.photoMinioPath) : null,
+      })),
+    );
+  }
+
+  async addPersonneAutorisee(
+    eleveId: string,
+    dto: { prenom: string; nom: string; telephone?: string; lienAvecEnfant: string },
+    file?: Express.Multer.File,
+  ) {
+    const eleve = await this.eleveModel.findById(eleveId).exec();
+    if (!eleve) throw new NotFoundException('Élève introuvable');
+
+    let photoMinioPath: string | null = null;
+    if (file) {
+      const ext = file.mimetype.split('/')[1] ?? 'jpg';
+      photoMinioPath = `${eleve.ecoleId.toString()}/personnes-autorisees/${eleveId}/${Date.now()}.${ext}`;
+      await this.uploadService.uploadFile(photoMinioPath, file.buffer, file.mimetype);
+    }
+
+    eleve.personnesAutorisees = eleve.personnesAutorisees ?? [];
+    eleve.personnesAutorisees.push({
+      prenom:          dto.prenom,
+      nom:             dto.nom,
+      telephone:       dto.telephone ?? null,
+      lienAvecEnfant:  dto.lienAvecEnfant,
+      photoMinioPath,
+    } as never);
+
+    await eleve.save();
+    return this.getPersonnesAutorisees(eleveId);
+  }
+
+  async removePersonneAutorisee(eleveId: string, personneId: string) {
+    const eleve = await this.eleveModel.findById(eleveId).exec();
+    if (!eleve) throw new NotFoundException('Élève introuvable');
+
+    const personne = eleve.personnesAutorisees?.find(
+      (p) => (p as unknown as { _id: Types.ObjectId })._id.toString() === personneId,
+    );
+
+    if (personne?.photoMinioPath) {
+      try { await this.uploadService.deletePhoto(personne.photoMinioPath); } catch { /* continue */ }
+    }
+
+    eleve.personnesAutorisees = (eleve.personnesAutorisees ?? []).filter(
+      (p) => (p as unknown as { _id: Types.ObjectId })._id.toString() !== personneId,
+    );
+    await eleve.save();
+    return { deleted: true };
+  }
+
+  async uploadPhotoPersonne(eleveId: string, personneId: string, file: Express.Multer.File) {
+    const eleve = await this.eleveModel.findById(eleveId).exec();
+    if (!eleve) throw new NotFoundException('Élève introuvable');
+
+    const idx = (eleve.personnesAutorisees ?? []).findIndex(
+      (p) => (p as unknown as { _id: Types.ObjectId })._id.toString() === personneId,
+    );
+    if (idx === -1) throw new NotFoundException('Personne autorisée introuvable');
+
+    const personne = eleve.personnesAutorisees[idx];
+    if (personne.photoMinioPath) {
+      try { await this.uploadService.deletePhoto(personne.photoMinioPath); } catch { /* continue */ }
+    }
+
+    const ext = file.mimetype.split('/')[1] ?? 'jpg';
+    const objectPath = `${eleve.ecoleId.toString()}/personnes-autorisees/${eleveId}/${Date.now()}.${ext}`;
+    await this.uploadService.uploadFile(objectPath, file.buffer, file.mimetype);
+
+    eleve.personnesAutorisees[idx].photoMinioPath = objectPath;
+    await eleve.save();
+
+    const photoUrl = await this.uploadService.getSignedUrl(objectPath);
+    return { ...eleve.personnesAutorisees[idx].toObject?.() ?? eleve.personnesAutorisees[idx], photoUrl };
   }
 
   private async attachPhotoUrls(
