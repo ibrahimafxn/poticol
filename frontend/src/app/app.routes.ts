@@ -220,5 +220,17 @@ export const routes: Routes = [
     loadComponent: () =>
       import('./features/galerie-partage/galerie-partage.component').then((m) => m.GaleriePartageComponent),
   },
+  {
+    path: 'abonnement',
+    canActivate: [authGuard],
+    loadComponent: () =>
+      import('./features/abonnement/abonnement.component').then((m) => m.AbonnementComponent),
+  },
+  {
+    path: 'abonnement/confirmation',
+    canActivate: [authGuard],
+    loadComponent: () =>
+      import('./features/abonnement-confirmation/abonnement-confirmation.component').then((m) => m.AbonnementConfirmationComponent),
+  },
   { path: '**', redirectTo: 'parent-dashboard' },
 ];

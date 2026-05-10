@@ -3845,6 +3845,7 @@ $niveau-colors: (
   &--pointage  { border-color: rgba(21,101,192,.35);  &:hover { background: rgba(21,101,192,.06);  } }
   &--sante     { border-color: rgba(56,142,60,.35);   &:hover { background: rgba(56,142,60,.06);   } }
   &--sorties   { border-color: rgba(230,81,0,.35);    &:hover { background: rgba(230,81,0,.06);    } }
+  &--abonn     { border-color: rgba(99,102,241,.35);  &:hover { background: rgba(99,102,241,.06);  } }
 }
 
 .quick-link-icon  { font-size: 1.75rem; }

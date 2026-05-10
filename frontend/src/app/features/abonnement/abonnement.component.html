@@ -1,0 +1,107 @@
+<div class="abonn-page">
+  <header class="abonn-header">
+    <h1>Abonnement LadoniSô</h1>
+    <p class="abonn-subtitle">Gérez votre abonnement et vos paiements</p>
+  </header>
+
+  @if (loading()) {
+    <div class="abonn-loading">Chargement…</div>
+  } @else {
+
+    @if (error()) {
+      <div class="abonn-error">{{ error() }}</div>
+    }
+
+    <!-- Statut courant -->
+    <section class="abonn-card abonn-statut" [class.abonn-statut--actif]="isActif()">
+      <div class="abonn-statut__icon">{{ isActif() ? '✅' : '⚠️' }}</div>
+      <div class="abonn-statut__body">
+        @if (isActif()) {
+          <h2>Abonnement actif — {{ statut()?.plan | uppercase }}</h2>
+          <p>Expire le <strong>{{ formatDate(statut()?.dateFin) }}</strong></p>
+          @if (joursRestants() !== null && joursRestants()! <= 7) {
+            <p class="abonn-statut__alerte">Il vous reste <strong>{{ joursRestants() }} jour(s)</strong> — pensez à renouveler.</p>
+          }
+        } @else {
+          <h2>Aucun abonnement actif</h2>
+          <p>Choisissez un plan ci-dessous pour accéder à toutes les fonctionnalités.</p>
+        }
+      </div>
+    </section>
+
+    <!-- Plans -->
+    <section class="abonn-plans">
+      <h2 class="abonn-section-title">Nos offres</h2>
+      <div class="abonn-plans__grid">
+        @for (plan of plans(); track plan.id) {
+          <div class="abonn-plan-card" [class.abonn-plan-card--premium]="plan.id === 'premium'">
+            @if (plan.id === 'premium') {
+              <span class="abonn-plan-card__badge">Recommandé</span>
+            }
+            <h3 class="abonn-plan-card__title">{{ plan.label }}</h3>
+            <p class="abonn-plan-card__price">
+              <span class="abonn-plan-card__amount">{{ plan.montant.toLocaleString('fr-FR') }}</span>
+              <span class="abonn-plan-card__devise"> {{ plan.devise }}/mois</span>
+            </p>
+            <ul class="abonn-plan-card__features">
+              @if (plan.id === 'standard') {
+                <li>Gestion des élèves & sections</li>
+                <li>Présences & pointage</li>
+                <li>Messagerie parents</li>
+                <li>Bulletins scolaires</li>
+              }
+              @if (plan.id === 'premium') {
+                <li>Tout le plan Standard</li>
+                <li>Galerie photos & portfolio</li>
+                <li>Notifications automatiques</li>
+                <li>Export & statistiques avancés</li>
+                <li>Animations pédagogiques B06</li>
+              }
+            </ul>
+            <button
+              class="abonn-plan-card__btn"
+              [class.abonn-plan-card__btn--premium]="plan.id === 'premium'"
+              [disabled]="paying()"
+              (click)="souscrire(plan.id)"
+            >
+              @if (paying()) { Redirection… } @else { Souscrire }
+            </button>
+          </div>
+        }
+      </div>
+      <p class="abonn-plans__note">Paiement sécurisé via CinetPay — Mobile Money, carte bancaire</p>
+    </section>
+
+    <!-- Historique -->
+    @if (historique().length > 0) {
+      <section class="abonn-card abonn-historique">
+        <h2 class="abonn-section-title">Historique des paiements</h2>
+        <table class="abonn-table">
+          <thead>
+            <tr>
+              <th>Date</th>
+              <th>Montant</th>
+              <th>Référence</th>
+              <th>Statut</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (p of historique(); track p._id) {
+              <tr>
+                <td>{{ formatDate(p.createdAt) }}</td>
+                <td>{{ formatMontant(p.montant) }}</td>
+                <td class="abonn-table__ref">{{ p.cinetpayTransId.slice(0, 12) }}…</td>
+                <td>
+                  <span class="abonn-badge" [class]="'abonn-badge--' + p.statut">
+                    {{ statutLabel(p.statut) }}
+                  </span>
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </section>
+    }
+
+  }
+</div>
