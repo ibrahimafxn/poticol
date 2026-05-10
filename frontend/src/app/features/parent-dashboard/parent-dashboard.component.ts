@@ -18,6 +18,7 @@ import { NotificationsApiService } from '../../core/services/notifications-api.s
   standalone: true,
   imports: [CommonModule, RouterLink],
   templateUrl: './parent-dashboard.component.html',
+  styleUrls: ['./parent-dashboard.component.scss'],
 })
 export class ParentDashboardComponent implements OnInit {
   readonly auth           = inject(AuthService);
@@ -241,6 +242,23 @@ export class ParentDashboardComponent implements OnInit {
 
   formatDate(d: string): string {
     return new Date(d).toLocaleDateString('fr-FR', { weekday: 'short', day: 'numeric', month: 'long' });
+  }
+
+  formatDateDay(d: string): string {
+    return new Date(d).toLocaleDateString('fr-FR', { day: 'numeric' });
+  }
+
+  formatDateMonth(d: string): string {
+    return new Date(d).toLocaleDateString('fr-FR', { month: 'short' }).replace('.', '');
+  }
+
+  typeLabel(type: string): string {
+    const map: Record<string, string> = {
+      ACTIVITE: 'Activité', SORTIE: 'Sortie', REUNION: 'Réunion',
+      RAPPEL: 'Rappel', CONGE: 'Congé', INTERVENANT: 'Intervenant',
+      RYTHME: 'Rythme', AUTRE: 'Autre',
+    };
+    return map[type] ?? type;
   }
 
   moisLabel(): string {
