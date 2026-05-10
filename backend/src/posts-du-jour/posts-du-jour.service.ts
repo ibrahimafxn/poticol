@@ -19,11 +19,10 @@ export class PostsDuJourService {
     file:      Express.Multer.File;
     legende?:  string;
     auteurId:  string;
-  }): Promise<PostDuJourDocument & { url: string }> {
+  }): Promise<Record<string, unknown> & { url: string }> {
     const ext = opts.file.mimetype.split('/')[1] ?? 'jpg';
     const objectPath = `${opts.ecoleId}/posts-du-jour/${opts.sectionId}/${opts.date}-${randomUUID().slice(0, 8)}.${ext}`;
 
-    // Supprimer l'ancienne photo si elle existe
     const existing = await this.model.findOne({
       sectionId: new Types.ObjectId(opts.sectionId),
       date: opts.date,
@@ -48,34 +47,34 @@ export class PostsDuJourService {
         },
       },
       { upsert: true, new: true },
-    ).lean().exec() as PostDuJourDocument;
+    ).lean().exec() as unknown as Record<string, unknown>;
 
     const url = await this.uploadService.getSignedUrl(objectPath);
-    return { ...doc, url } as PostDuJourDocument & { url: string };
+    return { ...doc, url };
   }
 
-  async getBySection(ecoleId: string, sectionId: string, limit = 30): Promise<Array<PostDuJourDocument & { url: string }>> {
+  async getBySection(ecoleId: string, sectionId: string, limit = 30): Promise<Array<Record<string, unknown> & { url: string }>> {
     const posts = await this.model
       .find({ ecoleId: new Types.ObjectId(ecoleId), sectionId: new Types.ObjectId(sectionId) })
       .sort({ date: -1 })
       .limit(limit)
       .lean()
-      .exec();
+      .exec() as unknown as Array<Record<string, unknown> & { minioPath: string }>;
 
     return Promise.all(
       posts.map(async (p) => ({ ...p, url: await this.uploadService.getSignedUrl(p.minioPath) })),
-    ) as Promise<Array<PostDuJourDocument & { url: string }>>;
+    );
   }
 
-  async getByEcoleDate(ecoleId: string, date: string): Promise<Array<PostDuJourDocument & { url: string }>> {
+  async getByEcoleDate(ecoleId: string, date: string): Promise<Array<Record<string, unknown> & { url: string }>> {
     const posts = await this.model
       .find({ ecoleId: new Types.ObjectId(ecoleId), date })
       .lean()
-      .exec();
+      .exec() as unknown as Array<Record<string, unknown> & { minioPath: string }>;
 
     return Promise.all(
       posts.map(async (p) => ({ ...p, url: await this.uploadService.getSignedUrl(p.minioPath) })),
-    ) as Promise<Array<PostDuJourDocument & { url: string }>>;
+    );
   }
 
   async remove(id: string): Promise<{ deleted: boolean }> {

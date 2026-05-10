@@ -172,7 +172,9 @@ export class ElevesService {
     await eleve.save();
 
     const photoUrl = await this.uploadService.getSignedUrl(objectPath);
-    return { ...eleve.personnesAutorisees[idx].toObject?.() ?? eleve.personnesAutorisees[idx], photoUrl };
+    const p = eleve.personnesAutorisees[idx] as unknown as Record<string, unknown>;
+    const plain = typeof (p as any).toObject === 'function' ? (p as any).toObject() : p;
+    return { ...plain, photoUrl };
   }
 
   private async attachPhotoUrls(

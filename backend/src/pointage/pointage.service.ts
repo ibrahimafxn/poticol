@@ -16,7 +16,8 @@ export class PointageService {
     @InjectModel(Eleve.name)    private eleveModel: Model<EleveDocument>,
   ) {}
 
-  async getBySection(ecoleId: string, sectionId: string, date: string) {
+  async getBySection(ecoleId: string, sectionId: string | undefined, date: string) {
+    if (!sectionId) return [];
     const eleves = await this.eleveModel
       .find({ ecoleId: new Types.ObjectId(ecoleId), sectionId: new Types.ObjectId(sectionId), actif: true })
       .lean()

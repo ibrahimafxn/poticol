@@ -173,7 +173,7 @@ export class PresencesService {
     roles: string[],
     session?: string,
   ) {
-    const allowedSectionId = await this.resolveAllowedSectionId(userId, roles, ecoleId);
+    const allowedSectionId = await this.sectionAccess.resolveAllowed(userId, roles, ecoleId);
 
     const match: Record<string, unknown> = {
       ecoleId: new Types.ObjectId(ecoleId),
