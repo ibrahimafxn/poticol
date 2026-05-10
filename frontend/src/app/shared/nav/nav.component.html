@@ -8,7 +8,10 @@
   <div class="nav-overlay" (click)="closeNav()"></div>
 }
 
-<nav class="main-nav" [class.nav-open]="navOpen()">
+<nav class="main-nav"
+     [class.nav-open]="navOpen()"
+     [class.nav--enseignant]="isEnseignant()"
+     [class.nav--parent]="isParent()">
 
   <!-- Logo + nom école -->
   <div class="nav-brand">

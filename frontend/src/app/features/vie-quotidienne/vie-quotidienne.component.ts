@@ -11,6 +11,7 @@ import { ToastService } from '../../core/services/toast.service';
   standalone: true,
   imports: [CommonModule, FormsModule],
   templateUrl: './vie-quotidienne.component.html',
+  styleUrls: ['./vie-quotidienne.component.scss'],
 })
 export class VieQuotidienneComponent implements OnInit {
   @Input() eleveId!: string;

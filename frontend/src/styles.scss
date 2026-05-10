@@ -147,6 +147,38 @@ main {
   box-shadow: 4px 0 24px rgba(79,70,229,.18);
 }
 
+/* Thème enseignant — teal sombre */
+.main-nav.nav--enseignant {
+  background: linear-gradient(180deg, #0d2d2b 0%, #0d9488 50%, #134e4a 100%);
+  box-shadow: 4px 0 24px rgba(13,148,136,.22);
+
+  .nav-list a.active {
+    background: rgba(94,234,212,.15);
+    border-left-color: #5eead4;
+    color: #ccfbf1;
+  }
+
+  .nav-list a:hover {
+    background: rgba(94,234,212,.08);
+  }
+}
+
+/* Thème parent — violet profond → rose */
+.main-nav.nav--parent {
+  background: linear-gradient(180deg, #1e0a3c 0%, #7c3aed 50%, #9d174d 100%);
+  box-shadow: 4px 0 24px rgba(124,58,237,.22);
+
+  .nav-list a.active {
+    background: rgba(244,114,182,.15);
+    border-left-color: #f472b6;
+    color: #fce7f3;
+  }
+
+  .nav-list a:hover {
+    background: rgba(244,114,182,.08);
+  }
+}
+
 /* Logo + école */
 .nav-brand {
   display: flex;

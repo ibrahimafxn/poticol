@@ -1,261 +1,235 @@
-<div class="presences">
-  <h1>{{ ts.t('presences.gestion') }}</h1>
+<div class="pr-page">
 
-  <!-- Onglets Saisie / Statistiques -->
-  <div class="filter-tabs" style="margin-bottom:1.25rem">
-    <button [class.active]="activeTab() === 'saisie'"  (click)="activeTab.set('saisie')">
-      ✅ {{ ts.t('presences.saisie') }}
-    </button>
-    <button [class.active]="activeTab() === 'stats'"   (click)="activeTab.set('stats')">
-      📊 {{ ts.t('presences.statistiques') }}
-    </button>
-  </div>
-
-  <!-- ═══ ONGLET STATISTIQUES ═══ -->
-  @if (activeTab() === 'stats') {
-    <div class="form-card">
-      <div class="presences-controls">
-        <label>
-          {{ ts.t('presences.dateDebut') }}
-          <input type="date" [value]="statsDateDebut()" (input)="statsDateDebut.set($any($event.target).value)" />
-        </label>
-        <label>
-          {{ ts.t('presences.dateFin') }}
-          <input type="date" [value]="statsDateFin()" (input)="statsDateFin.set($any($event.target).value)" />
-        </label>
-        <button class="btn-primary" (click)="loadStatsEleves()" [disabled]="statsLoading()">
-          {{ ts.t('presences.chargerStats') }}
-        </button>
-        @if (statsRows().length > 0) {
-          <button class="btn-secondary" (click)="exportStats()">📥 {{ ts.t('presences.exportCsv') }}</button>
-        }
+  <!-- ══ HERO ══════════════════════════════════════════════════════════════════ -->
+  <header class="pr-hero">
+    <a routerLink="/tableau-de-bord-enseignant" class="pr-hero__back">← Tableau de bord</a>
+    <div class="pr-hero__row">
+      <h1 class="pr-hero__title">✅ Gestion des présences</h1>
+      <div class="pr-hero__controls">
+        <input type="date" class="pr-date-input"
+               [value]="selectedDate()"
+               (input)="selectedDate.set($any($event.target).value)" />
+        <div class="pr-session-toggle">
+          <button class="pr-session-btn" [class.pr-session-btn--active]="selectedSession() === 'matin'"
+                  (click)="selectedSession.set('matin')">🌅 Matin</button>
+          <button class="pr-session-btn" [class.pr-session-btn--active]="selectedSession() === 'apres_midi'"
+                  (click)="selectedSession.set('apres_midi')">🌤 Après-midi</button>
+        </div>
       </div>
+    </div>
+  </header>
 
-      @if (statsLoading()) { <p class="loading">{{ ts.t('common.loading') }}</p> }
-      @if (statsError()) { <p class="error">{{ statsError() }}</p> }
+  <div class="pr-body">
 
-      @for (groupe of statsRowsEnriched; track groupe.sectionNom) {
-        <div class="stats-section-group">
-          <h3 class="stats-section-title">{{ groupe.sectionNom }}</h3>
-          <table class="stats-table">
+    <!-- ── Onglets ──────────────────────────────────────────────────────────── -->
+    <div class="pr-tabs">
+      <button class="pr-tab" [class.pr-tab--active]="activeTab() === 'saisie'"
+              (click)="activeTab.set('saisie')">✅ Saisie</button>
+      <button class="pr-tab" [class.pr-tab--active]="activeTab() === 'stats'"
+              (click)="activeTab.set('stats')">📊 Statistiques</button>
+    </div>
+
+    <!-- ══ ONGLET STATISTIQUES ════════════════════════════════════════════════ -->
+    @if (activeTab() === 'stats') {
+      <div class="pr-section-card">
+        <div class="pr-section-card__header">
+          <span class="pr-section-card__title">📊 Statistiques par élève</span>
+          <div class="pr-section-card__controls">
+            <input type="date" class="pr-ctrl-input" [value]="statsDateDebut()"
+                   (input)="statsDateDebut.set($any($event.target).value)" />
+            <span style="color:#94a3b8;font-size:.8rem">→</span>
+            <input type="date" class="pr-ctrl-input" [value]="statsDateFin()"
+                   (input)="statsDateFin.set($any($event.target).value)" />
+            <button class="pr-ctrl-btn pr-ctrl-btn--primary" (click)="loadStatsEleves()"
+                    [disabled]="statsLoading()">Charger</button>
+            @if (statsRows().length > 0) {
+              <button class="pr-ctrl-btn" (click)="exportStats()">📥 CSV</button>
+            }
+          </div>
+        </div>
+
+        @if (statsLoading()) { <div class="pr-loading">Chargement…</div> }
+        @if (statsError())   { <div class="pr-feedback pr-feedback--error">{{ statsError() }}</div> }
+
+        @for (groupe of statsRowsEnriched; track groupe.sectionNom) {
+          <div class="pr-stats-section-title">{{ groupe.sectionNom }}</div>
+          <table class="pr-table">
             <thead>
               <tr>
-                <th>{{ ts.t('presences.eleve') }}</th>
-                <th>✅ {{ ts.t('presences.presents') }}</th>
-                <th>❌ {{ ts.t('presences.absents') }}</th>
-                <th>📋 {{ ts.t('presences.justifies') }}</th>
-                <th>🍽️ {{ ts.t('presences.cantine') }}</th>
-                <th>{{ ts.t('presences.total') }}</th>
-                <th>% {{ ts.t('presences.presents') }}</th>
-                <th>% {{ ts.t('presences.absents') }}</th>
+                <th>Élève</th>
+                <th>✅ Présents</th>
+                <th>❌ Absents</th>
+                <th>📋 Justifiés</th>
+                <th>🍽️ Cantine</th>
+                <th>Total</th>
+                <th>% Présence</th>
+                <th>% Absence</th>
               </tr>
             </thead>
             <tbody>
               @for (row of groupe.rows; track row.eleveId) {
                 <tr>
-                  <td>{{ row.prenom }} {{ row.nom }}</td>
+                  <td><strong>{{ row.prenom }} {{ row.nom }}</strong></td>
                   <td>{{ row.present }}</td>
                   <td>{{ row.absent }}</td>
                   <td>{{ row.justifie }}</td>
                   <td>{{ row.cantine }}</td>
                   <td><strong>{{ row.total }}</strong></td>
-                  <td>
-                    <span class="pct-badge pct-present">{{ row.pctPresent }}%</span>
-                  </td>
-                  <td>
-                    <span class="pct-badge pct-absent">{{ row.pctAbsent }}%</span>
-                  </td>
+                  <td><span class="pr-statut-badge pr-statut-badge--present">{{ row.pctPresent }}%</span></td>
+                  <td><span class="pr-statut-badge pr-statut-badge--absent">{{ row.pctAbsent }}%</span></td>
                 </tr>
               }
             </tbody>
           </table>
-        </div>
-      }
+        }
 
-      @if (!statsLoading() && statsRows().length === 0 && !statsError()) {
-        <p class="empty">{{ ts.t('presences.aucunePresence') }}</p>
-      }
-    </div>
-  }
+        @if (!statsLoading() && statsRows().length === 0 && !statsError()) {
+          <div class="pr-empty">Sélectionnez une période et cliquez sur Charger.</div>
+        }
+      </div>
+    }
 
-  <!-- ═══ ONGLET SAISIE ═══ -->
-  @if (activeTab() === 'saisie') {
+    <!-- ══ ONGLET SAISIE ══════════════════════════════════════════════════════ -->
+    @if (activeTab() === 'saisie') {
 
-  <div class="presences-controls">
-    <label>
-      {{ ts.t('presences.date') }}
-      <input type="date" [value]="selectedDate()" (input)="selectedDate.set($any($event.target).value)" />
-    </label>
+      @if (error())   { <div class="pr-feedback pr-feedback--error">{{ error() }}</div> }
+      @if (success()) { <div class="pr-feedback pr-feedback--success">{{ success() }}</div> }
 
-    <!-- Sélecteur de session -->
-    <div class="session-toggle">
-      <button
-        class="btn-session"
-        [class.active]="selectedSession() === 'matin'"
-        (click)="selectedSession.set('matin')">
-        🌅 {{ ts.t('presences.matin') }}
-      </button>
-      <button
-        class="btn-session"
-        [class.active]="selectedSession() === 'apres_midi'"
-        (click)="selectedSession.set('apres_midi')">
-        🌤️ {{ ts.t('presences.apresMidi') }}
-      </button>
-    </div>
-
-    <button class="btn-secondary" (click)="loadStats()">{{ ts.t('presences.chargerStats') }}</button>
-  </div>
-
-  @if (error()) {
-    <p class="error">{{ error() }}</p>
-  }
-
-  @if (success()) {
-    <p class="success">{{ success() }}</p>
-  }
-
-  @if (stats(); as s) {
-    <div class="stats-bar">
-      <span>{{ ts.t('presences.presents') }} : {{ s.present }}</span>
-      <span>{{ ts.t('presences.absents') }} : {{ s.absent }}</span>
-      <span>{{ ts.t('presences.justifies') }} : {{ s.justifie }}</span>
-      <span>{{ ts.t('presences.cantine') }} : {{ s.cantine }}</span>
-      <span>{{ ts.t('presences.total') }} : {{ s.total }}</span>
-    </div>
-  }
-
-  @if (loading()) {
-    <p class="loading">{{ ts.t('common.loading') }}</p>
-  }
-
-  @if (eleves().length > 0) {
-
-    <!-- Actions en masse globales -->
-    <div class="bulk-actions">
-      <span class="bulk-label">{{ ts.t('presences.toutMarquer') }}</span>
-      <button class="btn-bulk btn-bulk--present"  (click)="setAllStatut('present')">✅ {{ ts.t('presences.tousPresents') }}</button>
-      <button class="btn-bulk btn-bulk--absent"   (click)="setAllStatut('absent')">❌ {{ ts.t('presences.tousAbsents') }}</button>
-      <button class="btn-bulk btn-bulk--cantine"  (click)="setAllStatut('cantine')">🍽️ {{ ts.t('presences.tousCantine') }}</button>
-    </div>
-
-    @for (groupe of elevesParSection(); track groupe.label) {
-      <div class="presence-group">
-        <div class="presence-group-header">
-          {{ groupe.label }}
-          <div class="bulk-actions-inline">
-            <button class="btn-bulk-sm" (click)="setAllStatut('present', groupe.eleves.map(e => e._id))">✅ {{ ts.t('presences.tousPresents') }}</button>
-            <button class="btn-bulk-sm" (click)="setAllStatut('absent',  groupe.eleves.map(e => e._id))">❌ {{ ts.t('presences.tousAbsents') }}</button>
+      <!-- KPI strip si stats chargées -->
+      @if (stats(); as s) {
+        <div class="pr-kpis">
+          <div class="pr-kpi pr-kpi--present">
+            <span class="pr-kpi__val">{{ s.present }}</span>
+            <span class="pr-kpi__lbl">Présents</span>
+          </div>
+          <div class="pr-kpi pr-kpi--absent">
+            <span class="pr-kpi__val">{{ s.absent }}</span>
+            <span class="pr-kpi__lbl">Absents</span>
+          </div>
+          <div class="pr-kpi pr-kpi--justifie">
+            <span class="pr-kpi__val">{{ s.justifie }}</span>
+            <span class="pr-kpi__lbl">Justifiés</span>
+          </div>
+          <div class="pr-kpi pr-kpi--cantine">
+            <span class="pr-kpi__val">{{ s.cantine }}</span>
+            <span class="pr-kpi__lbl">Cantine</span>
           </div>
         </div>
-        <table class="presences-table">
-          <thead>
-            <tr>
-              <th>{{ ts.t('presences.eleve') }}</th>
-              @for (statut of statutOptions; track statut) {
-                <th>{{ statutLabel(statut) }}</th>
-              }
-              <th>{{ ts.t('presences.note') }}</th>
-            </tr>
-          </thead>
-          <tbody>
+      }
+
+      @if (loading()) { <div class="pr-loading">Chargement…</div> }
+
+      @if (eleves().length > 0) {
+
+        <!-- Bulk global -->
+        <div class="pr-bulk">
+          <span class="pr-bulk__label">Tout marquer</span>
+          <button class="pr-bulk-btn pr-bulk-btn--present" (click)="setAllStatut('present')">✅ Tous présents</button>
+          <button class="pr-bulk-btn pr-bulk-btn--absent"  (click)="setAllStatut('absent')">❌ Tous absents</button>
+          <button class="pr-bulk-btn pr-bulk-btn--cantine" (click)="setAllStatut('cantine')">🍽️ Cantine</button>
+        </div>
+
+        <!-- Par section -->
+        @for (groupe of elevesParSection(); track groupe.label) {
+          <div class="pr-group">
+            <div class="pr-group__header">
+              <span class="pr-group__label">{{ groupe.label }}</span>
+              <div class="pr-group__bulk">
+                <button class="pr-group__bulk-sm" (click)="setAllStatut('present', groupe.eleves.map(e => e._id))">✅ Tous</button>
+                <button class="pr-group__bulk-sm" (click)="setAllStatut('absent', groupe.eleves.map(e => e._id))">❌ Absents</button>
+              </div>
+            </div>
+
             @for (eleve of groupe.eleves; track eleve._id) {
-              <tr>
-                <td>{{ eleve.prenom }} {{ eleve.nom }}</td>
-                @for (statut of statutOptions; track statut) {
-                  <td>
-                    <input
-                      type="radio"
-                      [name]="'presence-' + eleve._id"
-                      [value]="statut"
-                      [checked]="presences()[eleve._id] === statut"
-                      (change)="setStatut(eleve._id, statut)"
-                    />
-                  </td>
-                }
-                <td>
-                  <input
-                    type="text"
-                    class="note-input"
-                    [value]="notes()[eleve._id] ?? ''"
-                    (input)="setNote(eleve._id, $any($event.target).value)"
-                    [placeholder]="ts.t('presences.optionnel')"
-                  />
-                </td>
-              </tr>
+              <div class="pr-eleve-card pr-eleve-card--{{ presences()[eleve._id] }}">
+                <div class="pr-eleve-avatar pr-eleve-avatar--{{ eleve.genre === 'Fille' ? 'fille' : 'garcon' }}">
+                  {{ eleve.prenom[0] }}{{ eleve.nom[0] }}
+                </div>
+                <span class="pr-eleve-name">{{ eleve.prenom }} {{ eleve.nom }}</span>
+                <div class="pr-statut-btns">
+                  @for (statut of statutOptions; track statut) {
+                    <button class="pr-statut-btn pr-statut-btn--{{ statut }}"
+                            [class.active]="presences()[eleve._id] === statut"
+                            (click)="setStatut(eleve._id, statut)">
+                      @if (statut === 'present')  { ✅ Présent }
+                      @if (statut === 'absent')   { ❌ Absent }
+                      @if (statut === 'justifie') { 📋 Justifié }
+                      @if (statut === 'cantine')  { 🍽️ Cantine }
+                    </button>
+                  }
+                </div>
+                <input type="text" class="pr-note-input"
+                       [value]="notes()[eleve._id] ?? ''"
+                       (input)="setNote(eleve._id, $any($event.target).value)"
+                       placeholder="Note (optionnel)" />
+              </div>
             }
-          </tbody>
-        </table>
-      </div>
-    }
+          </div>
+        }
 
-    <button class="btn-primary" (click)="submitPresences()" [disabled]="loading()">
-      {{ ts.t('presences.saveAll') }}
-    </button>
-  } @else {
-    @if (!loading()) {
-      <p class="empty">{{ ts.t('presences.aucunEleve') }}</p>
-    }
-  }
-
-  <hr class="section-divider" />
-
-  <div class="history-section">
-    <h2>{{ ts.t('presences.historique') }}</h2>
-    <div class="presences-controls">
-      <label>
-        {{ ts.t('presences.date') }}
-        <input type="date" #historyInput [value]="historyDate()" (change)="loadHistory(historyInput.value)" />
-      </label>
-      <div class="session-toggle">
-        <button class="btn-session" [class.active]="historySession() === 'matin'"
-          (click)="historySession.set('matin'); loadHistory()">
-          🌅 {{ ts.t('presences.matin') }}
+        <button class="pr-save-btn" (click)="submitPresences()" [disabled]="loading()">
+          {{ loading() ? '⏳ Enregistrement…' : '💾 Enregistrer les présences' }}
         </button>
-        <button class="btn-session" [class.active]="historySession() === 'apres_midi'"
-          (click)="historySession.set('apres_midi'); loadHistory()">
-          🌇 {{ ts.t('presences.apresMidi') }}
-        </button>
+      } @else {
+        @if (!loading()) {
+          <div class="pr-empty">Aucun élève actif enregistré.</div>
+        }
+      }
+
+      <!-- ── Historique ──────────────────────────────────────────────────── -->
+      <div class="pr-divider"></div>
+      <div class="pr-section-card">
+        <div class="pr-section-card__header">
+          <span class="pr-section-card__title">🕐 Historique</span>
+          <div class="pr-section-card__controls">
+            <input type="date" #historyInput class="pr-ctrl-input"
+                   [value]="historyDate()" (change)="loadHistory(historyInput.value)" />
+            <div class="pr-session-toggle" style="background:transparent;border-color:#e2e8f0">
+              <button class="pr-session-btn" style="color:#475569"
+                      [class.pr-session-btn--active]="historySession() === 'matin'"
+                      (click)="historySession.set('matin'); loadHistory()">🌅 Matin</button>
+              <button class="pr-session-btn" style="color:#475569"
+                      [class.pr-session-btn--active]="historySession() === 'apres_midi'"
+                      (click)="historySession.set('apres_midi'); loadHistory()">🌤 AM</button>
+            </div>
+            <button class="pr-ctrl-btn" (click)="exportHistory()"
+                    [disabled]="historyRecords().length === 0">📥 CSV</button>
+          </div>
+        </div>
+
+        @if (historyError()) { <div class="pr-feedback pr-feedback--error">{{ historyError() }}</div> }
+        @if (historyLoading()) { <div class="pr-loading">Chargement…</div> }
+
+        @if (!historyLoading() && historyRecords().length > 0) {
+          <table class="pr-table">
+            <thead>
+              <tr>
+                <th>Élève</th>
+                <th>Statut</th>
+                <th>Note</th>
+                <th>Saisi par</th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (record of historyRecords(); track record._id) {
+                <tr>
+                  <td><strong>{{ eleveNom(record.eleveId) }}</strong></td>
+                  <td>
+                    <span class="pr-statut-badge pr-statut-badge--{{ record.statut }}">
+                      {{ statutLabel(record.statut) }}
+                    </span>
+                  </td>
+                  <td>{{ record.note ?? '—' }}</td>
+                  <td>{{ record.saisiPar }}</td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        } @else if (!historyLoading() && historyRecords().length === 0) {
+          <div class="pr-empty">Aucune présence enregistrée pour cette date.</div>
+        }
       </div>
-      <button class="btn-secondary" (click)="loadHistory(historyInput.value)">{{ ts.t('presences.filtrer') }}</button>
-      <button class="btn-secondary" (click)="exportHistory()" [disabled]="historyRecords().length === 0">⬇ {{ ts.t('presences.exportCsv') }}</button>
-    </div>
 
-    @if (historyError()) {
-      <p class="error">{{ historyError() }}</p>
-    }
-
-    @if (historyLoading()) {
-      <p class="loading">{{ ts.t('common.loading') }}</p>
-    }
-
-    @if (!historyLoading() && historyRecords().length > 0) {
-      <table class="presences-table">
-        <thead>
-          <tr>
-            <th>{{ ts.t('presences.eleve') }}</th>
-            <th>{{ ts.t('presences.statut') }}</th>
-            <th>{{ ts.t('presences.note') }}</th>
-            <th>{{ ts.t('presences.saisiPar') }}</th>
-          </tr>
-        </thead>
-        <tbody>
-          @for (record of historyRecords(); track record._id) {
-            <tr>
-              <td>{{ eleveNom(record.eleveId) }}</td>
-              <td>
-                <span class="statut-badge statut-{{ record.statut }}">{{ statutLabel(record.statut) }}</span>
-              </td>
-              <td>{{ record.note ?? '—' }}</td>
-              <td>{{ record.saisiPar }}</td>
-            </tr>
-          }
-        </tbody>
-      </table>
-    } @else if (!historyLoading() && historyRecords().length === 0) {
-      <p class="empty">{{ ts.t('presences.aucunePresence') }}</p>
-    }
+    } <!-- fin @if saisie -->
   </div>
-
-  } <!-- fin @if saisie -->
-
 </div>

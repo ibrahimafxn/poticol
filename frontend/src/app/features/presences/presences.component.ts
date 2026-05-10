@@ -14,6 +14,7 @@ import { TranslationService } from '../../core/services/translation.service';
   standalone: true,
   imports: [CommonModule],
   templateUrl: './presences.component.html',
+  styleUrls: ['./presences.component.scss'],
 })
 export class PresencesComponent implements OnInit {
   private presencesApi = inject(PresencesApiService);

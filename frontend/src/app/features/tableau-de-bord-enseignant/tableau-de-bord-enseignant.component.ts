@@ -19,6 +19,7 @@ import { ConfirmService } from '../../core/services/confirm.service';
   standalone: true,
   imports: [CommonModule, RouterLink],
   templateUrl: './tableau-de-bord-enseignant.component.html',
+  styleUrls: ['./tableau-de-bord-enseignant.component.scss'],
 })
 export class TableauDeBordEnseignantComponent implements OnInit {
   readonly auth        = inject(AuthService);
