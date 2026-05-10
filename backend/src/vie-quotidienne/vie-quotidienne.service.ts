@@ -20,7 +20,9 @@ export class VieQuotidienneService {
         sieste:      dto.sieste ?? null,
         humeur:      dto.humeur ?? null,
         activites:   dto.activites ?? [],
-        commentaire: dto.commentaire ?? null,
+        commentaire:          dto.commentaire ?? null,
+        medicamentAdministre: dto.medicamentAdministre ?? false,
+        noteMedicament:       dto.noteMedicament ?? null,
         auteurId,
       },
     };

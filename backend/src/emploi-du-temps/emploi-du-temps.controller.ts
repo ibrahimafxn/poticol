@@ -7,18 +7,20 @@ import { EmploiDuTempsService } from './emploi-du-temps.service';
 import type { CreateCreneauDto } from './emploi-du-temps.service';
 import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
 import { RolesGuard } from '../auth/guards/roles.guard';
+import { TenantGuard } from '../auth/guards/tenant.guard';
 import { Roles } from '../auth/decorators/roles.decorator';
+import { CurrentEcole } from '../auth/decorators/current-ecole.decorator';
 import { Role } from '../common/enums/roles.enum';
 
 @Controller('api/v1/emploi-du-temps')
-@UseGuards(JwtAuthGuard, RolesGuard)
+@UseGuards(JwtAuthGuard, RolesGuard, TenantGuard)
 export class EmploiDuTempsController {
   constructor(private readonly svc: EmploiDuTempsService) {}
 
   @Get()
   @Roles(Role.ENSEIGNANT, Role.ATSEM, Role.DIRECTEUR, Role.ADMIN, Role.PARENT)
   findBySection(
-    @Query('ecoleId') ecoleId: string,
+    @CurrentEcole() ecoleId: string,
     @Query('sectionId') sectionId: string,
   ) {
     return this.svc.findBySection(ecoleId, sectionId);

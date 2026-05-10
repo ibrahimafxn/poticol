@@ -8,6 +8,7 @@ import { AuthController } from './auth.controller';
 import { JwtStrategy } from './strategies/jwt.strategy';
 import { RolesGuard } from './guards/roles.guard';
 import { MfaGuard } from './guards/mfa.guard';
+import { TenantGuard } from './guards/tenant.guard';
 import { User, UserSchema } from './user.schema';
 
 @Module({
@@ -24,7 +25,7 @@ import { User, UserSchema } from './user.schema';
     }),
   ],
   controllers: [AuthController],
-  providers: [AuthService, JwtStrategy, RolesGuard, MfaGuard],
-  exports: [AuthService, JwtModule, RolesGuard, MfaGuard],
+  providers: [AuthService, JwtStrategy, RolesGuard, MfaGuard, TenantGuard],
+  exports: [AuthService, JwtModule, RolesGuard, MfaGuard, TenantGuard],
 })
 export class AuthModule {}

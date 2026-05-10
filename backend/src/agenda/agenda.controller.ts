@@ -7,13 +7,14 @@ import { AgendaService } from './agenda.service';
 import { CreateEvenementDto } from './dto/create-evenement.dto';
 import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
 import { RolesGuard } from '../auth/guards/roles.guard';
+import { TenantGuard } from '../auth/guards/tenant.guard';
 import { Roles } from '../auth/decorators/roles.decorator';
+import { CurrentEcole } from '../auth/decorators/current-ecole.decorator';
 import { Role } from '../common/enums/roles.enum';
-
-interface AuthRequest { user: { userId: string; roles?: string[] } }
+import type { AuthRequest } from '../auth/interfaces/auth-request.interface';
 
 @Controller('api/v1/agenda')
-@UseGuards(JwtAuthGuard, RolesGuard)
+@UseGuards(JwtAuthGuard, RolesGuard, TenantGuard)
 export class AgendaController {
   constructor(private readonly agendaService: AgendaService) {}
 
@@ -21,7 +22,7 @@ export class AgendaController {
   @Get()
   @Roles(Role.PARENT, Role.ENSEIGNANT, Role.ATSEM, Role.DIRECTEUR, Role.ADMIN)
   findByEcole(
-    @Query('ecoleId') ecoleId: string,
+    @CurrentEcole() ecoleId: string,
     @Query('dateDebut') dateDebut?: string,
     @Query('dateFin') dateFin?: string,
     @Request() req?: AuthRequest,

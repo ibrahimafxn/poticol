@@ -32,3 +32,4 @@ export class EmploiDuTemps {
 
 export const EmploiDuTempsSchema = SchemaFactory.createForClass(EmploiDuTemps);
 EmploiDuTempsSchema.index({ sectionId: 1, jour: 1, heureDebut: 1 });
+EmploiDuTempsSchema.index({ ecoleId: 1, sectionId: 1 });

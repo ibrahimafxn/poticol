@@ -33,6 +33,12 @@ export class VieQuotidienne {
   @Prop({ type: String, default: null })
   commentaire: string | null;
 
+  @Prop({ type: Boolean, default: false })
+  medicamentAdministre: boolean;
+
+  @Prop({ type: String, default: null })
+  noteMedicament: string | null;
+
   @Prop({ required: true })
   auteurId: string;
 }

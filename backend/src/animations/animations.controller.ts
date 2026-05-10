@@ -8,20 +8,21 @@ import { FilesInterceptor } from '@nestjs/platform-express';
 import { AnimationsService } from './animations.service';
 import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
 import { RolesGuard } from '../auth/guards/roles.guard';
+import { TenantGuard } from '../auth/guards/tenant.guard';
 import { Roles } from '../auth/decorators/roles.decorator';
+import { CurrentEcole } from '../auth/decorators/current-ecole.decorator';
 import { Role } from '../common/enums/roles.enum';
-
-interface AuthRequest { user: { userId: string } }
+import type { AuthRequest } from '../auth/interfaces/auth-request.interface';
 
 @Controller('api/v1/animations')
-@UseGuards(JwtAuthGuard, RolesGuard)
+@UseGuards(JwtAuthGuard, RolesGuard, TenantGuard)
 export class AnimationsController {
   constructor(private readonly svc: AnimationsService) {}
 
   @Get()
   @Roles(Role.ENSEIGNANT, Role.ATSEM, Role.DIRECTEUR, Role.ADMIN, Role.PARENT)
   findByEcole(
-    @Query('ecoleId')   ecoleId: string,
+    @CurrentEcole() ecoleId: string,
     @Query('sectionId') sectionId?: string,
     @Query('eleveId')   eleveId?: string,
   ) {

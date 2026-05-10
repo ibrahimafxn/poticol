@@ -16,15 +16,14 @@ import { BulkPresenceDto } from './dto/bulk-presence.dto';
 import { UpdatePresenceDto } from './dto/update-presence.dto';
 import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
 import { RolesGuard } from '../auth/guards/roles.guard';
+import { TenantGuard } from '../auth/guards/tenant.guard';
 import { Roles } from '../auth/decorators/roles.decorator';
+import { CurrentEcole } from '../auth/decorators/current-ecole.decorator';
 import { Role } from '../common/enums/roles.enum';
-
-interface AuthRequest {
-  user: { userId: string };
-}
+import type { AuthRequest } from '../auth/interfaces/auth-request.interface';
 
 @Controller('api/v1/presences')
-@UseGuards(JwtAuthGuard, RolesGuard)
+@UseGuards(JwtAuthGuard, RolesGuard, TenantGuard)
 export class PresencesController {
   constructor(private readonly presencesService: PresencesService) {}
 
@@ -44,7 +43,7 @@ export class PresencesController {
   @Get('alertes')
   @Roles(Role.ENSEIGNANT, Role.ATSEM, Role.DIRECTEUR, Role.ADMIN)
   getAlertes(
-    @Query('ecoleId') ecoleId: string,
+    @CurrentEcole() ecoleId: string,
     @Query('seuil') seuil = 3,
     @Query('jours') jours = 14,
   ) {
@@ -58,7 +57,7 @@ export class PresencesController {
   @Get()
   @Roles(Role.ENSEIGNANT, Role.ATSEM, Role.DIRECTEUR, Role.ADMIN)
   findByClasseAndDate(
-    @Query('ecoleId') ecoleId: string,
+    @CurrentEcole() ecoleId: string,
     @Query('date') date: string,
     @Query('sectionId') sectionId?: string,
     @Query('session') session?: string,
@@ -84,7 +83,7 @@ export class PresencesController {
   @Get('stats-eleves')
   @Roles(Role.ENSEIGNANT, Role.ATSEM, Role.DIRECTEUR, Role.ADMIN)
   getStatsEleves(
-    @Query('ecoleId') ecoleId: string,
+    @CurrentEcole() ecoleId: string,
     @Query('dateDebut') dateDebut: string,
     @Query('dateFin') dateFin: string,
     @Query('session') session?: string,
@@ -95,7 +94,7 @@ export class PresencesController {
   @Get('stats')
   @Roles(Role.PARENT, Role.ENSEIGNANT, Role.ATSEM, Role.DIRECTEUR, Role.ADMIN)
   getStats(
-    @Query('ecoleId') ecoleId: string,
+    @CurrentEcole() ecoleId: string,
     @Query('dateDebut') dateDebut: string,
     @Query('dateFin') dateFin: string,
     @Query('eleveIds') eleveIds?: string,

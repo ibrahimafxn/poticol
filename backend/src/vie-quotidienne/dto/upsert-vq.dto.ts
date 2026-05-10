@@ -9,4 +9,6 @@ export class UpsertVqDto {
   humeur?: Humeur | null;
   activites?: string[];
   commentaire?: string | null;
+  medicamentAdministre?: boolean;
+  noteMedicament?: string | null;
 }

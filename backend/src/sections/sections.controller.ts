@@ -8,11 +8,13 @@ import { CreateSectionDto } from './dto/create-section.dto';
 import { UpdateSectionDto } from './dto/update-section.dto';
 import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
 import { RolesGuard } from '../auth/guards/roles.guard';
+import { TenantGuard } from '../auth/guards/tenant.guard';
 import { Roles } from '../auth/decorators/roles.decorator';
+import { CurrentEcole } from '../auth/decorators/current-ecole.decorator';
 import { Role } from '../common/enums/roles.enum';
 
 @Controller('api/v1/sections')
-@UseGuards(JwtAuthGuard, RolesGuard)
+@UseGuards(JwtAuthGuard, RolesGuard, TenantGuard)
 export class SectionsController {
   constructor(private readonly sectionsService: SectionsService) {}
 
@@ -20,7 +22,7 @@ export class SectionsController {
   @Get()
   @Roles(Role.PARENT, Role.ENSEIGNANT, Role.ATSEM, Role.DIRECTEUR, Role.ADMIN)
   findByEcole(
-    @Query('ecoleId') ecoleId: string,
+    @CurrentEcole() ecoleId: string,
     @Query('anneeScol') anneeScol?: string,
   ) {
     return this.sectionsService.findByEcole(ecoleId, anneeScol);

@@ -22,13 +22,14 @@ import { UpdateCompetenceRefDto } from './dto/update-competence-ref.dto';
 import { ApplyReferentielDto } from './dto/apply-referentiel.dto';
 import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
 import { RolesGuard } from '../auth/guards/roles.guard';
+import { TenantGuard } from '../auth/guards/tenant.guard';
 import { Roles } from '../auth/decorators/roles.decorator';
+import { CurrentEcole } from '../auth/decorators/current-ecole.decorator';
 import { Role } from '../common/enums/roles.enum';
-
-interface AuthRequest { user: { userId: string } }
+import type { AuthRequest } from '../auth/interfaces/auth-request.interface';
 
 @Controller('api/v1/referentiel')
-@UseGuards(JwtAuthGuard, RolesGuard)
+@UseGuards(JwtAuthGuard, RolesGuard, TenantGuard)
 export class ReferentielController {
   constructor(private readonly referentielService: ReferentielService) {}
 
@@ -36,7 +37,7 @@ export class ReferentielController {
   @Get()
   @Roles(Role.PARENT, Role.ENSEIGNANT, Role.ATSEM, Role.DIRECTEUR, Role.ADMIN)
   findAll(
-    @Query('ecoleId') ecoleId: string,
+    @CurrentEcole() ecoleId: string,
     @Query('niveau') niveau?: string,
   ) {
     return this.referentielService.findByEcole(ecoleId, niveau);
@@ -53,7 +54,7 @@ export class ReferentielController {
   @Post('repair-domaines')
   @Roles(Role.DIRECTEUR, Role.ADMIN)
   @HttpCode(HttpStatus.OK)
-  repairDomaines(@Query('ecoleId') ecoleId: string) {
+  repairDomaines(@CurrentEcole() ecoleId: string) {
     return this.referentielService.repairAcquisDomaines(ecoleId);
   }
 
@@ -61,7 +62,7 @@ export class ReferentielController {
   @Post('seed')
   @Roles(Role.DIRECTEUR, Role.ADMIN)
   @HttpCode(HttpStatus.OK)
-  seed(@Query('ecoleId') ecoleId: string) {
+  seed(@CurrentEcole() ecoleId: string) {
     return this.referentielService.seed(ecoleId);
   }
 

@@ -23,3 +23,4 @@ export class Appreciation {
 
 export const AppreciationSchema = SchemaFactory.createForClass(Appreciation);
 AppreciationSchema.index({ eleveId: 1, periode: 1 });
+AppreciationSchema.index({ ecoleId: 1, eleveId: 1, periode: 1 });

@@ -7,15 +7,16 @@ import { MessagesService } from './messages.service';
 import { SendMessageDto } from './dto/send-message.dto';
 import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
 import { RolesGuard } from '../auth/guards/roles.guard';
+import { TenantGuard } from '../auth/guards/tenant.guard';
 import { Roles } from '../auth/decorators/roles.decorator';
+import { CurrentEcole } from '../auth/decorators/current-ecole.decorator';
 import { Role } from '../common/enums/roles.enum';
 import { LogsService } from '../logs/logs.service';
 import { ActionLog } from '../logs/journal-acces.schema';
-
-interface AuthRequest { user: { userId: string; email?: string; ecoleId?: string } }
+import type { AuthRequest } from '../auth/interfaces/auth-request.interface';
 
 @Controller('api/v1/messages')
-@UseGuards(JwtAuthGuard, RolesGuard)
+@UseGuards(JwtAuthGuard, RolesGuard, TenantGuard)
 export class MessagesController {
   constructor(
     private readonly messagesService: MessagesService,
@@ -26,7 +27,7 @@ export class MessagesController {
   @Get('inbox')
   @Roles(Role.PARENT, Role.ENSEIGNANT, Role.ATSEM, Role.DIRECTEUR, Role.ADMIN)
   findInbox(
-    @Query('ecoleId') ecoleId: string,
+    @CurrentEcole() ecoleId: string,
     @Query('page') page = '1',
     @Query('limit') limit = '20',
     @Request() req: AuthRequest,
@@ -38,7 +39,7 @@ export class MessagesController {
   @Get('envoyes')
   @Roles(Role.PARENT, Role.ENSEIGNANT, Role.ATSEM, Role.DIRECTEUR, Role.ADMIN)
   findSent(
-    @Query('ecoleId') ecoleId: string,
+    @CurrentEcole() ecoleId: string,
     @Query('page') page = '1',
     @Query('limit') limit = '20',
     @Request() req: AuthRequest,
@@ -50,7 +51,7 @@ export class MessagesController {
   @Get('non-lus')
   @Roles(Role.PARENT, Role.ENSEIGNANT, Role.ATSEM, Role.DIRECTEUR, Role.ADMIN)
   countUnread(
-    @Query('ecoleId') ecoleId: string,
+    @CurrentEcole() ecoleId: string,
     @Request() req: AuthRequest,
   ) {
     return this.messagesService.countUnread(ecoleId, req.user.userId);

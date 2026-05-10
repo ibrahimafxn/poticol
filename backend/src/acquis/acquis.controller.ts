@@ -15,13 +15,14 @@ import { AcquisService } from './acquis.service';
 import { UpsertAcquisDto } from './dto/upsert-acquis.dto';
 import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
 import { RolesGuard } from '../auth/guards/roles.guard';
+import { TenantGuard } from '../auth/guards/tenant.guard';
 import { Roles } from '../auth/decorators/roles.decorator';
+import { CurrentEcole } from '../auth/decorators/current-ecole.decorator';
 import { Role } from '../common/enums/roles.enum';
-
-interface AuthRequest { user: { userId: string } }
+import type { AuthRequest } from '../auth/interfaces/auth-request.interface';
 
 @Controller('api/v1/acquis')
-@UseGuards(JwtAuthGuard, RolesGuard)
+@UseGuards(JwtAuthGuard, RolesGuard, TenantGuard)
 export class AcquisController {
   constructor(private readonly acquisService: AcquisService) {}
 
@@ -29,7 +30,7 @@ export class AcquisController {
   @Get('synthese-section')
   @Roles(Role.ENSEIGNANT, Role.DIRECTEUR, Role.ADMIN, Role.ATSEM)
   getSyntheseSection(
-    @Query('ecoleId')   ecoleId: string,
+    @CurrentEcole() ecoleId: string,
     @Query('periode')   periode: string,
     @Query('sectionId') sectionId?: string,
   ) {

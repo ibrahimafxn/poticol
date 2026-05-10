@@ -8,10 +8,11 @@ import { FileInterceptor } from '@nestjs/platform-express';
 import { GalerieService } from './galerie.service';
 import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
 import { RolesGuard } from '../auth/guards/roles.guard';
+import { TenantGuard } from '../auth/guards/tenant.guard';
 import { Roles } from '../auth/decorators/roles.decorator';
+import { CurrentEcole } from '../auth/decorators/current-ecole.decorator';
 import { Role } from '../common/enums/roles.enum';
-
-interface AuthRequest { user: { userId: string } }
+import type { AuthRequest } from '../auth/interfaces/auth-request.interface';
 
 // ── Contrôleur public (pas de guard) ────────────────────────────────────────
 @Controller('api/v1/galerie-partage')
@@ -26,14 +27,14 @@ export class GaleriePartagePublicController {
 
 // ── Contrôleur principal ─────────────────────────────────────────────────────
 @Controller('api/v1/galerie')
-@UseGuards(JwtAuthGuard, RolesGuard)
+@UseGuards(JwtAuthGuard, RolesGuard, TenantGuard)
 export class GalerieController {
   constructor(private readonly svc: GalerieService) {}
 
   @Get()
   @Roles(Role.ENSEIGNANT, Role.ATSEM, Role.DIRECTEUR, Role.ADMIN, Role.PARENT)
   findByEcole(
-    @Query('ecoleId')   ecoleId: string,
+    @CurrentEcole() ecoleId: string,
     @Query('sectionId') sectionId?: string,
     @Query('eleveId')   eleveId?: string,
   ) {

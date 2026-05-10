@@ -3,13 +3,14 @@ import { VieQuotidienneService } from './vie-quotidienne.service';
 import { UpsertVqDto } from './dto/upsert-vq.dto';
 import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
 import { RolesGuard } from '../auth/guards/roles.guard';
+import { TenantGuard } from '../auth/guards/tenant.guard';
 import { Roles } from '../auth/decorators/roles.decorator';
+import { CurrentEcole } from '../auth/decorators/current-ecole.decorator';
 import { Role } from '../common/enums/roles.enum';
-
-interface AuthRequest { user: { userId: string } }
+import type { AuthRequest } from '../auth/interfaces/auth-request.interface';
 
 @Controller('api/v1/vie-quotidienne')
-@UseGuards(JwtAuthGuard, RolesGuard)
+@UseGuards(JwtAuthGuard, RolesGuard, TenantGuard)
 export class VieQuotidienneController {
   constructor(private readonly service: VieQuotidienneService) {}
 
@@ -24,7 +25,7 @@ export class VieQuotidienneController {
   @Get('ecole')
   @Roles(Role.ENSEIGNANT, Role.DIRECTEUR, Role.ADMIN, Role.ATSEM)
   getByEcoleDate(
-    @Query('ecoleId') ecoleId: string,
+    @CurrentEcole() ecoleId: string,
     @Query('date')    date: string,
   ) {
     return this.service.getByEcoleDate(ecoleId, date);
