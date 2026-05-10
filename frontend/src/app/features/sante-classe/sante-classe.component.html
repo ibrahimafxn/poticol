@@ -1,0 +1,126 @@
+<div class="sc-page">
+
+  <div class="sc-header">
+    <a routerLink="/tableau-de-bord-enseignant" class="back-link">← Tableau de bord</a>
+    <h2 class="sc-title">⚕️ Santé classe</h2>
+    <p class="sc-subtitle">Alertes santé à connaître pour chaque enfant</p>
+  </div>
+
+  @if (error()) { <div class="error-message" role="alert">{{ error() }}</div> }
+
+  <!-- Onglets sections -->
+  <div class="sc-tabs">
+    @for (s of sections(); track s._id) {
+      <button class="sc-tab" [class.sc-tab--active]="selectedSectionId() === s._id"
+              (click)="selectSection(s._id)">
+        {{ s.nom }} <span class="sc-tab-niv">{{ s.niveau }}</span>
+      </button>
+    }
+  </div>
+
+  @if (!loading() && eleves().length > 0) {
+    <div class="sc-alerte-banner" [class.sc-alerte-banner--ok]="nbAlertesSection === 0">
+      @if (nbAlertesSection > 0) {
+        <span>⚠️ <strong>{{ nbAlertesSection }}</strong> enfant(s) avec des informations santé à prendre en compte</span>
+      } @else {
+        <span>✅ Aucune alerte santé enregistrée dans cette section</span>
+      }
+    </div>
+  }
+
+  @if (loading()) {
+    <div class="sc-skeleton-list">
+      @for (i of [1,2,3,4,5]; track i) { <div class="sc-skeleton-row"></div> }
+    </div>
+  } @else if (eleves().length === 0 && selectedSectionId()) {
+    <p class="sc-empty">Aucun élève dans cette section.</p>
+  } @else {
+    <div class="sc-list">
+      @for (e of eleves(); track e._id) {
+        <div class="sc-card" [class.sc-card--alerte]="hasAlert(e)">
+
+          <!-- En-tête cliquable -->
+          <div class="sc-card-header" (click)="toggleExpand(e._id)">
+            <div class="sc-avatar" [class.sc-avatar--fille]="e.genre === 'Fille'">
+              {{ initiales(e) }}
+            </div>
+            <div class="sc-card-name">
+              <strong>{{ e.prenom }} {{ e.nom }}</strong>
+              <span class="sc-genre">{{ e.genre === 'Fille' ? '👧' : '👦' }}</span>
+            </div>
+
+            <!-- Badges alertes -->
+            <div class="sc-badges">
+              @if (e.sante?.allergies) {
+                <span class="sc-badge sc-badge--allergie" title="Allergie">🚨 Allergie</span>
+              }
+              @if (e.sante?.traitements) {
+                <span class="sc-badge sc-badge--traitement" title="Traitement en cours">💊 Traitement</span>
+              }
+              @if (e.sante?.pathologies) {
+                <span class="sc-badge sc-badge--pathologie" title="Pathologie">🏥 Pathologie</span>
+              }
+              @if (!hasAlert(e)) {
+                <span class="sc-badge sc-badge--ok">✅ RAS</span>
+              }
+            </div>
+
+            <button class="sc-expand-btn">
+              {{ expandedId() === e._id ? '▲' : '▼' }}
+            </button>
+          </div>
+
+          <!-- Détails (accordéon) -->
+          @if (expandedId() === e._id) {
+            <div class="sc-detail">
+              @if (e.sante) {
+                @if (e.sante.allergies) {
+                  <div class="sc-detail-row sc-detail-row--allergie">
+                    <span class="sc-detail-icon">🚨</span>
+                    <div>
+                      <strong>Allergies</strong>
+                      <p>{{ e.sante.allergies }}</p>
+                    </div>
+                  </div>
+                }
+                @if (e.sante.traitements) {
+                  <div class="sc-detail-row sc-detail-row--traitement">
+                    <span class="sc-detail-icon">💊</span>
+                    <div>
+                      <strong>Traitements en cours</strong>
+                      <p>{{ e.sante.traitements }}</p>
+                    </div>
+                  </div>
+                }
+                @if (e.sante.pathologies) {
+                  <div class="sc-detail-row sc-detail-row--pathologie">
+                    <span class="sc-detail-icon">🏥</span>
+                    <div>
+                      <strong>Pathologies</strong>
+                      <p>{{ e.sante.pathologies }}</p>
+                    </div>
+                  </div>
+                }
+                @if (e.sante.medecinContact) {
+                  <div class="sc-detail-row">
+                    <span class="sc-detail-icon">👨‍⚕️</span>
+                    <div>
+                      <strong>Médecin référent</strong>
+                      <p>{{ e.sante.medecinContact }}</p>
+                    </div>
+                  </div>
+                }
+              } @else {
+                <p class="sc-no-data">Aucune information santé enregistrée.</p>
+              }
+              <a [routerLink]="['/eleves', e._id]" class="sc-detail-link">
+                Voir le dossier complet →
+              </a>
+            </div>
+          }
+
+        </div>
+      }
+    </div>
+  }
+</div>

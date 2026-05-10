@@ -1,0 +1,88 @@
+import { Component, inject, signal, OnInit } from '@angular/core';
+import { CommonModule } from '@angular/common';
+import { RouterLink } from '@angular/router';
+import { forkJoin } from 'rxjs';
+import { AuthService } from '../../core/auth/auth.service';
+import { ElevesApiService, Eleve } from '../../core/services/eleves-api.service';
+import { SanteApiService, SanteDto } from '../../core/services/sante-api.service';
+import { SectionsApiService, Section } from '../../core/services/sections-api.service';
+
+interface EleveAvecSante extends Eleve {
+  sante: SanteDto | null;
+}
+
+@Component({
+  selector: 'app-sante-classe',
+  standalone: true,
+  imports: [CommonModule, RouterLink],
+  templateUrl: './sante-classe.component.html',
+  styleUrl: './sante-classe.component.scss',
+})
+export class SanteClasseComponent implements OnInit {
+  private auth        = inject(AuthService);
+  private elevesApi   = inject(ElevesApiService);
+  private santeApi    = inject(SanteApiService);
+  private sectionsApi = inject(SectionsApiService);
+
+  sections          = signal<Section[]>([]);
+  selectedSectionId = signal<string | null>(null);
+  eleves            = signal<EleveAvecSante[]>([]);
+  loading           = signal(false);
+  error             = signal<string | null>(null);
+  expandedId        = signal<string | null>(null);
+
+  ngOnInit(): void {
+    const ecoleId = this.auth.currentUser()?.ecoleId;
+    if (!ecoleId) return;
+    this.sectionsApi.getByEcole(ecoleId).subscribe({
+      next: (list) => {
+        this.sections.set(list.filter(s => s.active));
+        if (list.length > 0) this.selectSection(list[0]._id);
+      },
+    });
+  }
+
+  selectSection(sectionId: string): void {
+    this.selectedSectionId.set(sectionId);
+    this.expandedId.set(null);
+    const ecoleId = this.auth.currentUser()?.ecoleId ?? '';
+    this.loading.set(true);
+    this.elevesApi.getEleves(ecoleId).subscribe({
+      next: (all) => {
+        const filtered = all.filter(e => e.sectionId === sectionId && e.actif);
+        if (filtered.length === 0) {
+          this.eleves.set([]);
+          this.loading.set(false);
+          return;
+        }
+        forkJoin(filtered.map(e => this.santeApi.getSante(e._id))).subscribe({
+          next: (santes) => {
+            this.eleves.set(filtered.map((e, i) => ({ ...e, sante: santes[i] ?? null })));
+            this.loading.set(false);
+          },
+          error: () => {
+            this.eleves.set(filtered.map(e => ({ ...e, sante: null })));
+            this.loading.set(false);
+          },
+        });
+      },
+      error: () => { this.error.set('Impossible de charger les élèves.'); this.loading.set(false); },
+    });
+  }
+
+  toggleExpand(id: string): void {
+    this.expandedId.set(this.expandedId() === id ? null : id);
+  }
+
+  hasAlert(e: EleveAvecSante): boolean {
+    return !!(e.sante?.allergies || e.sante?.traitements || e.sante?.pathologies);
+  }
+
+  initiales(e: Eleve): string {
+    return `${e.prenom[0] ?? ''}${e.nom[0] ?? ''}`.toUpperCase();
+  }
+
+  get nbAlertesSection(): number {
+    return this.eleves().filter(e => this.hasAlert(e)).length;
+  }
+}

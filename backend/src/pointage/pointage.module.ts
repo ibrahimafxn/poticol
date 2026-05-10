@@ -1,0 +1,19 @@
+import { Module } from '@nestjs/common';
+import { MongooseModule } from '@nestjs/mongoose';
+import { PointageController } from './pointage.controller';
+import { PointageService } from './pointage.service';
+import { Pointage, PointageSchema } from './pointage.schema';
+import { Eleve, EleveSchema } from '../eleves/eleve.schema';
+
+@Module({
+  imports: [
+    MongooseModule.forFeature([
+      { name: Pointage.name, schema: PointageSchema },
+      { name: Eleve.name,    schema: EleveSchema },
+    ]),
+  ],
+  controllers: [PointageController],
+  providers:   [PointageService],
+  exports:     [PointageService],
+})
+export class PointageModule {}

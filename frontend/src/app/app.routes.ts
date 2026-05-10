@@ -185,6 +185,18 @@ export const routes: Routes = [
       import('./features/gestion-sorties/gestion-sorties.component').then((m) => m.GestionSortiesComponent),
   },
   {
+    path: 'pointage',
+    canActivate: [authGuard],
+    loadComponent: () =>
+      import('./features/pointage/pointage.component').then((m) => m.PointageComponent),
+  },
+  {
+    path: 'sante-classe',
+    canActivate: [authGuard],
+    loadComponent: () =>
+      import('./features/sante-classe/sante-classe.component').then((m) => m.SanteClasseComponent),
+  },
+  {
     path: 'annee-en-chiffres',
     canActivate: [authGuard],
     loadComponent: () =>

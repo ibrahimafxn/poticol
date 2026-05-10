@@ -1,0 +1,73 @@
+import { Injectable, NotFoundException } from '@nestjs/common';
+import { InjectModel } from '@nestjs/mongoose';
+import { Model, Types } from 'mongoose';
+import { Pointage, PointageDocument } from './pointage.schema';
+import { Eleve, EleveDocument } from '../eleves/eleve.schema';
+
+function nowHHMM(): string {
+  const d = new Date();
+  return `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
+}
+
+@Injectable()
+export class PointageService {
+  constructor(
+    @InjectModel(Pointage.name) private pointageModel: Model<PointageDocument>,
+    @InjectModel(Eleve.name)    private eleveModel: Model<EleveDocument>,
+  ) {}
+
+  async getBySection(ecoleId: string, sectionId: string, date: string) {
+    const eleves = await this.eleveModel
+      .find({ ecoleId: new Types.ObjectId(ecoleId), sectionId: new Types.ObjectId(sectionId), actif: true })
+      .lean()
+      .exec();
+
+    const pointages = await this.pointageModel
+      .find({ ecoleId: new Types.ObjectId(ecoleId), date })
+      .lean()
+      .exec();
+
+    const map = new Map(pointages.map(p => [p.eleveId.toString(), p]));
+
+    return eleves.map(e => ({
+      eleveId:      e._id.toString(),
+      prenom:       e.prenom,
+      nom:          e.nom,
+      genre:        e.genre,
+      photoMinioPath: e.photoMinioPath ?? null,
+      heureArrivee: map.get(e._id.toString())?.heureArrivee ?? null,
+      heureDepart:  map.get(e._id.toString())?.heureDepart ?? null,
+    }));
+  }
+
+  async pointerArrivee(ecoleId: string, eleveId: string, date: string) {
+    const eleve = await this.eleveModel.findById(eleveId).lean().exec();
+    if (!eleve) throw new NotFoundException('Élève introuvable');
+
+    return this.pointageModel.findOneAndUpdate(
+      { ecoleId: new Types.ObjectId(ecoleId), eleveId: new Types.ObjectId(eleveId), date },
+      { $set: { heureArrivee: nowHHMM(), sectionId: eleve.sectionId ?? null } },
+      { upsert: true, returnDocument: 'after', lean: true },
+    ).exec();
+  }
+
+  async pointerDepart(ecoleId: string, eleveId: string, date: string) {
+    const eleve = await this.eleveModel.findById(eleveId).lean().exec();
+    if (!eleve) throw new NotFoundException('Élève introuvable');
+
+    return this.pointageModel.findOneAndUpdate(
+      { ecoleId: new Types.ObjectId(ecoleId), eleveId: new Types.ObjectId(eleveId), date },
+      { $set: { heureDepart: nowHHMM(), sectionId: eleve.sectionId ?? null } },
+      { upsert: true, returnDocument: 'after', lean: true },
+    ).exec();
+  }
+
+  async resetPointage(ecoleId: string, eleveId: string, date: string) {
+    await this.pointageModel.deleteOne({
+      ecoleId: new Types.ObjectId(ecoleId),
+      eleveId: new Types.ObjectId(eleveId),
+      date,
+    }).exec();
+    return { reset: true };
+  }
+}

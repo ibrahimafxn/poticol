@@ -7855,6 +7855,22 @@ html[dir="rtl"] {
   .tdb-action-icon { filter: none; }
 }
 
+// Action card pointage
+.tdb-action-card--pointage {
+  background: linear-gradient(135deg, rgba(30,136,229,.12), rgba(21,101,192,.08));
+  border: 1.5px solid rgba(30,136,229,.4) !important;
+  color: #1565c0;
+  .tdb-action-icon { filter: none; }
+}
+
+// Action card santé classe
+.tdb-action-card--sante {
+  background: linear-gradient(135deg, rgba(56,142,60,.12), rgba(27,94,32,.08));
+  border: 1.5px solid rgba(56,142,60,.4) !important;
+  color: #1b5e20;
+  .tdb-action-icon { filter: none; }
+}
+
 // Personne autorisée — photo preview dans formulaire
 .personne-photo-preview {
   display: block;

@@ -1,0 +1,109 @@
+<div class="pt-page">
+
+  <!-- ── En-tête ── -->
+  <div class="pt-header">
+    <a routerLink="/tableau-de-bord-enseignant" class="back-link">← Tableau de bord</a>
+    <div class="pt-header-main">
+      <div>
+        <h2 class="pt-title">🕐 Pointage des arrivées</h2>
+        <p class="pt-date">{{ today() }}</p>
+      </div>
+      <div class="pt-clock">{{ clock() }}</div>
+    </div>
+  </div>
+
+  @if (error()) { <div class="error-message" role="alert">{{ error() }}</div> }
+
+  <!-- ── Onglets sections ── -->
+  <div class="pt-tabs">
+    @for (s of sections(); track s._id) {
+      <button class="pt-tab" [class.pt-tab--active]="selectedSectionId() === s._id"
+              (click)="selectSection(s._id)">
+        {{ s.nom }} <span class="pt-tab-niv">{{ s.niveau }}</span>
+      </button>
+    }
+  </div>
+
+  <!-- ── Stats rapides ── -->
+  @if (!loading() && entries().length > 0) {
+    <div class="pt-stats">
+      <div class="pt-stat pt-stat--present">
+        <span class="pt-stat-val">{{ nbPresents }}</span>
+        <span class="pt-stat-label">Présents</span>
+      </div>
+      <div class="pt-stat pt-stat--parti">
+        <span class="pt-stat-val">{{ nbPartis }}</span>
+        <span class="pt-stat-label">Repartis</span>
+      </div>
+      <div class="pt-stat pt-stat--absent">
+        <span class="pt-stat-val">{{ nbAbsents }}</span>
+        <span class="pt-stat-label">Non pointés</span>
+      </div>
+    </div>
+  }
+
+  <!-- ── Liste ── -->
+  @if (loading()) {
+    <div class="pt-skeleton-list">
+      @for (i of [1,2,3,4,5]; track i) { <div class="pt-skeleton-row"></div> }
+    </div>
+  } @else if (entries().length === 0) {
+    <p class="pt-empty">Aucun élève dans cette section.</p>
+  } @else {
+    <div class="pt-list">
+      @for (e of entries(); track e.eleveId) {
+        <div class="pt-row" [class.pt-row--present]="statut(e) === 'present'"
+             [class.pt-row--parti]="statut(e) === 'parti'">
+
+          <!-- Avatar -->
+          <div class="pt-avatar-wrap">
+            <div class="pt-avatar" [class.pt-avatar--fille]="e.genre === 'Fille'">
+              {{ initiales(e) }}
+            </div>
+            <span class="pt-statut-dot"
+                  [class.pt-dot--present]="statut(e) === 'present'"
+                  [class.pt-dot--parti]="statut(e) === 'parti'"
+                  [class.pt-dot--absent]="statut(e) === 'absent'"></span>
+          </div>
+
+          <!-- Nom -->
+          <div class="pt-name">
+            <strong>{{ e.prenom }} {{ e.nom }}</strong>
+            <span class="pt-genre-chip">{{ e.genre === 'Fille' ? '👧' : '👦' }}</span>
+          </div>
+
+          <!-- Heures -->
+          <div class="pt-times">
+            <span class="pt-time-badge pt-time-badge--arrivee">
+              {{ e.heureArrivee ? '✅ ' + e.heureArrivee : '—' }}
+            </span>
+            <span class="pt-time-badge pt-time-badge--depart">
+              {{ e.heureDepart  ? '🚪 ' + e.heureDepart  : '—' }}
+            </span>
+          </div>
+
+          <!-- Actions -->
+          <div class="pt-actions">
+            @if (!e.heureArrivee) {
+              <button class="pt-btn pt-btn--arrivee" (click)="pointerArrivee(e.eleveId)"
+                      [disabled]="isSaving(e.eleveId, 'A')">
+                ✅ Arrivée
+              </button>
+            } @else if (!e.heureDepart) {
+              <button class="pt-btn pt-btn--depart" (click)="pointerDepart(e.eleveId)"
+                      [disabled]="isSaving(e.eleveId, 'D')">
+                🚪 Départ
+              </button>
+            } @else {
+              <span class="pt-done">✓ Reparti</span>
+            }
+            @if (canReset && (e.heureArrivee || e.heureDepart)) {
+              <button class="pt-btn-reset" (click)="reset(e.eleveId)" title="Réinitialiser">↺</button>
+            }
+          </div>
+
+        </div>
+      }
+    </div>
+  }
+</div>
