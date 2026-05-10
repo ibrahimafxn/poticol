@@ -1,8 +1,8 @@
 import { Component, inject, signal, computed, OnInit } from '@angular/core';
-import { CommonModule } from '@angular/common';
+import { CommonModule, DatePipe } from '@angular/common';
 import { RouterLink } from '@angular/router';
 import { finalize } from 'rxjs';
-import { DashboardApiService, VueEnsemble, PresenceJour } from '../../core/services/dashboard-api.service';
+import { DashboardApiService, VueEnsemble } from '../../core/services/dashboard-api.service';
 import { AuthService } from '../../core/auth/auth.service';
 import { PresencesApiService } from '../../core/services/presences-api.service';
 import { ElevesApiService, Eleve } from '../../core/services/eleves-api.service';
@@ -11,8 +11,9 @@ import { TranslationService } from '../../core/services/translation.service';
 @Component({
   selector: 'app-dashboard',
   standalone: true,
-  imports: [CommonModule, RouterLink],
+  imports: [CommonModule, RouterLink, DatePipe],
   templateUrl: './dashboard.component.html',
+  styleUrls: ['./dashboard.component.scss'],
 })
 export class DashboardComponent implements OnInit {
   private dashboardApi  = inject(DashboardApiService);
@@ -23,6 +24,10 @@ export class DashboardComponent implements OnInit {
 
   readonly ecoleId = this.auth.currentUser()?.ecoleId ?? '';
   periode = signal('2025-2026');
+
+  readonly today = new Date().toLocaleDateString('fr-FR', {
+    weekday: 'long', day: 'numeric', month: 'long', year: 'numeric',
+  });
   data = signal<VueEnsemble | null>(null);
   loading = signal(false);
   error = signal<string | null>(null);
@@ -43,12 +48,10 @@ export class DashboardComponent implements OnInit {
     const total = Object.values(p).reduce((s, v) => s + v, 0);
     if (total === 0) return [];
     const colors: Record<string, string> = {
-      acquis: '#2e7d32', en_cours: '#fb8c00', non_evalue: '#6b7280',
+      acquis: '#10b981', en_cours: '#f59e0b', non_evalue: '#94a3b8',
     };
     const labels: Record<string, string> = {
-      acquis: this.ts.t('acquis.acquis'),
-      en_cours: this.ts.t('acquis.enCours'),
-      non_evalue: this.ts.t('acquis.nonEvalue'),
+      acquis: 'Acquis', en_cours: 'En cours', non_evalue: 'Non évalué',
     };
     let offset = 0;
     return Object.entries(p).map(([key, count]) => {
