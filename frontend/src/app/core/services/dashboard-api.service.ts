@@ -48,6 +48,8 @@ export interface VueEnsemble {
   elevesArchives: number;
   prochainsEvenements: EvenementResume[];
   inscriptionsRecentes: EleveResume[];
+  pointageJour: { nbPointes: number; nbPresents: number; nbPartis: number; };
+  alertesSecurite: { avecAllergie: number; avecTraitement: number; sansSortieAutorisee: number; };
 }
 
 @Injectable({ providedIn: 'root' })

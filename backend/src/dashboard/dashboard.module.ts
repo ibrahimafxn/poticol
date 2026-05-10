@@ -8,6 +8,7 @@ import { Acquis, AcquisSchema } from '../acquis/acquis.schema';
 import { Message, MessageSchema } from '../messages/message.schema';
 import { Section, SectionSchema } from '../sections/section.schema';
 import { Evenement, EvenementSchema } from '../agenda/evenement.schema';
+import { Pointage, PointageSchema } from '../pointage/pointage.schema';
 
 @Module({
   imports: [
@@ -18,6 +19,7 @@ import { Evenement, EvenementSchema } from '../agenda/evenement.schema';
       { name: Message.name,   schema: MessageSchema },
       { name: Section.name,   schema: SectionSchema },
       { name: Evenement.name, schema: EvenementSchema },
+      { name: Pointage.name,  schema: PointageSchema },
     ]),
   ],
   controllers: [DashboardController],

@@ -197,6 +197,12 @@ export const routes: Routes = [
       import('./features/sante-classe/sante-classe.component').then((m) => m.SanteClasseComponent),
   },
   {
+    path: 'bulletins-section',
+    canActivate: [authGuard],
+    loadComponent: () =>
+      import('./features/bulletins-section/bulletins-section.component').then((m) => m.BulletinsSectionComponent),
+  },
+  {
     path: 'annee-en-chiffres',
     canActivate: [authGuard],
     loadComponent: () =>

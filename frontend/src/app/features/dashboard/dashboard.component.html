@@ -60,6 +60,43 @@
       </div>
     </div>
 
+    <!-- KPI Pilier 3 — Pointage & Sécurité -->
+    <div class="kpi-row kpi-row--pilier3">
+      <a class="kpi-card" routerLink="/pointage">
+        <div class="kpi-icon" style="background:#e3f2fd">🕐</div>
+        <div class="kpi-content">
+          <span class="kpi-value" style="color:#1565c0">{{ d.pointageJour.nbPresents }}</span>
+          <span class="kpi-label">Pointés présents</span>
+        </div>
+      </a>
+      <a class="kpi-card" routerLink="/pointage">
+        <div class="kpi-icon" style="background:#fff3e0">🚪</div>
+        <div class="kpi-content">
+          <span class="kpi-value" style="color:#e65100">{{ d.pointageJour.nbPartis }}</span>
+          <span class="kpi-label">Repartis</span>
+        </div>
+      </a>
+      <a class="kpi-card" routerLink="/sante-classe">
+        <div class="kpi-icon" style="background:#ffebee">🚨</div>
+        <div class="kpi-content">
+          <span class="kpi-value" [style.color]="d.alertesSecurite.avecAllergie > 0 ? '#c62828' : '#2e7d32'">
+            {{ d.alertesSecurite.avecAllergie }}
+          </span>
+          <span class="kpi-label">Avec allergie</span>
+        </div>
+      </a>
+      <a class="kpi-card" routerLink="/gestion-sorties"
+         [class.kpi-card--alert]="d.alertesSecurite.sansSortieAutorisee > 0">
+        <div class="kpi-icon" [style.background]="d.alertesSecurite.sansSortieAutorisee > 0 ? '#fff3e0' : '#e8f5e9'">👤</div>
+        <div class="kpi-content">
+          <span class="kpi-value" [style.color]="d.alertesSecurite.sansSortieAutorisee > 0 ? '#e65100' : '#2e7d32'">
+            {{ d.alertesSecurite.sansSortieAutorisee }}
+          </span>
+          <span class="kpi-label">Sans personne autorisée</span>
+        </div>
+      </a>
+    </div>
+
     <!-- Présences détail aujourd'hui -->
     <div class="dash-section">
       <h2 class="section-title">{{ ts.t('dashboard.presencesJour') }} {{ d.presencesAujourdhui.date | date:'EEEE d MMMM':'':'fr' }}</h2>
@@ -216,6 +253,29 @@
         } @else {
           <p class="empty">{{ ts.t('dashboard.aucuneInscription') }}</p>
         }
+      </div>
+    </div>
+
+    <!-- Accès rapides directeur -->
+    <div class="dash-card dash-quick-links">
+      <h2 class="section-title">🚀 Accès rapides</h2>
+      <div class="quick-links-grid">
+        <a routerLink="/bulletins-section" class="quick-link-card quick-link-card--bulletin">
+          <span class="quick-link-icon">📋</span>
+          <span class="quick-link-label">Bulletins par section</span>
+        </a>
+        <a routerLink="/pointage" class="quick-link-card quick-link-card--pointage">
+          <span class="quick-link-icon">🕐</span>
+          <span class="quick-link-label">Pointage arrivées</span>
+        </a>
+        <a routerLink="/sante-classe" class="quick-link-card quick-link-card--sante">
+          <span class="quick-link-icon">⚕️</span>
+          <span class="quick-link-label">Santé classe</span>
+        </a>
+        <a routerLink="/gestion-sorties" class="quick-link-card quick-link-card--sorties">
+          <span class="quick-link-icon">🚪</span>
+          <span class="quick-link-label">Gestion des sorties</span>
+        </a>
       </div>
     </div>
 

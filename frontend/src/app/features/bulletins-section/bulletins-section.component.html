@@ -1,0 +1,151 @@
+<div class="bs-page">
+
+  <!-- ── Toolbar no-print ── -->
+  <div class="bs-toolbar no-print">
+    <a routerLink="/dashboard" class="back-link">← Tableau de bord</a>
+    <h2 class="bs-title">📋 Bulletins par section</h2>
+
+    <div class="bs-controls">
+      <select [value]="periode()" (change)="periode.set($any($event.target).value); load()">
+        <option value="2024-2025">2024-2025</option>
+        <option value="2025-2026">2025-2026</option>
+        <option value="2026-2027">2026-2027</option>
+      </select>
+      <button class="btn-primary" (click)="printAll()"
+              [disabled]="printing() || loading() || bulletins().length === 0">
+        {{ printing() ? '⏳ Génération…' : '🖨 Tout imprimer (' + bulletins().length + ')' }}
+      </button>
+    </div>
+  </div>
+
+  @if (error()) { <div class="error-message no-print" role="alert">{{ error() }}</div> }
+
+  <!-- ── Onglets sections ── -->
+  <div class="bs-tabs no-print">
+    @for (s of sections(); track s._id) {
+      <button class="bs-tab" [class.bs-tab--active]="selectedSectionId() === s._id"
+              (click)="selectSection(s._id)">
+        {{ s.nom }} <span class="bs-tab-niv">{{ s.niveau }}</span>
+      </button>
+    }
+  </div>
+
+  @if (loading()) {
+    <div class="bs-skeleton-list no-print">
+      @for (i of [1,2,3]; track i) { <div class="bs-skeleton-card"></div> }
+    </div>
+  } @else if (bulletins().length === 0 && selectedSectionId()) {
+    <p class="bs-empty no-print">Aucun élève dans cette section.</p>
+  } @else {
+
+    <!-- ── Zone imprimable ── -->
+    <div class="bs-print-area">
+      @for (b of bulletins(); track b.eleve._id) {
+        <div class="bs-bulletin">
+
+          <!-- En-tête -->
+          <header class="bulletin-header">
+            <div class="bulletin-school">
+              <strong>LadoniSô — École maternelle</strong>
+              <span>{{ selectedSection()?.nom ?? '' }} ({{ selectedSection()?.niveau ?? '' }})</span>
+            </div>
+            <div class="bulletin-title">
+              <h1>Bulletin de compétences</h1>
+              <span class="bulletin-periode">Année {{ periode() }}</span>
+            </div>
+            <div class="bulletin-date">Édité le {{ today }}</div>
+          </header>
+
+          <hr class="bulletin-hr" />
+
+          <!-- Identité -->
+          <section class="bulletin-identity">
+            <div class="bulletin-identity-row">
+              <span class="bulletin-label">Élève</span>
+              <span class="bulletin-value bulletin-name">{{ b.eleve.prenom }} {{ b.eleve.nom }}</span>
+            </div>
+            <div class="bulletin-identity-row">
+              <span class="bulletin-label">Né(e) le</span>
+              <span class="bulletin-value">{{ b.eleve.dateNaissance | date:'dd/MM/yyyy' }}</span>
+            </div>
+          </section>
+
+          <hr class="bulletin-hr" />
+
+          <!-- Assiduité -->
+          @if (b.stats) {
+            <section class="bulletin-section">
+              <h2 class="bulletin-section-title">Assiduité</h2>
+              <div class="bulletin-presences">
+                <div class="bulletin-pres-item bulletin-pres--present">
+                  <span class="bulletin-pres-nb">{{ b.stats.present }}</span>
+                  <span class="bulletin-pres-lbl">Présents</span>
+                </div>
+                <div class="bulletin-pres-item bulletin-pres--absent">
+                  <span class="bulletin-pres-nb">{{ b.stats.absent }}</span>
+                  <span class="bulletin-pres-lbl">Absents</span>
+                </div>
+                <div class="bulletin-pres-item bulletin-pres--justifie">
+                  <span class="bulletin-pres-nb">{{ b.stats.justifie }}</span>
+                  <span class="bulletin-pres-lbl">Justifiés</span>
+                </div>
+              </div>
+            </section>
+          }
+
+          <!-- Acquis par domaine -->
+          <section class="bulletin-section">
+            <h2 class="bulletin-section-title">
+              Compétences — {{ b.acquis.filter(a => a.niveau === 'acquis').length }}/{{ b.acquis.length }} acquises ({{ pct(b) }}%)
+            </h2>
+            @if (b.acquis.length === 0) {
+              <p style="color:#999;font-style:italic;font-size:0.875rem">Aucune évaluation enregistrée.</p>
+            }
+            @for (bloc of parDomaine(b.acquis); track bloc.domaine) {
+              <div class="bulletin-domaine">
+                <h3 class="bulletin-domaine-title">
+                  {{ bloc.domaine }}
+                  <span class="bulletin-domaine-stats">{{ bloc.acquis }}A · {{ bloc.enCours }}EC</span>
+                </h3>
+                <table class="bulletin-table">
+                  <tbody>
+                    @for (item of bloc.items; track item._id) {
+                      <tr>
+                        <td class="bulletin-competence">{{ item.competence }}</td>
+                        <td class="bulletin-niveau">
+                          <span class="niveau-badge {{ niveauClass(item.niveau) }}">
+                            {{ niveauLabel(item.niveau) }}
+                          </span>
+                        </td>
+                      </tr>
+                    }
+                  </tbody>
+                </table>
+              </div>
+            }
+          </section>
+
+          <!-- Appréciation -->
+          <section class="bulletin-section">
+            <h2 class="bulletin-section-title">Appréciation de l'enseignant(e)</h2>
+            @if (b.appreciation?.texte) {
+              <p class="bulletin-appreciation">{{ b.appreciation!.texte }}</p>
+            } @else {
+              <p class="bulletin-apprec-empty">— Non renseignée —</p>
+            }
+          </section>
+
+          <!-- Signatures -->
+          <footer class="bulletin-footer">
+            <div class="bulletin-signature">
+              <div class="bulletin-sig-box"><span>Signature du directeur</span></div>
+              <div class="bulletin-sig-box"><span>Signature des parents</span></div>
+            </div>
+          </footer>
+
+        </div>
+      }
+    </div>
+
+  }
+</div>

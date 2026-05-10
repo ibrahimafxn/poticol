@@ -3793,12 +3793,62 @@ $niveau-colors: (
   color: inherit;
   transition: box-shadow 0.15s, transform 0.15s;
   cursor: default;
+  border: 1px solid transparent;
 
   &[href], &[routerLink] {
     cursor: pointer;
     &:hover { box-shadow: var(--shadow-md); transform: translateY(-2px); }
   }
+
+  &--alert {
+    border-color: #ffcc80;
+    background: #fffde7;
+    animation: pulse-alert 2s ease-in-out infinite;
+  }
 }
+
+@keyframes pulse-alert {
+  0%, 100% { box-shadow: var(--shadow); }
+  50% { box-shadow: 0 0 0 3px rgba(230,81,0,.2), var(--shadow); }
+}
+
+.kpi-row--pilier3 { margin-top: -0.5rem; }
+
+// ── Quick links dashboard directeur ─────────────────────────────────────────
+.dash-quick-links { margin-top: 1.5rem; }
+
+.quick-links-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(160px, 1fr));
+  gap: 0.75rem;
+  margin-top: 0.75rem;
+}
+
+.quick-link-card {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 1.1rem 0.75rem;
+  border-radius: 10px;
+  border: 1.5px solid var(--color-border);
+  text-decoration: none;
+  color: inherit;
+  font-size: 0.85rem;
+  font-weight: 500;
+  text-align: center;
+  transition: all 0.15s;
+  background: var(--color-surface);
+  &:hover { transform: translateY(-2px); box-shadow: 0 4px 12px rgba(0,0,0,0.1); }
+
+  &--bulletin  { border-color: rgba(0,150,136,.35);  &:hover { background: rgba(0,150,136,.06);  } }
+  &--pointage  { border-color: rgba(21,101,192,.35);  &:hover { background: rgba(21,101,192,.06);  } }
+  &--sante     { border-color: rgba(56,142,60,.35);   &:hover { background: rgba(56,142,60,.06);   } }
+  &--sorties   { border-color: rgba(230,81,0,.35);    &:hover { background: rgba(230,81,0,.06);    } }
+}
+
+.quick-link-icon  { font-size: 1.75rem; }
+.quick-link-label { line-height: 1.2; }
 
 .kpi-icon {
   width: 48px;
