@@ -1,0 +1,204 @@
+import { Test, TestingModule } from '@nestjs/testing';
+import { getModelToken } from '@nestjs/mongoose';
+import { ConflictException, BadRequestException, NotFoundException } from '@nestjs/common';
+import { SchoolsService } from './schools.service';
+import { School } from './school.schema';
+import { User } from '../auth/user.schema';
+import { MailService } from '../mail/mail.service';
+import { Role } from '../common/enums/roles.enum';
+
+const VALID_TOKEN = 'valid-uuid-token';
+const FUTURE_DATE = new Date(Date.now() + 86_400_000);
+const PAST_DATE   = new Date(Date.now() - 1000);
+
+function mockSchoolDoc(overrides: Record<string, unknown> = {}) {
+  return {
+    _id: 'school-id-1',
+    nom: 'École Test',
+    ville: 'Abidjan',
+    pays: 'CI',
+    typeEtablissement: 'maternelle',
+    adminEmail: 'directeur@test.ci',
+    statut: 'trial',
+    setupToken: VALID_TOKEN,
+    setupTokenExpiresAt: FUTURE_DATE,
+    adminCompteActif: false,
+    ...overrides,
+  };
+}
+
+describe('SchoolsService', () => {
+  let service: SchoolsService;
+  let schoolModel: Record<string, jest.Mock>;
+  let userModel:   Record<string, jest.Mock>;
+  let mailService: Record<string, jest.Mock>;
+
+  beforeEach(async () => {
+    schoolModel = {
+      findOne:          jest.fn(),
+      create:           jest.fn(),
+      find:             jest.fn().mockReturnValue({ sort: jest.fn().mockReturnValue({ lean: jest.fn().mockReturnValue({ exec: jest.fn().mockResolvedValue([]) }) }) }),
+      findById:         jest.fn().mockReturnValue({ lean: jest.fn().mockReturnValue({ exec: jest.fn() }) }),
+      findByIdAndUpdate: jest.fn().mockReturnValue({ lean: jest.fn().mockReturnValue({ exec: jest.fn() }) }),
+    };
+
+    userModel = {
+      findOne: jest.fn(),
+      create:  jest.fn(),
+    };
+
+    mailService = {
+      sendSetupInvitation: jest.fn().mockResolvedValue(undefined),
+      sendWelcome:         jest.fn().mockResolvedValue(undefined),
+    };
+
+    const module: TestingModule = await Test.createTestingModule({
+      providers: [
+        SchoolsService,
+        { provide: getModelToken(School.name), useValue: schoolModel },
+        { provide: getModelToken(User.name),   useValue: userModel },
+        { provide: MailService,                useValue: mailService },
+      ],
+    }).compile();
+
+    service = module.get<SchoolsService>(SchoolsService);
+  });
+
+  // ── register() ────────────────────────────────────────────────────────────
+  describe('register()', () => {
+    const dto = {
+      nom: 'École des Cocotiers',
+      ville: 'Abidjan',
+      typeEtablissement: 'maternelle' as const,
+      adminEmail: 'admin@cocotiers.ci',
+    };
+
+    it('crée une école et envoie un email', async () => {
+      schoolModel.findOne.mockResolvedValue(null);
+      schoolModel.create.mockResolvedValue(mockSchoolDoc());
+
+      const result = await service.register(dto);
+
+      expect(schoolModel.create).toHaveBeenCalledWith(
+        expect.objectContaining({
+          nom:   dto.nom,
+          ville: dto.ville,
+          adminEmail: dto.adminEmail,
+          statut: 'trial',
+          setupToken: expect.any(String),
+          setupTokenExpiresAt: expect.any(Date),
+          adminCompteActif: false,
+        }),
+      );
+      expect(mailService.sendSetupInvitation).toHaveBeenCalledWith(
+        expect.objectContaining({ to: dto.adminEmail, nomEcole: dto.nom }),
+      );
+      expect(result.message).toMatch(/email/i);
+    });
+
+    it("rejette si l'email admin est déjà pris", async () => {
+      schoolModel.findOne.mockResolvedValue(mockSchoolDoc());
+      await expect(service.register(dto)).rejects.toThrow(ConflictException);
+      expect(mailService.sendSetupInvitation).not.toHaveBeenCalled();
+    });
+  });
+
+  // ── setup() ───────────────────────────────────────────────────────────────
+  describe('setup()', () => {
+    const setupDto = { password: 'motdepasse123', prenom: 'Ibrahima', nom: 'Diallo' };
+
+    it('active le compte directeur avec un token valide', async () => {
+      schoolModel.findOne.mockResolvedValue(mockSchoolDoc());
+      userModel.findOne.mockResolvedValue(null);
+      userModel.create.mockResolvedValue({});
+      schoolModel.findByIdAndUpdate.mockResolvedValue({});
+
+      const result = await service.setup(VALID_TOKEN, setupDto);
+
+      expect(userModel.create).toHaveBeenCalledWith(
+        expect.objectContaining({
+          email: 'directeur@test.ci',
+          roles: [Role.DIRECTEUR],
+          ecoleId: 'school-id-1',
+          prenom: 'Ibrahima',
+          nom:    'Diallo',
+        }),
+      );
+      expect(schoolModel.findByIdAndUpdate).toHaveBeenCalledWith(
+        'school-id-1',
+        expect.objectContaining({ setupToken: null, adminCompteActif: true }),
+      );
+      expect(mailService.sendWelcome).toHaveBeenCalledWith(
+        expect.objectContaining({ prenom: 'Ibrahima' }),
+      );
+      expect(result.message).toMatch(/activ/i);
+    });
+
+    it('rejette un token invalide', async () => {
+      schoolModel.findOne.mockResolvedValue(null);
+      await expect(service.setup('bad-token', setupDto)).rejects.toThrow(BadRequestException);
+    });
+
+    it('rejette un token expiré', async () => {
+      schoolModel.findOne.mockResolvedValue(mockSchoolDoc({ setupTokenExpiresAt: PAST_DATE }));
+      await expect(service.setup(VALID_TOKEN, setupDto)).rejects.toThrow(BadRequestException);
+    });
+
+    it('rejette si le compte est déjà activé', async () => {
+      schoolModel.findOne.mockResolvedValue(mockSchoolDoc({ adminCompteActif: true }));
+      await expect(service.setup(VALID_TOKEN, setupDto)).rejects.toThrow(BadRequestException);
+    });
+
+    it('rejette si un user existe déjà pour cet email', async () => {
+      schoolModel.findOne.mockResolvedValue(mockSchoolDoc());
+      userModel.findOne.mockResolvedValue({ email: 'directeur@test.ci' });
+      await expect(service.setup(VALID_TOKEN, setupDto)).rejects.toThrow(ConflictException);
+    });
+  });
+
+  // ── findById() ────────────────────────────────────────────────────────────
+  describe('findById()', () => {
+    it("retourne l'école si elle existe", async () => {
+      const school = mockSchoolDoc();
+      schoolModel.findById.mockReturnValue({
+        lean: jest.fn().mockReturnValue({ exec: jest.fn().mockResolvedValue(school) }),
+      });
+
+      const result = await service.findById('school-id-1');
+      expect(result.nom).toBe('École Test');
+    });
+
+    it('lève NotFoundException si école introuvable', async () => {
+      schoolModel.findById.mockReturnValue({
+        lean: jest.fn().mockReturnValue({ exec: jest.fn().mockResolvedValue(null) }),
+      });
+      await expect(service.findById('inexistant')).rejects.toThrow(NotFoundException);
+    });
+  });
+
+  // ── resendSetupEmail() ────────────────────────────────────────────────────
+  describe('resendSetupEmail()', () => {
+    it("régénère le token et renvoie l'email", async () => {
+      schoolModel.findOne.mockResolvedValue(mockSchoolDoc());
+      schoolModel.findByIdAndUpdate.mockResolvedValue({});
+
+      await service.resendSetupEmail('directeur@test.ci');
+
+      expect(schoolModel.findByIdAndUpdate).toHaveBeenCalledWith(
+        'school-id-1',
+        expect.objectContaining({ setupToken: expect.any(String) }),
+      );
+      expect(mailService.sendSetupInvitation).toHaveBeenCalled();
+    });
+
+    it('rejette si le compte est déjà activé', async () => {
+      schoolModel.findOne.mockResolvedValue(mockSchoolDoc({ adminCompteActif: true }));
+      await expect(service.resendSetupEmail('directeur@test.ci')).rejects.toThrow(BadRequestException);
+    });
+
+    it("rejette si l'école est introuvable", async () => {
+      schoolModel.findOne.mockResolvedValue(null);
+      await expect(service.resendSetupEmail('inconnu@test.ci')).rejects.toThrow(NotFoundException);
+    });
+  });
+});

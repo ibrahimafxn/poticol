@@ -1,0 +1,217 @@
+import { Component, inject, signal, computed, OnInit } from '@angular/core';
+import { CommonModule } from '@angular/common';
+import { FormsModule } from '@angular/forms';
+import { forkJoin, finalize } from 'rxjs';
+import { AuthService } from '../../core/auth/auth.service';
+import { ElevesApiService, Eleve } from '../../core/services/eleves-api.service';
+import { SectionsApiService, Section } from '../../core/services/sections-api.service';
+import {
+  VieQuotidienneApiService,
+  Repas, Sieste, Humeur,
+} from '../../core/services/vie-quotidienne-api.service';
+import { ToastService } from '../../core/services/toast.service';
+
+interface RowState {
+  repas:                Repas  | null;
+  sieste:               Sieste | null;
+  humeur:               Humeur | null;
+  medicamentAdministre: boolean;
+  noteMedicament:       string;
+  commentaire:          string;
+  dirty:                boolean;
+}
+
+const REPAS_OPTS:  { value: Repas;  icon: string; label: string }[] = [
+  { value: 'rien', icon: '😞', label: 'Rien' },
+  { value: 'peu',  icon: '😐', label: 'Peu'  },
+  { value: 'bien', icon: '😊', label: 'Bien' },
+  { value: 'tout', icon: '😄', label: 'Tout' },
+];
+const SIESTE_OPTS: { value: Sieste; icon: string; label: string }[] = [
+  { value: 'aucune',  icon: '😵', label: 'Aucune' },
+  { value: 'courte',  icon: '😴', label: 'Courte' },
+  { value: 'normale', icon: '😌', label: 'Normale'},
+  { value: 'longue',  icon: '💤', label: 'Longue' },
+];
+const HUMEUR_OPTS: { value: Humeur; icon: string; label: string }[] = [
+  { value: 'triste',  icon: '😢', label: 'Triste'  },
+  { value: 'neutre',  icon: '😐', label: 'Neutre'  },
+  { value: 'heureux', icon: '😊', label: 'Heureux' },
+  { value: 'excite',  icon: '🤩', label: 'Enthousiaste'},
+  { value: 'fatigue', icon: '😪', label: 'Fatigué' },
+];
+
+function emptyRow(): RowState {
+  return { repas: null, sieste: null, humeur: null, medicamentAdministre: false, noteMedicament: '', commentaire: '', dirty: false };
+}
+
+@Component({
+  selector: 'app-suivi-journalier',
+  standalone: true,
+  imports: [CommonModule, FormsModule],
+  templateUrl: './suivi-journalier.component.html',
+  styleUrls: ['./suivi-journalier.component.scss'],
+})
+export class SuiviJournalierComponent implements OnInit {
+  private auth       = inject(AuthService);
+  private elevesApi  = inject(ElevesApiService);
+  private sectionsApi = inject(SectionsApiService);
+  private vqApi      = inject(VieQuotidienneApiService);
+  private toast      = inject(ToastService);
+
+  readonly ecoleId = this.auth.currentUser()?.ecoleId ?? '';
+  readonly today   = new Date().toISOString().slice(0, 10);
+  readonly todayLabel = new Date().toLocaleDateString('fr-CI', { weekday: 'long', day: 'numeric', month: 'long' });
+
+  readonly REPAS_OPTS  = REPAS_OPTS;
+  readonly SIESTE_OPTS = SIESTE_OPTS;
+  readonly HUMEUR_OPTS = HUMEUR_OPTS;
+
+  eleves   = signal<Eleve[]>([]);
+  sections = signal<Section[]>([]);
+  rows     = signal<Record<string, RowState>>({});
+  loading  = signal(true);
+  saving   = signal(false);
+
+  selectedSectionId = signal<string>('');
+
+  elevesDeSection = computed(() => {
+    const sid = this.selectedSectionId();
+    const all = this.eleves().filter((e) => e.actif);
+    return sid ? all.filter((e) => e.sectionId === sid) : all;
+  });
+
+  remplis = computed(() =>
+    this.elevesDeSection().filter((e) => {
+      const r = this.rows()[e._id];
+      return r && (r.repas || r.sieste || r.humeur);
+    }).length
+  );
+
+  total = computed(() => this.elevesDeSection().length);
+
+  ngOnInit(): void {
+    this.load();
+  }
+
+  load(): void {
+    this.loading.set(true);
+    forkJoin({
+      eleves:   this.elevesApi.getEleves(this.ecoleId),
+      sections: this.sectionsApi.getByEcole(this.ecoleId),
+      vqs:      this.vqApi.getByEcoleDate(this.ecoleId, this.today),
+    })
+      .pipe(finalize(() => this.loading.set(false)))
+      .subscribe({
+        next: ({ eleves, sections, vqs }) => {
+          this.sections.set(sections.filter((s) => s.active));
+          this.eleves.set(eleves.filter((e) => e.actif));
+
+          if (sections.length > 0) {
+            this.selectedSectionId.set(sections.find((s) => s.active)?._id ?? '');
+          }
+
+          const vqMap = new Map(vqs.map((v) => [v.eleveId, v]));
+          const initial: Record<string, RowState> = {};
+          eleves.forEach((e) => {
+            const vq = vqMap.get(e._id);
+            initial[e._id] = vq
+              ? {
+                  repas:                vq.repas,
+                  sieste:               vq.sieste,
+                  humeur:               vq.humeur,
+                  medicamentAdministre: vq.medicamentAdministre ?? false,
+                  noteMedicament:       vq.noteMedicament ?? '',
+                  commentaire:          vq.commentaire ?? '',
+                  dirty:                false,
+                }
+              : emptyRow();
+          });
+          this.rows.set(initial);
+        },
+        error: () => this.toast.error('Impossible de charger les données.'),
+      });
+  }
+
+  setRepas(eleveId: string, v: Repas): void {
+    this.rows.update((r) => ({ ...r, [eleveId]: { ...r[eleveId], repas: v, dirty: true } }));
+  }
+
+  setSieste(eleveId: string, v: Sieste): void {
+    this.rows.update((r) => ({ ...r, [eleveId]: { ...r[eleveId], sieste: v, dirty: true } }));
+  }
+
+  setHumeur(eleveId: string, v: Humeur): void {
+    this.rows.update((r) => ({ ...r, [eleveId]: { ...r[eleveId], humeur: v, dirty: true } }));
+  }
+
+  toggleMedicament(eleveId: string): void {
+    this.rows.update((r) => {
+      const curr = r[eleveId];
+      return { ...r, [eleveId]: { ...curr, medicamentAdministre: !curr.medicamentAdministre, dirty: true } };
+    });
+  }
+
+  setNoteMed(eleveId: string, note: string): void {
+    this.rows.update((r) => ({ ...r, [eleveId]: { ...r[eleveId], noteMedicament: note, dirty: true } }));
+  }
+
+  setCommentaire(eleveId: string, c: string): void {
+    this.rows.update((r) => ({ ...r, [eleveId]: { ...r[eleveId], commentaire: c, dirty: true } }));
+  }
+
+  quickFill(field: 'repas' | 'sieste', value: Repas | Sieste): void {
+    this.rows.update((r) => {
+      const updated = { ...r };
+      this.elevesDeSection().forEach((e) => {
+        updated[e._id] = { ...updated[e._id], [field]: value, dirty: true };
+      });
+      return updated;
+    });
+  }
+
+  saveAll(): void {
+    const rowsSnap  = this.rows();
+    const eleves    = this.elevesDeSection();
+    const toSave    = eleves.filter((e) => rowsSnap[e._id]?.dirty);
+
+    if (toSave.length === 0) {
+      this.toast.success('Aucune modification à enregistrer.');
+      return;
+    }
+
+    this.saving.set(true);
+    const calls = toSave.map((e) => {
+      const row = rowsSnap[e._id];
+      return this.vqApi.upsert({
+        ecoleId:              this.ecoleId,
+        eleveId:              e._id,
+        date:                 this.today,
+        repas:                row.repas,
+        sieste:               row.sieste,
+        humeur:               row.humeur,
+        commentaire:          row.commentaire || null,
+        medicamentAdministre: row.medicamentAdministre,
+        noteMedicament:       row.noteMedicament || null,
+      });
+    });
+
+    forkJoin(calls)
+      .pipe(finalize(() => this.saving.set(false)))
+      .subscribe({
+        next: () => {
+          this.rows.update((r) => {
+            const cleared = { ...r };
+            toSave.forEach((e) => { cleared[e._id] = { ...cleared[e._id], dirty: false }; });
+            return cleared;
+          });
+          this.toast.success(`${toSave.length} enregistrement${toSave.length > 1 ? 's' : ''} sauvegardé${toSave.length > 1 ? 's' : ''}.`);
+        },
+        error: () => this.toast.error("Erreur lors de l'enregistrement."),
+      });
+  }
+
+  initiales(e: Eleve): string {
+    return `${e.prenom[0] ?? ''}${e.nom[0] ?? ''}`.toUpperCase();
+  }
+}

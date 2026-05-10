@@ -173,6 +173,12 @@ export const routes: Routes = [
       import('./features/vie-quotidienne/vie-quotidienne-page.component').then((m) => m.VieQuotidiennePageComponent),
   },
   {
+    path: 'suivi-journalier',
+    canActivate: [authGuard],
+    loadComponent: () =>
+      import('./features/suivi-journalier/suivi-journalier.component').then((m) => m.SuiviJournalierComponent),
+  },
+  {
     path: 'annee-en-chiffres',
     canActivate: [authGuard],
     loadComponent: () =>

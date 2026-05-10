@@ -1,0 +1,175 @@
+import {
+  Injectable,
+  NotFoundException,
+  ConflictException,
+  BadRequestException,
+} from '@nestjs/common';
+import { InjectModel } from '@nestjs/mongoose';
+import { Model } from 'mongoose';
+import { randomUUID } from 'crypto';
+import { hash } from 'bcryptjs';
+import { School, SchoolDocument, StatutEcole } from './school.schema';
+import { User, UserDocument } from '../auth/user.schema';
+import { Role } from '../common/enums/roles.enum';
+import { MailService } from '../mail/mail.service';
+import { CreateSchoolDto } from './dto/create-school.dto';
+import { RegisterSchoolDto } from './dto/register-school.dto';
+import { SetupSchoolDto } from './dto/setup-school.dto';
+
+const SETUP_TOKEN_TTL_MS = 24 * 60 * 60 * 1000; // 24h
+const SALT_ROUNDS = 12;
+
+@Injectable()
+export class SchoolsService {
+  constructor(
+    @InjectModel(School.name) private schoolModel: Model<SchoolDocument>,
+    @InjectModel(User.name)   private userModel:   Model<UserDocument>,
+    private readonly mailService: MailService,
+  ) {}
+
+  // ── Admin : création directe ─────────────────────────────────────────────
+  async create(dto: CreateSchoolDto): Promise<SchoolDocument> {
+    const exists = await this.schoolModel.findOne({ adminEmail: dto.adminEmail.toLowerCase() });
+    if (exists) throw new ConflictException('Un établissement existe déjà pour cet email admin');
+
+    return this.schoolModel.create({
+      ...dto,
+      adminEmail: dto.adminEmail.toLowerCase(),
+      statut: 'trial',
+    });
+  }
+
+  // ── Inscription publique ─────────────────────────────────────────────────
+  async register(dto: RegisterSchoolDto): Promise<{ message: string }> {
+    const email = dto.adminEmail.toLowerCase();
+
+    const exists = await this.schoolModel.findOne({ adminEmail: email });
+    if (exists) throw new ConflictException('Un établissement existe déjà pour cet email');
+
+    const setupToken       = randomUUID();
+    const setupTokenExpiresAt = new Date(Date.now() + SETUP_TOKEN_TTL_MS);
+
+    await this.schoolModel.create({
+      nom:              dto.nom,
+      ville:            dto.ville,
+      pays:             dto.pays ?? 'CI',
+      typeEtablissement: dto.typeEtablissement,
+      adminEmail:       email,
+      telephone:        dto.telephone ?? null,
+      adresse:          dto.adresse ?? null,
+      statut:           'trial',
+      setupToken,
+      setupTokenExpiresAt,
+      adminCompteActif: false,
+    });
+
+    await this.mailService.sendSetupInvitation({
+      to:               email,
+      nomEcole:         dto.nom,
+      setupToken,
+      typeEtablissement: dto.typeEtablissement,
+    });
+
+    return { message: 'Inscription reçue. Vérifiez votre email pour activer votre compte.' };
+  }
+
+  // ── Finalisation du compte directeur ────────────────────────────────────
+  async setup(token: string, dto: SetupSchoolDto): Promise<{ message: string }> {
+    const school = await this.schoolModel.findOne({ setupToken: token });
+
+    if (!school) {
+      throw new BadRequestException('Lien d\'activation invalide ou déjà utilisé');
+    }
+    if (school.setupTokenExpiresAt && school.setupTokenExpiresAt < new Date()) {
+      throw new BadRequestException('Lien d\'activation expiré. Contactez le support.');
+    }
+    if (school.adminCompteActif) {
+      throw new BadRequestException('Ce compte a déjà été activé');
+    }
+
+    const existingUser = await this.userModel.findOne({ email: school.adminEmail });
+    if (existingUser) throw new ConflictException('Un compte existe déjà pour cet email');
+
+    const passwordHash = await hash(dto.password, SALT_ROUNDS);
+
+    await this.userModel.create({
+      email:        school.adminEmail,
+      passwordHash,
+      roles:        [Role.DIRECTEUR],
+      ecoleId:      school._id.toString(),
+      nom:          dto.nom,
+      prenom:       dto.prenom,
+      mfaSecret:    null,
+    });
+
+    await this.schoolModel.findByIdAndUpdate(school._id, {
+      setupToken:       null,
+      setupTokenExpiresAt: null,
+      adminCompteActif: true,
+    });
+
+    await this.mailService.sendWelcome({
+      to:       school.adminEmail,
+      prenom:   dto.prenom,
+      nomEcole: school.nom,
+    });
+
+    return { message: 'Compte activé avec succès. Vous pouvez maintenant vous connecter.' };
+  }
+
+  // ── Lecture ──────────────────────────────────────────────────────────────
+  async findAll(): Promise<SchoolDocument[]> {
+    return this.schoolModel.find().sort({ createdAt: -1 }).lean().exec();
+  }
+
+  async findById(id: string): Promise<SchoolDocument> {
+    const school = await this.schoolModel.findById(id).lean().exec();
+    if (!school) throw new NotFoundException('Établissement introuvable');
+    return school;
+  }
+
+  async findByEcoleId(ecoleId: string): Promise<SchoolDocument> {
+    return this.findById(ecoleId);
+  }
+
+  // ── Gestion du statut ────────────────────────────────────────────────────
+  async updateStatut(id: string, statut: StatutEcole): Promise<SchoolDocument> {
+    const school = await this.schoolModel
+      .findByIdAndUpdate(id, { statut }, { returnDocument: 'after' })
+      .lean()
+      .exec();
+    if (!school) throw new NotFoundException('Établissement introuvable');
+    return school;
+  }
+
+  async activate(id: string): Promise<SchoolDocument> {
+    return this.updateStatut(id, 'active');
+  }
+
+  async suspend(id: string): Promise<SchoolDocument> {
+    return this.updateStatut(id, 'suspended');
+  }
+
+  // ── Renvoi du lien d'activation ─────────────────────────────────────────
+  async resendSetupEmail(adminEmail: string): Promise<{ message: string }> {
+    const school = await this.schoolModel.findOne({ adminEmail: adminEmail.toLowerCase() });
+    if (!school) throw new NotFoundException('Aucun établissement trouvé pour cet email');
+    if (school.adminCompteActif) {
+      throw new BadRequestException('Ce compte est déjà activé');
+    }
+
+    const setupToken       = randomUUID();
+    const setupTokenExpiresAt = new Date(Date.now() + SETUP_TOKEN_TTL_MS);
+
+    await this.schoolModel.findByIdAndUpdate(school._id, { setupToken, setupTokenExpiresAt });
+
+    await this.mailService.sendSetupInvitation({
+      to:               school.adminEmail,
+      nomEcole:         school.nom,
+      setupToken,
+      typeEtablissement: school.typeEtablissement,
+    });
+
+    return { message: 'Email de configuration renvoyé.' };
+  }
+}

@@ -11,23 +11,27 @@ export interface VieQuotidienne {
   eleveId: string;
   ecoleId: string;
   date: string;
-  repas:       Repas  | null;
-  sieste:      Sieste | null;
-  humeur:      Humeur | null;
-  activites:   string[];
-  commentaire: string | null;
-  auteurId:    string;
+  repas:                Repas  | null;
+  sieste:               Sieste | null;
+  humeur:               Humeur | null;
+  activites:            string[];
+  commentaire:          string | null;
+  medicamentAdministre: boolean;
+  noteMedicament:       string | null;
+  auteurId:             string;
 }
 
 export interface UpsertVqDto {
-  ecoleId:     string;
-  eleveId:     string;
-  date:        string;
-  repas?:      Repas  | null;
-  sieste?:     Sieste | null;
-  humeur?:     Humeur | null;
-  activites?:  string[];
-  commentaire?: string | null;
+  ecoleId:              string;
+  eleveId:              string;
+  date:                 string;
+  repas?:               Repas  | null;
+  sieste?:              Sieste | null;
+  humeur?:              Humeur | null;
+  activites?:           string[];
+  commentaire?:         string | null;
+  medicamentAdministre?: boolean;
+  noteMedicament?:      string | null;
 }
 
 @Injectable({ providedIn: 'root' })

@@ -1,0 +1,178 @@
+<div class="sj-page">
+
+  <!-- En-tête ─────────────────────────────────────────────────────────── -->
+  <div class="sj-header">
+    <div class="sj-header-left">
+      <h1 class="sj-title">📋 Suivi journalier</h1>
+      <span class="sj-date">{{ todayLabel }}</span>
+    </div>
+
+    @if (!loading()) {
+      <div class="sj-header-right">
+        <span class="sj-counter" [class.sj-counter--done]="remplis() === total()">
+          {{ remplis() }}/{{ total() }} remplis
+        </span>
+        <button class="btn-primary sj-btn-save"
+                (click)="saveAll()"
+                [disabled]="saving() || loading()">
+          {{ saving() ? '⏳ Enregistrement…' : '💾 Tout enregistrer' }}
+        </button>
+      </div>
+    }
+  </div>
+
+  <!-- Sélecteur de classe ──────────────────────────────────────────────── -->
+  @if (!loading() && sections().length > 1) {
+    <div class="sj-section-tabs">
+      @for (s of sections(); track s._id) {
+        <button class="sj-tab"
+                [class.sj-tab--active]="selectedSectionId() === s._id"
+                (click)="selectedSectionId.set(s._id)">
+          <span class="sj-tab-niveau niveau-{{ s.niveau.toLowerCase() }}">{{ s.niveau }}</span>
+          {{ s.nom }}
+        </button>
+      }
+    </div>
+  }
+
+  <!-- Boutons de remplissage rapide ───────────────────────────────────── -->
+  @if (!loading() && elevesDeSection().length > 0) {
+    <div class="sj-quick-fill">
+      <span class="sj-quick-label">Remplissage rapide :</span>
+      <button class="sj-quick-btn" (click)="quickFill('repas', 'tout')">😄 Tous ont tout mangé</button>
+      <button class="sj-quick-btn" (click)="quickFill('repas', 'bien')">😊 Tous ont bien mangé</button>
+      <button class="sj-quick-btn" (click)="quickFill('sieste', 'normale')">😌 Sieste normale pour tous</button>
+      <button class="sj-quick-btn" (click)="quickFill('sieste', 'aucune')">😵 Pas de sieste</button>
+    </div>
+  }
+
+  <!-- État de chargement ───────────────────────────────────────────────── -->
+  @if (loading()) {
+    <div class="sj-loading">
+      <div class="sj-sk" *ngFor="let i of [1,2,3,4,5]"></div>
+    </div>
+  }
+
+  <!-- Liste vide ───────────────────────────────────────────────────────── -->
+  @else if (elevesDeSection().length === 0) {
+    <div class="empty-state">
+      <div class="empty-state-icon">👶</div>
+      <p class="empty-state-title">Aucun élève dans cette classe</p>
+      <p class="empty-state-sub">Les élèves apparaissent ici une fois assignés à cette section.</p>
+    </div>
+  }
+
+  <!-- Tableau ──────────────────────────────────────────────────────────── -->
+  @else {
+    <div class="sj-table-wrapper">
+      <table class="sj-table">
+        <thead>
+          <tr>
+            <th class="sj-th sj-th--enfant">Enfant</th>
+            <th class="sj-th">🍽️ Repas</th>
+            <th class="sj-th">😴 Sieste</th>
+            <th class="sj-th">😊 Humeur</th>
+            <th class="sj-th sj-th--med">💊 Médicament</th>
+            <th class="sj-th sj-th--note">Note</th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (eleve of elevesDeSection(); track eleve._id) {
+            @let row = rows()[eleve._id];
+            <tr class="sj-row" [class.sj-row--dirty]="row?.dirty">
+              <!-- Enfant -->
+              <td class="sj-td sj-td--enfant">
+                <div class="sj-avatar">{{ initiales(eleve) }}</div>
+                <span class="sj-nom">{{ eleve.prenom }} <strong>{{ eleve.nom }}</strong></span>
+              </td>
+
+              <!-- Repas -->
+              <td class="sj-td">
+                <div class="sj-pill-group">
+                  @for (opt of REPAS_OPTS; track opt.value) {
+                    <button class="sj-pill"
+                            [class.sj-pill--active]="row?.repas === opt.value"
+                            [title]="opt.label"
+                            (click)="setRepas(eleve._id, opt.value)"
+                            type="button">
+                      {{ opt.icon }}
+                    </button>
+                  }
+                </div>
+              </td>
+
+              <!-- Sieste -->
+              <td class="sj-td">
+                <div class="sj-pill-group">
+                  @for (opt of SIESTE_OPTS; track opt.value) {
+                    <button class="sj-pill"
+                            [class.sj-pill--active]="row?.sieste === opt.value"
+                            [title]="opt.label"
+                            (click)="setSieste(eleve._id, opt.value)"
+                            type="button">
+                      {{ opt.icon }}
+                    </button>
+                  }
+                </div>
+              </td>
+
+              <!-- Humeur -->
+              <td class="sj-td">
+                <div class="sj-pill-group">
+                  @for (opt of HUMEUR_OPTS; track opt.value) {
+                    <button class="sj-pill"
+                            [class.sj-pill--active]="row?.humeur === opt.value"
+                            [title]="opt.label"
+                            (click)="setHumeur(eleve._id, opt.value)"
+                            type="button">
+                      {{ opt.icon }}
+                    </button>
+                  }
+                </div>
+              </td>
+
+              <!-- Médicament -->
+              <td class="sj-td sj-td--med">
+                <button class="sj-med-toggle"
+                        [class.sj-med-toggle--on]="row?.medicamentAdministre"
+                        (click)="toggleMedicament(eleve._id)"
+                        [title]="row?.medicamentAdministre ? 'Médicament administré' : 'Aucun médicament'"
+                        type="button">
+                  {{ row?.medicamentAdministre ? '✅' : '○' }}
+                </button>
+              </td>
+
+              <!-- Note (commentaire + note médicament) -->
+              <td class="sj-td sj-td--note">
+                <div class="sj-note-fields">
+                  <input class="sj-input"
+                         type="text"
+                         [value]="row?.commentaire ?? ''"
+                         (input)="setCommentaire(eleve._id, $any($event.target).value)"
+                         placeholder="Note du jour…" />
+                  @if (row?.medicamentAdministre) {
+                    <input class="sj-input sj-input--med"
+                           type="text"
+                           [value]="row?.noteMedicament ?? ''"
+                           (input)="setNoteMed(eleve._id, $any($event.target).value)"
+                           placeholder="Médicament administré…" />
+                  }
+                </div>
+              </td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+
+    <!-- Bouton bas de page -->
+    <div class="sj-footer">
+      <button class="btn-primary sj-btn-save-bottom"
+              (click)="saveAll()"
+              [disabled]="saving() || loading()">
+        {{ saving() ? '⏳ Enregistrement…' : '💾 Enregistrer (' + remplis() + '/' + total() + ')' }}
+      </button>
+    </div>
+  }
+
+</div>

@@ -1,0 +1,341 @@
+// ── Page layout ──────────────────────────────────────────────────────────────
+.sj-page {
+  max-width: 1100px;
+  margin: 0 auto;
+  padding: 1.5rem 1rem 4rem;
+}
+
+// ── En-tête ───────────────────────────────────────────────────────────────────
+.sj-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 1rem;
+  margin-bottom: 1.25rem;
+}
+
+.sj-header-left {
+  display: flex;
+  flex-direction: column;
+  gap: .25rem;
+}
+
+.sj-title {
+  font-size: 1.4rem;
+  font-weight: 800;
+  margin: 0;
+  color: var(--color-text, #1a1a1a);
+}
+
+.sj-date {
+  font-size: .875rem;
+  color: var(--color-muted, #666);
+  text-transform: capitalize;
+}
+
+.sj-header-right {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+}
+
+.sj-counter {
+  font-size: .875rem;
+  font-weight: 600;
+  padding: .3rem .75rem;
+  border-radius: 20px;
+  background: #fff3cd;
+  color: #856404;
+  &--done { background: #d1fae5; color: #065f46; }
+}
+
+// ── Onglets de section ────────────────────────────────────────────────────────
+.sj-section-tabs {
+  display: flex;
+  gap: .5rem;
+  flex-wrap: wrap;
+  margin-bottom: 1rem;
+}
+
+.sj-tab {
+  display: flex;
+  align-items: center;
+  gap: .4rem;
+  padding: .4rem .9rem;
+  border: 1.5px solid #e0e0e0;
+  border-radius: 20px;
+  background: #fafafa;
+  font-size: .85rem;
+  cursor: pointer;
+  transition: all .15s;
+
+  &--active {
+    border-color: #1565c0;
+    background: #e3f2fd;
+    color: #1565c0;
+    font-weight: 700;
+  }
+}
+
+.sj-tab-niveau {
+  font-size: .7rem;
+  font-weight: 800;
+  padding: 2px 6px;
+  border-radius: 4px;
+  color: #fff;
+
+  &.niveau-ps  { background: #ef6c00; }
+  &.niveau-ms  { background: #2e7d32; }
+  &.niveau-gs  { background: #1565c0; }
+  &.niveau-tps { background: #6a1b9a; }
+}
+
+// ── Remplissage rapide ────────────────────────────────────────────────────────
+.sj-quick-fill {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: .5rem;
+  padding: .75rem 1rem;
+  background: #f8f9fa;
+  border-radius: 10px;
+  margin-bottom: 1rem;
+  border: 1px solid #e9ecef;
+}
+
+.sj-quick-label {
+  font-size: .8rem;
+  font-weight: 600;
+  color: #555;
+  margin-right: .25rem;
+}
+
+.sj-quick-btn {
+  padding: .3rem .75rem;
+  border: 1.5px solid #dee2e6;
+  border-radius: 20px;
+  background: #fff;
+  font-size: .8rem;
+  cursor: pointer;
+  transition: all .15s;
+
+  &:hover {
+    background: #e3f2fd;
+    border-color: #1565c0;
+    color: #1565c0;
+  }
+}
+
+// ── Tableau ────────────────────────────────────────────────────────────────────
+.sj-table-wrapper {
+  overflow-x: auto;
+  border-radius: 12px;
+  border: 1px solid #e9ecef;
+  box-shadow: 0 1px 4px rgba(0,0,0,.06);
+}
+
+.sj-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: .875rem;
+}
+
+.sj-th {
+  padding: .75rem 1rem;
+  text-align: left;
+  font-size: .75rem;
+  font-weight: 700;
+  color: #555;
+  background: #f8f9fa;
+  border-bottom: 2px solid #e9ecef;
+  white-space: nowrap;
+
+  &--enfant { width: 200px; }
+  &--med    { width: 100px; text-align: center; }
+  &--note   { min-width: 200px; }
+}
+
+.sj-row {
+  border-bottom: 1px solid #f0f0f0;
+  transition: background .1s;
+
+  &:hover { background: #fafbff; }
+  &:last-child { border-bottom: none; }
+
+  &--dirty { background: #fff8e1; }
+}
+
+.sj-td {
+  padding: .5rem 1rem;
+  vertical-align: middle;
+
+  &--enfant {
+    white-space: nowrap;
+  }
+
+  &--med { text-align: center; }
+}
+
+.sj-avatar {
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  background: linear-gradient(135deg, #60a5fa, #818cf8);
+  color: #fff;
+  font-size: .8rem;
+  font-weight: 800;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.sj-td--enfant {
+  display: flex;
+  align-items: center;
+  gap: .6rem;
+}
+
+.sj-nom {
+  font-size: .875rem;
+  color: #1a1a1a;
+}
+
+// ── Pastilles ─────────────────────────────────────────────────────────────────
+.sj-pill-group {
+  display: flex;
+  gap: .25rem;
+}
+
+.sj-pill {
+  width: 34px;
+  height: 34px;
+  border: 2px solid transparent;
+  border-radius: 8px;
+  background: #f5f5f5;
+  font-size: 1.1rem;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: all .12s;
+
+  &:hover { background: #e3f2fd; }
+
+  &--active {
+    background: #e3f2fd;
+    border-color: #1565c0;
+    box-shadow: 0 0 0 2px rgba(21, 101, 192, .2);
+    transform: scale(1.1);
+  }
+}
+
+// ── Médicament toggle ─────────────────────────────────────────────────────────
+.sj-med-toggle {
+  width: 38px;
+  height: 38px;
+  border: 2px solid #e0e0e0;
+  border-radius: 8px;
+  background: #f9f9f9;
+  font-size: 1.1rem;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: all .12s;
+  margin: 0 auto;
+
+  &--on {
+    background: #fff8e1;
+    border-color: #f9a825;
+    box-shadow: 0 0 0 2px rgba(249, 168, 37, .25);
+  }
+}
+
+// ── Champs texte ──────────────────────────────────────────────────────────────
+.sj-note-fields {
+  display: flex;
+  flex-direction: column;
+  gap: .25rem;
+}
+
+.sj-input {
+  width: 100%;
+  padding: .35rem .6rem;
+  border: 1.5px solid #e0e0e0;
+  border-radius: 6px;
+  font-size: .8rem;
+  outline: none;
+  transition: border .12s;
+  box-sizing: border-box;
+
+  &:focus { border-color: #1565c0; }
+
+  &--med {
+    border-color: #f9a825;
+    background: #fffde7;
+
+    &:focus { border-color: #e65100; }
+  }
+}
+
+// ── Skeleton chargement ───────────────────────────────────────────────────────
+.sj-loading {
+  display: flex;
+  flex-direction: column;
+  gap: .75rem;
+  padding: 1rem 0;
+}
+
+.sj-sk {
+  height: 52px;
+  border-radius: 10px;
+  background: linear-gradient(90deg, #f0f0f0 25%, #e0e0e0 50%, #f0f0f0 75%);
+  background-size: 200% 100%;
+  animation: shimmer 1.4s infinite;
+}
+
+@keyframes shimmer {
+  from { background-position: 200% 0; }
+  to   { background-position: -200% 0; }
+}
+
+// ── Empty state ───────────────────────────────────────────────────────────────
+.empty-state {
+  text-align: center;
+  padding: 4rem 1rem;
+  color: #888;
+}
+
+.empty-state-icon { font-size: 3.5rem; margin-bottom: .5rem; }
+.empty-state-title { font-size: 1.1rem; font-weight: 700; margin: .5rem 0; }
+.empty-state-sub   { font-size: .875rem; color: #aaa; }
+
+// ── Boutons ────────────────────────────────────────────────────────────────────
+.btn-primary {
+  padding: .55rem 1.25rem;
+  background: #1565c0;
+  color: #fff;
+  border: none;
+  border-radius: 8px;
+  font-size: .9rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background .15s;
+
+  &:hover:not(:disabled) { background: #0d47a1; }
+  &:disabled { opacity: .55; cursor: not-allowed; }
+}
+
+.sj-btn-save        { white-space: nowrap; }
+.sj-btn-save-bottom { display: block; margin: 1.5rem auto 0; }
+
+.sj-footer { text-align: center; }
+
+// ── Mobile ─────────────────────────────────────────────────────────────────────
+@media (max-width: 640px) {
+  .sj-header { flex-direction: column; align-items: flex-start; }
+  .sj-pill   { width: 30px; height: 30px; font-size: 1rem; }
+  .sj-th--note, .sj-td--note { display: none; }
+}
