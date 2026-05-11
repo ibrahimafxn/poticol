@@ -40,6 +40,7 @@ import { MailModule } from './mail/mail.module';
 import { SubscriptionsModule } from './subscriptions/subscriptions.module';
 import { PostsDuJourModule } from './posts-du-jour/posts-du-jour.module';
 import { PointageModule } from './pointage/pointage.module';
+import { DevicesModule } from './devices/devices.module';
 
 @Module({
   imports: [
@@ -86,6 +87,7 @@ import { PointageModule } from './pointage/pointage.module';
     SubscriptionsModule,
     PostsDuJourModule,
     PointageModule,
+    DevicesModule,
   ],
   controllers: [AppController],
   providers: [

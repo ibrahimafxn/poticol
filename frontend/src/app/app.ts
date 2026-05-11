@@ -1,4 +1,4 @@
-import { Component, inject } from '@angular/core';
+import { Component, inject, OnInit } from '@angular/core';
 import { RouterOutlet } from '@angular/router';
 import { AuthService } from './core/auth/auth.service';
 import { NavComponent } from './shared/nav/nav.component';
@@ -8,6 +8,7 @@ import { StaffHeroComponent } from './shared/staff-hero/staff-hero.component';
 import { FooterComponent } from './shared/footer/footer.component';
 import { ToastComponent } from './shared/toast/toast.component';
 import { BottomNavComponent } from './shared/bottom-nav/bottom-nav.component';
+import { PushNotificationsService } from './core/services/push-notifications.service';
 
 @Component({
   selector: 'app-root',
@@ -16,6 +17,11 @@ import { BottomNavComponent } from './shared/bottom-nav/bottom-nav.component';
   templateUrl: './app.html',
   styleUrl: './app.scss',
 })
-export class App {
+export class App implements OnInit {
   readonly auth = inject(AuthService);
+  private pushSvc = inject(PushNotificationsService);
+
+  ngOnInit(): void {
+    this.pushSvc.init();
+  }
 }
