@@ -6,6 +6,7 @@ import localeFr from '@angular/common/locales/fr';
 import { provideServiceWorker } from '@angular/service-worker';
 import { routes } from './app.routes';
 import { jwtInterceptor } from './core/interceptors/jwt.interceptor';
+import { offlineInterceptor } from './core/interceptors/offline.interceptor';
 
 registerLocaleData(localeFr);
 
@@ -13,7 +14,7 @@ export const appConfig: ApplicationConfig = {
   providers: [
     provideBrowserGlobalErrorListeners(),
     provideRouter(routes, withComponentInputBinding()),
-    provideHttpClient(withInterceptors([jwtInterceptor])),
+    provideHttpClient(withInterceptors([offlineInterceptor, jwtInterceptor])),
     { provide: LOCALE_ID, useValue: 'fr' },
     provideServiceWorker('ngsw-worker.js', {
       enabled: !isDevMode(),
