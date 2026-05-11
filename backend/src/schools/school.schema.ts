@@ -50,4 +50,3 @@ export class School {
 
 export const SchoolSchema = SchemaFactory.createForClass(School);
 SchoolSchema.index({ ville: 1, statut: 1 });
-SchoolSchema.index({ adminEmail: 1 }, { unique: true });
