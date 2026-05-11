@@ -1,135 +1,141 @@
+:host {
+  --bs-teal:   #0d9488;
+  --bs-indigo: #4f46e5;
+  --bs-slate-50:  #f8fafc;
+  --bs-slate-100: #f1f5f9;
+  --bs-slate-200: #e2e8f0;
+  --bs-slate-400: #94a3b8;
+  --bs-slate-600: #475569;
+  --bs-slate-900: #0f172a;
+  --bs-radius: 12px;
+  --bs-shadow: 0 1px 4px rgba(15,23,42,.06), 0 4px 16px rgba(15,23,42,.08);
+}
+
 .bs-page {
-  padding: 1.5rem;
-  max-width: 960px;
-  margin: 0 auto;
+  background: var(--bs-slate-100);
+  min-height: 100vh;
+  padding-bottom: 3rem;
+}
+
+// ── Hero ──────────────────────────────────────────────────────────────────────
+.bs-hero {
+  background: linear-gradient(135deg, #134e4a 0%, #0d9488 55%, var(--bs-indigo) 100%);
+  padding: 1.5rem 1.5rem 2.5rem;
+  color: #fff; position: relative; overflow: hidden;
+  &::before {
+    content: ''; position: absolute; inset: 0;
+    background: radial-gradient(circle at 80% 20%, rgba(94,234,212,.18) 0%, transparent 50%);
+    pointer-events: none;
+  }
 }
 
 .back-link {
-  display: inline-block;
-  margin-bottom: 0.5rem;
-  color: var(--color-primary);
-  font-size: 0.875rem;
-  text-decoration: none;
-  &:hover { text-decoration: underline; }
+  display: inline-flex; align-items: center;
+  color: rgba(255,255,255,.7); text-decoration: none;
+  font-size: .8rem; font-weight: 600; margin-bottom: .85rem; position: relative;
+  transition: color .15s;
+  &:hover { color: #fff; }
 }
 
+.bs-title  { font-size: 1.5rem; font-weight: 900; margin: 0 0 .2rem; letter-spacing: -.02em; color: #fff; position: relative; }
+.bs-subtitle { font-size: .82rem; color: rgba(255,255,255,.65); margin: 0; position: relative; }
+
+// ── Toolbar ───────────────────────────────────────────────────────────────────
 .bs-toolbar {
-  display: flex;
-  flex-direction: column;
-  gap: 0.5rem;
-  margin-bottom: 1.25rem;
-}
-
-.bs-title {
-  margin: 0;
-  font-size: 1.5rem;
-  font-weight: 700;
+  max-width: 900px; margin: -1.25rem auto 0; padding: 0 1.5rem;
+  position: relative; z-index: 1; display: flex; flex-direction: column; gap: .5rem;
 }
 
 .bs-controls {
-  display: flex;
-  align-items: center;
-  gap: 0.75rem;
-  flex-wrap: wrap;
+  display: flex; align-items: center; gap: .75rem; flex-wrap: wrap;
+  padding: .85rem 1.1rem;
+  background: #fff; border-radius: var(--bs-radius); box-shadow: var(--bs-shadow);
+  select, input {
+    padding: .45rem .85rem; border: 1.5px solid var(--bs-slate-200);
+    border-radius: 8px; font-size: .85rem; background: var(--bs-slate-50);
+    &:focus { outline: none; border-color: var(--bs-teal); }
+  }
 }
 
-// ── Onglets ────────────────────────────────────────────────────────────────────
+// ── Onglets ───────────────────────────────────────────────────────────────────
 .bs-tabs {
-  display: flex;
-  gap: 0.5rem;
-  flex-wrap: wrap;
-  margin-bottom: 1.5rem;
+  display: flex; gap: .5rem; flex-wrap: wrap;
+  max-width: 900px; margin: 1rem auto .75rem; padding: 0 1.5rem;
 }
 
 .bs-tab {
-  display: flex;
-  align-items: center;
-  gap: 0.35rem;
-  padding: 0.4rem 0.9rem;
-  border: 2px solid var(--color-border);
-  border-radius: 20px;
-  background: transparent;
-  cursor: pointer;
-  font-size: 0.875rem;
-  font-weight: 500;
-  color: var(--color-text-light);
-  transition: all 0.15s;
-  &:hover { border-color: var(--color-primary); color: var(--color-primary); }
-  &--active { background: var(--color-primary); border-color: var(--color-primary); color: #fff; }
+  display: inline-flex; align-items: center; gap: .35rem;
+  padding: .45rem 1.05rem; border-radius: 999px;
+  border: 1.5px solid var(--bs-slate-200); background: #fff;
+  font-size: .82rem; font-weight: 700; color: #475569; cursor: pointer; transition: all .15s;
+  &:hover { border-color: var(--bs-teal); color: var(--bs-teal); }
+  &--active { background: var(--bs-teal); border-color: var(--bs-teal); color: #fff; }
 }
 
 .bs-tab-niv {
-  font-size: 0.7rem;
-  background: rgba(255,255,255,0.25);
-  padding: 0.1rem 0.3rem;
+  font-size: .68rem; background: rgba(255,255,255,.25); padding: .1rem .35rem;
   border-radius: 4px;
 }
+.bs-tab--active .bs-tab-niv { background: rgba(255,255,255,.2); }
+
+// ── Zone d'impression ─────────────────────────────────────────────────────────
+.bs-print-area {
+  max-width: 900px; margin: 0 auto; padding: 0 1.5rem;
+  display: flex; flex-direction: column; gap: 1.5rem;
+}
+
+.bs-bulletin {
+  background: #fff;
+  border-radius: var(--bs-radius);
+  box-shadow: var(--bs-shadow);
+  overflow: hidden;
+}
+
+// Réutilise les classes bulletin-* définies dans bulletin.component.scss
+// (injected via :host pour éviter les conflits de portée)
+
+// ── Niveau badges ─────────────────────────────────────────────────────────────
+.niveau-badge {
+  display: inline-block; padding: .18rem .6rem;
+  border-radius: 20px; font-size: .72rem; font-weight: 800;
+}
+.niveau-acquis   { background: #dcfce7; color: #166534; }
+.niveau-en_cours, .niveau-encours { background: #fef3c7; color: #92400e; }
+.niveau-non, .niveau-non_evalue   { background: var(--bs-slate-100); color: #475569; }
 
 // ── Skeleton ──────────────────────────────────────────────────────────────────
-.bs-skeleton-list { display: flex; flex-direction: column; gap: 1rem; }
+.bs-skeleton-list { display: flex; flex-direction: column; gap: 1rem; max-width: 900px; margin: 0 auto; padding: 0 1.5rem; }
 .bs-skeleton-card {
-  height: 280px;
-  border-radius: 12px;
-  background: linear-gradient(90deg, #f0f0f0 25%, #e0e0e0 50%, #f0f0f0 75%);
+  height: 280px; border-radius: var(--bs-radius);
+  background: linear-gradient(90deg, #f0f0f0 25%, #e8e8e8 50%, #f0f0f0 75%);
   background-size: 200% 100%;
   animation: shimmer 1.4s infinite;
 }
 @keyframes shimmer {
-  0% { background-position: 200% 0; }
+  0%   { background-position: 200% 0; }
   100% { background-position: -200% 0; }
 }
 
-// ── Zone d'impression ─────────────────────────────────────────────────────────
-.bs-bulletin {
-  background: #fff;
-  border: 1px solid var(--color-border);
-  border-radius: 12px;
-  padding: 2rem 2.5rem;
-  margin-bottom: 1.5rem;
-  box-shadow: 0 2px 12px rgba(0,0,0,0.07);
-}
-
-// Légende badge niveaux (réutilise styles bulletin)
-.niveau-badge {
-  display: inline-block;
-  padding: 0.15rem 0.5rem;
-  border-radius: 20px;
-  font-size: 0.75rem;
-  font-weight: 700;
-}
-
-.niveau-acquis  { background: #e8f5e9; color: #2e7d32; }
-.niveau-encours { background: #fff3e0; color: #e65100; }
-.niveau-non     { background: #f5f5f5; color: #616161; }
-
 .bs-empty {
-  text-align: center;
-  color: var(--color-text-light);
-  padding: 2rem;
-}
-
-.error-message {
-  background: #fdecea;
-  color: #c62828;
-  padding: 0.75rem 1rem;
-  border-radius: 8px;
-  margin-bottom: 1rem;
+  text-align: center; color: var(--bs-slate-400); padding: 2rem;
+  font-size: .88rem; max-width: 900px; margin: 0 auto;
 }
 
 .bulletin-apprec-empty {
-  color: #999;
-  font-style: italic;
-  font-size: 0.875rem;
+  color: var(--bs-slate-400); font-style: italic; font-size: .875rem;
+}
+
+.error-message {
+  max-width: 900px; margin: .75rem auto; padding: .75rem 1rem;
+  background: #fee2e2; border: 1px solid #fecaca;
+  border-radius: var(--bs-radius); color: #991b1b; font-size: .85rem; font-weight: 600;
 }
 
 // ── Print ──────────────────────────────────────────────────────────────────────
 @media print {
   .no-print { display: none !important; }
-  .bs-bulletin {
-    box-shadow: none;
-    border: none;
-    border-radius: 0;
-    padding: 0;
-    margin: 0;
-  }
+  .bs-page { background: #fff; }
+  .bs-hero, .bs-toolbar, .bs-tabs { display: none !important; }
+  .bs-print-area { padding: 0; margin: 0; max-width: 100%; }
+  .bs-bulletin { box-shadow: none; border: none; border-radius: 0; margin-bottom: 0; break-after: page; }
 }

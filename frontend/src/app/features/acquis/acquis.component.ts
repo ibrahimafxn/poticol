@@ -26,6 +26,7 @@ export interface ChildCard {
   standalone: true,
   imports: [CommonModule, DecimalPipe, PaginationComponent],
   templateUrl: './acquis.component.html',
+  styleUrls: ['./acquis.component.scss'],
 })
 export class AcquisComponent implements OnInit {
   private acquisApi      = inject(AcquisApiService);

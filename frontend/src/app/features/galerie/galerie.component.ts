@@ -48,6 +48,7 @@ const SAISONS: Saison[] = [
   standalone: true,
   imports: [CommonModule],
   templateUrl: './galerie.component.html',
+  styleUrls: ['./galerie.component.scss'],
 })
 export class GalerieComponent implements OnInit, OnDestroy {
   private galerieApi  = inject(GalerieApiService);

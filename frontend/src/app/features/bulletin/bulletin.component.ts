@@ -25,6 +25,7 @@ interface DomaineBlock {
   standalone: true,
   imports: [CommonModule, RouterLink, FormsModule],
   templateUrl: './bulletin.component.html',
+  styleUrls: ['./bulletin.component.scss'],
 })
 export class BulletinComponent implements OnInit {
   private route           = inject(ActivatedRoute);
