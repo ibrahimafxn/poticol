@@ -1,0 +1,154 @@
+:host {
+  --sn-teal:   #0d9488;
+  --sn-red:    #dc2626;
+  --sn-amber:  #d97706;
+  --sn-green:  #16a34a;
+  --sn-slate-50:  #f8fafc;
+  --sn-slate-100: #f1f5f9;
+  --sn-slate-200: #e2e8f0;
+  --sn-slate-400: #94a3b8;
+  --sn-slate-600: #475569;
+  --sn-slate-900: #0f172a;
+  --sn-radius: 12px;
+  --sn-shadow: 0 1px 4px rgba(15,23,42,.06), 0 4px 16px rgba(15,23,42,.08);
+}
+
+.sante-page {
+  max-width: 780px;
+  margin: 0 auto;
+  padding: 1.5rem;
+}
+
+// ── Header ────────────────────────────────────────────────────────────────────
+
+.sante-header {
+  display: flex; align-items: center; justify-content: space-between;
+  gap: 1rem; margin-bottom: 1.5rem; flex-wrap: wrap;
+  h1 {
+    font-size: 1.4rem; font-weight: 900; margin: 0;
+    color: var(--sn-slate-900); letter-spacing: -.02em;
+    display: flex; align-items: center; gap: .5rem;
+  }
+}
+
+.error   { background: #fee2e2; color: #991b1b; padding: .65rem 1rem; border-radius: 8px; font-size: .85rem; font-weight: 600; margin-bottom: 1rem; }
+.success { background: #dcfce7; color: #166534; padding: .65rem 1rem; border-radius: 8px; font-size: .85rem; font-weight: 600; margin-bottom: 1rem; }
+.loading { color: var(--sn-slate-400); font-size: .88rem; padding: .75rem 0; }
+.empty   { color: var(--sn-slate-400); font-size: .88rem; font-style: italic; padding: 1.5rem 0; text-align: center; }
+
+// ── Sélecteur élève ───────────────────────────────────────────────────────────
+
+.eleve-select-card {
+  background: #fff; border-radius: var(--sn-radius);
+  box-shadow: var(--sn-shadow); padding: 1.25rem 1.5rem;
+  margin-bottom: 1.5rem;
+}
+
+.eleve-select-label {
+  font-size: .75rem; font-weight: 700; color: var(--sn-slate-600);
+  display: block; margin-bottom: .4rem;
+}
+
+.eleve-select {
+  width: 100%; padding: .52rem .85rem;
+  border: 1.5px solid var(--sn-slate-200); border-radius: 8px;
+  font-size: .88rem; background: var(--sn-slate-50); color: var(--sn-slate-900);
+  &:focus { outline: none; border-color: var(--sn-teal); }
+}
+
+// ── Fiche santé ───────────────────────────────────────────────────────────────
+
+.sante-card {
+  background: #fff; border-radius: var(--sn-radius);
+  box-shadow: var(--sn-shadow); overflow: hidden; margin-bottom: 1rem;
+}
+
+.sante-card-header {
+  display: flex; align-items: center; justify-content: space-between;
+  padding: .9rem 1.1rem; border-bottom: 1px solid var(--sn-slate-100);
+  flex-wrap: wrap; gap: .5rem;
+}
+
+.sante-card-title {
+  font-size: .95rem; font-weight: 800; color: var(--sn-slate-900);
+  display: flex; align-items: center; gap: .5rem;
+}
+
+.sante-card-body { padding: 1rem 1.1rem; }
+
+// ── Ligne d'info ──────────────────────────────────────────────────────────────
+
+.sante-info-row {
+  display: flex; gap: .75rem; flex-wrap: wrap; margin-bottom: .75rem;
+}
+
+.sante-info-block {
+  flex: 1; min-width: 220px;
+  background: var(--sn-slate-50); border: 1px solid var(--sn-slate-200);
+  border-radius: 10px; padding: .75rem 1rem;
+}
+
+.sn-label {
+  font-size: .68rem; font-weight: 700; color: var(--sn-slate-400);
+  text-transform: uppercase; letter-spacing: .06em; display: block; margin-bottom: .3rem;
+}
+
+.sn-value {
+  font-size: .88rem; color: var(--sn-slate-900); font-weight: 600;
+  &--empty { color: var(--sn-slate-400); font-style: italic; font-weight: 400; }
+  &--alert { color: var(--sn-red); }
+}
+
+// ── Alertes médicales ─────────────────────────────────────────────────────────
+
+.sante-alert-strip {
+  display: flex; gap: .5rem; flex-wrap: wrap; padding: .75rem 1.1rem;
+  border-top: 1px solid var(--sn-slate-100);
+}
+
+.sante-alert-chip {
+  display: inline-flex; align-items: center; gap: .3rem;
+  font-size: .75rem; font-weight: 700; padding: .25rem .7rem;
+  border-radius: 20px;
+  &--allergie  { background: #fee2e2; color: var(--sn-red); }
+  &--traitement { background: #fef3c7; color: var(--sn-amber); }
+  &--pathologie { background: #dbeafe; color: #1e40af; }
+}
+
+// ── Formulaire édition ────────────────────────────────────────────────────────
+
+.sante-form {
+  padding: .75rem 1.1rem 1rem;
+}
+
+.form-group {
+  display: flex; flex-direction: column; gap: .3rem; margin-bottom: .75rem;
+  label { font-size: .75rem; font-weight: 700; color: var(--sn-slate-600); }
+  input, textarea {
+    padding: .5rem .8rem; border: 1.5px solid var(--sn-slate-200);
+    border-radius: 8px; font-size: .85rem; background: var(--sn-slate-50);
+    color: var(--sn-slate-900); font-family: inherit;
+    &:focus { outline: none; border-color: var(--sn-teal); }
+    &::placeholder { color: var(--sn-slate-400); }
+  }
+  textarea { resize: vertical; min-height: 80px; }
+}
+
+.form-actions { display: flex; gap: .6rem; margin-top: .5rem; }
+
+// ── Boutons ───────────────────────────────────────────────────────────────────
+
+.btn-primary {
+  padding: .6rem 1.25rem; background: var(--sn-teal); color: #fff;
+  border: none; border-radius: 8px; font-size: .88rem; font-weight: 800;
+  cursor: pointer; transition: background .15s;
+  &:hover:not(:disabled) { background: #0b7a71; }
+  &:disabled { opacity: .5; cursor: not-allowed; }
+}
+
+.btn-secondary {
+  padding: .55rem 1.05rem; background: var(--sn-slate-50); color: #475569;
+  border: 1.5px solid var(--sn-slate-200); border-radius: 8px;
+  font-size: .88rem; font-weight: 700; cursor: pointer; transition: all .15s;
+  &:hover { border-color: var(--sn-teal); color: var(--sn-teal); }
+}

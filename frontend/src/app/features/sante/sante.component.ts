@@ -13,6 +13,7 @@ import { TranslationService } from '../../core/services/translation.service';
   standalone: true,
   imports: [CommonModule],
   templateUrl: './sante.component.html',
+  styleUrls: ['./sante.component.scss'],
 })
 export class SanteComponent implements OnInit {
   private santeApi = inject(SanteApiService);

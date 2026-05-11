@@ -14,6 +14,7 @@ import { TranslationService } from '../../core/services/translation.service';
   standalone: true,
   imports: [CommonModule, PaginationComponent],
   templateUrl: './referentiel.component.html',
+  styleUrls: ['./referentiel.component.scss'],
 })
 export class ReferentielComponent implements OnInit {
   private api = inject(ReferentielApiService);
