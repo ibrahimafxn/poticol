@@ -11,7 +11,7 @@ export class MailService {
   private readonly logger = new Logger(MailService.name);
 
   constructor(private readonly config: ConfigService) {
-    this.from = config.get<string>('SMTP_FROM', 'LadoniSô <noreply@ladoniso.ci>');
+    this.from = config.get<string>('SMTP_FROM', 'Donisô <noreply@doniso.ci>');
     this.appUrl = config.get<string>('APP_URL', 'http://localhost:4200');
 
     this.transporter = nodemailer.createTransport({
@@ -45,14 +45,14 @@ export class MailService {
       <table width="600" cellpadding="0" cellspacing="0" style="background:#ffffff;border-radius:8px;overflow:hidden;box-shadow:0 2px 8px rgba(0,0,0,0.08)">
         <!-- En-tête -->
         <tr><td style="background:#1565c0;padding:32px 40px;text-align:center">
-          <h1 style="color:#ffffff;margin:0;font-size:28px;font-weight:700">LadoniSô</h1>
+          <h1 style="color:#ffffff;margin:0;font-size:28px;font-weight:700">Donisô</h1>
           <p style="color:#90caf9;margin:8px 0 0;font-size:14px">Espace Numérique de Travail</p>
         </td></tr>
         <!-- Corps -->
         <tr><td style="padding:40px">
           <h2 style="color:#1565c0;margin:0 0 16px">Bienvenue, ${opts.nomEcole}&nbsp;!</h2>
           <p style="color:#333;line-height:1.6;margin:0 0 16px">
-            Votre inscription en tant qu'établissement <strong>${typeLabel}</strong> sur LadoniSô a bien été reçue.
+            Votre inscription en tant qu'établissement <strong>${typeLabel}</strong> sur Donisô a bien été reçue.
           </p>
           <p style="color:#333;line-height:1.6;margin:0 0 24px">
             Pour finaliser la création de votre compte directeur et activer votre espace, cliquez sur le bouton ci-dessous.
@@ -71,7 +71,7 @@ export class MailService {
         <!-- Pied -->
         <tr><td style="background:#f5f5f5;padding:24px 40px;text-align:center">
           <p style="color:#999;font-size:12px;margin:0">
-            LadoniSô — ENT maternelle &amp; primaire, Côte d'Ivoire<br>
+            Donisô — ENT maternelle &amp; primaire, Côte d'Ivoire<br>
             Vous recevez cet email car votre adresse a été utilisée pour une inscription.
           </p>
         </td></tr>
@@ -85,7 +85,7 @@ export class MailService {
       await this.transporter.sendMail({
         from:    this.from,
         to:      opts.to,
-        subject: `Activez votre compte LadoniSô — ${opts.nomEcole}`,
+        subject: `Activez votre compte Donisô — ${opts.nomEcole}`,
         html,
       });
     } catch (err) {
@@ -101,7 +101,7 @@ export class MailService {
 <body style="font-family:Arial,sans-serif;background:#f5f5f5;padding:40px">
   <div style="max-width:600px;margin:0 auto;background:#fff;border-radius:8px;overflow:hidden">
     <div style="background:#1565c0;padding:32px;text-align:center">
-      <h1 style="color:#fff;margin:0">LadoniSô</h1>
+      <h1 style="color:#fff;margin:0">Donisô</h1>
     </div>
     <div style="padding:40px">
       <h2 style="color:#1565c0">Bonjour ${opts.prenom}&nbsp;!</h2>
@@ -123,7 +123,7 @@ export class MailService {
       await this.transporter.sendMail({
         from:    this.from,
         to:      opts.to,
-        subject: `Votre espace LadoniSô est prêt — ${opts.nomEcole}`,
+        subject: `Votre espace Donisô est prêt — ${opts.nomEcole}`,
         html,
       });
     } catch (err) {
@@ -146,7 +146,7 @@ export class MailService {
 <body style="font-family:Arial,sans-serif;background:#f5f5f5;padding:40px">
   <div style="max-width:600px;margin:0 auto;background:#fff;border-radius:8px;overflow:hidden">
     <div style="background:#2e7d32;padding:32px;text-align:center">
-      <h1 style="color:#fff;margin:0">LadoniSô</h1>
+      <h1 style="color:#fff;margin:0">Donisô</h1>
       <p style="color:#a5d6a7;margin:8px 0 0;font-size:14px">Paiement confirmé</p>
     </div>
     <div style="padding:40px">
@@ -157,7 +157,7 @@ export class MailService {
       <table style="width:100%;border-collapse:collapse;margin:24px 0">
         <tr style="background:#e8f5e9">
           <td style="padding:12px 16px;font-weight:bold;color:#2e7d32">Plan</td>
-          <td style="padding:12px 16px">LadoniSô ${opts.plan}</td>
+          <td style="padding:12px 16px">Donisô ${opts.plan}</td>
         </tr>
         <tr>
           <td style="padding:12px 16px;font-weight:bold;color:#2e7d32">Montant</td>
@@ -172,7 +172,7 @@ export class MailService {
           <td style="padding:12px 16px">${opts.numeroFacture}</td>
         </tr>
       </table>
-      <p style="color:#666;font-size:13px">Votre facture PDF est disponible dans votre espace LadoniSô.</p>
+      <p style="color:#666;font-size:13px">Votre facture PDF est disponible dans votre espace Donisô.</p>
     </div>
   </div>
 </body>
@@ -182,7 +182,7 @@ export class MailService {
       await this.transporter.sendMail({
         from:    this.from,
         to:      opts.to,
-        subject: `Paiement confirmé — LadoniSô ${opts.plan}`,
+        subject: `Paiement confirmé — Donisô ${opts.plan}`,
         html,
       });
     } catch (err) {
@@ -197,13 +197,13 @@ export class MailService {
 <body style="font-family:Arial,sans-serif;background:#f5f5f5;padding:40px">
   <div style="max-width:600px;margin:0 auto;background:#fff;border-radius:8px;overflow:hidden">
     <div style="background:#c62828;padding:32px;text-align:center">
-      <h1 style="color:#fff;margin:0">LadoniSô</h1>
+      <h1 style="color:#fff;margin:0">Donisô</h1>
       <p style="color:#ef9a9a;margin:8px 0 0;font-size:14px">Abonnement suspendu</p>
     </div>
     <div style="padding:40px">
       <h2 style="color:#c62828">Accès suspendu</h2>
       <p style="color:#333;line-height:1.6">
-        L'abonnement <strong>LadoniSô ${opts.plan}</strong> de <strong>${opts.nomEcole}</strong> a expiré.
+        L'abonnement <strong>Donisô ${opts.plan}</strong> de <strong>${opts.nomEcole}</strong> a expiré.
         L'accès à la plateforme est temporairement suspendu.
       </p>
       <div style="text-align:center;margin:32px 0">
@@ -223,7 +223,7 @@ export class MailService {
       await this.transporter.sendMail({
         from:    this.from,
         to:      opts.to,
-        subject: `Accès LadoniSô suspendu — ${opts.nomEcole}`,
+        subject: `Accès Donisô suspendu — ${opts.nomEcole}`,
         html,
       });
     } catch (err) {
@@ -245,12 +245,12 @@ export class MailService {
 <body style="font-family:Arial,sans-serif;background:#f5f5f5;padding:40px">
   <div style="max-width:600px;margin:0 auto;background:#fff;border-radius:8px;overflow:hidden">
     <div style="background:#f57c00;padding:32px;text-align:center">
-      <h1 style="color:#fff;margin:0">LadoniSô</h1>
+      <h1 style="color:#fff;margin:0">Donisô</h1>
     </div>
     <div style="padding:40px">
       <h2 style="color:#f57c00">Abonnement expirant dans ${opts.joursRestants}&nbsp;jour${opts.joursRestants > 1 ? 's' : ''}</h2>
       <p style="color:#333;line-height:1.6">
-        L'abonnement <strong>LadoniSô ${opts.plan}</strong> de <strong>${opts.nomEcole}</strong>
+        L'abonnement <strong>Donisô ${opts.plan}</strong> de <strong>${opts.nomEcole}</strong>
         expire le <strong>${dateFinStr}</strong>. Renouvelez avant cette date pour éviter toute interruption.
       </p>
       <div style="text-align:center;margin:32px 0">
@@ -267,7 +267,7 @@ export class MailService {
       await this.transporter.sendMail({
         from:    this.from,
         to:      opts.to,
-        subject: `Abonnement LadoniSô expire dans ${opts.joursRestants} jour${opts.joursRestants > 1 ? 's' : ''}`,
+        subject: `Abonnement Donisô expire dans ${opts.joursRestants} jour${opts.joursRestants > 1 ? 's' : ''}`,
         html,
       });
     } catch (err) {
@@ -282,13 +282,13 @@ export class MailService {
 <body style="font-family:Arial,sans-serif;background:#f5f5f5;padding:40px">
   <div style="max-width:600px;margin:0 auto;background:#fff;border-radius:8px;overflow:hidden">
     <div style="background:#f57c00;padding:32px;text-align:center">
-      <h1 style="color:#fff;margin:0">LadoniSô</h1>
+      <h1 style="color:#fff;margin:0">Donisô</h1>
     </div>
     <div style="padding:40px">
       <h2 style="color:#f57c00">Votre période d'essai expire dans ${opts.joursRestants}&nbsp;jour${opts.joursRestants > 1 ? 's' : ''}</h2>
       <p style="color:#333;line-height:1.6">
         La période d'essai gratuite de <strong>${opts.nomEcole}</strong> se termine bientôt.
-        Pour continuer à utiliser LadoniSô sans interruption, souscrivez un abonnement.
+        Pour continuer à utiliser Donisô sans interruption, souscrivez un abonnement.
       </p>
       <div style="text-align:center;margin:32px 0">
         <a href="${this.appUrl}/abonnement" style="background:#f57c00;color:#fff;padding:14px 32px;border-radius:6px;text-decoration:none;font-size:16px;font-weight:600">
@@ -304,7 +304,7 @@ export class MailService {
       await this.transporter.sendMail({
         from:    this.from,
         to:      opts.to,
-        subject: `⚠️ Votre essai LadoniSô expire dans ${opts.joursRestants} jour${opts.joursRestants > 1 ? 's' : ''}`,
+        subject: `⚠️ Votre essai Donisô expire dans ${opts.joursRestants} jour${opts.joursRestants > 1 ? 's' : ''}`,
         html,
       });
     } catch (err) {

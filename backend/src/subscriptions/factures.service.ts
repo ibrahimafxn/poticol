@@ -49,7 +49,7 @@ export class FacturesService {
 
       // En-tête
       doc.rect(0, 0, 595, 100).fill(blue);
-      doc.fill('#ffffff').fontSize(24).font('Helvetica-Bold').text('LadoniSô', 60, 32);
+      doc.fill('#ffffff').fontSize(24).font('Helvetica-Bold').text('Donisô', 60, 32);
       doc.fontSize(11).font('Helvetica').text('Espace Numérique de Travail', 60, 62);
       doc.fill(black).moveDown(3);
 
@@ -82,7 +82,7 @@ export class FacturesService {
       const rowTop = tableTop + 28;
       doc.rect(60, rowTop, 475, 28).fill('#fafafa');
       doc.fill(black).fontSize(10).font('Helvetica')
-        .text(`Abonnement LadoniSô ${planLabel} — 1 mois`, 72, rowTop + 8)
+        .text(`Abonnement Donisô ${planLabel} — 1 mois`, 72, rowTop + 8)
         .text(`${subscription.montant.toLocaleString('fr-CI')} XOF`, 430, rowTop + 8, { width: 90, align: 'right' });
 
       doc.moveTo(60, rowTop + 56).lineTo(535, rowTop + 56).strokeColor('#dddddd').lineWidth(0.5).stroke();
@@ -104,10 +104,10 @@ export class FacturesService {
 
       // Pied
       doc.fontSize(9).fill(grey)
-        .text('Merci de votre confiance. Pour toute question : support@ladoniso.ci', { align: 'center' });
+        .text('Merci de votre confiance. Pour toute question : support@doniso.ci', { align: 'center' });
       doc.rect(0, 770, 595, 72).fill(blue);
       doc.fill('#90caf9').fontSize(9)
-        .text('LadoniSô — ENT maternelle & primaire, Côte d\'Ivoire', 60, 785, { align: 'center' });
+        .text('Donisô — ENT maternelle & primaire, Côte d\'Ivoire', 60, 785, { align: 'center' });
 
       doc.end();
     });

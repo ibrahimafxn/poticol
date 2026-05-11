@@ -1,7 +1,7 @@
-# Skills & Mémoire Projet Ladoniso
+# Skills & Mémoire Projet Doniso
 
 ## Contexte
-Projet : **Ladoniso**
+Projet : **Doniso**
 Branche principale de développement : `claude/setup-docs-backlog-HonHT`
 
 ## Compétences techniques mobilisées
@@ -18,6 +18,6 @@ Branche principale de développement : `claude/setup-docs-backlog-HonHT`
 ## Historique des actions
 | Date       | Action                                      |
 |------------|---------------------------------------------|
-| 2026-03-20 | Initialisation du projet Ladoniso           |
+| 2026-03-20 | Initialisation du projet Doniso           |
 | 2026-03-20 | Création de skills.md et BACKLOG.md         |
 | 2026-03-20 | Création de la branche `dev`                |

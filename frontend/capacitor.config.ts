@@ -1,8 +1,8 @@
 import type { CapacitorConfig } from '@capacitor/cli';
 
 const config: CapacitorConfig = {
-  appId: 'ci.ladoniso.app',
-  appName: 'Ladoniso',
+  appId: 'ci.doniso.app',
+  appName: 'Doniso',
   webDir: 'dist/frontend/browser',
   server: {
     androidScheme: 'https',
@@ -24,8 +24,8 @@ const config: CapacitorConfig = {
   },
   android: {
     buildOptions: {
-      keystorePath: 'ladoniso.keystore',
-      keystoreAlias: 'ladoniso',
+      keystorePath: 'doniso.keystore',
+      keystoreAlias: 'doniso',
     },
   },
 };

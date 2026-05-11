@@ -171,7 +171,7 @@
     "aucuneCompetence": "Aucune compétence saisie pour cette période.",
     "aucuneAppreciation": "Aucune appréciation saisie.",
     "acquises": "acquises",
-    "ecoleNom": "École Ladoniso",
+    "ecoleNom": "École Doniso",
     "exportPdf": "📄 Export PDF",
     "modalTitreAppreciation": "📝 Appréciation générale",
     "modalHintAppreciation": "Ce texte sera inclus dans le PDF exporté.",
@@ -817,7 +817,7 @@
     "motDePasse": "Mot de passe",
     "seConnecter": "Se connecter",
     "connexionEnCours": "Connexion en cours...",
-    "schoolName": "LadoniSô",
+    "schoolName": "Donisô",
     "schoolSub": "Crèche · Maternelle · Élémentaire",
     "schoolDesc": "Un espace conçu et pensé pour accueillir vos enfants dans les meilleures conditions."
   },

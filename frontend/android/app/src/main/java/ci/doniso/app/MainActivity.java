@@ -1,4 +1,4 @@
-package ci.ladoniso.app;
+package ci.doniso.app;
 
 import com.getcapacitor.BridgeActivity;
 

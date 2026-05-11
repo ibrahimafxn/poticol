@@ -1,6 +1,6 @@
-# Cahier des charges — 3 modules prioritaires Ladoniso
+# Cahier des charges — 3 modules prioritaires Doniso
 
-> **Priorité stratégique** : ces 3 modules transforment Ladoniso d'un bon outil en outil indispensable sur le marché abidjanais.  
+> **Priorité stratégique** : ces 3 modules transforment Doniso d'un bon outil en outil indispensable sur le marché abidjanais.  
 > Rédigé le 2026-05-11.
 
 ---
@@ -15,8 +15,8 @@ Le frontend Angular existant est converti en app native Android/iOS via Capacito
 #### 1.1 Wrapper & distribution
 - Build Capacitor autour du dist Angular
 - Publication Google Play Store (priorité 1) + App Store (priorité 2)
-- Icône, splash screen, nom "Ladoniso" par rôle (app parent / app école)
-- Deep links (`ladoniso://`) pour ouvrir depuis SMS/notification
+- Icône, splash screen, nom "Doniso" par rôle (app parent / app école)
+- Deep links (`doniso://`) pour ouvrir depuis SMS/notification
 
 #### 1.2 Push notifications natives
 - Réception push Android/iOS (Firebase Cloud Messaging)
@@ -76,7 +76,7 @@ Remplacer l'e-mail comme canal principal de communication parent-école par SMS 
 
 #### 2.4 Opt-in/opt-out parent
 - Case à cocher dans profil parent : "Recevoir les SMS", "Recevoir les messages WhatsApp"
-- Lien de désinscription dans chaque SMS (`STOP LADONISO`)
+- Lien de désinscription dans chaque SMS (`STOP DONISO`)
 - Numéro de téléphone obligatoire à la création du compte parent
 
 #### 2.5 Architecture backend
@@ -100,7 +100,7 @@ NotificationsModule
 ## MODULE 3 — Gestion des frais de scolarité
 
 ### Contexte & objectif
-Donner au directeur une vue complète des paiements attendus vs reçus, avec relance automatique et émission de reçus PDF. Module qui justifie à lui seul l'abonnement Ladoniso.
+Donner au directeur une vue complète des paiements attendus vs reçus, avec relance automatique et émission de reçus PDF. Module qui justifie à lui seul l'abonnement Doniso.
 
 ### Périmètre fonctionnel
 
@@ -166,7 +166,7 @@ FacturationModule
 ### Objectifs
 1. Installer Capacitor et configurer le projet Angular
 2. Build Android fonctionnel (APK debug installable)
-3. Icônes + splash screen Ladoniso
+3. Icônes + splash screen Doniso
 4. Plugin push notifications câblé côté app
 5. Backend `PushTokensService` + `POST /devices/push-token`
 6. GitHub Actions : build APK automatique

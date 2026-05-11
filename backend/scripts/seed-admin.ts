@@ -6,7 +6,7 @@ import 'dotenv/config';
 import mongoose from 'mongoose';
 import { hash } from 'bcryptjs';
 
-const MONGO_URI = process.env.MONGO_URI ?? 'mongodb://localhost:27017/ladoniso';
+const MONGO_URI = process.env.MONGO_URI ?? 'mongodb://localhost:27017/doniso';
 
 const UserSchema = new mongoose.Schema({
   email:        { type: String, required: true, unique: true },

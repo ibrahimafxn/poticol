@@ -1,4 +1,4 @@
-# AGENTS — Projet Ladoniso
+# AGENTS — Projet Doniso
 
 ## Objectif
 Convertir et maintenir le backlog projet sous une forme exploitable par les agents.

@@ -1,4 +1,4 @@
-# LadoniSô — ENT Maternelle
+# Donisô — ENT Maternelle
 
 Plateforme numérique de gestion pour crèche et école maternelle à Bamako. Conçue pour centraliser le suivi des élèves, la communication école-famille et la gestion pédagogique dans un environnement sécurisé et conforme RGPD.
 
@@ -68,7 +68,7 @@ Plateforme numérique de gestion pour crèche et école maternelle à Bamako. Co
 ```bash
 # 1. Cloner le repo
 git clone <url-du-repo>
-cd ladoniso
+cd doniso
 
 # 2. Copier et remplir les variables d'environnement
 cp backend/.env.example backend/.env
@@ -116,7 +116,7 @@ Le fichier `docker-compose.prod.yml` inclut :
 ## Structure du projet
 
 ```
-ladoniso/
+doniso/
 ├── backend/                # NestJS API
 │   └── src/
 │       ├── acquis/         # Suivi des compétences
@@ -192,4 +192,4 @@ Niveaux de couverture atteints : 97–99% statements, 82–86% branches.
 
 ## Licence
 
-Propriétaire — Tous droits réservés. Projet développé pour Ladoniso, Bamako.
+Propriétaire — Tous droits réservés. Projet développé pour Doniso, Bamako.
