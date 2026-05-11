@@ -1,0 +1,172 @@
+:host {
+  --mg-teal:   #0d9488;
+  --mg-indigo: #4f46e5;
+  --mg-red:    #dc2626;
+  --mg-slate-50:  #f8fafc;
+  --mg-slate-100: #f1f5f9;
+  --mg-slate-200: #e2e8f0;
+  --mg-slate-400: #94a3b8;
+  --mg-slate-600: #475569;
+  --mg-slate-900: #0f172a;
+  --mg-radius: 12px;
+  --mg-shadow: 0 1px 4px rgba(15,23,42,.06), 0 4px 16px rgba(15,23,42,.08);
+}
+
+.messages {
+  max-width: 800px;
+  margin: 0 auto;
+  padding: 1.5rem;
+}
+
+// ── Header ────────────────────────────────────────────────────────────────────
+
+.messages-header {
+  display: flex; align-items: center; justify-content: space-between;
+  gap: 1rem; margin-bottom: 1.5rem; flex-wrap: wrap;
+  h1 {
+    font-size: 1.4rem; font-weight: 900; margin: 0;
+    color: var(--mg-slate-900); letter-spacing: -.02em;
+    display: flex; align-items: center; gap: .5rem;
+  }
+}
+
+.badge {
+  display: inline-flex; align-items: center; justify-content: center;
+  min-width: 22px; height: 22px; border-radius: 999px;
+  background: var(--mg-red); color: #fff;
+  font-size: .72rem; font-weight: 800; padding: 0 .4rem;
+}
+
+.error, .success { padding: .65rem 1rem; border-radius: 8px; font-size: .85rem; font-weight: 600; margin-bottom: 1rem; }
+.error   { background: #fee2e2; color: #991b1b; }
+.success { background: #dcfce7; color: #166534; }
+.loading { color: var(--mg-slate-400); font-size: .88rem; padding: .75rem 0; }
+.empty   { color: var(--mg-slate-400); font-size: .88rem; font-style: italic; padding: 1.5rem 0; text-align: center; }
+
+// ── Formulaire compose ────────────────────────────────────────────────────────
+
+.compose-form {
+  background: #fff; border-radius: var(--mg-radius);
+  box-shadow: var(--mg-shadow); padding: 1.25rem 1.5rem; margin-bottom: 1.5rem;
+  h2 { font-size: 1rem; font-weight: 800; margin: 0 0 1rem; color: var(--mg-slate-900); }
+}
+
+.form-group {
+  display: flex; flex-direction: column; gap: .3rem; margin-bottom: .75rem;
+  label { font-size: .75rem; font-weight: 700; color: var(--mg-slate-600); }
+  input, select, textarea {
+    padding: .5rem .8rem; border: 1.5px solid var(--mg-slate-200);
+    border-radius: 8px; font-size: .85rem; background: var(--mg-slate-50);
+    color: var(--mg-slate-900); font-family: inherit;
+    &:focus { outline: none; border-color: var(--mg-teal); }
+    &::placeholder { color: var(--mg-slate-400); }
+  }
+  textarea { resize: vertical; min-height: 100px; }
+}
+
+.dest-mode-tabs { display: flex; gap: .4rem; flex-wrap: wrap; }
+
+// ── Onglets inbox / envoyés ───────────────────────────────────────────────────
+
+.tabs { display: flex; gap: .4rem; margin-bottom: 1.1rem; border-bottom: 2px solid var(--mg-slate-100); padding-bottom: .65rem; }
+
+.tab-btn {
+  padding: .42rem 1.1rem; border-radius: 8px;
+  border: 1.5px solid var(--mg-slate-200); background: #fff;
+  font-size: .83rem; font-weight: 700; color: var(--mg-slate-400);
+  cursor: pointer; transition: all .12s;
+  &:hover  { border-color: var(--mg-teal); color: var(--mg-teal); }
+  &.active { background: var(--mg-teal); border-color: var(--mg-teal); color: #fff; }
+}
+
+// ── Barre de recherche ────────────────────────────────────────────────────────
+
+.search-row { display: flex; align-items: center; gap: .65rem; flex-wrap: wrap; margin-bottom: .85rem; }
+
+.search-bar {
+  flex: 1; min-width: 200px;
+  input {
+    width: 100%; padding: .5rem .9rem;
+    border: 1.5px solid var(--mg-slate-200); border-radius: 999px;
+    font-size: .85rem; background: #fff;
+    &:focus { outline: none; border-color: var(--mg-teal); }
+    &::placeholder { color: var(--mg-slate-400); }
+  }
+}
+
+.result-count { font-size: .75rem; color: var(--mg-slate-400); font-weight: 600; }
+
+// ── Sélecteur destinataire ────────────────────────────────────────────────────
+
+.parent-picker {
+  border: 1.5px solid var(--mg-slate-200); border-radius: 8px; overflow-y: auto;
+}
+
+.parent-pick-item {
+  display: flex; align-items: center; justify-content: space-between;
+  padding: .55rem .85rem; cursor: pointer; transition: background .1s;
+  border-bottom: 1px solid var(--mg-slate-100);
+  &:last-child { border-bottom: none; }
+  &:hover    { background: var(--mg-slate-50); }
+  &.selected { background: #f0fdfa; border-left: 3px solid var(--mg-teal); }
+}
+
+.parent-name  { font-size: .85rem; font-weight: 700; color: var(--mg-slate-900); }
+.parent-email { font-size: .75rem; color: var(--mg-slate-400); }
+
+// ── Liste des messages ────────────────────────────────────────────────────────
+
+.message-list { display: flex; flex-direction: column; gap: .55rem; }
+
+.message-item {
+  background: #fff; border-radius: var(--mg-radius);
+  box-shadow: var(--mg-shadow); padding: 1rem 1.1rem;
+  border-left: 3px solid var(--mg-slate-200);
+  transition: box-shadow .15s;
+  &:hover { box-shadow: 0 4px 20px rgba(15,23,42,.1); }
+  &.unread { border-left-color: var(--mg-indigo); background: #fafafe; }
+}
+
+.message-meta {
+  display: flex; align-items: center; justify-content: space-between;
+  flex-wrap: wrap; gap: .35rem; margin-bottom: .3rem;
+}
+
+.message-from, .message-to { font-size: .78rem; color: var(--mg-slate-400); }
+
+.role-badge {
+  font-size: .65rem; font-weight: 800; background: #ede9fe; color: #7c3aed;
+  padding: .12rem .45rem; border-radius: 20px; margin-left: .3rem;
+}
+
+.message-date { font-size: .72rem; color: var(--mg-slate-400); }
+
+.message-subject {
+  font-size: .92rem; font-weight: 800; color: var(--mg-slate-900); margin-bottom: .3rem;
+}
+.message-item.unread .message-subject { color: var(--mg-indigo); }
+
+.message-body {
+  font-size: .83rem; color: var(--mg-slate-600); line-height: 1.55;
+  display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;
+}
+
+.message-actions { display: flex; gap: .5rem; margin-top: .65rem; }
+
+// ── Boutons ───────────────────────────────────────────────────────────────────
+
+.btn-primary {
+  padding: .6rem 1.25rem; background: var(--mg-teal); color: #fff;
+  border: none; border-radius: 8px; font-size: .88rem; font-weight: 800;
+  cursor: pointer; transition: background .15s;
+  &:hover:not(:disabled) { background: #0b7a71; }
+  &:disabled { opacity: .5; cursor: not-allowed; }
+}
+
+.btn-sm {
+  padding: .35rem .8rem; background: var(--mg-slate-50); color: #475569;
+  border: 1.5px solid var(--mg-slate-200); border-radius: 8px;
+  font-size: .78rem; font-weight: 700; cursor: pointer; transition: all .12s;
+  &:hover   { border-color: var(--mg-teal); color: var(--mg-teal); }
+  &.btn-danger { background: #fee2e2; color: var(--mg-red); border-color: #fecaca; &:hover { background: #fecaca; } }
+}

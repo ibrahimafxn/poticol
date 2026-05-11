@@ -1,0 +1,205 @@
+:host {
+  --el-teal:   #0d9488;
+  --el-indigo: #4f46e5;
+  --el-pink:   #ec4899;
+  --el-slate-50:  #f8fafc;
+  --el-slate-100: #f1f5f9;
+  --el-slate-200: #e2e8f0;
+  --el-slate-400: #94a3b8;
+  --el-slate-600: #475569;
+  --el-slate-900: #0f172a;
+  --el-radius: 12px;
+  --el-shadow: 0 1px 4px rgba(15,23,42,.06), 0 4px 16px rgba(15,23,42,.08);
+}
+
+.eleves-list {
+  padding: 1.5rem;
+  max-width: 980px;
+  margin: 0 auto;
+}
+
+// ── Header ────────────────────────────────────────────────────────────────────
+
+.list-header {
+  display: flex; align-items: center; justify-content: space-between;
+  gap: .75rem; margin-bottom: 1.5rem; flex-wrap: wrap;
+  h2 { font-size: 1.4rem; font-weight: 900; margin: 0; color: var(--el-slate-900); letter-spacing: -.02em; }
+}
+
+.header-actions { display: flex; gap: .6rem; }
+
+.error-message {
+  background: #fee2e2; color: #991b1b; padding: .65rem 1rem;
+  border-radius: 8px; font-size: .85rem; margin-bottom: 1rem;
+  display: flex; align-items: center; justify-content: space-between;
+  button { background: none; border: none; color: #991b1b; cursor: pointer; font-weight: 700; text-decoration: underline; }
+}
+
+// ── Formulaire ───────────────────────────────────────────────────────────────
+
+.form-card {
+  background: #fff; border-radius: var(--el-radius);
+  box-shadow: var(--el-shadow); padding: 1.25rem 1.5rem; margin-bottom: 1.5rem;
+  h3 { font-size: 1rem; font-weight: 800; margin: 0 0 1rem; color: var(--el-slate-900); }
+}
+
+.form-group {
+  display: flex; flex-direction: column; gap: .3rem; margin-bottom: .75rem;
+  label { font-size: .75rem; font-weight: 700; color: var(--el-slate-600); }
+  input, select {
+    padding: .5rem .8rem; border: 1.5px solid var(--el-slate-200);
+    border-radius: 8px; font-size: .85rem; background: var(--el-slate-50);
+    &:focus { outline: none; border-color: var(--el-teal); }
+  }
+}
+
+.form-actions { display: flex; gap: .6rem; margin-top: .5rem; }
+
+.loading { color: var(--el-slate-400); font-size: .88rem; padding: 1rem 0; }
+.empty   { color: var(--el-slate-400); font-size: .88rem; font-style: italic; padding: 1.25rem 0; }
+
+// ── Filtre enseignant ─────────────────────────────────────────────────────────
+
+.section-filter-toggle {
+  display: flex; align-items: center; gap: .65rem;
+  margin-bottom: 1rem;
+}
+.filter-label { font-size: .75rem; color: var(--el-teal); font-weight: 700; }
+
+// ── Barre de recherche ────────────────────────────────────────────────────────
+
+.search-row {
+  display: flex; align-items: center; gap: .75rem; flex-wrap: wrap;
+  margin-bottom: 1.25rem;
+}
+
+.search-bar {
+  flex: 1; min-width: 200px;
+  input {
+    width: 100%; padding: .52rem .9rem;
+    border: 1.5px solid var(--el-slate-200); border-radius: 999px;
+    font-size: .85rem; background: #fff; color: var(--el-slate-900);
+    transition: border-color .12s;
+    &:focus { outline: none; border-color: var(--el-teal); }
+    &::placeholder { color: var(--el-slate-400); }
+  }
+}
+
+.result-count { font-size: .75rem; color: var(--el-slate-400); font-weight: 600; }
+
+// ── Groupes par section ───────────────────────────────────────────────────────
+
+.eleves-section-group { margin-bottom: 2rem; }
+
+.section-group-header {
+  display: flex; align-items: center; gap: .65rem; margin-bottom: .85rem;
+}
+
+.section-group-badge {
+  display: inline-flex; align-items: center; justify-content: center;
+  width: 34px; height: 34px; border-radius: 8px;
+  font-size: .72rem; font-weight: 900; color: #fff;
+  &.niveau-tps { background: #7c3aed; }
+  &.niveau-ps  { background: #2563eb; }
+  &.niveau-ms  { background: var(--el-teal); }
+  &.niveau-gs  { background: #d97706; }
+  &.niveau-none { background: var(--el-slate-400); }
+}
+
+.section-group-nom   { font-size: .95rem; font-weight: 800; color: var(--el-slate-900); }
+.section-group-count { font-size: .75rem; color: var(--el-slate-400); font-weight: 600; margin-left: auto; }
+
+// ── Grille élèves ─────────────────────────────────────────────────────────────
+
+.eleves-grid {
+  list-style: none; padding: 0; margin: 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(120px, 1fr));
+  gap: .85rem;
+}
+
+// ── Carte élève ───────────────────────────────────────────────────────────────
+
+.eleve-card-v2 {
+  a {
+    display: flex; flex-direction: column; align-items: center;
+    text-decoration: none; color: inherit;
+    background: #fff; border-radius: var(--el-radius);
+    box-shadow: var(--el-shadow); overflow: hidden;
+    transition: transform .15s, box-shadow .15s;
+    &:hover { transform: translateY(-3px); box-shadow: 0 6px 24px rgba(15,23,42,.1); }
+  }
+}
+
+.ec-top {
+  position: relative; width: 100%;
+  background: linear-gradient(135deg, #dbeafe 0%, #ede9fe 100%);
+  padding: 1.1rem 0 .75rem;
+  display: flex; align-items: center; justify-content: center;
+}
+
+.eleve-fille .ec-top { background: linear-gradient(135deg, #fce7f3 0%, #ede9fe 100%); }
+
+.ec-photo {
+  width: 60px; height: 60px; border-radius: 50%;
+  object-fit: cover; border: 3px solid rgba(255,255,255,.8);
+}
+
+.ec-avatar {
+  width: 60px; height: 60px; border-radius: 50%;
+  background: linear-gradient(135deg, #60a5fa, #818cf8);
+  display: flex; align-items: center; justify-content: center;
+  position: relative;
+}
+.eleve-fille .ec-avatar { background: linear-gradient(135deg, #f9a8d4, #c084fc); }
+
+.ec-silhouette {
+  width: 44px; height: 44px; position: absolute;
+}
+
+.ec-initiales {
+  font-size: .95rem; font-weight: 900; color: #fff;
+  position: relative; z-index: 1; letter-spacing: -.02em;
+}
+
+.ec-niveau-badge {
+  position: absolute; bottom: 4px; left: 50%; transform: translateX(-50%);
+  font-size: .58rem; font-weight: 800; white-space: nowrap;
+  background: rgba(0,0,0,.45); color: #fff;
+  padding: .1rem .4rem; border-radius: 20px;
+}
+
+.ec-cantine-badge {
+  position: absolute; top: 4px; right: 8px;
+  font-size: .85rem; background: #fff; border-radius: 50%;
+  width: 22px; height: 22px; display: flex; align-items: center; justify-content: center;
+  box-shadow: 0 1px 4px rgba(0,0,0,.15);
+}
+
+.ec-body {
+  padding: .55rem .6rem .7rem;
+  text-align: center; width: 100%;
+}
+
+.ec-prenom { font-size: .88rem; font-weight: 800; color: var(--el-slate-900); }
+.ec-nom    { font-size: .75rem; font-weight: 500; color: var(--el-slate-600); }
+.ec-age    { font-size: .68rem; color: var(--el-slate-400); margin-top: .15rem; }
+
+// ── Boutons ───────────────────────────────────────────────────────────────────
+
+.btn-primary {
+  padding: .6rem 1.25rem; background: var(--el-teal); color: #fff;
+  border: none; border-radius: 8px; font-size: .88rem; font-weight: 800;
+  cursor: pointer; transition: background .15s;
+  &:hover:not(:disabled) { background: #0b7a71; }
+  &:disabled { opacity: .5; cursor: not-allowed; }
+}
+
+.btn-secondary {
+  padding: .55rem 1.1rem; background: var(--el-slate-50); color: #475569;
+  border: 1.5px solid var(--el-slate-200); border-radius: 8px;
+  font-size: .88rem; font-weight: 700; cursor: pointer; transition: all .15s;
+  &:hover { border-color: var(--el-teal); color: var(--el-teal); }
+}
+
+.btn-sm { padding: .38rem .85rem; font-size: .78rem; }

@@ -1,0 +1,205 @@
+:host {
+  --ag-teal:   #0d9488;
+  --ag-indigo: #4f46e5;
+  --ag-red:    #dc2626;
+  --ag-amber:  #d97706;
+  --ag-blue:   #2563eb;
+  --ag-green:  #16a34a;
+  --ag-violet: #7c3aed;
+  --ag-slate-50:  #f8fafc;
+  --ag-slate-100: #f1f5f9;
+  --ag-slate-200: #e2e8f0;
+  --ag-slate-400: #94a3b8;
+  --ag-slate-600: #475569;
+  --ag-slate-900: #0f172a;
+  --ag-radius: 12px;
+  --ag-shadow: 0 1px 4px rgba(15,23,42,.06), 0 4px 16px rgba(15,23,42,.08);
+}
+
+.agenda {
+  max-width: 860px;
+  margin: 0 auto;
+  padding: 1.5rem;
+}
+
+// ── Header ────────────────────────────────────────────────────────────────────
+
+.agenda-header {
+  display: flex; align-items: center; justify-content: space-between;
+  gap: 1rem; margin-bottom: 1.5rem; flex-wrap: wrap;
+  h1 { font-size: 1.4rem; font-weight: 900; margin: 0; color: var(--ag-slate-900); letter-spacing: -.02em; }
+}
+
+.error, .success { padding: .65rem 1rem; border-radius: 8px; font-size: .85rem; font-weight: 600; margin-bottom: 1rem; }
+.error   { background: #fee2e2; color: #991b1b; }
+.success { background: #dcfce7; color: #166534; }
+.loading { color: var(--ag-slate-400); font-size: .88rem; padding: .5rem 0; }
+.empty   { color: var(--ag-slate-400); font-size: .88rem; font-style: italic; padding: 1.5rem 0; text-align: center; }
+
+// ── Formulaire ───────────────────────────────────────────────────────────────
+
+.evenement-form {
+  background: #fff; border-radius: var(--ag-radius);
+  box-shadow: var(--ag-shadow); padding: 1.25rem 1.5rem; margin-bottom: 1.5rem;
+  h2 { font-size: 1rem; font-weight: 800; margin: 0 0 1rem; color: var(--ag-slate-900); }
+}
+
+.form-row {
+  display: flex; gap: .85rem; flex-wrap: wrap;
+  margin-bottom: .75rem;
+  .form-group { flex: 1; min-width: 160px; }
+}
+
+.form-group {
+  display: flex; flex-direction: column; gap: .3rem;
+  label { font-size: .75rem; font-weight: 700; color: var(--ag-slate-600); }
+  input, select, textarea {
+    padding: .5rem .8rem; border: 1.5px solid var(--ag-slate-200);
+    border-radius: 8px; font-size: .85rem; background: var(--ag-slate-50);
+    color: var(--ag-slate-900); font-family: inherit;
+    transition: border-color .12s;
+    &:focus { outline: none; border-color: var(--ag-teal); box-shadow: 0 0 0 3px rgba(13,148,136,.1); }
+  }
+  textarea { resize: vertical; min-height: 70px; }
+}
+
+.form-check label { flex-direction: row; align-items: center; gap: .5rem; cursor: pointer; }
+
+.form-actions { display: flex; gap: .6rem; margin-top: .85rem; }
+
+// ── Barre filtre ──────────────────────────────────────────────────────────────
+
+.search-row {
+  display: flex; align-items: center; gap: .65rem; flex-wrap: wrap;
+}
+
+.search-bar {
+  flex: 1; min-width: 200px;
+  input {
+    width: 100%; padding: .5rem .9rem;
+    border: 1.5px solid var(--ag-slate-200); border-radius: 999px;
+    font-size: .85rem; background: #fff;
+    &:focus { outline: none; border-color: var(--ag-teal); }
+    &::placeholder { color: var(--ag-slate-400); }
+  }
+}
+
+.filter-tabs { display: flex; gap: .35rem; flex-wrap: wrap; }
+
+.tab-btn {
+  padding: .38rem .9rem; border-radius: 999px;
+  border: 1.5px solid var(--ag-slate-200); background: #fff;
+  font-size: .78rem; font-weight: 700; color: var(--ag-slate-400);
+  cursor: pointer; transition: all .12s;
+  &:hover  { border-color: var(--ag-teal); color: var(--ag-teal); }
+  &.active { background: var(--ag-teal); border-color: var(--ag-teal); color: #fff; }
+}
+
+.result-count { font-size: .75rem; color: var(--ag-slate-400); font-weight: 600; white-space: nowrap; }
+
+// ── Semaines ──────────────────────────────────────────────────────────────────
+
+.evenements-semaines { display: flex; flex-direction: column; gap: 1.5rem; }
+
+.semaine-group {}
+
+.semaine-label {
+  font-size: .7rem; font-weight: 800; color: var(--ag-slate-400);
+  text-transform: uppercase; letter-spacing: .08em;
+  margin-bottom: .65rem; padding-bottom: .35rem;
+  border-bottom: 1.5px solid var(--ag-slate-100);
+}
+
+.evenements-list { display: flex; flex-direction: column; gap: .55rem; }
+
+// ── Carte événement ───────────────────────────────────────────────────────────
+
+.evenement-card {
+  display: flex; align-items: flex-start; gap: .85rem;
+  background: #fff; border-radius: var(--ag-radius);
+  box-shadow: var(--ag-shadow); padding: .9rem 1rem;
+  border-left: 4px solid var(--ag-slate-200); transition: box-shadow .15s;
+  &:hover { box-shadow: 0 4px 20px rgba(15,23,42,.1); }
+
+  &--reunion    { border-left-color: var(--ag-indigo); }
+  &--sortie     { border-left-color: var(--ag-amber); }
+  &--ferie      { border-left-color: var(--ag-green); }
+  &--spectacle  { border-left-color: var(--ag-violet); }
+  &--formation  { border-left-color: var(--ag-blue); }
+  &--autre      { border-left-color: var(--ag-slate-400); }
+}
+
+// ── Date latérale ─────────────────────────────────────────────────────────────
+
+.evenement-left { flex-shrink: 0; }
+
+.evenement-date {
+  display: flex; flex-direction: column; align-items: center;
+  background: var(--ag-slate-50); border-radius: 8px;
+  padding: .45rem .55rem; min-width: 44px; border: 1px solid var(--ag-slate-200);
+}
+
+.ev-day   { font-size: 1.2rem; font-weight: 900; color: var(--ag-slate-900); line-height: 1; }
+.ev-month { font-size: .6rem; font-weight: 700; color: var(--ag-slate-400); text-transform: uppercase; }
+
+// ── Corps de l'événement ──────────────────────────────────────────────────────
+
+.evenement-body { flex: 1; min-width: 0; }
+
+.evenement-top { display: flex; gap: .35rem; flex-wrap: wrap; align-items: center; margin-bottom: .3rem; }
+
+// Badges type
+.evenement-type-badge {
+  font-size: .65rem; font-weight: 800; padding: .18rem .55rem;
+  border-radius: 20px; text-transform: uppercase; letter-spacing: .04em;
+  &.badge--type-reunion    { background: #ede9fe; color: #4f46e5; }
+  &.badge--type-sortie     { background: #fef3c7; color: #92400e; }
+  &.badge--type-ferie      { background: #dcfce7; color: #166534; }
+  &.badge--type-spectacle  { background: #f3e8ff; color: #7c3aed; }
+  &.badge--type-formation  { background: #dbeafe; color: #1e40af; }
+  &.badge--type-autre      { background: var(--ag-slate-100); color: var(--ag-slate-600); }
+}
+
+.evenement-dest-badge, .evenement-section-badge, .badge-visible {
+  font-size: .65rem; font-weight: 700; padding: .18rem .55rem; border-radius: 20px;
+}
+
+.evenement-dest-badge    { background: var(--ag-slate-100); color: var(--ag-slate-600); }
+.evenement-section-badge { background: #f0fdfa; color: var(--ag-teal); }
+.badge-visible           { background: #fef3c7; color: #92400e; }
+
+.evenement-titre  { font-size: .92rem; font-weight: 800; color: var(--ag-slate-900); }
+.evenement-heures { font-size: .75rem; color: var(--ag-slate-400); margin-top: .15rem; }
+.evenement-description { font-size: .82rem; color: var(--ag-slate-600); margin: .35rem 0 0; }
+
+// ── Actions ───────────────────────────────────────────────────────────────────
+
+.evenement-actions {
+  display: flex; gap: .35rem; flex-shrink: 0; align-items: flex-start;
+}
+
+.btn-icon {
+  width: 30px; height: 30px; border-radius: 8px;
+  background: var(--ag-slate-50); border: 1px solid var(--ag-slate-200);
+  cursor: pointer; font-size: .85rem; display: flex; align-items: center; justify-content: center;
+  transition: all .12s;
+  &:hover { background: var(--ag-slate-100); }
+  &--danger { &:hover { background: #fee2e2; border-color: #fecaca; } }
+}
+
+// ── Boutons ───────────────────────────────────────────────────────────────────
+
+.btn-primary {
+  padding: .6rem 1.25rem; background: var(--ag-teal); color: #fff;
+  border: none; border-radius: 8px; font-size: .88rem; font-weight: 800;
+  cursor: pointer; transition: background .15s;
+  &:hover:not(:disabled) { background: #0b7a71; }
+  &:disabled { opacity: .5; cursor: not-allowed; }
+}
+
+.btn-secondary {
+  padding: .55rem 1.05rem; background: var(--ag-slate-50); color: #475569;
+  border: 1.5px solid var(--ag-slate-200); border-radius: 8px;
+  font-size: .88rem; font-weight: 700; cursor: pointer; transition: all .15s;
+  &:hover { border-color: var(--ag-teal); color: var(--ag-teal); }
+}

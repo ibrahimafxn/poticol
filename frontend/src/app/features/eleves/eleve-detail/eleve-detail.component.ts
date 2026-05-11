@@ -15,6 +15,7 @@ import { ConsentsApiService, Consentement } from '../../../core/services/consent
   standalone: true,
   imports: [CommonModule, RouterLink],
   templateUrl: './eleve-detail.component.html',
+  styleUrls: ['./eleve-detail.component.scss'],
 })
 export class EleveDetailComponent implements OnInit {
   @Input() id!: string;

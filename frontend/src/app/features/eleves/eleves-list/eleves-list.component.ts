@@ -16,6 +16,7 @@ import { TranslationService } from '../../../core/services/translation.service';
   standalone: true,
   imports: [CommonModule, RouterLink, PaginationComponent],
   templateUrl: './eleves-list.component.html',
+  styleUrls: ['./eleves-list.component.scss'],
 })
 export class ElevesListComponent implements OnInit {
   private elevesApi   = inject(ElevesApiService);

@@ -19,6 +19,7 @@ type DestMode = 'PARENT' | 'ENSEIGNANT' | 'tous';
   standalone: true,
   imports: [CommonModule, PaginationComponent],
   templateUrl: './messages.component.html',
+  styleUrls: ['./messages.component.scss'],
 })
 export class MessagesComponent implements OnInit, OnDestroy {
   private messagesApi    = inject(MessagesApiService);

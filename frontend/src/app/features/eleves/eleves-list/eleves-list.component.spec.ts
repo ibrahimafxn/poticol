@@ -3,6 +3,7 @@ import { provideRouter } from '@angular/router';
 import { of, throwError } from 'rxjs';
 import { ElevesListComponent } from './eleves-list.component';
 import { ElevesApiService, Eleve } from '../../../core/services/eleves-api.service';
+import { SectionsApiService } from '../../../core/services/sections-api.service';
 import { AuthService } from '../../../core/auth/auth.service';
 
 const ELEVES: Eleve[] = [
@@ -12,18 +13,24 @@ const ELEVES: Eleve[] = [
 
 describe('ElevesListComponent', () => {
   let elevesApi: { getEleves: jest.Mock };
+  let sectionsApi: { getByEcole: jest.Mock };
   let authService: Partial<AuthService>;
 
   beforeEach(async () => {
-    elevesApi = { getEleves: jest.fn().mockReturnValue(of([])) };
-    authService = { hasRole: jest.fn().mockReturnValue(false) };
+    elevesApi   = { getEleves:   jest.fn().mockReturnValue(of([])) };
+    sectionsApi = { getByEcole:  jest.fn().mockReturnValue(of([])) };
+    authService = {
+      currentUser: jest.fn().mockReturnValue({ ecoleId: 'e1', userId: 'u1', roles: ['DIRECTEUR'] }),
+      hasRole:     jest.fn().mockReturnValue(false),
+    };
 
     await TestBed.configureTestingModule({
       imports: [ElevesListComponent],
       providers: [
         provideRouter([]),
-        { provide: ElevesApiService, useValue: elevesApi },
-        { provide: AuthService, useValue: authService },
+        { provide: ElevesApiService,   useValue: elevesApi },
+        { provide: SectionsApiService, useValue: sectionsApi },
+        { provide: AuthService,        useValue: authService },
       ],
     }).compileComponents();
   });

@@ -39,6 +39,7 @@ function colorFor(str: string): string {
   standalone: true,
   imports: [CommonModule, FormsModule, RouterLink],
   templateUrl: './annuaire.component.html',
+  styleUrls: ['./annuaire.component.scss'],
 })
 export class AnnuaireComponent implements OnInit {
   private auth = inject(AuthService);

@@ -16,6 +16,7 @@ import { TranslationService } from '../../core/services/translation.service';
   standalone: true,
   imports: [CommonModule, RouterLink],
   templateUrl: './sections.component.html',
+  styleUrls: ['./sections.component.scss'],
 })
 export class SectionsComponent implements OnInit {
   private sectionsApi     = inject(SectionsApiService);

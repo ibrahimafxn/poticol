@@ -18,6 +18,7 @@ import { TranslationService } from '../../core/services/translation.service';
   standalone: true,
   imports: [CommonModule, PaginationComponent],
   templateUrl: './agenda.component.html',
+  styleUrls: ['./agenda.component.scss'],
 })
 export class AgendaComponent implements OnInit {
   private agendaApi    = inject(AgendaApiService);
