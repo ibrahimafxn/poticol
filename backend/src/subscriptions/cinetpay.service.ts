@@ -1,4 +1,4 @@
-import { Injectable, Logger } from '@nestjs/common';
+import { Injectable, Logger, ServiceUnavailableException } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import axios from 'axios';
 
@@ -19,16 +19,26 @@ export interface CinetPayStatus {
 @Injectable()
 export class CinetPayService {
   private readonly logger  = new Logger(CinetPayService.name);
-  private readonly apiKey:  string;
-  private readonly siteId:  string;
+  private readonly apiKey:  string | null;
+  private readonly siteId:  string | null;
   private readonly notifyUrl: string;
   private readonly returnUrl: string;
 
   constructor(private readonly config: ConfigService) {
-    this.apiKey    = config.getOrThrow<string>('CINETPAY_API_KEY');
-    this.siteId    = config.getOrThrow<string>('CINETPAY_SITE_ID');
+    this.apiKey    = config.get<string>('CINETPAY_API_KEY')?.trim() || null;
+    this.siteId    = config.get<string>('CINETPAY_SITE_ID')?.trim() || null;
     this.notifyUrl = config.get<string>('APP_API_URL', 'http://localhost:3000') + '/api/v1/webhooks/cinetpay';
     this.returnUrl = config.get<string>('APP_URL', 'http://localhost:4200') + '/abonnement/confirmation';
+
+    if (!this.apiKey || !this.siteId) {
+      this.logger.warn('CinetPay désactivé: CINETPAY_API_KEY ou CINETPAY_SITE_ID manquant');
+    }
+  }
+
+  private assertConfigured(): void {
+    if (!this.apiKey || !this.siteId) {
+      throw new ServiceUnavailableException('CinetPay non configuré sur ce déploiement');
+    }
   }
 
   async initierPaiement(opts: {
@@ -39,6 +49,8 @@ export class CinetPayService {
     nomClient:     string;
     emailClient:   string;
   }): Promise<CinetPayInitResult> {
+    this.assertConfigured();
+
     const payload = {
       apikey:          this.apiKey,
       site_id:         this.siteId,
@@ -72,6 +84,8 @@ export class CinetPayService {
   }
 
   async verifierPaiement(transactionId: string): Promise<CinetPayStatus> {
+    this.assertConfigured();
+
     const { data } = await axios.post<{ status: string; message: string; data: Record<string, unknown> }>(
       CINETPAY_CHECK_URL,
       { apikey: this.apiKey, site_id: this.siteId, transaction_id: transactionId },

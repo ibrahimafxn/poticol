@@ -123,8 +123,8 @@ async function bootstrap() {
     });
   }
 
-  const port = parseInt(process.env.NEST_PORT ?? '3000', 10);
-  await app.listen(port);
+  const port = parseInt(process.env.PORT ?? process.env.NEST_PORT ?? '3000', 10);
+  await app.listen(port, '0.0.0.0');
 }
 
 bootstrap();
