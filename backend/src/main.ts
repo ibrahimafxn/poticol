@@ -4,6 +4,23 @@ import { DocumentBuilder, SwaggerModule } from '@nestjs/swagger';
 import helmet from 'helmet';
 import { AppModule } from './app.module';
 
+const DEFAULT_ALLOWED_ORIGINS = 'http://localhost:4200';
+const NATIVE_APP_ORIGINS = [
+  'capacitor://localhost',
+  'ionic://localhost',
+  'http://localhost',
+  'https://localhost',
+];
+
+function getAllowedOrigins(): string[] {
+  const configuredOrigins = (process.env.ALLOWED_ORIGINS ?? DEFAULT_ALLOWED_ORIGINS)
+    .split(',')
+    .map((origin) => origin.trim())
+    .filter(Boolean);
+
+  return Array.from(new Set([...configuredOrigins, ...NATIVE_APP_ORIGINS]));
+}
+
 async function bootstrap() {
   const app = await NestFactory.create(AppModule, {
     logger: ['error', 'warn', 'log'],
@@ -34,16 +51,14 @@ async function bootstrap() {
   );
 
   // ── CORS strict ────────────────────────────────────────────────────────
-  const allowedOrigins = (process.env.ALLOWED_ORIGINS ?? 'http://localhost:4200')
-    .split(',')
-    .map((o) => o.trim());
+  const allowedOrigins = getAllowedOrigins();
 
   app.enableCors({
     origin: (origin: string | undefined, callback: (err: Error | null, allow?: boolean) => void) => {
       // autoriser les appels sans origin (scripts, Postman, curl)
       if (!origin) return callback(null, true);
       if (allowedOrigins.includes(origin)) return callback(null, true);
-      callback(new Error(`CORS: origine non autorisée — ${origin}`));
+      callback(null, false);
     },
     methods:          ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'],
     allowedHeaders:   ['Content-Type', 'Authorization', 'X-Request-ID'],

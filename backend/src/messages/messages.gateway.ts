@@ -8,12 +8,27 @@ import { Server, Socket } from 'socket.io';
 import { JwtService } from '@nestjs/jwt';
 import { ConfigService } from '@nestjs/config';
 
+const DEFAULT_ALLOWED_ORIGINS = 'http://localhost:4200';
+const NATIVE_APP_ORIGINS = [
+  'capacitor://localhost',
+  'ionic://localhost',
+  'http://localhost',
+  'https://localhost',
+];
+
+function getAllowedOrigins(): string[] {
+  const configuredOrigins = (process.env.ALLOWED_ORIGINS ?? DEFAULT_ALLOWED_ORIGINS)
+    .split(',')
+    .map((origin) => origin.trim())
+    .filter(Boolean);
+
+  return Array.from(new Set([...configuredOrigins, ...NATIVE_APP_ORIGINS]));
+}
+
 @WebSocketGateway({
   namespace: 'messages',
   cors: {
-    origin: (process.env.ALLOWED_ORIGINS ?? 'http://localhost:4200')
-      .split(',')
-      .map((o) => o.trim()),
+    origin: getAllowedOrigins(),
     credentials: true,
   },
 })
