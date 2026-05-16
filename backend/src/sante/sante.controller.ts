@@ -13,7 +13,9 @@ import { SanteService } from './sante.service';
 import { UpdateSanteDto } from './dto/update-sante.dto';
 import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
 import { RolesGuard } from '../auth/guards/roles.guard';
+import { TenantGuard } from '../auth/guards/tenant.guard';
 import { Roles } from '../auth/decorators/roles.decorator';
+import { CurrentEcole } from '../auth/decorators/current-ecole.decorator';
 import { Role } from '../common/enums/roles.enum';
 import { LogsService } from '../logs/logs.service';
 import { ActionLog } from '../logs/journal-acces.schema';
@@ -25,7 +27,7 @@ interface AuthRequest {
 }
 
 @Controller('api/v1/eleves/:id/sante')
-@UseGuards(JwtAuthGuard, RolesGuard)
+@UseGuards(JwtAuthGuard, RolesGuard, TenantGuard)
 export class SanteController {
   constructor(
     private readonly santeService: SanteService,
@@ -33,12 +35,16 @@ export class SanteController {
   ) {}
 
   /**
-   * GET — Directeur et Enseignant uniquement
+   * GET — Directeur et Enseignant uniquement (isolation par école)
    */
   @Get()
   @Roles(Role.DIRECTEUR, Role.ENSEIGNANT, Role.ADMIN)
-  async getSante(@Param('id') id: string, @Request() req: AuthRequest) {
-    const result = await this.santeService.getSante(id);
+  async getSante(
+    @Param('id') id: string,
+    @CurrentEcole() ecoleId: string,
+    @Request() req: AuthRequest,
+  ) {
+    const result = await this.santeService.getSante(id, ecoleId);
     this.logsService.log(ActionLog.ACCESS_SANTE, `eleve:${id}`, {
       userId:    req.user.userId,
       userEmail: req.user.email,
@@ -50,13 +56,18 @@ export class SanteController {
   }
 
   /**
-   * PUT — Directeur uniquement
+   * PUT — Directeur uniquement (isolation par école)
    */
   @Put()
   @Roles(Role.DIRECTEUR, Role.ADMIN)
   @HttpCode(HttpStatus.OK)
-  async updateSante(@Param('id') id: string, @Body() dto: UpdateSanteDto, @Request() req: AuthRequest) {
-    const result = await this.santeService.updateSante(id, dto);
+  async updateSante(
+    @Param('id') id: string,
+    @Body() dto: UpdateSanteDto,
+    @CurrentEcole() ecoleId: string,
+    @Request() req: AuthRequest,
+  ) {
+    const result = await this.santeService.updateSante(id, dto, ecoleId);
     this.logsService.log(ActionLog.UPDATE_SANTE, `eleve:${id}`, {
       userId:    req.user.userId,
       userEmail: req.user.email,

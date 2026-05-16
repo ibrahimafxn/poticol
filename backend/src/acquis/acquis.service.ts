@@ -1,4 +1,4 @@
-import { Injectable } from '@nestjs/common';
+import { Injectable, ForbiddenException, NotFoundException } from '@nestjs/common';
 import { InjectModel } from '@nestjs/mongoose';
 import { Model, Types } from 'mongoose';
 import { Acquis, AcquisDocument, NiveauMaitrise } from './acquis.schema';
@@ -15,12 +15,34 @@ export class AcquisService {
     private notifService: NotificationsService,
   ) {}
 
-  async remove(id: string) {
+  async remove(id: string, ecoleId?: string) {
+    if (ecoleId) {
+      const acquis = await this.acquisModel.findById(id).select('ecoleId').lean().exec();
+      if (!acquis) throw new NotFoundException('Acquis introuvable');
+      if (acquis.ecoleId.toString() !== ecoleId) {
+        throw new ForbiddenException('Accès refusé : école non autorisée');
+      }
+    }
     await this.acquisModel.findByIdAndDelete(id).exec();
     return { deleted: true };
   }
 
-  async findByEleve(eleveId: string, periode?: string) {
+  async findByEleve(eleveId: string, periode?: string, parentId?: string, ecoleId?: string) {
+    // Vérification école : l'élève doit appartenir à l'école du token
+    if (ecoleId) {
+      const eleve = await this.eleveModel
+        .findById(eleveId).select('ecoleId').lean().exec();
+      if (!eleve) throw new NotFoundException('Élève introuvable');
+      if (eleve.ecoleId.toString() !== ecoleId) {
+        throw new ForbiddenException('Accès refusé : école non autorisée');
+      }
+    }
+    if (parentId) {
+      const eleve = await this.eleveModel
+        .findOne({ _id: new Types.ObjectId(eleveId), parentIds: new Types.ObjectId(parentId) })
+        .select('_id').lean().exec();
+      if (!eleve) throw new ForbiddenException('Accès refusé à cet élève');
+    }
     const filter: Record<string, unknown> = { eleveId: new Types.ObjectId(eleveId) };
     if (periode) filter.periode = periode;
     return this.acquisModel.find(filter).sort({ domaine: 1, competence: 1 }).lean().exec();
@@ -184,7 +206,15 @@ export class AcquisService {
     }).exec();
   }
 
-  async getSynthese(eleveId: string, periode: string) {
+  async getSynthese(eleveId: string, periode: string, ecoleId?: string) {
+    if (ecoleId) {
+      const eleve = await this.eleveModel
+        .findById(eleveId).select('ecoleId').lean().exec();
+      if (!eleve) throw new NotFoundException('Élève introuvable');
+      if (eleve.ecoleId.toString() !== ecoleId) {
+        throw new ForbiddenException('Accès refusé : école non autorisée');
+      }
+    }
     const items = await this.acquisModel
       .find({ eleveId: new Types.ObjectId(eleveId), periode })
       .lean()

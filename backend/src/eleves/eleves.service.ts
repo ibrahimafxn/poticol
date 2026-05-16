@@ -11,6 +11,7 @@ import { CreateEleveDto } from './dto/create-eleve.dto';
 import { UpdateEleveDto } from './dto/update-eleve.dto';
 import { Role } from '../common/enums/roles.enum';
 import { UploadService } from '../upload/upload.service';
+import { SectionAccessService } from '../sections/section-access.service';
 
 interface RequestUser {
   userId: string;
@@ -22,6 +23,7 @@ export class ElevesService {
   constructor(
     @InjectModel(Eleve.name) private eleveModel: Model<EleveDocument>,
     private uploadService: UploadService,
+    private sectionAccessService: SectionAccessService,
   ) {}
 
   async findAll(user: RequestUser, ecoleId: string) {
@@ -35,13 +37,27 @@ export class ElevesService {
       filter.parentIds = new Types.ObjectId(user.userId);
     }
 
+    // ENSEIGNANT / ATSEM : limité aux élèves de ses sections
+    if (user.roles.includes(Role.ENSEIGNANT) || user.roles.includes(Role.ATSEM)) {
+      const sectionIds = await this.sectionAccessService.getSectionIdsForUser(user.userId, user.roles, ecoleId);
+      if (sectionIds !== null) {
+        filter.sectionId = sectionIds.length > 0
+          ? { $in: sectionIds.map((id) => new Types.ObjectId(id)) }
+          : { $in: [] }; // aucune section assignée → aucun résultat
+      }
+    }
+
     const eleves = await this.eleveModel.find(filter).lean().exec();
     return this.attachPhotoUrls(eleves);
   }
 
-  async findOne(id: string, user: RequestUser) {
+  async findOne(id: string, user: RequestUser, ecoleId?: string) {
     const eleve = await this.eleveModel.findById(id).lean().exec();
     if (!eleve) throw new NotFoundException('Élève introuvable');
+
+    if (ecoleId && eleve.ecoleId.toString() !== ecoleId) {
+      throw new ForbiddenException('Accès refusé : école non autorisée');
+    }
 
     if (
       user.roles.includes(Role.PARENT) &&
@@ -63,38 +79,47 @@ export class ElevesService {
     return eleve.save();
   }
 
-  async update(id: string, dto: UpdateEleveDto) {
+  async update(id: string, dto: UpdateEleveDto, ecoleId: string) {
+    const existing = await this.eleveModel.findById(id).select('ecoleId').lean().exec();
+    if (!existing) throw new NotFoundException('Élève introuvable');
+    if (existing.ecoleId.toString() !== ecoleId) throw new ForbiddenException('Accès refusé');
     const eleve = await this.eleveModel
       .findByIdAndUpdate(id, dto, { returnDocument: 'after' })
       .lean()
       .exec();
-    if (!eleve) throw new NotFoundException('Élève introuvable');
     return eleve;
   }
 
-  async setCantine(id: string, inscrit: boolean) {
+  async setCantine(id: string, inscrit: boolean, ecoleId: string) {
+    const existing = await this.eleveModel.findById(id).select('ecoleId').lean().exec();
+    if (!existing) throw new NotFoundException('Élève introuvable');
+    if (existing.ecoleId.toString() !== ecoleId) throw new ForbiddenException('Accès refusé');
     const eleve = await this.eleveModel
       .findByIdAndUpdate(id, { inscritCantine: inscrit }, { returnDocument: 'after' })
       .lean()
       .exec();
-    if (!eleve) throw new NotFoundException('Élève introuvable');
     return eleve;
   }
 
-  async archive(id: string) {
+  async archive(id: string, ecoleId: string) {
+    const existing = await this.eleveModel.findById(id).select('ecoleId').lean().exec();
+    if (!existing) throw new NotFoundException('Élève introuvable');
+    if (existing.ecoleId.toString() !== ecoleId) throw new ForbiddenException('Accès refusé');
     const eleve = await this.eleveModel
       .findByIdAndUpdate(id, { actif: false }, { returnDocument: 'after' })
       .lean()
       .exec();
-    if (!eleve) throw new NotFoundException('Élève introuvable');
     return eleve;
   }
 
   // ── Personnes autorisées retrait ─────────────────────────────────────────
 
-  async getPersonnesAutorisees(eleveId: string) {
+  async getPersonnesAutorisees(eleveId: string, ecoleId?: string) {
     const eleve = await this.eleveModel.findById(eleveId).lean().exec();
     if (!eleve) throw new NotFoundException('Élève introuvable');
+    if (ecoleId && eleve.ecoleId.toString() !== ecoleId) {
+      throw new ForbiddenException('Accès refusé : école non autorisée');
+    }
     return Promise.all(
       (eleve.personnesAutorisees ?? []).map(async (p) => ({
         ...p,
@@ -107,9 +132,13 @@ export class ElevesService {
     eleveId: string,
     dto: { prenom: string; nom: string; telephone?: string; lienAvecEnfant: string },
     file?: Express.Multer.File,
+    ecoleId?: string,
   ) {
     const eleve = await this.eleveModel.findById(eleveId).exec();
     if (!eleve) throw new NotFoundException('Élève introuvable');
+    if (ecoleId && eleve.ecoleId.toString() !== ecoleId) {
+      throw new ForbiddenException('Accès refusé : école non autorisée');
+    }
 
     let photoMinioPath: string | null = null;
     if (file) {
@@ -128,12 +157,15 @@ export class ElevesService {
     } as never);
 
     await eleve.save();
-    return this.getPersonnesAutorisees(eleveId);
+    return this.getPersonnesAutorisees(eleveId, ecoleId);
   }
 
-  async removePersonneAutorisee(eleveId: string, personneId: string) {
+  async removePersonneAutorisee(eleveId: string, personneId: string, ecoleId?: string) {
     const eleve = await this.eleveModel.findById(eleveId).exec();
     if (!eleve) throw new NotFoundException('Élève introuvable');
+    if (ecoleId && eleve.ecoleId.toString() !== ecoleId) {
+      throw new ForbiddenException('Accès refusé : école non autorisée');
+    }
 
     const personne = eleve.personnesAutorisees?.find(
       (p) => (p as unknown as { _id: Types.ObjectId })._id.toString() === personneId,
@@ -150,9 +182,12 @@ export class ElevesService {
     return { deleted: true };
   }
 
-  async uploadPhotoPersonne(eleveId: string, personneId: string, file: Express.Multer.File) {
+  async uploadPhotoPersonne(eleveId: string, personneId: string, file: Express.Multer.File, ecoleId?: string) {
     const eleve = await this.eleveModel.findById(eleveId).exec();
     if (!eleve) throw new NotFoundException('Élève introuvable');
+    if (ecoleId && eleve.ecoleId.toString() !== ecoleId) {
+      throw new ForbiddenException('Accès refusé : école non autorisée');
+    }
 
     const idx = (eleve.personnesAutorisees ?? []).findIndex(
       (p) => (p as unknown as { _id: Types.ObjectId })._id.toString() === personneId,

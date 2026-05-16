@@ -1,4 +1,4 @@
-import { Injectable, NotFoundException } from '@nestjs/common';
+import { Injectable, NotFoundException, ForbiddenException } from '@nestjs/common';
 import { InjectModel } from '@nestjs/mongoose';
 import { Model } from 'mongoose';
 import { Eleve, EleveDocument } from '../eleves/eleve.schema';
@@ -12,9 +12,12 @@ export class SanteService {
     private crypto: CryptoService,
   ) {}
 
-  async getSante(eleveId: string) {
+  async getSante(eleveId: string, ecoleId?: string) {
     const eleve = await this.eleveModel.findById(eleveId).lean().exec();
     if (!eleve) throw new NotFoundException('Élève introuvable');
+    if (ecoleId && eleve.ecoleId.toString() !== ecoleId) {
+      throw new ForbiddenException('Accès refusé : école non autorisée');
+    }
 
     if (!eleve.sante) return null;
 
@@ -27,9 +30,12 @@ export class SanteService {
     };
   }
 
-  async updateSante(eleveId: string, dto: UpdateSanteDto) {
+  async updateSante(eleveId: string, dto: UpdateSanteDto, ecoleId?: string) {
     const eleve = await this.eleveModel.findById(eleveId).exec();
     if (!eleve) throw new NotFoundException('Élève introuvable');
+    if (ecoleId && eleve.ecoleId.toString() !== ecoleId) {
+      throw new ForbiddenException('Accès refusé : école non autorisée');
+    }
 
     eleve.sante = {
       allergies:      this.crypto.encryptIfPresent(dto.allergies ?? null),
