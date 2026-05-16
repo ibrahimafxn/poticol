@@ -3,7 +3,13 @@ import { HydratedDocument } from 'mongoose';
 
 export type SchoolDocument = HydratedDocument<School>;
 
-export type TypeEtablissement = 'maternelle' | 'primaire' | 'college';
+export type TypeEtablissement =
+  | 'prescolaire'   // crèche/garderie
+  | 'maternelle'    // TPS/PS/MS/GS
+  | 'primaire'      // CP1→CM2
+  | 'college'       // 6e→3e
+  | 'lycee'         // 2nde→Tle (général/technique/professionnel)
+  | 'mixte';        // établissement couvrant plusieurs cycles (très fréquent en CI)
 export type StatutEcole = 'trial' | 'active' | 'suspended';
 
 @Schema({ timestamps: true, collection: 'schools' })
@@ -17,7 +23,11 @@ export class School {
   @Prop({ required: true, default: 'CI' })
   pays: string;
 
-  @Prop({ required: true, enum: ['maternelle', 'primaire', 'college'], default: 'maternelle' })
+  @Prop({
+    required: true,
+    enum: ['prescolaire', 'maternelle', 'primaire', 'college', 'lycee', 'mixte'],
+    default: 'maternelle',
+  })
   typeEtablissement: TypeEtablissement;
 
   @Prop({ required: true, unique: true, lowercase: true })
@@ -37,6 +47,20 @@ export class School {
 
   @Prop({ type: String, default: null })
   adresse: string | null;
+
+  // Requis STATMEN — fiche signalétique de l'établissement
+  @Prop({
+    required: false,
+    enum: ['prive_laic', 'prive_catholique', 'prive_protestant', 'prive_musulman', 'public', 'communautaire'],
+    default: 'prive_laic',
+  })
+  typeGestion: string;
+
+  @Prop({ type: String, default: null })
+  numeroAgrement: string | null;
+
+  @Prop({ type: String, default: null })
+  codeIepp: string | null;
 
   @Prop({ type: String, default: null, index: true })
   setupToken: string | null;

@@ -19,7 +19,7 @@ export class CreateSectionDto {
   @IsOptional()
   @IsNumber()
   @Min(1)
-  @Max(40)
+  @Max(80)
   capacite?: number;
 
   @IsString()

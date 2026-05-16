@@ -32,8 +32,14 @@ export class MailService {
     typeEtablissement: string;
   }): Promise<void> {
     const setupUrl = `${this.appUrl}/setup-compte?token=${opts.setupToken}`;
-    const typeLabel = opts.typeEtablissement === 'maternelle' ? 'maternelle'
-      : opts.typeEtablissement === 'primaire' ? 'primaire' : 'collège';
+    const typeLabel = ({
+      prescolaire: 'préscolaire',
+      maternelle:  'maternelle',
+      primaire:    'primaire',
+      college:     'collège',
+      lycee:       'lycée',
+      mixte:       'établissement mixte',
+    } as Record<string, string>)[opts.typeEtablissement] ?? opts.typeEtablissement;
 
     const html = `
 <!DOCTYPE html>

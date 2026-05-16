@@ -41,10 +41,30 @@ import { SubscriptionsModule } from './subscriptions/subscriptions.module';
 import { PostsDuJourModule } from './posts-du-jour/posts-du-jour.module';
 import { PointageModule } from './pointage/pointage.module';
 import { DevicesModule } from './devices/devices.module';
+import { SmsModule } from './sms/sms.module';
+import { FraisModule } from './frais/frais.module';
+import { TeacherProfileModule } from './teacher-profile/teacher-profile.module';
+import { FacilityModule } from './facility/facility.module';
+import { StatmenModule } from './statmen/statmen.module';
+import { EvaluationsModule } from './evaluations/evaluations.module';
+import { BullModule } from '@nestjs/bull';
+import { ScheduleModule } from '@nestjs/schedule';
 
 @Module({
   imports: [
     ConfigModule.forRoot({ isGlobal: true }),
+    ScheduleModule.forRoot(),
+    BullModule.forRootAsync({
+      imports: [ConfigModule],
+      inject: [ConfigService],
+      useFactory: (config: ConfigService) => ({
+        redis: {
+          host: config.get<string>('REDIS_HOST', 'localhost'),
+          port: config.get<number>('REDIS_PORT', 6379),
+          password: config.get<string>('REDIS_PASSWORD'),
+        },
+      }),
+    }),
     MongooseModule.forRootAsync({
       imports: [ConfigModule],
       inject: [ConfigService],
@@ -88,6 +108,12 @@ import { DevicesModule } from './devices/devices.module';
     PostsDuJourModule,
     PointageModule,
     DevicesModule,
+    SmsModule,
+    FraisModule,
+    TeacherProfileModule,
+    FacilityModule,
+    StatmenModule,
+    EvaluationsModule,
   ],
   controllers: [AppController],
   providers: [

@@ -94,11 +94,12 @@
 
 | ID    | Titre                                              | Priorité | Description                                                                                                                                |
 |-------|----------------------------------------------------|----------|--------------------------------------------------------------------------------------------------------------------------------------------|
-| CI-01 | Étendre `typeEtablissement` (lycée)                 | 🔴 Haute | Ajouter `lycee` à l'enum `school.schema.ts` (actuellement : `maternelle` / `primaire` / `college`)                                          |
-| CI-02 | Niveaux scolaires CI dynamiques                    | 🔴 Haute | Modèle Niveau (PS/MS/GS/CP1/CP2/CE1/CE2/CM1/CM2/6e/5e/4e/3e/2nde/1ère/Tle) — remplacer enum codé en dur                                  |
-| CI-03 | Notes chiffrées /20 + moyennes trimestrielles      | 🔴 Haute | Module `evaluations` parallèle à `acquis` pour primaire/secondaire CI : matière, coefficient, notes, moyenne trimestrielle, classement     |
-| CI-04 | Bulletin DECO/MENA-CI                              | 🟠 Moy.  | Modèle PDF officiel ministériel (à valider avec la DECO — Direction des Examens et Concours)                                              |
+| ~~CI-01~~ | ~~Étendre `typeEtablissement` (lycée)~~        | ✅ Fait  | Enum étendu : `prescolaire` / `maternelle` / `primaire` / `college` / `lycee` / `mixte`. Label FR dans mail.service — 2026-05-16            |
+| ~~CI-02~~ | ~~Niveaux scolaires CI complets~~              | ✅ Fait  | `NiveauSection` étendu : TPS→GS, CP1→CM2, 6e→3e, 2nde→Tle. Enum `CycleScolaire` + mapping `NIVEAU_TO_CYCLE`. Capacité max 80 (classes publiques CI) — 2026-05-16 |
+| ~~CI-03~~ | ~~Module Évaluations (notes /20)~~             | ✅ Fait  | Schema Evaluation (matière, type, note, barème, coefficient, trimestre T1/T2/T3), service avec moyennes pondérées + classement, controller RBAC, 11 tests unitaires — 2026-05-16 |
+| CI-04 | Bulletin DECO/MENA-CI (PDF)                        | 🔴 Haute | Modèle PDF officiel ministériel (PDFKit). Header établissement + tableau matières/moyennes/coef/rang + appréciation. À valider DECO        |
 | CI-05 | Conseils de classe & appréciations multi-matières  | 🟠 Moy.  | Workflow de validation des bulletins, signature numérique du chef d'établissement                                                          |
+| CI-15 | Référentiel matières par cycle (CI)                | 🟠 Moy.  | Liste officielle des matières + coefficients par cycle (primaire CEPE, collège BEPC, lycée série A/C/D). Actuellement matière = champ libre |
 
 ### Sprint CI-2 — Vie scolaire & paiements
 
