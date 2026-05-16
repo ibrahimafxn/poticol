@@ -79,14 +79,15 @@ async function bootstrap() {
   // ── Swagger / OpenAPI ───────────────────────────────────────────────────
   if (process.env.NODE_ENV !== 'production') {
     const config = new DocumentBuilder()
-      .setTitle('ENT Maternelle Bamako — API')
+      .setTitle('Doniso ENT — API')
       .setDescription(
-        'API REST de l\'ENT pour école maternelle (Bamako, Mali). ' +
+        'API REST de l\'ENT Doniso pour les établissements scolaires de Côte d\'Ivoire. ' +
         'Toutes les routes sont protégées par JWT Bearer. ' +
-        'Données sensibles chiffrées AES-256-GCM.',
+        'Données sensibles chiffrées AES-256-GCM. ' +
+        'Conforme RGPD et loi ivoirienne 2013-450 (ARTCI).',
       )
       .setVersion('1.0')
-      .setContact('Direction technique', '', 'admin@ent-maternelle.ml')
+      .setContact('Direction technique', '', 'admin@doniso.ci')
       .setLicense('Propriétaire', '')
       .addBearerAuth(
         { type: 'http', scheme: 'bearer', bearerFormat: 'JWT', in: 'header' },

@@ -28,7 +28,7 @@ Responsable d'une ou plusieurs classes (PS, MS, GS). Saisit les présences, éva
 
 ## 🧹 ATSEM (Agent Territorial Spécialisé des Écoles Maternelles)
 
-Assiste l'enseignant en classe. Peut saisir les présences et consulter les informations sanitaires des élèves.
+Assiste l'enseignant en classe. Peut saisir les présences et consulter la liste des élèves de sa section. **Note :** l'accès aux données médicales (Santé/PAI) est réservé aux ENSEIGNANTS/DIRECTEURS/ADMIN dans l'implémentation actuelle ; à élargir si politique d'établissement l'exige.
 
 **Exemple :** L'ATSEM qui accompagne la classe PS le matin.
 
@@ -61,16 +61,19 @@ Crée les comptes, configure l'école, gère les accès. Accès total.
 | Fonctionnalité     | Admin | Directeur | Enseignant | ATSEM | Parent       |
 |--------------------|:-----:|:---------:|:----------:|:-----:|:------------:|
 | Tableau de bord    | ✅    | ✅        | ❌         | ❌    | ❌           |
-| Élèves (tous)      | ✅    | ✅        | ✅         | ✅    | Ses enfants  |
+| Élèves (liste)     | ✅    | ✅        | ✅ section | ✅ section | Ses enfants |
 | Sections           | ✅    | ✅        | ❌         | ❌    | ❌           |
 | Présences          | ✅    | ✅        | ✅         | ✅    | ❌           |
-| Acquis             | ✅    | ✅        | ✅         | ❌    | Ses enfants  |
+| Acquis (saisie)    | ✅    | ✅        | ✅         | ❌    | ❌           |
+| Acquis (synthèse)  | ✅    | ✅        | ✅         | ✅    | Ses enfants  |
 | Portfolio          | ✅    | ✅        | ✅         | ❌    | Ses enfants  |
-| Santé              | ✅    | ✅        | ✅         | ✅    | ❌           |
+| Santé              | ✅    | ✅        | ✅         | ❌    | ❌           |
 | Messages           | ✅    | ✅        | ✅         | ✅    | ✅           |
 | Agenda             | ✅    | ✅        | ✅         | ✅    | ✅           |
 | Inscriptions       | ✅    | ✅        | ❌         | ❌    | ❌           |
 | Référentiel        | ✅    | ✅        | ❌         | ❌    | ❌           |
+
+> **Source de vérité** : cette matrice reflète les décorateurs `@Roles` du backend NestJS. Les guides utilisateurs et le README en dérivent. Toute évolution se fait d'abord dans le code, puis la matrice est mise à jour.
 
 ---
 

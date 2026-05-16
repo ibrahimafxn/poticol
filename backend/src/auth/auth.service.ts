@@ -97,7 +97,7 @@ export class AuthService {
 
   generateTotpSecret(): { secret: string; otpauthUrl: string } {
     const secret = generateSecret();
-    const otpauthUrl = `otpauth://totp/ENT%20Maternelle%20Bamako:user?secret=${secret}&issuer=ENT%20Maternelle%20Bamako`;
+    const otpauthUrl = `otpauth://totp/Doniso%20ENT:user?secret=${secret}&issuer=Doniso%20ENT`;
     return { secret, otpauthUrl };
   }
 
@@ -127,5 +127,15 @@ export class AuthService {
     });
 
     return { access_token, refresh_token, expires_in: 28_800 }; // 8h en secondes
+  }
+
+  async updateMe(userId: string, patch: { telephone?: string; smsOptIn?: boolean }) {
+    const allowed: Record<string, unknown> = {};
+    if (patch.telephone !== undefined) allowed.telephone = patch.telephone || null;
+    if (patch.smsOptIn  !== undefined) allowed.smsOptIn  = patch.smsOptIn;
+    return this.userModel
+      .findByIdAndUpdate(userId, { $set: allowed }, { new: true })
+      .select('email telephone smsOptIn nom prenom roles')
+      .lean();
   }
 }

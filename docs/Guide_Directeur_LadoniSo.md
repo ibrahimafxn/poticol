@@ -472,7 +472,7 @@ Cliquer sur un créneau existant pour l'**éditer** ou le **supprimer**.
 
 ## 13. Santé et PAI
 
-> **Accès :** Enseignants, ATSEM, Directeurs uniquement (données confidentielles)
+> **Accès :** Enseignants, Directeurs et Admin uniquement (données confidentielles, accès journalisé Art. 30 RGPD)
 
 La rubrique **Santé** regroupe les informations médicales importantes pour la sécurité des enfants.
 
@@ -555,7 +555,7 @@ Cliquer sur **+ Nouvel utilisateur** :
 | Rôle | Description |
 |------|-------------|
 | **ENSEIGNANT** | Accès à sa section, présences, acquis, portfolio |
-| **ATSEM** | Accès présences et santé |
+| **ATSEM** | Accès présences et liste élèves de sa section |
 | **DIRECTEUR** | Accès complet à toutes les rubriques |
 | **ADMIN** | Accès système complet |
 
@@ -664,7 +664,7 @@ Appuyer sur **Entrée** ou cliquer sur l'icône de recherche pour lancer. Les r�
 | Messages | ✅ | ✅ | ✅ | ✅ | ✅ |
 | Agenda (création) | ✅ | ✅ | ✅ | ❌ | 👁️ |
 | Emploi du temps | ✅ | ✅ | ✅ | ❌ | ❌ |
-| Santé | ✅ | ✅ | ✅ | ✅ | ❌ |
+| Santé | ✅ | ✅ | ✅ | ❌ | ❌ |
 | Galerie (ajout) | ✅ | ✅ | ✅ | ❌ | 👁️ |
 | Utilisateurs | ✅ | ✅ | ❌ | ❌ | ❌ |
 | Référentiel | ✅ | ✅ | ❌ | ❌ | ❌ |

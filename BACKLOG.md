@@ -69,7 +69,60 @@
 
 ## En cours (In Progress)
 
-Aucun item en cours — tout le backlog planifié est terminé.
+### Sprint Sécurité / Multi-tenant (2026-05-16)
+
+| ID     | Titre                                                | Priorité | Description                                                                                                                                  |
+|--------|------------------------------------------------------|----------|----------------------------------------------------------------------------------------------------------------------------------------------|
+| ~~SEC-01~~ | ~~Isolation multi-tenant module Santé~~          | ✅ Fait  | TenantGuard + filtre `ecoleId` dans `getSante`/`updateSante`. Empêche tout accès cross-tenant aux données médicales chiffrées — 2026-05-16   |
+| ~~SEC-02~~ | ~~Isolation multi-tenant module Élèves~~         | ✅ Fait  | `findOne` + routes "personnes autorisées" vérifient `ecoleId` du token contre celui de l'élève — 2026-05-16                                  |
+| ~~SEC-03~~ | ~~Isolation multi-tenant module Acquis~~         | ✅ Fait  | `findByEleve`, `getSynthese`, `remove` appliquent le filtre `ecoleId` — 2026-05-16                                                           |
+| ~~SEC-04~~ | ~~Fix audit log Messages (ACCESS_MESSAGE)~~     | ✅ Fait  | Ajout `ActionLog.ACCESS_MESSAGE` ; corrige un `ACCESS_SANTE` mal posé qui polluait le registre RGPD Art. 30 — 2026-05-16                    |
+| ~~SEC-05~~ | ~~Fix STATMEN req.user.ecole_id → ecoleId~~     | ✅ Fait  | Correction de la lecture du JWT payload (snake_case → camelCase). L'export ministériel XLSX est de nouveau fonctionnel — 2026-05-16        |
+| ~~SEC-06~~ | ~~TenantGuard sur module Frais~~                | ✅ Fait  | Ajout `TenantGuard` au FraisController + correction `req.user.sub` → `userId` — 2026-05-16                                                  |
+| SEC-07 | Audit cross-tenant E2E (ENT/PARENT/ENSEIGNANT)       | 🔴 Haute | Tests E2E qui tentent d'accéder à des ressources d'autres écoles via les IDs — doit toujours renvoyer 403 (matrice complète)                |
+| SEC-08 | MFA obligatoire pour DIRECTEUR/ADMIN/ENSEIGNANT      | 🔴 Haute | Actuellement `mfa_verified = !mfaSecret` (true si non configurée). Force la configuration MFA à la première connexion pour ces rôles        |
+| SEC-09 | Blocklist Redis pour refresh tokens                  | 🟠 Moy.  | Permettre la révocation côté serveur des tokens (en cas de compromission ou de licenciement)                                                |
+| SEC-10 | Rate-limit dédié sur `/auth/login` (5 req / 5 min)   | 🟠 Moy.  | Renforcer contre brute-force, indépendamment du throttler global 100req/min                                                                  |
+| SEC-11 | Renommage Bamako → Côte d'Ivoire                     | ✅ Fait  | Swagger title, description, TOTP issuer, README, export.service, rgpd.service.registre — 2026-05-16                                          |
+| SEC-12 | Alignement docs RBAC (ATSEM, README, Guide directeur)| ✅ Fait  | Synchronisation utilisateurs.md / Guide_Directeur / README sur la matrice de rôles réelle du backend — 2026-05-16                            |
+
+---
+
+## Backlog stratégique — Adaptation Côte d'Ivoire
+
+### Sprint CI-1 — Identité produit & extension niveaux scolaires
+
+| ID    | Titre                                              | Priorité | Description                                                                                                                                |
+|-------|----------------------------------------------------|----------|--------------------------------------------------------------------------------------------------------------------------------------------|
+| CI-01 | Étendre `typeEtablissement` (lycée)                 | 🔴 Haute | Ajouter `lycee` à l'enum `school.schema.ts` (actuellement : `maternelle` / `primaire` / `college`)                                          |
+| CI-02 | Niveaux scolaires CI dynamiques                    | 🔴 Haute | Modèle Niveau (PS/MS/GS/CP1/CP2/CE1/CE2/CM1/CM2/6e/5e/4e/3e/2nde/1ère/Tle) — remplacer enum codé en dur                                  |
+| CI-03 | Notes chiffrées /20 + moyennes trimestrielles      | 🔴 Haute | Module `evaluations` parallèle à `acquis` pour primaire/secondaire CI : matière, coefficient, notes, moyenne trimestrielle, classement     |
+| CI-04 | Bulletin DECO/MENA-CI                              | 🟠 Moy.  | Modèle PDF officiel ministériel (à valider avec la DECO — Direction des Examens et Concours)                                              |
+| CI-05 | Conseils de classe & appréciations multi-matières  | 🟠 Moy.  | Workflow de validation des bulletins, signature numérique du chef d'établissement                                                          |
+
+### Sprint CI-2 — Vie scolaire & paiements
+
+| ID    | Titre                                              | Priorité | Description                                                                                                                                |
+|-------|----------------------------------------------------|----------|--------------------------------------------------------------------------------------------------------------------------------------------|
+| CI-06 | Discipline (retards, billets, sanctions)           | 🟠 Moy.  | Module vie scolaire avec workflow surveillant général                                                                                       |
+| CI-07 | Mobile Money intégration (Orange / MTN / Wave)     | 🔴 Haute | Module paiement frais scolaires en mobile money (80%+ des paiements en CI)                                                                  |
+| CI-08 | SMS opérateurs CI (Orange / MTN / Moov)            | 🟠 Moy.  | Compléter `sms/` avec passerelles locales CI                                                                                                |
+| CI-09 | Transport scolaire                                  | 🟢 Basse | Tracking optionnel des bus, fiche conducteur                                                                                                |
+
+### Sprint CI-3 — Pilotage ministériel
+
+| ID    | Titre                                              | Priorité | Description                                                                                                                                |
+|-------|----------------------------------------------------|----------|--------------------------------------------------------------------------------------------------------------------------------------------|
+| CI-10 | Vue consolidée IEPP / DRENA / National             | 🔴 Haute | Dashboard agrégé par circonscription scolaire (effectifs, taux présence, résultats examens) à destination MENA-CI                          |
+| CI-11 | Suivi candidats examens nationaux                  | 🟠 Moy.  | Modules CEPE (primaire), BEPC (collège), BAC (lycée) — inscriptions, résultats, archivage                                                  |
+| CI-12 | Référentiel pédagogique officiel CI                | 🔴 Haute | Importer les programmes officiels CI (préscolaire, primaire, secondaire) — remplacer les compétences génériques maternelle                |
+
+### Sprint CI-4 — Conformité juridique
+
+| ID    | Titre                                              | Priorité | Description                                                                                                                                |
+|-------|----------------------------------------------------|----------|--------------------------------------------------------------------------------------------------------------------------------------------|
+| CI-13 | Mentions légales ARTCI complètes                   | 🟠 Moy.  | Page `/mentions-legales` avec références loi 2013-450, identification DPO, droits utilisateurs CI                                          |
+| CI-14 | Procédure de déclaration ARTCI                     | 🟠 Moy.  | Documenter le formalisme de déclaration des traitements auprès de l'ARTCI                                                                  |
 
 ---
 

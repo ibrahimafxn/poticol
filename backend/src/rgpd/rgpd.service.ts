@@ -119,7 +119,7 @@ export class RgpdService {
         .text('Règlement (UE) 2016/679 — Droit à la portabilité des données personnelles', 50, 82, { align: 'center', width: 495 });
       doc.moveDown(0.3);
       doc.fontSize(9).font('Helvetica').fillColor('#555')
-        .text(`Responsable de traitement : Direction ENT Maternelle LadoniSô`, { align: 'left' })
+        .text(`Responsable de traitement : Direction Donisô ENT`, { align: 'left' })
         .text(`Date de génération : ${new Date().toLocaleDateString('fr-FR', { day: 'numeric', month: 'long', year: 'numeric' })}`)
         .text(`Identifiant interne élève : ${eleveId}`);
       doc.moveDown(0.5);
@@ -315,7 +315,7 @@ export class RgpdService {
   /** Art.30 — Registre des traitements */
   getRegistre() {
     return {
-      responsable:  'Direction ENT Maternelle Bamako',
+      responsable:  'Direction Donisô ENT',
       dpo:          'À désigner',
       traitements:  REGISTRE,
       dateMAJ:      '2026-03-21',
