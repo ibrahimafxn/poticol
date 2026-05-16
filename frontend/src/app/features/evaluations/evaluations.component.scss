@@ -1,0 +1,226 @@
+.evaluations {
+  max-width: 1100px;
+  margin: 0 auto;
+  padding: 1.5rem;
+
+  .page-header {
+    margin-bottom: 1.5rem;
+
+    h1 {
+      margin: 0 0 0.25rem;
+      font-size: 1.75rem;
+    }
+
+    .hint {
+      color: #666;
+      font-size: 0.9rem;
+      margin: 0;
+
+      a { color: #1565c0; }
+    }
+  }
+
+  .alert {
+    padding: 0.75rem 1rem;
+    border-radius: 6px;
+    margin-bottom: 1rem;
+    font-size: 0.95rem;
+
+    &.alert-error   { background: #ffebee; color: #c62828; border-left: 4px solid #c62828; }
+    &.alert-success { background: #e8f5e9; color: #2e7d32; border-left: 4px solid #2e7d32; }
+  }
+
+  .card {
+    background: #fff;
+    border-radius: 12px;
+    padding: 1.25rem;
+    margin-bottom: 1rem;
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.08);
+  }
+
+  .card-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 1rem;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+
+    h2 { margin: 0; font-size: 1.1rem; }
+  }
+
+  .filters {
+    display: flex;
+    gap: 1rem;
+    flex-wrap: wrap;
+
+    label {
+      display: flex;
+      flex-direction: column;
+      font-size: 0.85rem;
+      font-weight: 500;
+      color: #555;
+      min-width: 180px;
+      gap: 0.25rem;
+
+      select, input {
+        padding: 0.5rem 0.65rem;
+        border: 1px solid #ddd;
+        border-radius: 6px;
+        font-size: 0.95rem;
+        background: #fff;
+      }
+    }
+  }
+
+  .eleve-grid {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+  }
+
+  .eleve-chip {
+    padding: 0.5rem 0.85rem;
+    border: 1px solid #ddd;
+    background: #fafafa;
+    border-radius: 20px;
+    cursor: pointer;
+    font-size: 0.9rem;
+    transition: background 0.15s, border-color 0.15s;
+
+    &:hover { background: #e3f2fd; border-color: #90caf9; }
+
+    &.selected {
+      background: #1565c0;
+      color: #fff;
+      border-color: #1565c0;
+      font-weight: 600;
+    }
+  }
+
+  .matiere-block {
+    margin-bottom: 1rem;
+
+    h3 {
+      margin: 0 0 0.5rem;
+      font-size: 1rem;
+      color: #1565c0;
+      border-bottom: 1px solid #e0e0e0;
+      padding-bottom: 0.25rem;
+    }
+  }
+
+  .notes-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 0.92rem;
+
+    th, td {
+      padding: 0.5rem 0.75rem;
+      text-align: left;
+      border-bottom: 1px solid #f0f0f0;
+    }
+
+    th {
+      background: #fafafa;
+      font-weight: 600;
+      color: #555;
+      font-size: 0.85rem;
+    }
+
+    td.num {
+      text-align: right;
+      font-variant-numeric: tabular-nums;
+    }
+
+    tbody tr:hover { background: #fafafa; }
+  }
+
+  .muted { color: #888; font-style: italic; }
+
+  // Boutons
+  .btn {
+    padding: 0.5rem 1rem;
+    border: 1px solid #ddd;
+    background: #fff;
+    border-radius: 6px;
+    cursor: pointer;
+    font-size: 0.9rem;
+
+    &:hover:not(:disabled) { background: #fafafa; }
+    &:disabled { opacity: 0.5; cursor: not-allowed; }
+
+    &.btn-primary {
+      background: #1565c0;
+      color: #fff;
+      border-color: #1565c0;
+      &:hover:not(:disabled) { background: #0d47a1; }
+    }
+
+    &.btn-danger {
+      background: #ffebee;
+      color: #c62828;
+      border-color: #ffcdd2;
+      &:hover:not(:disabled) { background: #ffcdd2; }
+    }
+
+    &.btn-sm {
+      padding: 0.25rem 0.5rem;
+      font-size: 0.85rem;
+    }
+  }
+
+  // Modal de saisie
+  .modal-backdrop {
+    position: fixed;
+    inset: 0;
+    background: rgba(0, 0, 0, 0.5);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    z-index: 1000;
+    padding: 1rem;
+  }
+
+  .modal {
+    background: #fff;
+    border-radius: 12px;
+    padding: 1.5rem;
+    max-width: 600px;
+    width: 100%;
+    box-shadow: 0 8px 32px rgba(0, 0, 0, 0.2);
+
+    h2 { margin: 0 0 1rem; font-size: 1.2rem; }
+  }
+
+  .form-grid {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 0.75rem;
+
+    label {
+      display: flex;
+      flex-direction: column;
+      font-size: 0.85rem;
+      font-weight: 500;
+      color: #555;
+      gap: 0.25rem;
+
+      &.full { grid-column: span 2; }
+
+      input, select, textarea {
+        padding: 0.5rem 0.65rem;
+        border: 1px solid #ddd;
+        border-radius: 6px;
+        font-size: 0.95rem;
+      }
+    }
+  }
+
+  .form-actions {
+    display: flex;
+    justify-content: flex-end;
+    gap: 0.5rem;
+    margin-top: 1rem;
+  }
+}

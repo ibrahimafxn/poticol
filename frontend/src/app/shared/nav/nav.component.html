@@ -1,5 +1,5 @@
 <!-- Bouton hamburger (mobile) -->
-<button class="nav-hamburger" (click)="toggleNav()" [attr.aria-label]="navOpen() ? ts.t('nav.fermerMenu') : ts.t('nav.ouvrirMenu')">
+<button type="button" class="nav-hamburger" (click)="toggleNav()" [attr.aria-label]="navOpen() ? ts.t('nav.fermerMenu') : ts.t('nav.ouvrirMenu')">
   <span></span><span></span><span></span>
 </button>
 
@@ -91,6 +91,18 @@
         <span class="nav-icon">🎯</span> {{ ts.t('nav.acquis') }}
       </a>
     </li>
+    @if (isEnseignant() || isDirecteurOrAdmin()) {
+      <li>
+        <a routerLink="/evaluations" routerLinkActive="active">
+          <span class="nav-icon">📝</span> Évaluations
+        </a>
+      </li>
+    }
+    <li>
+      <a routerLink="/bulletin-trimestre" routerLinkActive="active">
+        <span class="nav-icon">📄</span> Bulletin trimestriel
+      </a>
+    </li>
     <!-- Portfolio temporairement masqué (S9-02) -->
     <!-- <li><a routerLink="/portfolio" routerLinkActive="active"><span class="nav-icon">📁</span> {{ ts.t('nav.portfolio') }}</a></li> -->
     <li>
@@ -111,13 +123,20 @@
     </li>
     @if (isEnseignant()) {
       <li>
-        <a routerLink="/vie-quotidienne" routerLinkActive="active">
-          <span class="nav-icon">📋</span> Comptes rendus
+        <a routerLink="/suivi-journalier" routerLinkActive="active">
+          <span class="nav-icon">📸</span> Suivi journalier
         </a>
       </li>
       <li>
         <a routerLink="/referentiel" routerLinkActive="active">
           <span class="nav-icon">📚</span> {{ ts.t('nav.referentiel') }}
+        </a>
+      </li>
+    }
+    @if (isDirecteurOrAdmin()) {
+      <li>
+        <a routerLink="/pointage" routerLinkActive="active">
+          <span class="nav-icon">🕐</span> Pointage
         </a>
       </li>
     }
@@ -130,6 +149,16 @@
       <li>
         <a routerLink="/utilisateurs" routerLinkActive="active">
           <span class="nav-icon">👥</span> {{ ts.t('nav.utilisateurs') }}
+        </a>
+      </li>
+      <li>
+        <a routerLink="/frais" routerLinkActive="active">
+          <span class="nav-icon">💰</span> Frais scolaires
+        </a>
+      </li>
+      <li>
+        <a routerLink="/sms-settings" routerLinkActive="active">
+          <span class="nav-icon">💬</span> Notifications SMS
         </a>
       </li>
       <li>
@@ -205,17 +234,22 @@
   </ul>
 
   <!-- Langue -->
-  <button class="nav-dark-toggle" (click)="toggleLang()">
+    <button type="button" class="nav-dark-toggle" (click)="toggleLang()">
     🌐 {{ ts.langLabel() }}
   </button>
 
   <!-- Mode sombre -->
-  <button class="nav-dark-toggle" (click)="toggleDark()">
+  <button type="button" class="nav-dark-toggle" (click)="toggleDark()">
     {{ darkMode() ? '☀️' : '🌙' }} {{ ts.t(darkMode() ? 'nav.modeClair' : 'nav.modeSombre') }}
   </button>
 
+  <!-- Profil -->
+  <a routerLink="/profil" routerLinkActive="active" class="nav-profil">
+    <span>👤</span> Mon profil
+  </a>
+
   <!-- Déconnexion -->
-  <button class="nav-logout" (click)="logout()">
+  <button type="button" class="nav-logout" (click)="logout()">
     <span>🚪</span> {{ ts.t('nav.deconnexion') }}
   </button>
 

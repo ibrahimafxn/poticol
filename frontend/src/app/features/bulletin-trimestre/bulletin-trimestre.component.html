@@ -1,0 +1,138 @@
+<div class="page bulletin-trimestre">
+  <header class="page-header no-print">
+    <h1>📄 Bulletin Trimestriel</h1>
+    <p class="hint">Système éducatif ivoirien — notes /20 par trimestre.</p>
+  </header>
+
+  @if (error()) {
+    <div class="alert alert-error no-print">{{ error() }}</div>
+  }
+
+  <!-- Sélecteurs (cachés à l'impression) -->
+  <section class="filters card no-print">
+    <label>
+      Élève
+      <select [value]="selectedEleve()" (change)="selectEleve($any($event.target).value)">
+        <option value="">— choisir —</option>
+        @for (e of eleves(); track e._id) {
+          <option [value]="e._id">{{ e.prenom }} {{ e.nom }}</option>
+        }
+      </select>
+    </label>
+
+    <label>
+      Trimestre
+      <select [value]="selectedTrimestre()" (change)="onTrimestreChange($any($event.target).value)">
+        @for (t of trimestres; track t) {
+          <option [value]="t">{{ trimestreLabels[t] }}</option>
+        }
+      </select>
+    </label>
+
+    <label>
+      Année scolaire
+      <input type="text" [value]="anneeScol()" (change)="anneeScol.set($any($event.target).value)" placeholder="2025-2026" />
+    </label>
+
+    <button
+      class="btn btn-primary"
+      [disabled]="!selectedEleve() || loading()"
+      (click)="loadBulletin()"
+    >
+      Charger le bulletin
+    </button>
+  </section>
+
+  @if (loading()) {
+    <p class="muted no-print">Chargement…</p>
+  }
+
+  <!-- Bulletin proprement dit -->
+  @if (bulletin(); as b) {
+    <article class="bulletin">
+      <!-- En-tête (style officiel) -->
+      <header class="bulletin-header">
+        <div class="entete-gauche">
+          <strong>RÉPUBLIQUE DE CÔTE D'IVOIRE</strong>
+          <span class="devise">Union – Discipline – Travail</span>
+          <span class="ministere">Ministère de l'Éducation Nationale et de l'Alphabétisation</span>
+        </div>
+        <div class="entete-centre">
+          <h2>Bulletin Scolaire</h2>
+          <span>{{ trimestreLabels[selectedTrimestre()] }} — Année scolaire {{ b.anneeScol }}</span>
+        </div>
+      </header>
+
+      <!-- Identité élève -->
+      <section class="identite">
+        <div><span class="label">Nom &amp; Prénoms :</span> <strong>{{ eleveLabel(b.eleveId) }}</strong></div>
+        <div><span class="label">Classe :</span> {{ sectionLabel(b.eleveId) }}</div>
+      </section>
+
+      <!-- Tableau des notes par matière -->
+      @if (b.parMatiere.length === 0) {
+        <p class="muted">Aucune évaluation enregistrée pour ce trimestre.</p>
+      } @else {
+        <table class="table-matieres">
+          <thead>
+            <tr>
+              <th class="col-matiere">Matière</th>
+              <th class="col-num">Nb notes</th>
+              <th class="col-num">Moyenne /20</th>
+              <th class="col-num">Coef.</th>
+              <th class="col-num">Total</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (m of b.parMatiere; track m.matiere) {
+              <tr>
+                <td>{{ m.matiere }}</td>
+                <td class="col-num">{{ m.notes }}</td>
+                <td class="col-num"><strong>{{ m.moyenne | number:'1.0-2' }}</strong></td>
+                <td class="col-num">{{ m.coefficient }}</td>
+                <td class="col-num">{{ (m.moyenne * m.coefficient) | number:'1.0-2' }}</td>
+              </tr>
+            }
+          </tbody>
+        </table>
+
+        <!-- Synthèse globale -->
+        <section class="synthese" [class]="mentionClass()">
+          <div class="moyenne-bloc">
+            <span class="label">Moyenne générale</span>
+            <span class="moyenne-valeur">{{ b.moyenneGenerale | number:'1.0-2' }} / 20</span>
+          </div>
+          <div class="mention-bloc">
+            <span class="label">Mention</span>
+            <span class="mention-valeur">{{ mentionLabel() }}</span>
+          </div>
+          @if (b.rang !== null && b.effectifClasse !== null) {
+            <div class="rang-bloc">
+              <span class="label">Rang</span>
+              <span class="rang-valeur">{{ b.rang }}<sup>{{ b.rang === 1 ? 'er' : 'e' }}</sup> / {{ b.effectifClasse }}</span>
+            </div>
+          }
+        </section>
+
+        <!-- Pied de bulletin -->
+        <footer class="bulletin-footer">
+          <div class="signature">
+            <div class="signature-bloc">
+              <span class="signature-label">Le Directeur</span>
+              <div class="signature-zone"></div>
+            </div>
+            <div class="signature-bloc">
+              <span class="signature-label">Visa des parents</span>
+              <div class="signature-zone"></div>
+            </div>
+          </div>
+        </footer>
+      }
+
+      <!-- Bouton imprimer (caché à l'impression) -->
+      <div class="actions no-print">
+        <button class="btn btn-primary" (click)="imprimer()">🖨 Imprimer le bulletin</button>
+      </div>
+    </article>
+  }
+</div>

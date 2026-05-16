@@ -1,0 +1,202 @@
+<div class="page evaluations">
+  <header class="page-header">
+    <h1>📝 Évaluations &amp; Notes</h1>
+    <p class="hint">
+      Saisie des notes pour le primaire et le secondaire (système ivoirien /20).
+      Pour la maternelle, utilisez l'onglet <a routerLink="/acquis">Acquis</a>.
+    </p>
+  </header>
+
+  @if (error()) {
+    <div class="alert alert-error">{{ error() }}</div>
+  }
+  @if (success()) {
+    <div class="alert alert-success">{{ success() }}</div>
+  }
+
+  <!-- Sélecteurs -->
+  <section class="filters card">
+    <label>
+      Section
+      <select [value]="selectedSection()" (change)="onSectionChange($any($event.target).value)">
+        <option value="">— choisir —</option>
+        @for (s of visibleSections(); track s._id) {
+          <option [value]="s._id">{{ s.nom }} ({{ s.niveau }})</option>
+        }
+      </select>
+    </label>
+
+    <label>
+      Trimestre
+      <select [value]="selectedTrimestre()" (change)="onTrimestreChange($any($event.target).value)">
+        @for (t of trimestres; track t) {
+          <option [value]="t">{{ trimestreLabels[t] }}</option>
+        }
+      </select>
+    </label>
+
+    <label>
+      Année scolaire
+      <input type="text" [value]="anneeScol()" (change)="anneeScol.set($any($event.target).value)" placeholder="2025-2026" />
+    </label>
+  </section>
+
+  <!-- Liste élèves -->
+  @if (selectedSection() && elevesSection().length > 0) {
+    <section class="card">
+      <h2>Élèves de la classe ({{ elevesSection().length }})</h2>
+      <div class="eleve-grid">
+        @for (e of elevesSection(); track e._id) {
+          <button
+            class="eleve-chip"
+            [class.selected]="selectedEleve() === e._id"
+            (click)="selectEleve(e._id)"
+          >
+            <span class="eleve-name">{{ e.prenom }} {{ e.nom }}</span>
+          </button>
+        }
+      </div>
+    </section>
+  }
+
+  <!-- Notes de l'élève -->
+  @if (selectedEleve()) {
+    <section class="card">
+      <div class="card-header">
+        <h2>
+          {{ eleveLabel(selectedEleve()) }} —
+          {{ trimestreLabels[selectedTrimestre()] }} ({{ anneeScol() }})
+        </h2>
+        @if (canEdit()) {
+          <button class="btn btn-primary" (click)="openForm()">+ Saisir une note</button>
+        }
+      </div>
+
+      @if (loading()) {
+        <p class="muted">Chargement…</p>
+      } @else if (evaluations().length === 0) {
+        <p class="muted">Aucune note saisie pour ce trimestre.</p>
+      } @else {
+        <div class="matiere-list">
+          @for (group of parMatiere(); track group.matiere) {
+            <article class="matiere-block">
+              <h3>{{ group.matiere }}</h3>
+              <table class="notes-table">
+                <thead>
+                  <tr>
+                    <th>Date</th>
+                    <th>Type</th>
+                    <th>Note</th>
+                    <th>Barème</th>
+                    <th>Coef.</th>
+                    <th>/20</th>
+                    @if (canEdit()) { <th></th> }
+                  </tr>
+                </thead>
+                <tbody>
+                  @for (ev of group.evals; track ev._id) {
+                    <tr>
+                      <td>{{ ev.dateEval | date:'shortDate' }}</td>
+                      <td>{{ typeLabels[ev.type] }}</td>
+                      <td class="num"><strong>{{ ev.note | number:'1.0-2' }}</strong></td>
+                      <td class="num">{{ ev.bareme }}</td>
+                      <td class="num">{{ ev.coefficient }}</td>
+                      <td class="num">{{ noteSur20(ev) | number:'1.0-2' }}</td>
+                      @if (canEdit()) {
+                        <td>
+                          <button class="btn btn-danger btn-sm" (click)="deleteEvaluation(ev)" title="Supprimer">🗑</button>
+                        </td>
+                      }
+                    </tr>
+                  }
+                </tbody>
+              </table>
+            </article>
+          }
+        </div>
+      }
+    </section>
+  }
+
+  <!-- Formulaire de saisie -->
+  @if (showForm()) {
+    <div class="modal-backdrop" (click)="closeForm()">
+      <div class="modal" (click)="$event.stopPropagation()">
+        <h2>Nouvelle note — {{ eleveLabel(form().eleveId) }}</h2>
+
+        <div class="form-grid">
+          <label>
+            Matière
+            <input
+              type="text"
+              [value]="form().matiere"
+              (input)="form.update(f => ({ ...f, matiere: $any($event.target).value }))"
+              placeholder="ex: Mathématiques, Français…"
+            />
+          </label>
+
+          <label>
+            Type
+            <select
+              [value]="form().type"
+              (change)="form.update(f => ({ ...f, type: $any($event.target).value }))"
+            >
+              @for (t of types; track t) {
+                <option [value]="t">{{ typeLabels[t] }}</option>
+              }
+            </select>
+          </label>
+
+          <label>
+            Note
+            <input
+              type="number"
+              min="0"
+              [max]="form().bareme"
+              step="0.25"
+              [value]="form().note"
+              (input)="form.update(f => ({ ...f, note: +$any($event.target).value }))"
+            />
+          </label>
+
+          <label>
+            Barème
+            <input
+              type="number"
+              min="1"
+              [value]="form().bareme"
+              (input)="form.update(f => ({ ...f, bareme: +$any($event.target).value || 20 }))"
+            />
+          </label>
+
+          <label>
+            Coefficient
+            <input
+              type="number"
+              min="0"
+              step="0.5"
+              [value]="form().coefficient"
+              (input)="form.update(f => ({ ...f, coefficient: +$any($event.target).value || 1 }))"
+            />
+          </label>
+
+          <label class="full">
+            Commentaire (optionnel)
+            <textarea
+              rows="2"
+              [value]="form().commentaire"
+              (input)="form.update(f => ({ ...f, commentaire: $any($event.target).value }))"
+            ></textarea>
+          </label>
+        </div>
+
+        <div class="form-actions">
+          <button class="btn" (click)="closeForm()" [disabled]="saving()">Annuler</button>
+          <button class="btn btn-primary" (click)="saveEvaluation()" [disabled]="saving()">
+            {{ saving() ? 'Enregistrement…' : 'Enregistrer' }}
+          </button>
+        </div>
+      </div>
+    </div>
+  }
+</div>

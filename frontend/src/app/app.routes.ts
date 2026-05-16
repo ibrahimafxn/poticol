@@ -52,6 +52,18 @@ export const routes: Routes = [
     loadComponent: () =>
       import('./features/acquis/acquis.component').then((m) => m.AcquisComponent),
   },
+  {
+    path: 'evaluations',
+    canActivate: [authGuard],
+    loadComponent: () =>
+      import('./features/evaluations/evaluations.component').then((m) => m.EvaluationsComponent),
+  },
+  {
+    path: 'bulletin-trimestre',
+    canActivate: [authGuard],
+    loadComponent: () =>
+      import('./features/bulletin-trimestre/bulletin-trimestre.component').then((m) => m.BulletinTrimestreComponent),
+  },
   // Portfolio temporairement désactivé (S9-02) — composant conservé pour réactivation
   // { path: 'portfolio', canActivate: [authGuard], loadComponent: () => import('./features/portfolio/portfolio.component').then((m) => m.PortfolioComponent) },
   {
@@ -111,6 +123,24 @@ export const routes: Routes = [
     canActivate: [authGuard],
     loadComponent: () =>
       import('./features/utilisateurs/utilisateurs.component').then((m) => m.UtilisateursComponent),
+  },
+  {
+    path: 'sms-settings',
+    canActivate: [authGuard],
+    loadComponent: () =>
+      import('./features/sms-settings/sms-settings.component').then((m) => m.SmsSettingsComponent),
+  },
+  {
+    path: 'profil',
+    canActivate: [authGuard],
+    loadComponent: () =>
+      import('./features/profil/profil.component').then((m) => m.ProfilComponent),
+  },
+  {
+    path: 'frais',
+    canActivate: [authGuard],
+    loadComponent: () =>
+      import('./features/frais/frais.component').then((m) => m.FraisComponent),
   },
   {
     path: 'emploi-du-temps',
@@ -219,6 +249,14 @@ export const routes: Routes = [
     // Route publique — pas de canActivate
     loadComponent: () =>
       import('./features/galerie-partage/galerie-partage.component').then((m) => m.GaleriePartageComponent),
+  },
+  {
+    path: 'confidentialite',
+    // Route publique — pas de canActivate
+    loadComponent: () =>
+      import('./features/politique-confidentialite/politique-confidentialite.component').then(
+        (m) => m.PolitiqueConfidentialiteComponent,
+      ),
   },
   {
     path: 'abonnement',

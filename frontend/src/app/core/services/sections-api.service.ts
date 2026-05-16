@@ -2,11 +2,35 @@ import { Injectable, inject } from '@angular/core';
 import { HttpClient, HttpParams } from '@angular/common/http';
 import { environment } from '../../../environments/environment';
 
+/** Niveaux scolaires du système éducatif ivoirien — préscolaire → terminale. */
+export type NiveauSection =
+  | 'TPS' | 'PS' | 'MS' | 'GS'                              // Maternelle
+  | 'CP1' | 'CP2' | 'CE1' | 'CE2' | 'CM1' | 'CM2'           // Primaire
+  | '6e' | '5e' | '4e' | '3e'                               // Collège
+  | '2nde' | '1ere' | 'Tle';                                // Lycée
+
+export type CycleScolaire = 'maternelle' | 'primaire' | 'college' | 'lycee';
+
+export const NIVEAU_TO_CYCLE: Record<NiveauSection, CycleScolaire> = {
+  TPS: 'maternelle', PS: 'maternelle', MS: 'maternelle', GS: 'maternelle',
+  CP1: 'primaire', CP2: 'primaire', CE1: 'primaire',
+  CE2: 'primaire', CM1: 'primaire', CM2: 'primaire',
+  '6e': 'college', '5e': 'college', '4e': 'college', '3e': 'college',
+  '2nde': 'lycee', '1ere': 'lycee', 'Tle': 'lycee',
+};
+
+export const NIVEAUX_PAR_CYCLE: Record<CycleScolaire, NiveauSection[]> = {
+  maternelle: ['TPS', 'PS', 'MS', 'GS'],
+  primaire:   ['CP1', 'CP2', 'CE1', 'CE2', 'CM1', 'CM2'],
+  college:    ['6e', '5e', '4e', '3e'],
+  lycee:      ['2nde', '1ere', 'Tle'],
+};
+
 export interface Section {
   _id: string;
   ecoleId: string;
   nom: string;
-  niveau: 'PS' | 'MS' | 'GS' | 'TPS';
+  niveau: NiveauSection;
   enseignantId?: string | null;
   capacite: number;
   anneeScol: string;
@@ -16,7 +40,7 @@ export interface Section {
 export interface CreateSectionDto {
   ecoleId: string;
   nom: string;
-  niveau: 'PS' | 'MS' | 'GS' | 'TPS';
+  niveau: NiveauSection;
   enseignantId?: string;
   capacite: number;
   anneeScol: string;

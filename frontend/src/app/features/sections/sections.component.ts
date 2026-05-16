@@ -9,6 +9,7 @@ import { ReferentielApiService, CompetenceRef } from '../../core/services/refere
 import { PresencesApiService, PresenceStats, PresenceRecord } from '../../core/services/presences-api.service';
 import { UtilisateursApiService, UtilisateurStaff } from '../../core/services/utilisateurs-api.service';
 import { smartFilter } from '../../shared/utils/smart-filter';
+import { currentSchoolYear } from '../../shared/utils/school-year';
 import { TranslationService } from '../../core/services/translation.service';
 
 @Component({
@@ -58,7 +59,7 @@ export class SectionsComponent implements OnInit {
 
   nom = signal('');
   niveau = signal<'PS' | 'MS' | 'GS' | 'TPS'>('PS');
-  anneeScol = signal('2025-2026');
+  anneeScol = signal(currentSchoolYear());
   capacite = signal(25);
 
   loading = signal(false);
@@ -125,8 +126,14 @@ export class SectionsComponent implements OnInit {
       switchMap((eleves) => {
         this.detailEleves.set(eleves);
         const eleveIds = eleves.map((e) => e._id);
+        // Référentiel actuellement limité à la maternelle : ne filtrer par niveau
+        // que pour TPS/PS/MS/GS ; les niveaux primaire/secondaire utiliseront le
+        // module Évaluations à la place.
+        const niveauMat = (['TPS', 'PS', 'MS', 'GS'] as const).find(
+          (n) => n === (section.niveau as string),
+        );
         return forkJoin({
-          competences: this.referentielApi.getAll(this.ecoleId, section.niveau),
+          competences: this.referentielApi.getAll(this.ecoleId, niveauMat),
           stats: this.presencesApi.getStats(this.ecoleId, firstOfMonth, today, eleveIds),
           presences: this.presencesApi.getByDate(this.ecoleId, this.presenceDate()),
         });
