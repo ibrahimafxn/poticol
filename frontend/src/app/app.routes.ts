@@ -119,6 +119,12 @@ export const routes: Routes = [
       import('./features/referentiel/referentiel.component').then((m) => m.ReferentielComponent),
   },
   {
+    path: 'config-ecole',
+    canActivate: [authGuard],
+    loadComponent: () =>
+      import('./features/config-ecole/config-ecole.component').then((m) => m.ConfigEcoleComponent),
+  },
+  {
     path: 'utilisateurs',
     canActivate: [authGuard],
     loadComponent: () =>

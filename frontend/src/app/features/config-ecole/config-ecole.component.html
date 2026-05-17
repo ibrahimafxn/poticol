@@ -1,0 +1,157 @@
+<div class="page config-ecole">
+  <header class="page-header">
+    <h1>⚙️ Configuration de l'école</h1>
+    <p class="hint">
+      Pré-remplissez les programmes officiels MENA-CI pour les cycles enseignés
+      par votre établissement, puis personnalisez librement les matières et
+      coefficients selon votre projet pédagogique.
+    </p>
+  </header>
+
+  @if (error()) {
+    <div class="alert alert-error">{{ error() }}</div>
+  }
+  @if (success()) {
+    <div class="alert alert-success">{{ success() }}</div>
+  }
+
+  <!-- ÉTAPE 1 : choix des cycles -->
+  <section class="card">
+    <h2>1. Cycles enseignés</h2>
+    <p class="muted">
+      Cochez les cycles correspondant à votre école. Le bouton initialise les
+      programmes officiels associés.
+    </p>
+
+    <div class="cycles-grid">
+      @for (c of cycles; track c) {
+        <label class="cycle-card" [class.active]="cycleEstActif(c)">
+          <input
+            type="checkbox"
+            [checked]="cycleEstActif(c)"
+            (change)="toggleCycle(c)"
+          />
+          <span class="cycle-label">{{ cycleLabels[c] }}</span>
+        </label>
+      }
+    </div>
+
+    <div class="actions">
+      <button
+        class="btn btn-primary"
+        [disabled]="selectionVide() || bootstrapLoading()"
+        (click)="lancerBootstrap()"
+      >
+        {{ bootstrapLoading() ? 'Initialisation…' : 'Initialiser les programmes officiels' }}
+      </button>
+    </div>
+
+    @if (bootstrapMessage()) {
+      <div class="alert alert-success">{{ bootstrapMessage() }}</div>
+    }
+  </section>
+
+  <!-- ÉTAPE 2 : programmes configurés -->
+  <section class="card">
+    <h2>2. Programmes configurés</h2>
+
+    @if (loading()) {
+      <p class="muted">Chargement…</p>
+    } @else if (programmes().length === 0) {
+      <p class="muted">
+        Aucun programme configuré. Sélectionnez les cycles ci-dessus puis
+        cliquez sur « Initialiser ».
+      </p>
+    } @else {
+      @for (cycle of cycles; track cycle) {
+        @if (programmesByCycle()[cycle].length > 0) {
+          <h3 class="cycle-titre">{{ cycleLabels[cycle] }}</h3>
+          <table class="prog-table">
+            <thead>
+              <tr>
+                <th>Classe</th>
+                <th class="col-num">Matières</th>
+                <th class="col-num">Σ coefficients</th>
+                <th class="col-status">État</th>
+                <th class="col-actions">Actions</th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (p of programmesByCycle()[cycle]; track p._id ?? (p.niveau + '-' + (p.serie ?? ''))) {
+                <tr>
+                  <td><strong>{{ classeLabel(p) }}</strong></td>
+                  <td class="col-num">{{ p.matieres.length }}</td>
+                  <td class="col-num">{{ totalCoefficients(p) }}</td>
+                  <td class="col-status">
+                    @if (p.customise) {
+                      <span class="badge badge-custom">Personnalisé</span>
+                    } @else {
+                      <span class="badge badge-officiel">Officiel</span>
+                    }
+                  </td>
+                  <td class="col-actions">
+                    <button class="btn btn-sm" (click)="editerProgramme(p)">✏️ Éditer</button>
+                    @if (p.customise) {
+                      <button class="btn btn-sm btn-danger" (click)="reinitialiser(p)">↺ Réinitialiser</button>
+                    }
+                  </td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        }
+      }
+    }
+  </section>
+
+  <!-- Modal d'édition d'un programme -->
+  @if (editing(); as e) {
+    <div class="modal-backdrop" (click)="fermerEdition()"></div>
+    <div class="modal" role="dialog">
+      <header class="modal-header">
+        <h3>Éditer le programme — {{ classeLabel(e) }}</h3>
+        <button class="modal-close" (click)="fermerEdition()">×</button>
+      </header>
+
+      <div class="modal-body">
+        @if (editMatieres().length === 0) {
+          <p class="muted">Aucune matière. Ajoutez-en avec le bouton ci-dessous.</p>
+        } @else {
+          <table class="edit-table">
+            <thead>
+              <tr>
+                <th>Code</th>
+                <th>Libellé</th>
+                <th class="col-num">Coef.</th>
+                <th class="col-num">Horaire / sem.</th>
+                <th class="col-bool">Obligatoire</th>
+                <th></th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (m of editMatieres(); track $index) {
+                <tr>
+                  <td><input type="text" [value]="m.code" (input)="setMatiere($index, 'code', $any($event.target).value)" /></td>
+                  <td><input type="text" [value]="m.libelle" (input)="setMatiere($index, 'libelle', $any($event.target).value)" /></td>
+                  <td class="col-num"><input type="number" min="0" max="20" step="0.5" [value]="m.coefficient" (input)="setMatiere($index, 'coefficient', +$any($event.target).value)" /></td>
+                  <td class="col-num"><input type="number" min="0" max="40" [value]="m.horaireHebdo ?? 0" (input)="setMatiere($index, 'horaireHebdo', +$any($event.target).value)" /></td>
+                  <td class="col-bool"><input type="checkbox" [checked]="m.obligatoire" (change)="setMatiere($index, 'obligatoire', $any($event.target).checked)" /></td>
+                  <td><button class="btn btn-sm btn-danger" (click)="supprimerMatiere($index)">✕</button></td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        }
+
+        <button class="btn btn-secondary" (click)="ajouterMatiere()">+ Ajouter une matière</button>
+      </div>
+
+      <footer class="modal-footer">
+        <button class="btn" (click)="fermerEdition()">Annuler</button>
+        <button class="btn btn-primary" [disabled]="loading()" (click)="sauvegarder()">
+          {{ loading() ? 'Enregistrement…' : 'Enregistrer' }}
+        </button>
+      </footer>
+    </div>
+  }
+</div>

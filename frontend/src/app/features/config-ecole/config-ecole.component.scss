@@ -1,0 +1,167 @@
+.config-ecole {
+  max-width: 1100px;
+  margin: 0 auto;
+  padding: 1.5rem;
+
+  .page-header h1 { margin: 0 0 0.25rem; font-size: 1.75rem; }
+  .hint { color: #666; font-size: 0.92rem; margin: 0 0 1.25rem; line-height: 1.4; }
+
+  .alert {
+    padding: 0.75rem 1rem;
+    border-radius: 6px;
+    margin-bottom: 1rem;
+    &-error   { background: #ffebee; color: #c62828; border-left: 4px solid #c62828; }
+    &-success { background: #e8f5e9; color: #2e7d32; border-left: 4px solid #2e7d32; }
+  }
+
+  .card {
+    background: #fff;
+    border-radius: 12px;
+    padding: 1.5rem;
+    margin-bottom: 1.25rem;
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.08);
+
+    h2 { margin: 0 0 0.5rem; font-size: 1.25rem; color: #1565c0; }
+    h3.cycle-titre { margin: 1.25rem 0 0.5rem; font-size: 1rem; color: #444; }
+  }
+
+  .muted { color: #888; font-style: italic; }
+
+  // ── Cycles ────────────────────────────────────────────────────────
+  .cycles-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+    gap: 0.75rem;
+    margin: 1rem 0;
+  }
+
+  .cycle-card {
+    display: flex;
+    align-items: center;
+    gap: 0.6rem;
+    padding: 0.85rem 1rem;
+    border: 2px solid #e0e0e0;
+    border-radius: 8px;
+    cursor: pointer;
+    transition: all 0.15s ease;
+    background: #fafafa;
+
+    &:hover { border-color: #1565c0; }
+    &.active {
+      border-color: #1565c0;
+      background: #e3f2fd;
+      .cycle-label { color: #0d47a1; font-weight: 600; }
+    }
+
+    input { cursor: pointer; }
+    .cycle-label { font-size: 0.95rem; color: #333; }
+  }
+
+  // ── Boutons ────────────────────────────────────────────────────────
+  .btn {
+    padding: 0.55rem 1.1rem;
+    border: 1px solid #ddd;
+    background: #fff;
+    border-radius: 6px;
+    cursor: pointer;
+    font-size: 0.9rem;
+    margin-right: 0.5rem;
+
+    &.btn-primary   { background: #1565c0; color: #fff; border-color: #1565c0; }
+    &.btn-secondary { background: #455a64; color: #fff; border-color: #455a64; }
+    &.btn-danger    { background: #fff; color: #c62828; border-color: #ef9a9a; }
+    &.btn-sm        { padding: 0.35rem 0.7rem; font-size: 0.85rem; }
+    &:disabled      { opacity: 0.5; cursor: not-allowed; }
+  }
+
+  .actions { margin-top: 1rem; }
+
+  // ── Table programmes ──────────────────────────────────────────────
+  .prog-table, .edit-table {
+    width: 100%;
+    border-collapse: collapse;
+    margin: 0.5rem 0 1rem;
+
+    th, td {
+      padding: 0.6rem 0.85rem;
+      border-bottom: 1px solid #f0f0f0;
+      text-align: left;
+    }
+    th {
+      background: #f5f5f5;
+      font-weight: 600;
+      color: #444;
+      font-size: 0.88rem;
+      border-bottom: 2px solid #ddd;
+    }
+    .col-num    { text-align: right; font-variant-numeric: tabular-nums; }
+    .col-status { width: 130px; }
+    .col-actions { width: 220px; }
+    .col-bool   { text-align: center; }
+
+    input[type=text], input[type=number] {
+      width: 100%;
+      padding: 0.35rem 0.5rem;
+      border: 1px solid #ddd;
+      border-radius: 4px;
+    }
+  }
+
+  .badge {
+    display: inline-block;
+    padding: 0.2rem 0.55rem;
+    border-radius: 12px;
+    font-size: 0.75rem;
+    font-weight: 600;
+
+    &.badge-officiel { background: #e3f2fd; color: #0d47a1; }
+    &.badge-custom   { background: #fff3e0; color: #e65100; }
+  }
+
+  // ── Modal ──────────────────────────────────────────────────────────
+  .modal-backdrop {
+    position: fixed; inset: 0;
+    background: rgba(0,0,0,0.5);
+    z-index: 999;
+  }
+  .modal {
+    position: fixed;
+    top: 50%; left: 50%;
+    transform: translate(-50%, -50%);
+    background: #fff;
+    border-radius: 12px;
+    width: min(90vw, 900px);
+    max-height: 85vh;
+    display: flex;
+    flex-direction: column;
+    z-index: 1000;
+    box-shadow: 0 10px 40px rgba(0,0,0,0.3);
+
+    .modal-header {
+      padding: 1rem 1.5rem;
+      border-bottom: 1px solid #eee;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+
+      h3 { margin: 0; font-size: 1.15rem; color: #1565c0; }
+    }
+    .modal-close {
+      background: none;
+      border: none;
+      font-size: 1.8rem;
+      cursor: pointer;
+      color: #888;
+      line-height: 1;
+    }
+    .modal-body { padding: 1rem 1.5rem; overflow-y: auto; flex: 1; }
+    .modal-footer {
+      padding: 0.85rem 1.5rem;
+      border-top: 1px solid #eee;
+      display: flex;
+      justify-content: flex-end;
+      gap: 0.5rem;
+      .btn { margin-right: 0; }
+    }
+  }
+}
