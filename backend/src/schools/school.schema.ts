@@ -59,8 +59,16 @@ export class School {
   @Prop({ type: String, default: null })
   numeroAgrement: string | null;
 
-  @Prop({ type: String, default: null })
+  @Prop({ type: String, default: null, index: true })
   codeIepp: string | null;
+
+  /**
+   * Région DRENA (Direction Régionale de l'Éducation Nationale et de
+   * l'Alphabétisation). Permet l'agrégation des indicateurs à l'échelle
+   * régionale (ex: "Abidjan 1", "Bouaké", "Korhogo"...).
+   */
+  @Prop({ type: String, default: null, index: true })
+  regionDrena: string | null;
 
   @Prop({ type: String, default: null, index: true })
   setupToken: string | null;

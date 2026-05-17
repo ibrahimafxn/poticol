@@ -80,9 +80,11 @@ export class NavComponent implements OnInit, OnDestroy {
   }
 
   isDirecteurOrAdmin(): boolean { return this.auth.hasRole('DIRECTEUR') || this.auth.hasRole('ADMIN'); }
+  isAdmin(): boolean            { return this.auth.hasRole('ADMIN'); }
   isParent(): boolean           { return this.auth.hasRole('PARENT'); }
   isEnseignant(): boolean       { return this.auth.hasRole('ENSEIGNANT') && !this.isDirecteurOrAdmin(); }
   isStaff(): boolean            { return !this.isParent(); }
+  isSuperviseur(): boolean      { return this.auth.hasRole('SUPERVISEUR_IEPP') || this.auth.hasRole('SUPERVISEUR_DRENA'); }
 
   ngOnInit(): void {
     document.documentElement.classList.toggle('dark', this.darkMode());

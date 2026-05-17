@@ -26,6 +26,26 @@ export class User {
 
   @Prop({ type: String, default: null })
   mfaSecret: string | null;
+
+  @Prop({ type: String, default: null })
+  telephone: string | null;
+
+  @Prop({ default: true })
+  smsOptIn: boolean;
+
+  /**
+   * Périmètre du superviseur IEPP (code IEPP délimitant les écoles
+   * accessibles en lecture consolidée). Requis pour le rôle SUPERVISEUR_IEPP.
+   */
+  @Prop({ type: String, default: null, index: true })
+  scopeIepp: string | null;
+
+  /**
+   * Périmètre du superviseur DRENA (région). Requis pour le rôle
+   * SUPERVISEUR_DRENA.
+   */
+  @Prop({ type: String, default: null, index: true })
+  scopeRegion: string | null;
 }
 
 export const UserSchema = SchemaFactory.createForClass(User);

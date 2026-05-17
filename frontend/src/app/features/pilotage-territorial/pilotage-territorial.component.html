@@ -1,0 +1,129 @@
+<div class="page pilotage-territorial">
+  <header class="page-header">
+    <h1>🗺️ Pilotage territorial — IEPP / DRENA</h1>
+    <p class="hint">
+      Vue consolidée multi-écoles à l'échelle locale (IEPP) ou régionale (DRENA).
+      Accès réservé aux autorités de tutelle MENA-CI — lecture seule.
+    </p>
+  </header>
+
+  @if (error()) {
+    <div class="alert alert-error">{{ error() }}</div>
+  }
+
+  <section class="card filters">
+    <label>
+      Niveau d'agrégation
+      <select [value]="modeScope()" (change)="modeScope.set($any($event.target).value); consolidation.set(null)" [disabled]="!isAdmin()">
+        <option value="iepp">IEPP — Inspection locale</option>
+        <option value="drena">DRENA — Direction régionale</option>
+      </select>
+    </label>
+
+    <label>
+      {{ modeScope() === 'iepp' ? 'Code IEPP' : 'Région DRENA' }}
+      @if (isAdmin() && modeScope() === 'iepp' && iepps().length > 0) {
+        <select [value]="saisie()" (change)="saisie.set($any($event.target).value)">
+          <option value="">— choisir —</option>
+          @for (c of iepps(); track c) { <option [value]="c">{{ c }}</option> }
+        </select>
+      } @else if (isAdmin() && modeScope() === 'drena' && regions().length > 0) {
+        <select [value]="saisie()" (change)="saisie.set($any($event.target).value)">
+          <option value="">— choisir —</option>
+          @for (r of regions(); track r) { <option [value]="r">{{ r }}</option> }
+        </select>
+      } @else {
+        <input type="text" [value]="saisie()" (input)="saisie.set($any($event.target).value)"
+               [placeholder]="modeScope() === 'iepp' ? 'ex: IEPP-22' : 'ex: Abidjan 1'" />
+      }
+    </label>
+
+    <button class="btn btn-primary" [disabled]="loading()" (click)="charger()">
+      {{ loading() ? 'Chargement…' : 'Charger la vue consolidée' }}
+    </button>
+  </section>
+
+  @if (consolidation(); as c) {
+    <!-- KPIs principaux -->
+    <section class="kpi-grid">
+      <div class="kpi">
+        <span class="kpi-label">Écoles</span>
+        <span class="kpi-value">{{ c.nbEcoles }}</span>
+      </div>
+      <div class="kpi">
+        <span class="kpi-label">Élèves inscrits</span>
+        <span class="kpi-value">{{ c.totalEleves }}</span>
+      </div>
+      <div class="kpi">
+        <span class="kpi-label">Enseignants</span>
+        <span class="kpi-value">{{ c.totalEnseignants }}</span>
+      </div>
+      <div class="kpi">
+        <span class="kpi-label">Parité (% filles)</span>
+        <span class="kpi-value">{{ pctFilles() }}%</span>
+      </div>
+      @if (ratioElevesParEnseignant() !== null) {
+        <div class="kpi">
+          <span class="kpi-label">Élèves / enseignant</span>
+          <span class="kpi-value">{{ ratioElevesParEnseignant() }}</span>
+        </div>
+      }
+    </section>
+
+    <!-- Répartition par cycle -->
+    <section class="card">
+      <h2>Répartition par cycle</h2>
+      <table class="data-table">
+        <thead>
+          <tr>
+            <th>Cycle</th>
+            <th class="num">Effectif</th>
+            <th class="num">Garçons</th>
+            <th class="num">Filles</th>
+            <th class="num">% Filles</th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (s of c.parCycle; track s.cycle) {
+            <tr>
+              <td>{{ cycleLabel[s.cycle] }}</td>
+              <td class="num"><strong>{{ s.nbEleves }}</strong></td>
+              <td class="num">{{ s.garcons }}</td>
+              <td class="num">{{ s.filles }}</td>
+              <td class="num">{{ s.nbEleves > 0 ? ((s.filles / s.nbEleves * 100) | number:'1.0-1') : '—' }}%</td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </section>
+
+    <!-- Liste des écoles -->
+    <section class="card">
+      <h2>Écoles du périmètre — {{ c.scope.value }}</h2>
+      <table class="data-table">
+        <thead>
+          <tr>
+            <th>École</th>
+            <th>Ville</th>
+            <th>Type</th>
+            <th class="num">Élèves</th>
+            <th class="num">Sections</th>
+            <th class="num">Enseignants</th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (e of c.ecoles; track e.ecoleId) {
+            <tr>
+              <td><strong>{{ e.nom }}</strong></td>
+              <td>{{ e.ville }}</td>
+              <td>{{ e.typeEtablissement }}</td>
+              <td class="num">{{ e.nbEleves }}</td>
+              <td class="num">{{ e.nbSections }}</td>
+              <td class="num">{{ e.nbEnseignants }}</td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </section>
+  }
+</div>

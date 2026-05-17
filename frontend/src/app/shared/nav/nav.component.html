@@ -66,6 +66,18 @@
           <span class="nav-icon">📊</span> {{ ts.t('nav.dashboard') }}
         </a>
       </li>
+      <li>
+        <a routerLink="/pilotage" routerLinkActive="active">
+          <span class="nav-icon">🏫</span> Pilotage &amp; STATMEN
+        </a>
+      </li>
+    }
+    @if (isAdmin()) {
+      <li>
+        <a routerLink="/supervision" routerLinkActive="active">
+          <span class="nav-icon">🛰️</span> Supervision institutionnelle
+        </a>
+      </li>
     }
     <li>
       <a routerLink="/eleves" routerLinkActive="active">
@@ -169,6 +181,13 @@
       <li>
         <a routerLink="/config-ecole" routerLinkActive="active">
           <span class="nav-icon">⚙️</span> Programmes &amp; cycles
+        </a>
+      </li>
+    }
+    @if (isAdmin() || isSuperviseur()) {
+      <li>
+        <a routerLink="/pilotage-territorial" routerLinkActive="active">
+          <span class="nav-icon">🗺️</span> Pilotage IEPP / DRENA
         </a>
       </li>
     }

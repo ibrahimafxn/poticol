@@ -1,5 +1,6 @@
 import { Routes } from '@angular/router';
 import { authGuard } from './core/guards/auth.guard';
+import { rolesGuard } from './core/guards/roles.guard';
 
 export const routes: Routes = [
   { path: '', redirectTo: 'parent-dashboard', pathMatch: 'full' },
@@ -19,6 +20,20 @@ export const routes: Routes = [
     canActivate: [authGuard],
     loadComponent: () =>
       import('./features/dashboard/dashboard.component').then((m) => m.DashboardComponent),
+  },
+  {
+    path: 'pilotage',
+    canActivate: [authGuard, rolesGuard],
+    data: { roles: ['DIRECTEUR', 'ADMIN'] },
+    loadComponent: () =>
+      import('./features/pilotage/pilotage.component').then((m) => m.PilotageComponent),
+  },
+  {
+    path: 'supervision',
+    canActivate: [authGuard, rolesGuard],
+    data: { roles: ['ADMIN'] },
+    loadComponent: () =>
+      import('./features/supervision/supervision.component').then((m) => m.SupervisionComponent),
   },
   {
     path: 'tableau-de-bord-enseignant',
@@ -123,6 +138,12 @@ export const routes: Routes = [
     canActivate: [authGuard],
     loadComponent: () =>
       import('./features/config-ecole/config-ecole.component').then((m) => m.ConfigEcoleComponent),
+  },
+  {
+    path: 'pilotage-territorial',
+    canActivate: [authGuard],
+    loadComponent: () =>
+      import('./features/pilotage-territorial/pilotage-territorial.component').then((m) => m.PilotageTerritorialComponent),
   },
   {
     path: 'utilisateurs',
