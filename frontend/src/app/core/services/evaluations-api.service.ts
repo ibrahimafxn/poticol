@@ -134,4 +134,15 @@ export class EvaluationsApiService {
       .set('trimestre', trimestre);
     return this.http.get<ClassementRow[]>(`${this.base}/classement/${sectionId}`, { params });
   }
+
+  /** Télécharge le bulletin trimestriel au format PDF officiel (style DECO). */
+  getBulletinPdf(eleveId: string, anneeScol: string, trimestre: Trimestre) {
+    const params = new HttpParams()
+      .set('anneeScol', anneeScol)
+      .set('trimestre', trimestre);
+    return this.http.get(`${this.base}/bulletin/${eleveId}/pdf`, {
+      params,
+      responseType: 'blob',
+    });
+  }
 }

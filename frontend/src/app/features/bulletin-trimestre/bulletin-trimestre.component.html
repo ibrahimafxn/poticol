@@ -129,9 +129,12 @@
         </footer>
       }
 
-      <!-- Bouton imprimer (caché à l'impression) -->
+      <!-- Boutons d'export (cachés à l'impression) -->
       <div class="actions no-print">
-        <button class="btn btn-primary" (click)="imprimer()">🖨 Imprimer le bulletin</button>
+        <button class="btn btn-primary" [disabled]="loading()" (click)="telechargerPdf()">
+          📥 Télécharger PDF officiel
+        </button>
+        <button class="btn" (click)="imprimer()">🖨 Imprimer</button>
       </div>
     </article>
   }

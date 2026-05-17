@@ -34,7 +34,12 @@ export class TranslationService {
       );
       this.translations.set(data);
     } catch {
-      console.warn('[TranslationService] Failed to load', lang);
+      const proc = (globalThis as unknown as { process?: { env?: Record<string, string | undefined> } }).process;
+      const isJestRuntime = !!proc?.env?.['JEST_WORKER_ID'];
+
+      if (!isJestRuntime) {
+        console.warn('[TranslationService] Failed to load', lang);
+      }
     }
   }
 

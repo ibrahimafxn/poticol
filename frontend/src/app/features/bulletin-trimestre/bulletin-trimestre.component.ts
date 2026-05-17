@@ -128,8 +128,36 @@ export class BulletinTrimestreComponent implements OnInit {
     return s ? `${s.nom} (${s.niveau})` : '—';
   }
 
-  /** Lance l'impression navigateur (raccourci en attendant le PDF officiel DECO). */
+  /** Lance l'impression navigateur (raccourci rapide). */
   imprimer(): void {
     window.print();
+  }
+
+  /**
+   * Télécharge le bulletin au format PDF officiel (style DECO),
+   * généré côté serveur — utilisable pour archivage et signature.
+   */
+  telechargerPdf(): void {
+    const eleveId = this.selectedEleve();
+    if (!eleveId) return;
+    this.loading.set(true);
+    this.error.set(null);
+    this.api.getBulletinPdf(eleveId, this.anneeScol(), this.selectedTrimestre())
+      .pipe(finalize(() => this.loading.set(false)))
+      .subscribe({
+        next: (blob) => {
+          const eleve = this.eleves().find((e) => e._id === eleveId);
+          const nomFichier = eleve
+            ? `Bulletin-${this.selectedTrimestre()}-${eleve.nom}-${eleve.prenom}.pdf`
+            : `bulletin-${this.selectedTrimestre()}.pdf`;
+          const url = URL.createObjectURL(blob);
+          const a = document.createElement('a');
+          a.href = url;
+          a.download = nomFichier;
+          a.click();
+          URL.revokeObjectURL(url);
+        },
+        error: () => this.error.set('Impossible de générer le PDF officiel.'),
+      });
   }
 }
