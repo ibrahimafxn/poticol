@@ -1,127 +1,177 @@
 import { Test, TestingModule } from '@nestjs/testing';
 import { AuthService } from './auth.service';
+import { TokenBlocklistService } from './token-blocklist.service';
+import { getModelToken } from '@nestjs/mongoose';
 import { ConfigService } from '@nestjs/config';
 import { JwtService } from '@nestjs/jwt';
-import { UnauthorizedException, BadRequestException } from '@nestjs/common';
-import axios from 'axios';
+import { ConflictException, UnauthorizedException, BadRequestException } from '@nestjs/common';
+import { User } from './user.schema';
 
-jest.mock('axios');
-const mockedAxios = axios as jest.Mocked<typeof axios>;
-
-// Mock otplib pour éviter les problèmes ESM dans Jest
-jest.mock('otplib', () => ({
-  verifySync: jest.fn(),
-  generateSync: jest.fn(),
-  generateSecret: jest.fn(),
+// Mock bcryptjs
+jest.mock('bcryptjs', () => ({
+  hash:    jest.fn().mockResolvedValue('$hashed'),
+  compare: jest.fn(),
 }));
-import { verifySync as totpVerify, generateSync as totpGenerate, generateSecret } from 'otplib';
-const mockedVerify = totpVerify as jest.MockedFunction<typeof totpVerify>;
-const mockedGenerate = totpGenerate as jest.MockedFunction<typeof totpGenerate>;
+import { compare } from 'bcryptjs';
+const mockedCompare = compare as jest.MockedFunction<typeof compare>;
+
+// Mock otplib
+jest.mock('otplib', () => ({
+  verifySync:     jest.fn(),
+  generateSecret: jest.fn().mockReturnValue('MOCKSECRET'),
+}));
+import { verifySync as totpVerify, generateSecret } from 'otplib';
+const mockedVerify         = totpVerify     as jest.MockedFunction<typeof totpVerify>;
 const mockedGenerateSecret = generateSecret as jest.MockedFunction<typeof generateSecret>;
+
+const USER_ID = 'user-objectid-123';
+const mockUser = {
+  _id:          { toString: () => USER_ID },
+  email:        'test@test.com',
+  passwordHash: '$hashed',
+  roles:        ['DIRECTEUR'],
+  ecoleId:      'ecole-123',
+  nom:          'Diallo',
+  prenom:       'Ibrahima',
+  mfaSecret:    null,
+};
+
+function makeUserModel(overrides: Record<string, jest.Mock> = {}) {
+  return {
+    findOne:           jest.fn().mockResolvedValue(null),
+    findById:          jest.fn().mockResolvedValue(null),
+    findByIdAndUpdate: jest.fn().mockResolvedValue(mockUser),
+    create:            jest.fn().mockResolvedValue(mockUser),
+    ...overrides,
+  };
+}
 
 describe('AuthService', () => {
   let service: AuthService;
+  let userModel: ReturnType<typeof makeUserModel>;
+  let jwtService: { sign: jest.Mock; verify: jest.Mock };
 
   beforeEach(async () => {
+    userModel  = makeUserModel();
+    jwtService = { sign: jest.fn().mockReturnValue('mock-token'), verify: jest.fn() };
+
+    const blocklistMock = {
+      revoke:                 jest.fn().mockResolvedValue(undefined),
+      isRevoked:              jest.fn().mockResolvedValue(false),
+      revokeAllForUser:       jest.fn().mockResolvedValue(undefined),
+      getUserRevocationCutoff: jest.fn().mockResolvedValue(0),
+    };
+
     const module: TestingModule = await Test.createTestingModule({
       providers: [
         AuthService,
+        { provide: getModelToken(User.name), useValue: userModel },
         {
           provide: ConfigService,
-          useValue: {
-            getOrThrow: (key: string) => {
-              const config: Record<string, string> = {
-                KEYCLOAK_AUTH_SERVER_URL: 'http://localhost:8080',
-                KEYCLOAK_REALM: 'ent-maternelle',
-                KEYCLOAK_CLIENT_ID: 'ent-backend',
-                KEYCLOAK_CLIENT_SECRET: 'test-secret',
-                JWT_SECRET: 'test-jwt-secret',
-              };
-              return config[key] ?? '';
-            },
-          },
+          useValue: { getOrThrow: (k: string) => k === 'JWT_SECRET' ? 'test-secret' : '' },
         },
-        {
-          provide: JwtService,
-          useValue: { sign: jest.fn(), verify: jest.fn() },
-        },
+        { provide: JwtService, useValue: jwtService },
+        { provide: TokenBlocklistService, useValue: blocklistMock },
       ],
     }).compile();
 
     service = module.get<AuthService>(AuthService);
   });
 
-  describe('login', () => {
-    it('retourne les tokens sur login réussi', async () => {
-      mockedAxios.post.mockResolvedValueOnce({
-        data: {
-          access_token: 'acc-token',
-          refresh_token: 'ref-token',
-          expires_in: 28800,
-        },
-      });
+  // ── register ──────────────────────────────────────────────────────────────
 
-      const result = await service.login({ email: 'test@test.com', password: 'pass' });
-      expect(result.access_token).toBe('acc-token');
-      expect(result.refresh_token).toBe('ref-token');
+  describe('register', () => {
+    it('crée un utilisateur et retourne userId/email/roles', async () => {
+      userModel.findOne.mockResolvedValue(null);
+      const result = await service.register({
+        email: 'test@test.com', password: 'pass', roles: ['DIRECTEUR'], ecoleId: 'ecole-123',
+      });
+      expect(result.email).toBe('test@test.com');
+      expect(result.roles).toContain('DIRECTEUR');
     });
 
-    it('lève UnauthorizedException si Keycloak rejette', async () => {
-      mockedAxios.post.mockRejectedValueOnce(new Error('401'));
+    it('lève ConflictException si email déjà utilisé', async () => {
+      userModel.findOne.mockResolvedValue(mockUser);
       await expect(
-        service.login({ email: 'bad@test.com', password: 'wrong' }),
-      ).rejects.toThrow(UnauthorizedException);
+        service.register({ email: 'test@test.com', password: 'pass', roles: ['DIRECTEUR'], ecoleId: 'ecole-123' }),
+      ).rejects.toThrow(ConflictException);
     });
   });
 
-  describe('refresh', () => {
-    it('retourne un nouveau token sur refresh valide', async () => {
-      mockedAxios.post.mockResolvedValueOnce({
-        data: {
-          access_token: 'new-acc',
-          refresh_token: 'new-ref',
-          expires_in: 28800,
-        },
-      });
+  // ── login ─────────────────────────────────────────────────────────────────
 
-      const result = await service.refresh({ refresh_token: 'old-ref' });
-      expect(result.access_token).toBe('new-acc');
+  describe('login', () => {
+    it('retourne access_token et refresh_token sur login réussi', async () => {
+      userModel.findOne.mockResolvedValue(mockUser);
+      (mockedCompare as unknown as jest.Mock).mockResolvedValueOnce(true);
+      const result = await service.login({ email: 'test@test.com', password: 'pass' });
+      expect(result.access_token).toBe('mock-token');
+      expect(result.refresh_token).toBe('mock-token');
+      expect(result.expires_in).toBe(28_800);
+    });
+
+    it('lève UnauthorizedException si utilisateur introuvable', async () => {
+      userModel.findOne.mockResolvedValue(null);
+      await expect(service.login({ email: 'bad@test.com', password: 'pass' }))
+        .rejects.toThrow(UnauthorizedException);
+    });
+
+    it('lève UnauthorizedException si mot de passe incorrect', async () => {
+      userModel.findOne.mockResolvedValue(mockUser);
+      (mockedCompare as unknown as jest.Mock).mockResolvedValueOnce(false);
+      await expect(service.login({ email: 'test@test.com', password: 'wrong' }))
+        .rejects.toThrow(UnauthorizedException);
+    });
+  });
+
+  // ── refresh ───────────────────────────────────────────────────────────────
+
+  describe('refresh', () => {
+    it('retourne de nouveaux tokens sur refresh valide', async () => {
+      jwtService.verify.mockReturnValue({ sub: USER_ID, type: 'refresh' });
+      userModel.findById.mockResolvedValue(mockUser);
+      const result = await service.refresh({ refresh_token: 'valid-refresh' });
+      expect(result.access_token).toBe('mock-token');
     });
 
     it('lève UnauthorizedException si refresh token invalide', async () => {
-      mockedAxios.post.mockRejectedValueOnce(new Error('401'));
-      await expect(
-        service.refresh({ refresh_token: 'invalid' }),
-      ).rejects.toThrow(UnauthorizedException);
+      jwtService.verify.mockImplementation(() => { throw new Error('expired'); });
+      await expect(service.refresh({ refresh_token: 'bad-token' }))
+        .rejects.toThrow(UnauthorizedException);
+    });
+
+    it('lève UnauthorizedException si type !== refresh', async () => {
+      jwtService.verify.mockReturnValue({ sub: USER_ID, type: 'access' });
+      await expect(service.refresh({ refresh_token: 'wrong-type' }))
+        .rejects.toThrow(UnauthorizedException);
     });
   });
+
+  // ── logout ────────────────────────────────────────────────────────────────
 
   describe('logout', () => {
-    it('ne lève pas d\'erreur si Keycloak répond', async () => {
-      mockedAxios.post.mockResolvedValueOnce({ status: 204 });
-      await expect(service.logout('ref-token')).resolves.not.toThrow();
-    });
-
-    it('ne lève pas d\'erreur si Keycloak est injoignable (déconnexion locale)', async () => {
-      mockedAxios.post.mockRejectedValueOnce(new Error('network'));
-      await expect(service.logout('ref-token')).resolves.not.toThrow();
+    it('ne lève pas d\'erreur (stateless)', async () => {
+      await expect(service.logout()).resolves.not.toThrow();
     });
   });
+
+  // ── verifyTotp ────────────────────────────────────────────────────────────
 
   describe('verifyTotp', () => {
-    it('retourne true si le code TOTP est valide', () => {
-      mockedVerify.mockReturnValueOnce({ valid: true, delta: 0 } as ReturnType<typeof totpVerify>);
-      const result = service.verifyTotp({ totp_code: '123456', user_id: 'uid' }, 'SECRET');
-      expect(result).toBe(true);
+    it('retourne mfaVerified true si code valide', () => {
+      mockedVerify.mockReturnValueOnce(true as ReturnType<typeof totpVerify>);
+      const result = service.verifyTotp({ totp_code: '123456' }, 'SECRET');
+      expect(result.mfaVerified).toBe(true);
     });
 
-    it('lève BadRequestException si le code est invalide', () => {
-      mockedVerify.mockReturnValueOnce({ valid: false, delta: null } as ReturnType<typeof totpVerify>);
-      expect(() =>
-        service.verifyTotp({ totp_code: '000000', user_id: 'uid' }, 'SECRET'),
-      ).toThrow(BadRequestException);
+    it('lève BadRequestException si code invalide', () => {
+      mockedVerify.mockReturnValueOnce(false as ReturnType<typeof totpVerify>);
+      expect(() => service.verifyTotp({ totp_code: '000000' }, 'SECRET'))
+        .toThrow(BadRequestException);
     });
   });
+
+  // ── generateTotpSecret ────────────────────────────────────────────────────
 
   describe('generateTotpSecret', () => {
     it('retourne un secret et une URL otpauth', () => {

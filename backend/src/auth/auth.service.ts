@@ -9,15 +9,18 @@ import { Model } from 'mongoose';
 import { ConfigService } from '@nestjs/config';
 import { JwtService } from '@nestjs/jwt';
 import { hash, compare } from 'bcryptjs';
+import { v4 as uuidv4 } from 'uuid';
 import { verifySync as totpVerify, generateSecret } from 'otplib';
 import { User, UserDocument } from './user.schema';
 import { LoginDto } from './dto/login.dto';
 import { RefreshTokenDto } from './dto/refresh-token.dto';
 import { MfaVerifyDto } from './dto/mfa-verify.dto';
 import { RegisterDto } from './dto/register.dto';
+import { TokenBlocklistService } from './token-blocklist.service';
 
 const SALT_ROUNDS = 12;
 const REFRESH_EXPIRES = '7d';
+const REFRESH_EXPIRES_SECONDS = 7 * 24 * 60 * 60;
 
 @Injectable()
 export class AuthService {
@@ -27,6 +30,7 @@ export class AuthService {
     @InjectModel(User.name) private userModel: Model<UserDocument>,
     private config: ConfigService,
     private jwtService: JwtService,
+    private blocklist: TokenBlocklistService,
   ) {
     this.jwtSecret = this.config.getOrThrow<string>('JWT_SECRET');
   }
@@ -63,7 +67,7 @@ export class AuthService {
 
   // ── Rafraîchissement du token ────────────────────────────────────────────
   async refresh(dto: RefreshTokenDto) {
-    let payload: { sub: string; type?: string };
+    let payload: { sub: string; type?: string; jti?: string; iat?: number; exp?: number };
     try {
       payload = this.jwtService.verify(dto.refresh_token as string, {
         secret: this.jwtSecret,
@@ -76,16 +80,55 @@ export class AuthService {
       throw new UnauthorizedException('Token invalide');
     }
 
+    // SEC-09 : refuser si le JTI est blocklisté (logout ou rotation précédente)
+    if (payload.jti && (await this.blocklist.isRevoked(payload.jti))) {
+      throw new UnauthorizedException('Refresh token révoqué');
+    }
+
+    // SEC-09 : refuser si tous les tokens du user ont été révoqués globalement
+    const cutoffMs = await this.blocklist.getUserRevocationCutoff(payload.sub);
+    if (cutoffMs > 0 && payload.iat && payload.iat * 1000 < cutoffMs) {
+      throw new UnauthorizedException('Refresh token révoqué (compte)');
+    }
+
     const user = await this.userModel.findById(payload.sub);
     if (!user) throw new UnauthorizedException('Utilisateur introuvable');
+
+    // Rotation : on blocklist immédiatement l'ancien JTI pour qu'un attaquant
+    // qui aurait intercepté le token ne puisse pas l'utiliser deux fois.
+    if (payload.jti && payload.exp) {
+      const ttl = Math.max(0, payload.exp - Math.floor(Date.now() / 1000));
+      await this.blocklist.revoke(payload.jti, ttl);
+    }
 
     return this.issueTokens(user);
   }
 
-  // ── Déconnexion (stateless — invalidation côté client) ───────────────────
-  async logout(_refreshToken?: string): Promise<void> {
-    // Les tokens JWT sont stateless : la déconnexion se fait côté client
-    // en supprimant les tokens du stockage local.
+  /**
+   * Déconnexion : on blocklist le JTI du refresh token courant pour empêcher
+   * sa réutilisation, même si le client l'aurait laissé fuiter.
+   */
+  async logout(refreshToken?: string): Promise<void> {
+    if (!refreshToken) return;
+    try {
+      const payload = this.jwtService.verify<{ jti?: string; exp?: number }>(refreshToken, {
+        secret: this.jwtSecret,
+      });
+      if (payload.jti && payload.exp) {
+        const ttl = Math.max(0, payload.exp - Math.floor(Date.now() / 1000));
+        await this.blocklist.revoke(payload.jti, ttl);
+      }
+    } catch {
+      // Token déjà invalide → rien à faire côté serveur
+    }
+  }
+
+  /**
+   * Révoque l'ensemble des refresh tokens d'un utilisateur (compromission,
+   * licenciement, désactivation de compte). Endpoint admin.
+   */
+  async revokeAllForUser(userId: string): Promise<void> {
+    await this.blocklist.revokeAllForUser(userId);
   }
 
   // ── Vérification TOTP ────────────────────────────────────────────────────
@@ -115,9 +158,11 @@ export class AuthService {
       ecole_id:      user.ecoleId,
     };
 
+    // SEC-09 : un JTI unique par refresh token autorise la révocation ciblée.
     const refreshPayload = {
       sub:  userId,
       type: 'refresh',
+      jti:  uuidv4(),
     };
 
     const access_token  = this.jwtService.sign(accessPayload);
@@ -128,6 +173,9 @@ export class AuthService {
 
     return { access_token, refresh_token, expires_in: 28_800 }; // 8h en secondes
   }
+
+  /** Exposé pour les tests : durée de validité d'un refresh en secondes. */
+  static readonly REFRESH_TTL_SECONDS = REFRESH_EXPIRES_SECONDS;
 
   async updateMe(userId: string, patch: { telephone?: string; smsOptIn?: boolean }) {
     const allowed: Record<string, unknown> = {};

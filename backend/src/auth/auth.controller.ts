@@ -1,5 +1,5 @@
 import {
-  Controller, Post, Patch, Body, HttpCode, HttpStatus, UseGuards, Request, ForbiddenException,
+  Controller, Post, Patch, Param, Body, HttpCode, HttpStatus, UseGuards, Request, ForbiddenException,
 } from '@nestjs/common';
 import { Throttle, SkipThrottle } from '@nestjs/throttler';
 import { AuthService } from './auth.service';
@@ -74,6 +74,18 @@ export class AuthController {
     @Body() body: { telephone?: string; smsOptIn?: boolean },
   ) {
     return this.authService.updateMe(req.user.sub, body);
+  }
+
+  /**
+   * POST /revoke-all/:userId — révoque tous les refresh tokens d'un user
+   * (compromission, licenciement, désactivation). Réservé ADMIN. SEC-09.
+   */
+  @Post('revoke-all/:userId')
+  @UseGuards(JwtAuthGuard, RolesGuard)
+  @Roles(Role.ADMIN)
+  @HttpCode(HttpStatus.NO_CONTENT)
+  revokeAll(@Param('userId') userId: string) {
+    return this.authService.revokeAllForUser(userId);
   }
 
   /**

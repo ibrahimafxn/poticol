@@ -9,6 +9,7 @@ import { JwtStrategy } from './strategies/jwt.strategy';
 import { RolesGuard } from './guards/roles.guard';
 import { MfaGuard } from './guards/mfa.guard';
 import { TenantGuard } from './guards/tenant.guard';
+import { TokenBlocklistService } from './token-blocklist.service';
 import { User, UserSchema } from './user.schema';
 
 @Module({
@@ -25,7 +26,7 @@ import { User, UserSchema } from './user.schema';
     }),
   ],
   controllers: [AuthController],
-  providers: [AuthService, JwtStrategy, RolesGuard, MfaGuard, TenantGuard],
-  exports: [AuthService, JwtModule, RolesGuard, MfaGuard, TenantGuard],
+  providers: [AuthService, JwtStrategy, RolesGuard, MfaGuard, TenantGuard, TokenBlocklistService],
+  exports: [AuthService, JwtModule, RolesGuard, MfaGuard, TenantGuard, TokenBlocklistService],
 })
 export class AuthModule {}
