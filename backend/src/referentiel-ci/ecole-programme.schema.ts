@@ -42,7 +42,7 @@ export class EcoleProgramme {
   @Prop({ type: Types.ObjectId, required: true, index: true })
   ecoleId: Types.ObjectId;
 
-  @Prop({ required: true, enum: NiveauSection })
+  @Prop({ type: String, required: true, enum: NiveauSection })
   niveau: NiveauSection;
 
   @Prop({ type: String, enum: SerieLycee, default: null })

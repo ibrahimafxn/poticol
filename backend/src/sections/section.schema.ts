@@ -90,7 +90,7 @@ export class Section {
   @Prop({ required: true })
   nom: string; // ex: "PS A", "MS Baobab"
 
-  @Prop({ required: true, enum: NiveauSection })
+  @Prop({ type: String, required: true, enum: NiveauSection })
   niveau: NiveauSection;
 
   /**

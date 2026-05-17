@@ -1,0 +1,302 @@
+/**
+ * SEC-07 — Matrice E2E d'isolation cross-tenant.
+ *
+ * Pour chaque module sensible, on vérifie qu'un utilisateur authentifié
+ * dans l'école A ne peut JAMAIS lire ou modifier une ressource appartenant
+ * à l'école B — quelle que soit la voie d'attaque (query param, route
+ * paramétrée, body POST avec un eleveId d'une autre école, etc.).
+ *
+ * Spec autonome : utilise `mongodb-memory-server`, ne dépend d'aucun
+ * Mongo externe. Démarre l'application Nest complète et tape via supertest.
+ */
+import { Test, TestingModule } from '@nestjs/testing';
+import { INestApplication, ValidationPipe } from '@nestjs/common';
+import request from 'supertest';
+import { App } from 'supertest/types';
+import { JwtService } from '@nestjs/jwt';
+import { getModelToken } from '@nestjs/mongoose';
+import { Model, Types } from 'mongoose';
+import { MongoMemoryServer } from 'mongodb-memory-server';
+
+// Variables d'env à fournir AVANT l'import du AppModule
+const JWT_SECRET = 'ci-test-secret-256-bits-minimum-length-here';
+let mongo: MongoMemoryServer;
+
+beforeAll(async () => {
+  mongo = await MongoMemoryServer.create();
+  process.env['MONGO_URI'] = mongo.getUri();
+  process.env['JWT_SECRET'] = JWT_SECRET;
+  process.env['KEYCLOAK_AUTH_SERVER_URL'] = 'http://localhost:8080';
+  process.env['KEYCLOAK_REALM']           = 'doniso';
+  process.env['KEYCLOAK_CLIENT_ID']       = 'doniso-backend';
+  process.env['KEYCLOAK_CLIENT_SECRET']   = 'ci-test-secret';
+  process.env['REDIS_URL']                = 'redis://localhost:6379';
+  process.env['VAULT_ADDR']               = 'http://localhost:8200';
+  process.env['VAULT_TOKEN']              = 'ci-test-token';
+  process.env['MINIO_ENDPOINT']           = 'localhost';
+  process.env['MINIO_PORT']               = '9000';
+  process.env['MINIO_USE_SSL']            = 'false';
+  process.env['MINIO_ACCESS_KEY']         = 'minioadmin';
+  process.env['MINIO_SECRET_KEY']         = 'ci-test-secret';
+  process.env['MINIO_BUCKET_PHOTOS']      = 'ent-photos-test';
+  process.env['ENCRYPTION_KEY']           = 'a'.repeat(64);
+});
+
+afterAll(async () => {
+  if (mongo) await mongo.stop();
+});
+
+// Les imports doivent venir APRÈS le set des process.env mais Node hoist les
+// imports en haut. On utilise donc des `require` paresseux dans le describe.
+
+/* eslint-disable @typescript-eslint/no-require-imports, @typescript-eslint/no-var-requires */
+
+describe('SEC-07 — Isolation cross-tenant (matrice E2E)', () => {
+  let app: INestApplication<App>;
+  let jwt: JwtService;
+
+  const ecoleA  = new Types.ObjectId();
+  const ecoleB  = new Types.ObjectId();
+  const parentA = new Types.ObjectId();
+  const parentB = new Types.ObjectId();
+
+  const eleveA  = new Types.ObjectId();
+  const eleveB  = new Types.ObjectId();
+
+  const sectionA = new Types.ObjectId();
+  const sectionB = new Types.ObjectId();
+
+  const fraisA  = new Types.ObjectId();
+  const fraisB  = new Types.ObjectId();
+
+  function tokenFor(roles: string[], opts: { userId?: string; ecoleId?: string } = {}): string {
+    return jwt.sign(
+      {
+        sub:           opts.userId ?? new Types.ObjectId().toHexString(),
+        email:         'test@doniso.ci',
+        realm_access:  { roles },
+        mfa_verified:  true,
+        ecole_id:      opts.ecoleId,
+      },
+      { secret: JWT_SECRET },
+    );
+  }
+
+  beforeAll(async () => {
+    const { AppModule }     = require('./../src/app.module');
+    const { UploadService } = require('./../src/upload/upload.service');
+    const { Eleve }         = require('./../src/eleves/eleve.schema');
+    const { Section, NiveauSection } = require('./../src/sections/section.schema');
+    const { Frais }         = require('./../src/frais/frais.schema');
+
+    const moduleFixture: TestingModule = await Test.createTestingModule({
+      imports: [AppModule],
+    })
+      .overrideProvider(UploadService)
+      .useValue({
+        onModuleInit:  async () => {},
+        uploadPhoto:   jest.fn().mockResolvedValue('photo.jpg'),
+        getSignedUrl:  jest.fn().mockResolvedValue('https://minio.test/photo.jpg'),
+        deletePhoto:   jest.fn().mockResolvedValue(undefined),
+        uploadFile:    jest.fn().mockResolvedValue('portfolio/file.jpg'),
+      })
+      .compile();
+
+    app = moduleFixture.createNestApplication();
+    app.useGlobalPipes(new ValidationPipe({ whitelist: true }));
+    await app.init();
+
+    jwt = moduleFixture.get<JwtService>(JwtService);
+    const eleveModel   = moduleFixture.get<Model<unknown>>(getModelToken(Eleve.name));
+    const sectionModel = moduleFixture.get<Model<unknown>>(getModelToken(Section.name));
+    const fraisModel   = moduleFixture.get<Model<unknown>>(getModelToken(Frais.name));
+
+    // ── Seed deux écoles ─────────────────────────────────────────────────
+    await sectionModel.create([
+      { _id: sectionA, nom: 'CP1-A', niveau: NiveauSection.CP1, ecoleId: ecoleA, anneeScol: '2025-2026', capacite: 30 },
+      { _id: sectionB, nom: 'CP1-B', niveau: NiveauSection.CP1, ecoleId: ecoleB, anneeScol: '2025-2026', capacite: 30 },
+    ]);
+
+    await eleveModel.create([
+      {
+        _id: eleveA, nom: 'KOUAME', prenom: 'Aya',
+        ecoleId: ecoleA, sectionId: sectionA, parentIds: [parentA],
+        dateNaissance: new Date('2014-06-15'), genre: 'Fille', actif: true,
+        responsablesLegaux: [], consentementImage: { accord: false },
+      },
+      {
+        _id: eleveB, nom: 'TRAORE', prenom: 'Mamadou',
+        ecoleId: ecoleB, sectionId: sectionB, parentIds: [parentB],
+        dateNaissance: new Date('2014-08-01'), genre: 'Garçon', actif: true,
+        responsablesLegaux: [], consentementImage: { accord: false },
+      },
+    ]);
+
+    await fraisModel.create([
+      { _id: fraisA, ecoleId: ecoleA, eleveId: eleveA, libelle: 'Mens. octobre', type: 'MENSUALITE', montantDu: 25000, anneeScol: '2025-2026' },
+      { _id: fraisB, ecoleId: ecoleB, eleveId: eleveB, libelle: 'Mens. octobre', type: 'MENSUALITE', montantDu: 25000, anneeScol: '2025-2026' },
+    ]);
+  }, 60_000);
+
+  afterAll(async () => {
+    if (app) await app.close();
+  });
+
+  // ─────────────────────────────────────────────────────────────────────────
+  //  ÉLÈVES
+  // ─────────────────────────────────────────────────────────────────────────
+  describe('Module Élèves', () => {
+    it('DIRECTEUR(A) ne peut PAS lire un élève de l\'école B (403)', async () => {
+      const t = tokenFor(['DIRECTEUR'], { ecoleId: ecoleA.toHexString() });
+      await request(app.getHttpServer())
+        .get(`/api/v1/eleves/${eleveB.toHexString()}`)
+        .set('Authorization', `Bearer ${t}`)
+        .expect((res) => { expect([403, 404]).toContain(res.status); });
+    });
+
+    it('PARENT(A) ne peut PAS lire l\'élève de l\'école B (403)', async () => {
+      const t = tokenFor(['PARENT'], { userId: parentA.toHexString(), ecoleId: ecoleA.toHexString() });
+      await request(app.getHttpServer())
+        .get(`/api/v1/eleves/${eleveB.toHexString()}`)
+        .set('Authorization', `Bearer ${t}`)
+        .expect((res) => { expect([403, 404]).toContain(res.status); });
+    });
+  });
+
+  // ─────────────────────────────────────────────────────────────────────────
+  //  ÉVALUATIONS / BULLETIN
+  // ─────────────────────────────────────────────────────────────────────────
+  describe('Module Évaluations', () => {
+    it('ENSEIGNANT(A) ne peut PAS créer une évaluation pour un élève de B (403)', async () => {
+      const t = tokenFor(['ENSEIGNANT'], { ecoleId: ecoleA.toHexString() });
+      await request(app.getHttpServer())
+        .post('/api/v1/evaluations')
+        .set('Authorization', `Bearer ${t}`)
+        .send({
+          eleveId: eleveB.toHexString(),
+          sectionId: sectionB.toHexString(),
+          matiere: 'Mathématiques',
+          type: 'devoir',
+          note: 15,
+          bareme: 20,
+          coefficient: 4,
+          trimestre: 'T1',
+          anneeScol: '2025-2026',
+        })
+        .expect((res) => { expect([403, 404]).toContain(res.status); });
+    });
+
+    it('PARENT(A) ne peut PAS lire le bulletin d\'un élève de B (403)', async () => {
+      const t = tokenFor(['PARENT'], { userId: parentA.toHexString(), ecoleId: ecoleA.toHexString() });
+      await request(app.getHttpServer())
+        .get(`/api/v1/evaluations/bulletin/${eleveB.toHexString()}`)
+        .query({ anneeScol: '2025-2026', trimestre: 'T1' })
+        .set('Authorization', `Bearer ${t}`)
+        .expect((res) => { expect([403, 404]).toContain(res.status); });
+    });
+
+    it('PARENT(A) ne peut PAS télécharger le PDF du bulletin d\'un élève de B (403)', async () => {
+      const t = tokenFor(['PARENT'], { userId: parentA.toHexString(), ecoleId: ecoleA.toHexString() });
+      await request(app.getHttpServer())
+        .get(`/api/v1/evaluations/bulletin/${eleveB.toHexString()}/pdf`)
+        .query({ anneeScol: '2025-2026', trimestre: 'T1' })
+        .set('Authorization', `Bearer ${t}`)
+        .expect((res) => { expect([403, 404]).toContain(res.status); });
+    });
+  });
+
+  // ─────────────────────────────────────────────────────────────────────────
+  //  FRAIS
+  // ─────────────────────────────────────────────────────────────────────────
+  describe('Module Frais', () => {
+    it('PARENT(A) ne peut PAS lister les frais d\'un élève de B (403)', async () => {
+      const t = tokenFor(['PARENT'], { userId: parentA.toHexString(), ecoleId: ecoleA.toHexString() });
+      await request(app.getHttpServer())
+        .get(`/api/v1/frais/eleve/${eleveB.toHexString()}`)
+        .set('Authorization', `Bearer ${t}`)
+        .expect((res) => { expect([403, 404]).toContain(res.status); });
+    });
+  });
+
+  // ─────────────────────────────────────────────────────────────────────────
+  //  PAIEMENTS MOBILE (CinetPay)
+  // ─────────────────────────────────────────────────────────────────────────
+  describe('Module Paiements Mobile', () => {
+    it('PARENT(A) ne peut PAS initier un paiement Mobile Money pour un élève de B (403)', async () => {
+      const t = tokenFor(['PARENT'], { userId: parentA.toHexString(), ecoleId: ecoleA.toHexString() });
+      await request(app.getHttpServer())
+        .post('/api/v1/paiements-mobile/initier')
+        .set('Authorization', `Bearer ${t}`)
+        .send({
+          eleveId:  eleveB.toHexString(),
+          fraisIds: [fraisB.toHexString()],
+          telephone: '0707070707',
+        })
+        .expect((res) => {
+          // 400 si CinetPay non configuré côté env de test (acceptable)
+          // mais JAMAIS un 200 — l'accès à l'élève B doit être bloqué
+          expect([400, 403, 404]).toContain(res.status);
+          expect(res.status).not.toBe(200);
+        });
+    });
+  });
+
+  // ─────────────────────────────────────────────────────────────────────────
+  //  SANTÉ (données chiffrées)
+  // ─────────────────────────────────────────────────────────────────────────
+  describe('Module Santé', () => {
+    it('DIRECTEUR(A) ne peut PAS lire les données santé d\'un élève de B (403)', async () => {
+      const t = tokenFor(['DIRECTEUR'], { ecoleId: ecoleA.toHexString() });
+      await request(app.getHttpServer())
+        .get(`/api/v1/sante/${eleveB.toHexString()}`)
+        .set('Authorization', `Bearer ${t}`)
+        .expect((res) => { expect([403, 404]).toContain(res.status); });
+    });
+  });
+
+  // ─────────────────────────────────────────────────────────────────────────
+  //  ACQUIS
+  // ─────────────────────────────────────────────────────────────────────────
+  describe('Module Acquis', () => {
+    it('ENSEIGNANT(A) ne peut PAS lister les acquis d\'un élève de B (403)', async () => {
+      const t = tokenFor(['ENSEIGNANT'], { ecoleId: ecoleA.toHexString() });
+      await request(app.getHttpServer())
+        .get(`/api/v1/acquis/eleve/${eleveB.toHexString()}`)
+        .set('Authorization', `Bearer ${t}`)
+        .expect((res) => { expect([403, 404]).toContain(res.status); });
+    });
+  });
+
+  // ─────────────────────────────────────────────────────────────────────────
+  //  SECTIONS — POST cross-tenant via body
+  // ─────────────────────────────────────────────────────────────────────────
+  describe('Module Sections', () => {
+    it('DIRECTEUR(A) ne peut PAS créer une section dans l\'école B via body.ecoleId (403)', async () => {
+      const t = tokenFor(['DIRECTEUR'], { ecoleId: ecoleA.toHexString() });
+      await request(app.getHttpServer())
+        .post('/api/v1/sections')
+        .set('Authorization', `Bearer ${t}`)
+        .send({
+          ecoleId:   ecoleB.toHexString(),    // tentative d'évasion via body
+          nom:       'Pirate-CP1',
+          niveau:    'CP1',
+          anneeScol: '2025-2026',
+          capacite:  25,
+        })
+        .expect((res) => { expect([403, 404]).toContain(res.status); });
+    });
+  });
+
+  // ─────────────────────────────────────────────────────────────────────────
+  //  ADMIN — le bypass légitime
+  // ─────────────────────────────────────────────────────────────────────────
+  describe('ADMIN — peut traverser les tenants (légitime)', () => {
+    it('ADMIN reçoit autre chose que 403 sur /eleves?ecoleId=B', async () => {
+      const t = tokenFor(['ADMIN'], { ecoleId: ecoleA.toHexString() });
+      const res = await request(app.getHttpServer())
+        .get(`/api/v1/eleves?ecoleId=${ecoleB.toHexString()}`)
+        .set('Authorization', `Bearer ${t}`);
+      expect(res.status).not.toBe(403);
+    });
+  });
+});
