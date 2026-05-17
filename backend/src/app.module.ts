@@ -47,6 +47,7 @@ import { TeacherProfileModule } from './teacher-profile/teacher-profile.module';
 import { FacilityModule } from './facility/facility.module';
 import { StatmenModule } from './statmen/statmen.module';
 import { EvaluationsModule } from './evaluations/evaluations.module';
+import { ReferentielCiModule } from './referentiel-ci/referentiel-ci.module';
 import { BullModule } from '@nestjs/bull';
 import { ScheduleModule } from '@nestjs/schedule';
 
@@ -114,6 +115,7 @@ import { ScheduleModule } from '@nestjs/schedule';
     FacilityModule,
     StatmenModule,
     EvaluationsModule,
+    ReferentielCiModule,
   ],
   controllers: [AppController],
   providers: [

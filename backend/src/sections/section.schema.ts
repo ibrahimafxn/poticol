@@ -97,7 +97,7 @@ export class Section {
    * Série du lycée — uniquement pour 1ère et Tle. `null` ou absent sinon.
    * Une « classe » côté CI = (niveau, série), ex: "Tle C", "1ère A2".
    */
-  @Prop({ enum: SerieLycee, default: null })
+  @Prop({ type: String, enum: SerieLycee, default: null })
   serie?: SerieLycee | null;
 
   @Prop({ type: Types.ObjectId, default: null })

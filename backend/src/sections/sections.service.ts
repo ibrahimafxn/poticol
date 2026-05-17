@@ -1,4 +1,4 @@
-import { Injectable, NotFoundException, ConflictException } from '@nestjs/common';
+import { Injectable, NotFoundException, ConflictException, ForbiddenException } from '@nestjs/common';
 import { InjectModel } from '@nestjs/mongoose';
 import { Model, Types } from 'mongoose';
 import { Section, SectionDocument } from './section.schema';
@@ -13,15 +13,17 @@ export class SectionsService {
     @InjectModel(Eleve.name)   private eleveModel: Model<EleveDocument>,
   ) {}
 
-  async findByEcole(ecoleId: string, anneeScol?: string) {
+  async findByEcole(ecoleId: string, anneeScol?: string, enseignantId?: string) {
     const filter: Record<string, unknown> = { ecoleId: new Types.ObjectId(ecoleId) };
-    if (anneeScol) filter.anneeScol = anneeScol;
+    if (anneeScol)     filter.anneeScol    = anneeScol;
+    if (enseignantId)  filter.enseignantId = new Types.ObjectId(enseignantId);
     return this.sectionModel.find(filter).sort({ niveau: 1, nom: 1 }).lean().exec();
   }
 
-  async findById(id: string) {
+  async findById(id: string, ecoleId?: string) {
     const section = await this.sectionModel.findById(id).lean().exec();
     if (!section) throw new NotFoundException('Section introuvable');
+    if (ecoleId && section.ecoleId.toString() !== ecoleId) throw new ForbiddenException('Accès refusé');
     return section;
   }
 
@@ -37,6 +39,7 @@ export class SectionsService {
       ecoleId:      new Types.ObjectId(dto.ecoleId),
       nom:          dto.nom,
       niveau:       dto.niveau,
+      serie:        dto.serie ?? null,
       enseignantId: dto.enseignantId ? new Types.ObjectId(dto.enseignantId) : null,
       capacite:     dto.capacite ?? 25,
       anneeScol:    dto.anneeScol,
@@ -44,11 +47,16 @@ export class SectionsService {
     });
   }
 
-  async update(id: string, dto: UpdateSectionDto) {
+  async update(id: string, dto: UpdateSectionDto, ecoleId: string) {
+    const existing = await this.sectionModel.findById(id).select('ecoleId').lean().exec();
+    if (!existing) throw new NotFoundException('Section introuvable');
+    if (existing.ecoleId.toString() !== ecoleId) throw new ForbiddenException('Accès refusé');
+
     const update: Record<string, unknown> = {};
     if (dto.nom      !== undefined) update.nom      = dto.nom;
     if (dto.capacite !== undefined) update.capacite = dto.capacite;
     if (dto.active   !== undefined) update.active   = dto.active;
+    if (dto.serie    !== undefined) update.serie    = dto.serie ?? null;
 
     if (dto.enseignantId !== undefined) {
       update.enseignantId = dto.enseignantId ? new Types.ObjectId(dto.enseignantId) : null;
@@ -58,7 +66,6 @@ export class SectionsService {
       .findByIdAndUpdate(id, update, { returnDocument: 'after' })
       .lean()
       .exec();
-    if (!section) throw new NotFoundException('Section introuvable');
     return section;
   }
 
