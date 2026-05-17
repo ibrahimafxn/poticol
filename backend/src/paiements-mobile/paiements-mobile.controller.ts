@@ -1,0 +1,73 @@
+import {
+  Body, Controller, Get, Headers, HttpCode, HttpStatus,
+  Param, Post, Query, Request, UseGuards,
+} from '@nestjs/common';
+import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
+import { RolesGuard } from '../auth/guards/roles.guard';
+import { TenantGuard } from '../auth/guards/tenant.guard';
+import { Roles } from '../auth/decorators/roles.decorator';
+import { CurrentEcole } from '../auth/decorators/current-ecole.decorator';
+import { Role } from '../common/enums/roles.enum';
+import { PaiementsMobileService } from './paiements-mobile.service';
+import { InitierPaiementMobileDto } from './dto/initier-paiement-mobile.dto';
+import type { AuthRequest } from '../auth/interfaces/auth-request.interface';
+
+@Controller('api/v1/paiements-mobile')
+export class PaiementsMobileController {
+  constructor(private readonly service: PaiementsMobileService) {}
+
+  /** Initie une transaction Mobile Money (parent connecté). */
+  @Post('initier')
+  @UseGuards(JwtAuthGuard, RolesGuard, TenantGuard)
+  @Roles(Role.PARENT)
+  @HttpCode(HttpStatus.OK)
+  initier(
+    @Body() dto: InitierPaiementMobileDto,
+    @CurrentEcole() ecoleId: string,
+    @Request() req: AuthRequest,
+  ) {
+    return this.service.initier(req.user.userId, ecoleId, dto);
+  }
+
+  /**
+   * IPN CinetPay (notify_url) — public, ne pas mettre derrière JwtAuthGuard.
+   * La signature HMAC est vérifiée dans le service si CINETPAY_SECRET_KEY est défini.
+   */
+  @Post('notify')
+  @HttpCode(HttpStatus.OK)
+  notify(
+    @Body() payload: Record<string, string | number>,
+    @Headers('x-token') signature?: string,
+  ) {
+    return this.service.handleNotify(payload, signature);
+  }
+
+  /**
+   * Callback navigateur après redirection CinetPay (return_url). Le front
+   * appelle ce endpoint pour rafraîchir le statut sans attendre l'IPN.
+   */
+  @Get('retour')
+  @UseGuards(JwtAuthGuard)
+  verifierRetour(@Query('transaction_id') transactionId: string) {
+    return this.service.verifierAuRetour(transactionId);
+  }
+
+  /** Historique des transactions Mobile Money d'un parent. */
+  @Get('parent/:parentId')
+  @UseGuards(JwtAuthGuard, RolesGuard)
+  @Roles(Role.PARENT, Role.DIRECTEUR, Role.ADMIN)
+  listForParent(
+    @Param('parentId') parentId: string,
+    @Request() req: AuthRequest,
+  ) {
+    // Un parent ne voit que son propre historique
+    const isParent = req.user.roles.includes(Role.PARENT);
+    const isPrivilegie = req.user.roles.some((r) =>
+      [Role.DIRECTEUR, Role.ADMIN].includes(r as Role),
+    );
+    if (isParent && !isPrivilegie && req.user.userId !== parentId) {
+      return [];
+    }
+    return this.service.listForParent(parentId);
+  }
+}

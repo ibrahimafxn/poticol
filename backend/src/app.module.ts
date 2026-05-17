@@ -49,6 +49,7 @@ import { StatmenModule } from './statmen/statmen.module';
 import { EvaluationsModule } from './evaluations/evaluations.module';
 import { ReferentielCiModule } from './referentiel-ci/referentiel-ci.module';
 import { PilotageTerritorialModule } from './pilotage-territorial/pilotage-territorial.module';
+import { PaiementsMobileModule } from './paiements-mobile/paiements-mobile.module';
 import { BullModule } from '@nestjs/bull';
 import { ScheduleModule } from '@nestjs/schedule';
 
@@ -118,6 +119,7 @@ import { ScheduleModule } from '@nestjs/schedule';
     EvaluationsModule,
     ReferentielCiModule,
     PilotageTerritorialModule,
+    PaiementsMobileModule,
   ],
   controllers: [AppController],
   providers: [

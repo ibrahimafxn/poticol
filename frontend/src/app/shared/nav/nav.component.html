@@ -193,6 +193,11 @@
     }
     @if (isParent()) {
       <li>
+        <a routerLink="/mes-paiements" routerLinkActive="active">
+          <span class="nav-icon">💳</span> Mes paiements
+        </a>
+      </li>
+      <li>
         <a routerLink="/bulletins" routerLinkActive="active">
           <span class="nav-icon">📄</span> {{ ts.t('nav.bulletin') }}
         </a>

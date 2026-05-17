@@ -1,0 +1,131 @@
+<div class="page mes-paiements">
+  <header class="page-header">
+    <h1>💰 Mes paiements scolaires</h1>
+    <p class="hint">
+      Réglez les frais de scolarité de vos enfants en Mobile Money
+      (Orange Money / MTN Money / Wave / Moov Money) via CinetPay.
+    </p>
+  </header>
+
+  @if (error()) {
+    <div class="alert alert-error">{{ error() }}</div>
+  }
+
+  <!-- Sélection enfant -->
+  @if (eleves().length > 1) {
+    <section class="card">
+      <h2>Mes enfants</h2>
+      <div class="eleves-chips">
+        @for (e of eleves(); track e._id) {
+          <button class="chip" [class.active]="selectedEleve() === e._id" (click)="onSelectEleve(e._id)">
+            {{ e.prenom }} {{ e.nom }}
+          </button>
+        }
+      </div>
+    </section>
+  }
+
+  @if (selectedEleve()) {
+    <!-- Frais à payer -->
+    <section class="card">
+      <h2>Frais à régler — {{ eleveLabel(selectedEleve()) }}</h2>
+
+      @if (loading()) {
+        <p class="muted">Chargement…</p>
+      } @else if (fraisAPayer().length === 0) {
+        <p class="muted">🎉 Aucun frais en attente de paiement.</p>
+      } @else {
+        <table class="data-table">
+          <thead>
+            <tr>
+              <th></th>
+              <th>Libellé</th>
+              <th>Type</th>
+              <th class="num">Montant dû</th>
+              <th class="num">Déjà payé</th>
+              <th class="num">Restant</th>
+              <th>Statut</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (f of fraisAPayer(); track f._id) {
+              <tr [class.row-selected]="selectedFraisIds().has(f._id)">
+                <td>
+                  <input type="checkbox"
+                         [checked]="selectedFraisIds().has(f._id)"
+                         (change)="toggleFrais(f._id)" />
+                </td>
+                <td><strong>{{ f.libelle }}</strong></td>
+                <td>{{ f.type }}</td>
+                <td class="num">{{ f.montantDu | number:'1.0-0' }} FCFA</td>
+                <td class="num">{{ f.montantPaye | number:'1.0-0' }} FCFA</td>
+                <td class="num"><strong>{{ (f.montantDu - f.montantPaye) | number:'1.0-0' }} FCFA</strong></td>
+                <td>
+                  <span class="badge" [class.badge-impaye]="f.statut === 'IMPAYE'" [class.badge-partiel]="f.statut === 'PARTIEL'">
+                    {{ f.statut }}
+                  </span>
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+
+        <!-- Bloc paiement -->
+        <div class="paiement-block">
+          <div class="paiement-row">
+            <label>
+              Numéro Mobile Money
+              <input type="tel" placeholder="07 07 07 07 07"
+                     [value]="telephone()"
+                     (input)="telephone.set($any($event.target).value)" />
+            </label>
+            <div class="total">
+              <span class="total-label">Total à payer</span>
+              <span class="total-value">{{ totalSelectionne() | number:'1.0-0' }} FCFA</span>
+            </div>
+          </div>
+          <button class="btn btn-primary btn-pay"
+                  [disabled]="initLoading() || totalSelectionne() === 0"
+                  (click)="payerMobile()">
+            {{ initLoading() ? 'Redirection…' : '📱 Payer en Mobile Money' }}
+          </button>
+        </div>
+      }
+    </section>
+  }
+
+  <!-- Historique transactions -->
+  <section class="card">
+    <h2>Mes transactions Mobile Money</h2>
+    @if (historique().length === 0) {
+      <p class="muted">Aucune transaction Mobile Money pour le moment.</p>
+    } @else {
+      <table class="data-table">
+        <thead>
+          <tr>
+            <th>Date</th>
+            <th>Référence</th>
+            <th class="num">Montant</th>
+            <th>Statut</th>
+            <th>Mode</th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (h of historique(); track h._id) {
+            <tr>
+              <td>{{ h.createdAt | date:'short' }}</td>
+              <td><code>{{ h.transactionId }}</code></td>
+              <td class="num">{{ h.montant | number:'1.0-0' }} FCFA</td>
+              <td>
+                <span class="badge" [class]="statutBadge(h.statut)">
+                  {{ statutLabel[h.statut] }}
+                </span>
+              </td>
+              <td><small>{{ h.mode }}</small></td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    }
+  </section>
+</div>

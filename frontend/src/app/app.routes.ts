@@ -146,6 +146,18 @@ export const routes: Routes = [
       import('./features/pilotage-territorial/pilotage-territorial.component').then((m) => m.PilotageTerritorialComponent),
   },
   {
+    path: 'mes-paiements',
+    canActivate: [authGuard],
+    loadComponent: () =>
+      import('./features/mes-paiements/mes-paiements.component').then((m) => m.MesPaiementsComponent),
+  },
+  {
+    path: 'paiements/retour',
+    canActivate: [authGuard],
+    loadComponent: () =>
+      import('./features/paiement-retour/paiement-retour.component').then((m) => m.PaiementRetourComponent),
+  },
+  {
     path: 'utilisateurs',
     canActivate: [authGuard],
     loadComponent: () =>
