@@ -26,11 +26,16 @@ export const NIVEAUX_PAR_CYCLE: Record<CycleScolaire, NiveauSection[]> = {
   lycee:      ['2nde', '1ere', 'Tle'],
 };
 
+export type SerieLycee =
+  | 'A1' | 'A2' | 'C' | 'D' | 'E' | 'TI' | 'TG'
+  | 'PRO_COMPTA' | 'PRO_COMMERCE' | 'PRO_SECRETARIAT' | 'PRO_INDUSTRIEL';
+
 export interface Section {
   _id: string;
   ecoleId: string;
   nom: string;
   niveau: NiveauSection;
+  serie?: SerieLycee | null;
   enseignantId?: string | null;
   capacite: number;
   anneeScol: string;
@@ -41,6 +46,7 @@ export interface CreateSectionDto {
   ecoleId: string;
   nom: string;
   niveau: NiveauSection;
+  serie?: SerieLycee | null;
   enseignantId?: string;
   capacite: number;
   anneeScol: string;

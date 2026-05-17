@@ -1,11 +1,9 @@
 import { Injectable, inject } from '@angular/core';
 import { HttpClient, HttpParams } from '@angular/common/http';
 import { environment } from '../../../environments/environment';
-import type { NiveauSection, CycleScolaire } from './sections-api.service';
+import type { NiveauSection, CycleScolaire, SerieLycee } from './sections-api.service';
 
-export type SerieLycee =
-  | 'A1' | 'A2' | 'C' | 'D' | 'E' | 'TI' | 'TG'
-  | 'PRO_COMPTA' | 'PRO_COMMERCE' | 'PRO_SECRETARIAT' | 'PRO_INDUSTRIEL';
+export type { SerieLycee };
 
 export const SERIE_LABELS: Record<SerieLycee, string> = {
   A1: 'A1 — Lettres-Maths',

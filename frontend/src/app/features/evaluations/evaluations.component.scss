@@ -3,6 +3,16 @@
   margin: 0 auto;
   padding: 1.5rem;
 
+  .hint-source {
+    display: block;
+    margin-top: 0.25rem;
+    font-size: 0.78rem;
+    color: #888;
+    font-style: italic;
+
+    a { color: #1565c0; text-decoration: underline; }
+  }
+
   .page-header {
     margin-bottom: 1.5rem;
 

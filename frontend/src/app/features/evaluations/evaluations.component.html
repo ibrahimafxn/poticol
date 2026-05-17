@@ -127,12 +127,30 @@
         <div class="form-grid">
           <label>
             Matière
-            <input
-              type="text"
-              [value]="form().matiere"
-              (input)="form.update(f => ({ ...f, matiere: $any($event.target).value }))"
-              placeholder="ex: Mathématiques, Français…"
-            />
+            @if (matieresDisponibles().length > 0) {
+              <select
+                [value]="form().matiere"
+                (change)="onMatiereChange($any($event.target).value)"
+              >
+                <option value="">— choisir une matière —</option>
+                @for (m of matieresDisponibles(); track m.code) {
+                  <option [value]="m.code">
+                    {{ m.libelle }} (coef. {{ m.coefficient }})
+                  </option>
+                }
+              </select>
+              @if (sourceMatieres() === 'catalogue') {
+                <small class="hint-source">Programme officiel MENA-CI — pensez à <a routerLink="/config-ecole">personnaliser</a>.</small>
+              }
+            } @else {
+              <input
+                type="text"
+                [value]="form().matiere"
+                (input)="form.update(f => ({ ...f, matiere: $any($event.target).value }))"
+                placeholder="ex: Mathématiques, Français…"
+              />
+              <small class="hint-source">Aucun programme — saisie libre.</small>
+            }
           </label>
 
           <label>

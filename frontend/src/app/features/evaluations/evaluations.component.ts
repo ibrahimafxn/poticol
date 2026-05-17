@@ -1,6 +1,7 @@
 import { Component, computed, inject, OnInit, signal } from '@angular/core';
 import { CommonModule, DecimalPipe } from '@angular/common';
 import { FormsModule } from '@angular/forms';
+import { RouterLink } from '@angular/router';
 import { catchError, finalize, forkJoin, of } from 'rxjs';
 import {
   EvaluationsApiService,
@@ -12,6 +13,10 @@ import {
 } from '../../core/services/evaluations-api.service';
 import { ElevesApiService, Eleve } from '../../core/services/eleves-api.service';
 import { SectionsApiService, Section, NIVEAU_TO_CYCLE } from '../../core/services/sections-api.service';
+import {
+  MatiereProgramme,
+  ReferentielCiApiService,
+} from '../../core/services/referentiel-ci-api.service';
 import { AuthService } from '../../core/auth/auth.service';
 import { ConfirmService } from '../../core/services/confirm.service';
 import { currentSchoolYear } from '../../shared/utils/school-year';
@@ -23,7 +28,7 @@ import { currentSchoolYear } from '../../shared/utils/school-year';
 @Component({
   selector: 'app-evaluations',
   standalone: true,
-  imports: [CommonModule, FormsModule, DecimalPipe],
+  imports: [CommonModule, FormsModule, DecimalPipe, RouterLink],
   templateUrl: './evaluations.component.html',
   styleUrls: ['./evaluations.component.scss'],
 })
@@ -31,6 +36,7 @@ export class EvaluationsComponent implements OnInit {
   private api          = inject(EvaluationsApiService);
   private elevesApi    = inject(ElevesApiService);
   private sectionsApi  = inject(SectionsApiService);
+  private refCiApi     = inject(ReferentielCiApiService);
   private confirm      = inject(ConfirmService);
   readonly auth        = inject(AuthService);
 
@@ -44,6 +50,10 @@ export class EvaluationsComponent implements OnInit {
   // Référentiels
   sections = signal<Section[]>([]);
   eleves   = signal<Eleve[]>([]);
+
+  /** Matières disponibles pour la section courante (résolues école → catalogue). */
+  matieresDisponibles = signal<MatiereProgramme[]>([]);
+  sourceMatieres = signal<'ecole' | 'catalogue' | null>(null);
 
   // Filtres
   selectedSection   = signal('');
@@ -142,6 +152,36 @@ export class EvaluationsComponent implements OnInit {
     this.selectedSection.set(sid);
     this.selectedEleve.set('');
     this.evaluations.set([]);
+    this.loadMatieresForSection(sid);
+  }
+
+  private loadMatieresForSection(sid: string): void {
+    const section = this.sections().find((s) => s._id === sid);
+    if (!section) {
+      this.matieresDisponibles.set([]);
+      this.sourceMatieres.set(null);
+      return;
+    }
+    this.refCiApi.resolveMatieres(section.niveau, section.serie ?? null).subscribe({
+      next: (res) => {
+        this.matieresDisponibles.set(res.matieres);
+        this.sourceMatieres.set(res.source);
+      },
+      error: () => {
+        this.matieresDisponibles.set([]);
+        this.sourceMatieres.set(null);
+      },
+    });
+  }
+
+  /** Auto-remplit le coefficient quand l'utilisateur choisit une matière. */
+  onMatiereChange(code: string): void {
+    const m = this.matieresDisponibles().find((mat) => mat.code === code);
+    this.form.update((f) => ({
+      ...f,
+      matiere: m?.libelle ?? code,
+      coefficient: m?.coefficient ?? f.coefficient,
+    }));
   }
 
   onTrimestreChange(t: Trimestre): void {
