@@ -4,6 +4,24 @@ import { HydratedDocument, Types } from 'mongoose';
 export type SectionDocument = HydratedDocument<Section>;
 
 /**
+ * Séries du lycée (1ère / Tle uniquement). Voir programmes-ci.const.ts
+ * pour le détail des matières et coefficients par série.
+ */
+export enum SerieLycee {
+  A1  = 'A1',
+  A2  = 'A2',
+  C   = 'C',
+  D   = 'D',
+  E   = 'E',
+  TI  = 'TI',
+  TG  = 'TG',
+  PRO_COMPTA      = 'PRO_COMPTA',
+  PRO_COMMERCE    = 'PRO_COMMERCE',
+  PRO_SECRETARIAT = 'PRO_SECRETARIAT',
+  PRO_INDUSTRIEL  = 'PRO_INDUSTRIEL',
+}
+
+/**
  * Niveaux scolaires du système éducatif ivoirien (MENA-CI).
  * Couvre préscolaire → secondaire général. Utilisé par les écoles
  * multi-cycles (très fréquentes en CI : groupes scolaires privés).
@@ -75,6 +93,13 @@ export class Section {
   @Prop({ required: true, enum: NiveauSection })
   niveau: NiveauSection;
 
+  /**
+   * Série du lycée — uniquement pour 1ère et Tle. `null` ou absent sinon.
+   * Une « classe » côté CI = (niveau, série), ex: "Tle C", "1ère A2".
+   */
+  @Prop({ enum: SerieLycee, default: null })
+  serie?: SerieLycee | null;
+
   @Prop({ type: Types.ObjectId, default: null })
   enseignantId: Types.ObjectId | null;
 
@@ -91,3 +116,4 @@ export class Section {
 export const SectionSchema = SchemaFactory.createForClass(Section);
 SectionSchema.index({ ecoleId: 1, anneeScol: 1 });
 SectionSchema.index({ ecoleId: 1, nom: 1, anneeScol: 1 }, { unique: true });
+SectionSchema.index({ ecoleId: 1, niveau: 1, serie: 1, anneeScol: 1 });
