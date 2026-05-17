@@ -1,5 +1,6 @@
 import { NestFactory } from '@nestjs/core';
 import { ValidationPipe, VersioningType } from '@nestjs/common';
+import { NestExpressApplication } from '@nestjs/platform-express';
 import { DocumentBuilder, SwaggerModule } from '@nestjs/swagger';
 import helmet from 'helmet';
 import { AppModule } from './app.module';
@@ -22,9 +23,16 @@ function getAllowedOrigins(): string[] {
 }
 
 async function bootstrap() {
-  const app = await NestFactory.create(AppModule, {
+  const app = await NestFactory.create<NestExpressApplication>(AppModule, {
     logger: ['error', 'warn', 'log'],
   });
+
+  // ── Trust proxy ────────────────────────────────────────────────────────
+  // Indispensable derrière un reverse proxy (Render, Cloudflare, Nginx) pour
+  // que Express expose la vraie IP cliente via `X-Forwarded-For` plutôt que
+  // celle du proxy. Sans cela, le throttler login (SEC-10) verrait tous les
+  // appels arriver depuis la même IP et bloquerait des utilisateurs légitimes.
+  app.set('trust proxy', 1);
 
   // ── Sécurité HTTP — Helmet ──────────────────────────────────────────────
   app.use(

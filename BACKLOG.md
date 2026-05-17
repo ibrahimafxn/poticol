@@ -82,7 +82,7 @@
 | SEC-07 | Audit cross-tenant E2E (ENT/PARENT/ENSEIGNANT)       | 🔴 Haute | Tests E2E qui tentent d'accéder à des ressources d'autres écoles via les IDs — doit toujours renvoyer 403 (matrice complète)                |
 | SEC-08 | MFA obligatoire pour DIRECTEUR/ADMIN/ENSEIGNANT      | 🔴 Haute | Actuellement `mfa_verified = !mfaSecret` (true si non configurée). Force la configuration MFA à la première connexion pour ces rôles        |
 | SEC-09 | Blocklist Redis pour refresh tokens                  | 🟠 Moy.  | Permettre la révocation côté serveur des tokens (en cas de compromission ou de licenciement)                                                |
-| SEC-10 | Rate-limit dédié sur `/auth/login` (5 req / 5 min)   | 🟠 Moy.  | Renforcer contre brute-force, indépendamment du throttler global 100req/min                                                                  |
+| ~~SEC-10~~ | ~~Rate-limit dédié sur `/auth/login` (5 req/min)~~ | ✅ Fait  | Throttlers nommés `default` (100/min) + `login` (5/min) ; `@Throttle({login})` sur `/login` et `/mfa/verify` ; `/refresh` à 20/min ; `/logout` SkipThrottle ; ThrottlerGuard global ; `trust proxy` activé — 2026-05-17 |
 | SEC-11 | Renommage Bamako → Côte d'Ivoire                     | ✅ Fait  | Swagger title, description, TOTP issuer, README, export.service, rgpd.service.registre — 2026-05-16                                          |
 | SEC-12 | Alignement docs RBAC (ATSEM, README, Guide directeur)| ✅ Fait  | Synchronisation utilisateurs.md / Guide_Directeur / README sur la matrice de rôles réelle du backend — 2026-05-16                            |
 

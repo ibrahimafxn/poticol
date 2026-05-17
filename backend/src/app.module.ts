@@ -1,9 +1,9 @@
 import { Module } from '@nestjs/common';
-import { APP_INTERCEPTOR } from '@nestjs/core';
+import { APP_GUARD, APP_INTERCEPTOR } from '@nestjs/core';
 import { ConfigModule, ConfigService } from '@nestjs/config';
 import { AuditInterceptor } from './logs/audit.interceptor';
 import { MongooseModule } from '@nestjs/mongoose';
-import { ThrottlerModule } from '@nestjs/throttler';
+import { ThrottlerGuard, ThrottlerModule } from '@nestjs/throttler';
 import { AppController } from './app.controller';
 import { AppService } from './app.service';
 import { AuthModule } from './auth/auth.module';
@@ -75,7 +75,13 @@ import { ScheduleModule } from '@nestjs/schedule';
         uri: config.getOrThrow<string>('MONGO_URI'),
       }),
     }),
-    ThrottlerModule.forRoot([{ ttl: 60000, limit: 100 }]),
+    // Rate-limit multi-niveaux : throttler global (default) + throttler dédié
+    // « login » beaucoup plus strict pour bloquer le brute-force sur /auth/login,
+    // /auth/refresh et /auth/mfa-verify. Cf. SEC-10.
+    ThrottlerModule.forRoot([
+      { name: 'default', ttl: 60_000, limit: 100 }, // 100 req/min global
+      { name: 'login',   ttl: 60_000, limit: 5   }, // 5 tentatives login/min/IP
+    ]),
     AuthModule,
     AcquisModule,
     ConsentsModule,
@@ -125,6 +131,9 @@ import { ScheduleModule } from '@nestjs/schedule';
   providers: [
     AppService,
     { provide: APP_INTERCEPTOR, useClass: AuditInterceptor },
+    // Active le ThrottlerGuard pour toutes les routes — sans cela les
+    // limites ci-dessus ne s'appliquent pas. SEC-10.
+    { provide: APP_GUARD, useClass: ThrottlerGuard },
   ],
 })
 export class AppModule {}
