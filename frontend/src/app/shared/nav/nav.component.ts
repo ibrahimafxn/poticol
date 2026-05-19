@@ -8,10 +8,17 @@ import { TranslationService } from '../../core/services/translation.service';
 import { NotificationsApiService } from '../../core/services/notifications-api.service';
 
 const ROLE_I18N_KEYS: Record<string, string> = {
-  ADMIN:      'roles.admin',
-  DIRECTEUR:  'roles.directeur',
-  ENSEIGNANT: 'roles.enseignant',
-  PARENT:     'roles.parent',
+  ADMIN:             'roles.admin',
+  DIRECTEUR:         'roles.directeur',
+  ENSEIGNANT:        'roles.enseignant',
+  PARENT:            'roles.parent',
+};
+
+// Labels « en dur » pour les rôles institutionnels (pas d'i18n nécessaire).
+const ROLE_TUTELLE_LABELS: Record<string, string> = {
+  SUPERVISEUR_MENA:  'Cabinet Ministériel MENA-CI',
+  SUPERVISEUR_DRENA: 'Direction Régionale (DRENA)',
+  SUPERVISEUR_IEPP:  'Inspection (IEPP)',
 };
 
 @Component({
@@ -68,6 +75,11 @@ export class NavComponent implements OnInit, OnDestroy {
 
   get roleLabel(): string {
     const roles = this.user?.roles ?? [];
+    // Priorité aux rôles institutionnels (un superviseur MENA n'est pas
+    // affiché comme "PARENT" même si le label de ce dernier serait techniquement matchable).
+    for (const r of ['SUPERVISEUR_MENA', 'SUPERVISEUR_DRENA', 'SUPERVISEUR_IEPP']) {
+      if (roles.includes(r as never)) return ROLE_TUTELLE_LABELS[r];
+    }
     for (const r of ['ADMIN', 'DIRECTEUR', 'ENSEIGNANT', 'PARENT']) {
       if (roles.includes(r as never)) return this.ts.t(ROLE_I18N_KEYS[r]);
     }
@@ -87,6 +99,8 @@ export class NavComponent implements OnInit, OnDestroy {
   isStaff(): boolean            { return !this.isParent(); }
   isSuperviseur(): boolean      { return this.auth.hasRole('SUPERVISEUR_IEPP') || this.auth.hasRole('SUPERVISEUR_DRENA'); }
   isMena(): boolean             { return this.auth.hasRole('SUPERVISEUR_MENA'); }
+  /** Autorité de tutelle (ministère, DRENA, IEPP) — pas dans une école. */
+  isTutelle(): boolean          { return this.isMena() || this.isSuperviseur(); }
 
   ngOnInit(): void {
     document.documentElement.classList.toggle('dark', this.darkMode());

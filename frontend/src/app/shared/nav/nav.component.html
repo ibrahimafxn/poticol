@@ -19,12 +19,18 @@
      [class.nav--enseignant]="isEnseignant()"
      [class.nav--parent]="isParent()">
 
-  <!-- Logo + nom école -->
+  <!-- Logo + nom école / institution -->
   <div class="nav-brand">
     <img class="nav-logo" src="assets/icons/doniso-logo.jpg" alt="Doniso" />
     <div class="nav-brand-text">
       <span class="nav-school-name">Donisô</span>
-      <span class="nav-school-sub">Crèche-Maternelle</span>
+      @if (isMena()) {
+        <span class="nav-school-sub">🇨🇮 Cabinet Ministériel MENA-CI</span>
+      } @else if (isSuperviseur()) {
+        <span class="nav-school-sub">🛰️ Autorité de tutelle</span>
+      } @else {
+        <span class="nav-school-sub">Système éducatif ivoirien</span>
+      }
     </div>
   </div>
 
@@ -45,12 +51,47 @@
 
   <div class="nav-divider"></div>
 
-  <!-- Recherche rapide -->
-  <form class="nav-search" (submit)="goSearch($event)">
-    <input type="search" [placeholder]="'🔍 ' + ts.t('nav.recherche')" class="nav-search-input" />
-  </form>
+  <!-- Recherche rapide (uniquement utile aux utilisateurs école) -->
+  @if (!isTutelle()) {
+    <form class="nav-search" (submit)="goSearch($event)">
+      <input type="search" [placeholder]="'🔍 ' + ts.t('nav.recherche')" class="nav-search-input" />
+    </form>
+  }
 
-  <!-- Menus -->
+  <!-- ═══════════════════════════════════════════════════════════════════
+       Menu pour autorités de tutelle (MENA / DRENA / IEPP) — vue allégée
+       ═══════════════════════════════════════════════════════════════════ -->
+  @if (isTutelle()) {
+    <ul class="nav-list" (click)="closeNav()">
+      @if (isMena()) {
+        <li>
+          <a routerLink="/pilotage-national" routerLinkActive="active">
+            <span class="nav-icon">🇨🇮</span> Pilotage National MENA-CI
+          </a>
+        </li>
+      }
+      @if (isSuperviseur()) {
+        <li>
+          <a routerLink="/pilotage-territorial" routerLinkActive="active">
+            <span class="nav-icon">🗺️</span> Pilotage IEPP / DRENA
+          </a>
+        </li>
+      }
+      <li>
+        <a routerLink="/notifications" routerLinkActive="active">
+          <span class="nav-icon">🔔</span> {{ ts.t('nav.notifications') }}
+          @if (notifCount() > 0) {
+            <span class="nav-badge">{{ notifCount() }}</span>
+          }
+        </a>
+      </li>
+    </ul>
+  }
+
+  <!-- ═══════════════════════════════════════════════════════════════════
+       Menu pour utilisateurs école (PARENT / ENSEIGNANT / DIRECTEUR / ADMIN)
+       ═══════════════════════════════════════════════════════════════════ -->
+  @if (!isTutelle()) {
   <ul class="nav-list" (click)="closeNav()">
     @if (isParent()) {
       <li>
@@ -195,17 +236,10 @@
         </a>
       </li>
     }
-    @if (isAdmin() || isSuperviseur()) {
+    @if (isAdmin()) {
       <li>
         <a routerLink="/pilotage-territorial" routerLinkActive="active">
           <span class="nav-icon">🗺️</span> Pilotage IEPP / DRENA
-        </a>
-      </li>
-    }
-    @if (isMena()) {
-      <li>
-        <a routerLink="/pilotage-national" routerLinkActive="active">
-          <span class="nav-icon">🇨🇮</span> Pilotage National MENA-CI
         </a>
       </li>
     }
@@ -279,6 +313,8 @@
       </a>
     </li>
   </ul>
+  }
+  <!-- /menu école -->
 
   <!-- Langue -->
     <button type="button" class="nav-dark-toggle" (click)="toggleLang()">
