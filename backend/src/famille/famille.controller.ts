@@ -41,8 +41,10 @@ export class UsersListController {
   constructor(private readonly familleService: FamilleService) {}
 
   @Get()
-  @Roles(Role.DIRECTEUR, Role.ADMIN, Role.ENSEIGNANT, Role.ATSEM)
+  @Roles(Role.DIRECTEUR, Role.ADMIN, Role.ENSEIGNANT, Role.ATSEM, Role.SUPER_ADMIN)
   listUsers(@Request() req: AuthRequest, @Query('role') role?: string) {
+    // SUPER_ADMIN n'est rattaché à aucune école → on passe ecoleId='' pour
+    // demander la liste globale. Les autres rôles restent scopés à leur école.
     return this.familleService.listUsersByRole(req.user.ecoleId ?? '', role);
   }
 
@@ -53,14 +55,14 @@ export class UsersListController {
   }
 
   @Patch(':userId/reset-password')
-  @Roles(Role.DIRECTEUR, Role.ADMIN)
+  @Roles(Role.DIRECTEUR, Role.ADMIN, Role.SUPER_ADMIN)
   @HttpCode(HttpStatus.OK)
   resetPassword(@Param('userId') userId: string, @Body() dto: { password: string }) {
     return this.familleService.resetPassword(userId, dto.password);
   }
 
   @Patch(':userId')
-  @Roles(Role.DIRECTEUR, Role.ADMIN)
+  @Roles(Role.DIRECTEUR, Role.ADMIN, Role.SUPER_ADMIN)
   updateUser(
     @Param('userId') userId: string,
     @Body() dto: { nom?: string; prenom?: string; email?: string; roles?: string[] },
@@ -69,7 +71,7 @@ export class UsersListController {
   }
 
   @Delete(':userId')
-  @Roles(Role.DIRECTEUR, Role.ADMIN)
+  @Roles(Role.DIRECTEUR, Role.ADMIN, Role.SUPER_ADMIN)
   @HttpCode(HttpStatus.OK)
   deleteUser(@Param('userId') userId: string, @Request() req: AuthRequest) {
     return this.familleService.deleteUser(userId, req.user.userId);

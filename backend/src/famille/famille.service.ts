@@ -123,12 +123,18 @@ export class FamilleService {
     return { message: 'Compte supprimé.' };
   }
 
+  /**
+   * Liste les utilisateurs, scopés par école pour les ADMIN/DIRECTEUR
+   * d'établissement, ou en multi-tenant complet quand `ecoleId` est
+   * vide (cas d'un SUPER_ADMIN qui interroge la base globale).
+   */
   async listUsersByRole(ecoleId: string, role?: string) {
-    const filter: Record<string, unknown> = { ecoleId };
-    if (role) filter.roles = role;
+    const filter: Record<string, unknown> = {};
+    if (ecoleId) filter.ecoleId = ecoleId;
+    if (role)    filter.roles   = role;
     return this.userModel
       .find(filter)
-      .select('_id email nom prenom roles createdAt')
+      .select('_id email nom prenom roles ecoleId createdAt')
       .lean()
       .exec();
   }
