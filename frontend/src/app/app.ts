@@ -1,4 +1,4 @@
-import { Component, computed, inject, Injector, OnInit, signal } from '@angular/core';
+import { Component, computed, DestroyRef, inject, Injector, OnInit, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { NavigationEnd, Router, RouterOutlet } from '@angular/router';
 import { AuthService } from './core/auth/auth.service';
@@ -23,13 +23,16 @@ export class App implements OnInit {
   readonly auth = inject(AuthService);
   private injector = inject(Injector);
   private router = inject(Router);
+  // Capturé à l'injection pour pouvoir être passé à takeUntilDestroyed()
+  // depuis ngOnInit (qui n'est pas un contexte d'injection — cf. NG0203).
+  private destroyRef = inject(DestroyRef);
   private currentUrl = signal(this.router.url);
   readonly isLoginRoute = computed(() => this.currentUrl().startsWith('/login'));
   readonly showAuthenticatedChrome = computed(() => this.auth.isAuthenticated() && !this.isLoginRoute());
 
   ngOnInit(): void {
     this.router.events
-      .pipe(takeUntilDestroyed())
+      .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe((event) => {
         if (event instanceof NavigationEnd) {
           this.currentUrl.set(event.urlAfterRedirects);
