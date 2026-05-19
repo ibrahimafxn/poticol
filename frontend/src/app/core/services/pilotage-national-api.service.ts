@@ -6,7 +6,12 @@ import type { CycleScolaire } from './sections-api.service';
 // ── Types renvoyés par le backend ───────────────────────────────────────────
 export interface CouvertureNationale {
   totalEcoles: number;
-  parStatut: Record<string, number>;
+  /**
+   * Compteurs par statut (active/trial/suspended). Volontairement
+   * `number | undefined` car le backend ne renvoie que les statuts
+   * effectivement présents — une clé absente est undefined.
+   */
+  parStatut: Record<string, number | undefined>;
   parType:    Array<{ type: string; count: number }>;
   parRegion:  Array<{ region: string; count: number }>;
   adoption:   Array<{ mois: string; count: number }>;

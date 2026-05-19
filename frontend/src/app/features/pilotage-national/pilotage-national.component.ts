@@ -9,27 +9,31 @@ import {
 } from '../../core/services/pilotage-national-api.service';
 import { currentSchoolYear } from '../../shared/utils/school-year';
 
-const CYCLE_LABEL: Record<string, string> = {
+// Les Records sont typés `string | undefined` parce que les clés (mode de
+// paiement, type d'établissement, etc.) viennent de données dynamiques :
+// si une valeur inattendue apparaît, l'indexation renvoie undefined et le
+// fallback `?? value` reste légitime.
+const CYCLE_LABEL: Record<string, string | undefined> = {
   maternelle: 'Préscolaire / Maternelle',
   primaire:   'Primaire',
   college:    'Collège',
   lycee:      'Lycée',
 };
 
-const STATUT_LABEL: Record<string, string> = {
+const STATUT_LABEL: Record<string, string | undefined> = {
   active:    'Actives',
   trial:     'Période d\'essai',
   suspended: 'Suspendues',
 };
 
-const MODE_LABEL: Record<string, string> = {
+const MODE_LABEL: Record<string, string | undefined> = {
   ESPECES:      'Espèces',
   MOBILE_MONEY: 'Mobile Money',
   CHEQUE:       'Chèque',
   VIREMENT:     'Virement',
 };
 
-const TYPE_LABEL: Record<string, string> = {
+const TYPE_LABEL: Record<string, string | undefined> = {
   prescolaire: 'Préscolaire',
   maternelle:  'Maternelle',
   primaire:    'Primaire',
