@@ -126,13 +126,17 @@ async function diag(emailArg: string | undefined): Promise<void> {
     return;
   }
 
+  const roles = getStringArray(user, 'roles');
+  const isSuperAdmin = roles.includes('SUPER_ADMIN');
+  const ecoleIdDisplay = user['ecoleId'] ?? (isSuperAdmin ? 'normalement null pour SUPER_ADMIN' : '⚠  ORPHELIN (pas d\'ecoleId)');
+
   console.log(`   ✓ Utilisateur trouvé (id=${user['_id']})`);
-  console.log(`     Rôles      : ${getStringArray(user, 'roles').join(', ') || '(aucun)'}`);
-  console.log(`     ecoleId    : ${user['ecoleId'] ?? '⚠  ORPHELIN (pas d\'ecoleId)'}`);
+  console.log(`     Rôles      : ${roles.join(', ') || '(aucun)'}`);
+  console.log(`     ecoleId    : ${ecoleIdDisplay}`);
   console.log(`     mfaSecret  : ${user['mfaSecret'] ? 'configuré' : 'non configuré'}`);
   console.log(`     hash       : ${user['passwordHash'] ? '✓ présent' : '✗ MANQUANT — utilisateur ne peut pas se connecter'}`);
 
-  if (!user['ecoleId']) {
+  if (!user['ecoleId'] && !isSuperAdmin) {
     console.log('\n   💡 Cet utilisateur n\'a pas d\'ecoleId — utilisez `auth:attach-orphans` pour le rattacher.');
   }
   if (!user['passwordHash']) {
