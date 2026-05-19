@@ -146,6 +146,12 @@ export const routes: Routes = [
       import('./features/pilotage-territorial/pilotage-territorial.component').then((m) => m.PilotageTerritorialComponent),
   },
   {
+    path: 'pilotage-national',
+    canActivate: [authGuard],
+    loadComponent: () =>
+      import('./features/pilotage-national/pilotage-national.component').then((m) => m.PilotageNationalComponent),
+  },
+  {
     path: 'mes-paiements',
     canActivate: [authGuard],
     loadComponent: () =>

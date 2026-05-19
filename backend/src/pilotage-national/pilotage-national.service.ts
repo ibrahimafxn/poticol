@@ -1,0 +1,283 @@
+import { Injectable } from '@nestjs/common';
+import { InjectModel } from '@nestjs/mongoose';
+import { Model, Types } from 'mongoose';
+import { School, SchoolDocument } from '../schools/school.schema';
+import { Eleve, EleveDocument } from '../eleves/eleve.schema';
+import { User, UserDocument } from '../auth/user.schema';
+import {
+  CycleScolaire,
+  NIVEAU_TO_CYCLE,
+  NiveauSection,
+  Section,
+  SectionDocument,
+} from '../sections/section.schema';
+import { Role } from '../common/enums/roles.enum';
+import { Evaluation, EvaluationDocument } from '../evaluations/evaluation.schema';
+import { Frais, FraisDocument } from '../frais/frais.schema';
+import { Paiement, PaiementDocument } from '../frais/paiement.schema';
+
+/**
+ * Service d'agrégation NATIONALE (toutes les écoles Doniso, sans filtre).
+ * Réservé aux SUPERVISEUR_MENA et ADMIN — lecture seule.
+ *
+ * Différent du PilotageTerritorialService (qui filtre par IEPP/DRENA) :
+ * ici on regarde la globalité du système éducatif.
+ */
+@Injectable()
+export class PilotageNationalService {
+  constructor(
+    @InjectModel(School.name)     private schoolModel:     Model<SchoolDocument>,
+    @InjectModel(Eleve.name)      private eleveModel:      Model<EleveDocument>,
+    @InjectModel(Section.name)    private sectionModel:    Model<SectionDocument>,
+    @InjectModel(User.name)       private userModel:       Model<UserDocument>,
+    @InjectModel(Evaluation.name) private evaluationModel: Model<EvaluationDocument>,
+    @InjectModel(Frais.name)      private fraisModel:      Model<FraisDocument>,
+    @InjectModel(Paiement.name)   private paiementModel:   Model<PaiementDocument>,
+  ) {}
+
+  // ── 1. COUVERTURE & ADOPTION ───────────────────────────────────────────────
+  async getCouverture() {
+    const [
+      totalEcoles, parStatut, parType, parRegion, adoptionParMois,
+    ] = await Promise.all([
+      this.schoolModel.countDocuments({}),
+      this.schoolModel.aggregate<{ _id: string; count: number }>([
+        { $group: { _id: '$statut', count: { $sum: 1 } } },
+      ]),
+      this.schoolModel.aggregate<{ _id: string; count: number }>([
+        { $group: { _id: '$typeEtablissement', count: { $sum: 1 } } },
+        { $sort: { count: -1 } },
+      ]),
+      this.schoolModel.aggregate<{ _id: string | null; count: number }>([
+        { $group: { _id: '$regionDrena', count: { $sum: 1 } } },
+        { $sort: { count: -1 } },
+      ]),
+      this.schoolModel.aggregate<{ _id: string; count: number }>([
+        { $match: { createdAt: { $exists: true } } },
+        { $group: {
+            _id: {
+              $dateToString: { format: '%Y-%m', date: '$createdAt' },
+            },
+            count: { $sum: 1 },
+        } },
+        { $sort: { _id: 1 } },
+      ]),
+    ]);
+
+    return {
+      totalEcoles,
+      parStatut:  this.toRecord(parStatut),
+      parType:    parType.map((p) => ({ type: p._id, count: p.count })),
+      parRegion:  parRegion.map((p) => ({ region: p._id ?? 'Non renseignée', count: p.count })),
+      adoption:   adoptionParMois.map((p) => ({ mois: p._id, count: p.count })),
+    };
+  }
+
+  // ── 2. DÉMOGRAPHIE SCOLAIRE ────────────────────────────────────────────────
+  async getDemographie() {
+    const [parCycle, parGenre, totalEnseignants, ratioParCycle] = await Promise.all([
+      this.eleveModel.aggregate<{ _id: { niveau: NiveauSection }; count: number }>([
+        { $match: { actif: true, sectionId: { $exists: true, $ne: null } } },
+        { $lookup: {
+            from: 'sections', localField: 'sectionId', foreignField: '_id', as: 's',
+        } },
+        { $unwind: '$s' },
+        { $group: { _id: { niveau: '$s.niveau' }, count: { $sum: 1 } } },
+      ]),
+      this.eleveModel.aggregate<{ _id: string; count: number }>([
+        { $match: { actif: true } },
+        { $group: { _id: '$genre', count: { $sum: 1 } } },
+      ]),
+      this.userModel.countDocuments({ roles: Role.ENSEIGNANT }),
+      this.computeRatioElevesEnseignantsParCycle(),
+    ]);
+
+    const cycles: CycleScolaire[] = [
+      CycleScolaire.MATERNELLE, CycleScolaire.PRIMAIRE,
+      CycleScolaire.COLLEGE,    CycleScolaire.LYCEE,
+    ];
+    const cycleMap = new Map<CycleScolaire, number>();
+    for (const c of cycles) cycleMap.set(c, 0);
+    for (const row of parCycle) {
+      const cycle = NIVEAU_TO_CYCLE[row._id.niveau];
+      if (cycle) cycleMap.set(cycle, (cycleMap.get(cycle) ?? 0) + row.count);
+    }
+
+    const totalGarcons = parGenre.find((r) => r._id === 'Garçon')?.count ?? 0;
+    const totalFilles  = parGenre.find((r) => r._id === 'Fille')?.count  ?? 0;
+    const totalEleves  = totalGarcons + totalFilles;
+
+    return {
+      totalEleves,
+      totalGarcons,
+      totalFilles,
+      tauxFilles: totalEleves > 0 ? Math.round((totalFilles / totalEleves) * 1000) / 10 : 0,
+      totalEnseignants,
+      ratioGlobal: totalEnseignants > 0 ? Math.round((totalEleves / totalEnseignants) * 10) / 10 : null,
+      parCycle: Array.from(cycleMap.entries()).map(([cycle, nbEleves]) => ({ cycle, nbEleves })),
+      ratioParCycle,
+    };
+  }
+
+  // ── 3. RÉSULTATS ACADÉMIQUES ───────────────────────────────────────────────
+  async getResultats(anneeScol: string) {
+    // Moyennes par matière (toutes écoles confondues), normalisées sur 20.
+    const parMatiere = await this.evaluationModel.aggregate<{
+      _id: string; moyenne: number; nbNotes: number;
+    }>([
+      { $match: { anneeScol } },
+      { $group: {
+          _id: '$matiere',
+          moyenne: { $avg: { $multiply: [{ $divide: ['$note', '$bareme'] }, 20] } },
+          nbNotes: { $sum: 1 },
+      } },
+      { $sort: { nbNotes: -1 } },
+      { $limit: 25 },
+    ]);
+
+    // Distribution des mentions (sur la moyenne /20 de chaque note normalisée)
+    const distribution = await this.evaluationModel.aggregate<{ _id: string; count: number }>([
+      { $match: { anneeScol } },
+      { $project: {
+          mention: {
+            $let: {
+              vars: { m: { $multiply: [{ $divide: ['$note', '$bareme'] }, 20] } },
+              in: {
+                $switch: {
+                  branches: [
+                    { case: { $gte: ['$$m', 16] }, then: 'Très Bien' },
+                    { case: { $gte: ['$$m', 14] }, then: 'Bien' },
+                    { case: { $gte: ['$$m', 12] }, then: 'Assez Bien' },
+                    { case: { $gte: ['$$m', 10] }, then: 'Passable' },
+                  ],
+                  default: 'Insuffisant',
+                },
+              },
+            },
+          },
+      } },
+      { $group: { _id: '$mention', count: { $sum: 1 } } },
+    ]);
+
+    // Top 10 écoles par moyenne générale agrégée
+    const topEcoles = await this.evaluationModel.aggregate<{
+      _id: Types.ObjectId; moyenneEcole: number; nbNotes: number;
+    }>([
+      { $match: { anneeScol } },
+      { $group: {
+          _id: '$ecoleId',
+          moyenneEcole: { $avg: { $multiply: [{ $divide: ['$note', '$bareme'] }, 20] } },
+          nbNotes: { $sum: 1 },
+      } },
+      { $match: { nbNotes: { $gte: 10 } } }, // Filtre statistique
+      { $sort: { moyenneEcole: -1 } },
+      { $limit: 10 },
+    ]);
+    const ecolesPourLabels = await this.schoolModel
+      .find({ _id: { $in: topEcoles.map((e) => e._id) } })
+      .select('nom ville regionDrena')
+      .lean()
+      .exec();
+    const ecoleMap = new Map(ecolesPourLabels.map((e) => [e._id.toString(), e]));
+
+    return {
+      anneeScol,
+      parMatiere: parMatiere.map((m) => ({
+        matiere: m._id,
+        moyenne: Math.round(m.moyenne * 100) / 100,
+        nbNotes: m.nbNotes,
+      })),
+      distribution: distribution.map((d) => ({ mention: d._id, count: d.count })),
+      topEcoles: topEcoles.map((t) => {
+        const ec = ecoleMap.get(t._id.toString());
+        return {
+          ecoleId:    t._id.toString(),
+          nom:        ec?.nom ?? '—',
+          ville:      ec?.ville ?? '—',
+          region:     ec?.regionDrena ?? '—',
+          moyenne:    Math.round(t.moyenneEcole * 100) / 100,
+          nbNotes:    t.nbNotes,
+        };
+      }),
+    };
+  }
+
+  // ── 4. FLUX FINANCIERS ─────────────────────────────────────────────────────
+  async getFinancier(anneeScol: string) {
+    const fraisAgg = await this.fraisModel.aggregate<{
+      _id: string; count: number; totalDu: number; totalPaye: number;
+    }>([
+      { $match: { anneeScol } },
+      { $group: {
+          _id: '$statut',
+          count:     { $sum: 1 },
+          totalDu:   { $sum: '$montantDu' },
+          totalPaye: { $sum: '$montantPaye' },
+      } },
+    ]);
+    const totalDu      = fraisAgg.reduce((s, x) => s + x.totalDu, 0);
+    const totalEncaisse = fraisAgg.reduce((s, x) => s + x.totalPaye, 0);
+    const tauxRecouvrement = totalDu > 0 ? Math.round((totalEncaisse / totalDu) * 1000) / 10 : 0;
+
+    const parMode = await this.paiementModel.aggregate<{
+      _id: string; count: number; total: number;
+    }>([
+      { $group: { _id: '$modePaiement', count: { $sum: 1 }, total: { $sum: '$montant' } } },
+      { $sort: { total: -1 } },
+    ]);
+
+    // Volume Mobile Money sur les 6 derniers mois (proxy adoption paiement digital)
+    const sixMonthsAgo = new Date();
+    sixMonthsAgo.setMonth(sixMonthsAgo.getMonth() - 6);
+    const volumeMM = await this.paiementModel.aggregate<{
+      _id: string; total: number; count: number;
+    }>([
+      { $match: { modePaiement: 'MOBILE_MONEY', date: { $gte: sixMonthsAgo } } },
+      { $group: {
+          _id: { $dateToString: { format: '%Y-%m', date: '$date' } },
+          total: { $sum: '$montant' },
+          count: { $sum: 1 },
+      } },
+      { $sort: { _id: 1 } },
+    ]);
+
+    return {
+      anneeScol,
+      totalDu,
+      totalEncaisse,
+      tauxRecouvrement,
+      parStatut: fraisAgg.map((x) => ({
+        statut: x._id, count: x.count, totalDu: x.totalDu, totalPaye: x.totalPaye,
+      })),
+      parMode: parMode.map((p) => ({ mode: p._id, count: p.count, total: p.total })),
+      volumeMobileMoney: volumeMM.map((v) => ({ mois: v._id, total: v.total, nbTransactions: v.count })),
+    };
+  }
+
+  // ── 5. SYNTHÈSE — Toutes les sections d'un coup pour la home ──────────────
+  async getSynthese(anneeScol: string) {
+    const [couverture, demographie, resultats, financier] = await Promise.all([
+      this.getCouverture(),
+      this.getDemographie(),
+      this.getResultats(anneeScol),
+      this.getFinancier(anneeScol),
+    ]);
+    return { couverture, demographie, resultats, financier };
+  }
+
+  // ── Helpers ────────────────────────────────────────────────────────────────
+
+  private toRecord(arr: Array<{ _id: string; count: number }>): Record<string, number> {
+    return arr.reduce((acc, x) => { acc[x._id] = x.count; return acc; }, {} as Record<string, number>);
+  }
+
+  private async computeRatioElevesEnseignantsParCycle(): Promise<Array<{ cycle: CycleScolaire; ratio: number | null }>> {
+    // Enseignants ne sont pas typés par cycle — on retourne null par cycle
+    // (le ratio global est plus pertinent côté national).
+    const cycles: CycleScolaire[] = [
+      CycleScolaire.MATERNELLE, CycleScolaire.PRIMAIRE,
+      CycleScolaire.COLLEGE,    CycleScolaire.LYCEE,
+    ];
+    return cycles.map((cycle) => ({ cycle, ratio: null }));
+  }
+}

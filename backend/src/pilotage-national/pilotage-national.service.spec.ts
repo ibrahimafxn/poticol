@@ -1,0 +1,164 @@
+import { Types } from 'mongoose';
+import { PilotageNationalService } from './pilotage-national.service';
+
+function makeModel(overrides: Record<string, jest.Mock> = {}): unknown {
+  return {
+    countDocuments: jest.fn().mockResolvedValue(0),
+    aggregate:      jest.fn().mockResolvedValue([]),
+    find:           jest.fn().mockReturnValue({
+      select: jest.fn().mockReturnThis(),
+      lean:   jest.fn().mockReturnThis(),
+      exec:   jest.fn().mockResolvedValue([]),
+    }),
+    ...overrides,
+  };
+}
+
+describe('PilotageNationalService', () => {
+  const ecoleId1 = new Types.ObjectId();
+  const ecoleId2 = new Types.ObjectId();
+
+  describe('getCouverture', () => {
+    it('agrège total + par statut/type/région + adoption mensuelle', async () => {
+      const schoolModel = makeModel({
+        countDocuments: jest.fn().mockResolvedValue(42),
+        aggregate: jest.fn()
+          .mockResolvedValueOnce([{ _id: 'active', count: 30 }, { _id: 'trial', count: 12 }])
+          .mockResolvedValueOnce([{ _id: 'lycee', count: 20 }, { _id: 'primaire', count: 22 }])
+          .mockResolvedValueOnce([{ _id: 'Abidjan 1', count: 15 }, { _id: null, count: 2 }])
+          .mockResolvedValueOnce([{ _id: '2026-04', count: 3 }, { _id: '2026-05', count: 5 }]),
+      });
+      const svc = new PilotageNationalService(
+        schoolModel as never, makeModel() as never, makeModel() as never,
+        makeModel() as never, makeModel() as never, makeModel() as never, makeModel() as never,
+      );
+      const out = await svc.getCouverture();
+      expect(out.totalEcoles).toBe(42);
+      expect(out.parStatut).toEqual({ active: 30, trial: 12 });
+      expect(out.parType[0].type).toBe('lycee');
+      expect(out.parRegion.find((r) => r.region === 'Non renseignée')).toBeDefined();
+      expect(out.adoption.length).toBe(2);
+    });
+  });
+
+  describe('getDemographie', () => {
+    it('calcule la parité filles correctement', async () => {
+      const eleveModel = makeModel({
+        aggregate: jest.fn()
+          .mockResolvedValueOnce([
+            { _id: { niveau: 'CP1' }, count: 100 },
+            { _id: { niveau: '6e' },  count: 80 },
+          ])
+          .mockResolvedValueOnce([
+            { _id: 'Fille',  count: 90 },
+            { _id: 'Garçon', count: 90 },
+          ]),
+      });
+      const userModel = makeModel({ countDocuments: jest.fn().mockResolvedValue(12) });
+      const svc = new PilotageNationalService(
+        makeModel() as never, eleveModel as never, makeModel() as never,
+        userModel as never, makeModel() as never, makeModel() as never, makeModel() as never,
+      );
+      const out = await svc.getDemographie();
+      expect(out.totalEleves).toBe(180);
+      expect(out.totalGarcons).toBe(90);
+      expect(out.totalFilles).toBe(90);
+      expect(out.tauxFilles).toBe(50);
+      expect(out.totalEnseignants).toBe(12);
+      expect(out.ratioGlobal).toBe(15); // 180 / 12
+      expect(out.parCycle.find((c) => c.cycle === 'primaire')?.nbEleves).toBe(100);
+      expect(out.parCycle.find((c) => c.cycle === 'college')?.nbEleves).toBe(80);
+    });
+
+    it('ratioGlobal vaut null si aucun enseignant', async () => {
+      const eleveModel = makeModel({
+        aggregate: jest.fn()
+          .mockResolvedValueOnce([])
+          .mockResolvedValueOnce([{ _id: 'Fille', count: 10 }]),
+      });
+      const userModel = makeModel({ countDocuments: jest.fn().mockResolvedValue(0) });
+      const svc = new PilotageNationalService(
+        makeModel() as never, eleveModel as never, makeModel() as never,
+        userModel as never, makeModel() as never, makeModel() as never, makeModel() as never,
+      );
+      const out = await svc.getDemographie();
+      expect(out.ratioGlobal).toBeNull();
+    });
+  });
+
+  describe('getResultats', () => {
+    it('normalise les moyennes sur /20 et joint les noms des top écoles', async () => {
+      const evalModel = makeModel({
+        aggregate: jest.fn()
+          .mockResolvedValueOnce([{ _id: 'Mathématiques', moyenne: 13.45, nbNotes: 240 }])
+          .mockResolvedValueOnce([{ _id: 'Bien', count: 50 }, { _id: 'Passable', count: 120 }])
+          .mockResolvedValueOnce([
+            { _id: ecoleId1, moyenneEcole: 16.5, nbNotes: 80 },
+            { _id: ecoleId2, moyenneEcole: 15.1, nbNotes: 70 },
+          ]),
+      });
+      const schoolModel = makeModel({
+        find: jest.fn().mockReturnValue({
+          select: jest.fn().mockReturnThis(),
+          lean:   jest.fn().mockReturnThis(),
+          exec:   jest.fn().mockResolvedValue([
+            { _id: ecoleId1, nom: 'Lycée Pilote', ville: 'Abidjan', regionDrena: 'Abidjan 1' },
+            { _id: ecoleId2, nom: 'École Sainte-Marie', ville: 'Bouaké', regionDrena: 'Bouaké' },
+          ]),
+        }),
+      });
+      const svc = new PilotageNationalService(
+        schoolModel as never, makeModel() as never, makeModel() as never,
+        makeModel() as never, evalModel as never, makeModel() as never, makeModel() as never,
+      );
+      const out = await svc.getResultats('2025-2026');
+      expect(out.anneeScol).toBe('2025-2026');
+      expect(out.parMatiere[0]).toEqual({ matiere: 'Mathématiques', moyenne: 13.45, nbNotes: 240 });
+      expect(out.distribution.find((d) => d.mention === 'Bien')?.count).toBe(50);
+      expect(out.topEcoles[0]).toMatchObject({ nom: 'Lycée Pilote', moyenne: 16.5 });
+    });
+  });
+
+  describe('getFinancier', () => {
+    it('calcule taux de recouvrement et ventile par mode', async () => {
+      const fraisModel = makeModel({
+        aggregate: jest.fn().mockResolvedValue([
+          { _id: 'SOLDE',   count: 100, totalDu: 5_000_000, totalPaye: 5_000_000 },
+          { _id: 'PARTIEL', count: 40,  totalDu: 2_000_000, totalPaye: 1_200_000 },
+          { _id: 'IMPAYE',  count: 60,  totalDu: 3_000_000, totalPaye: 0 },
+        ]),
+      });
+      const paiementModel = makeModel({
+        aggregate: jest.fn()
+          .mockResolvedValueOnce([
+            { _id: 'ESPECES',      count: 80,  total: 3_500_000 },
+            { _id: 'MOBILE_MONEY', count: 50,  total: 2_500_000 },
+          ])
+          .mockResolvedValueOnce([
+            { _id: '2026-04', total: 800_000, count: 12 },
+            { _id: '2026-05', total: 1_200_000, count: 18 },
+          ]),
+      });
+      const svc = new PilotageNationalService(
+        makeModel() as never, makeModel() as never, makeModel() as never,
+        makeModel() as never, makeModel() as never, fraisModel as never, paiementModel as never,
+      );
+      const out = await svc.getFinancier('2025-2026');
+      expect(out.totalDu).toBe(10_000_000);
+      expect(out.totalEncaisse).toBe(6_200_000);
+      expect(out.tauxRecouvrement).toBe(62);
+      expect(out.parMode[0].mode).toBe('ESPECES');
+      expect(out.volumeMobileMoney[1]).toEqual({ mois: '2026-05', total: 1_200_000, nbTransactions: 18 });
+    });
+
+    it('tauxRecouvrement = 0 si aucun frais', async () => {
+      const svc = new PilotageNationalService(
+        makeModel() as never, makeModel() as never, makeModel() as never,
+        makeModel() as never, makeModel() as never, makeModel() as never, makeModel() as never,
+      );
+      const out = await svc.getFinancier('2025-2026');
+      expect(out.tauxRecouvrement).toBe(0);
+      expect(out.totalDu).toBe(0);
+    });
+  });
+});

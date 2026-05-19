@@ -1,5 +1,10 @@
 <!-- Bouton hamburger (mobile) -->
-<button type="button" class="nav-hamburger" (click)="toggleNav()" [attr.aria-label]="navOpen() ? ts.t('nav.fermerMenu') : ts.t('nav.ouvrirMenu')">
+<button
+  type="button"
+  class="nav-hamburger"
+  [class.nav-hamburger--desktop]="!navOpen()"
+  (click)="toggleNav()"
+  [attr.aria-label]="navOpen() ? ts.t('nav.fermerMenu') : ts.t('nav.ouvrirMenu')">
   <span></span><span></span><span></span>
 </button>
 
@@ -10,6 +15,7 @@
 
 <nav class="main-nav"
      [class.nav-open]="navOpen()"
+     [class.nav-collapsed]="!navOpen()"
      [class.nav--enseignant]="isEnseignant()"
      [class.nav--parent]="isParent()">
 
@@ -188,6 +194,13 @@
       <li>
         <a routerLink="/pilotage-territorial" routerLinkActive="active">
           <span class="nav-icon">🗺️</span> Pilotage IEPP / DRENA
+        </a>
+      </li>
+    }
+    @if (isAdmin() || isMena()) {
+      <li>
+        <a routerLink="/pilotage-national" routerLinkActive="active">
+          <span class="nav-icon">🇨🇮</span> Pilotage National MENA-CI
         </a>
       </li>
     }

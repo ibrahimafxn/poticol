@@ -1,0 +1,77 @@
+import { Injectable, inject } from '@angular/core';
+import { HttpClient, HttpParams } from '@angular/common/http';
+import { environment } from '../../../environments/environment';
+import type { CycleScolaire } from './sections-api.service';
+
+// ── Types renvoyés par le backend ───────────────────────────────────────────
+export interface CouvertureNationale {
+  totalEcoles: number;
+  parStatut: Record<string, number>;
+  parType:    Array<{ type: string; count: number }>;
+  parRegion:  Array<{ region: string; count: number }>;
+  adoption:   Array<{ mois: string; count: number }>;
+}
+
+export interface DemographieNationale {
+  totalEleves: number;
+  totalGarcons: number;
+  totalFilles: number;
+  tauxFilles: number;
+  totalEnseignants: number;
+  ratioGlobal: number | null;
+  parCycle: Array<{ cycle: CycleScolaire; nbEleves: number }>;
+  ratioParCycle: Array<{ cycle: CycleScolaire; ratio: number | null }>;
+}
+
+export interface ResultatsNationaux {
+  anneeScol: string;
+  parMatiere:   Array<{ matiere: string; moyenne: number; nbNotes: number }>;
+  distribution: Array<{ mention: string; count: number }>;
+  topEcoles:    Array<{ ecoleId: string; nom: string; ville: string; region: string; moyenne: number; nbNotes: number }>;
+}
+
+export interface FinancierNational {
+  anneeScol: string;
+  totalDu: number;
+  totalEncaisse: number;
+  tauxRecouvrement: number;
+  parStatut: Array<{ statut: string; count: number; totalDu: number; totalPaye: number }>;
+  parMode:   Array<{ mode: string; count: number; total: number }>;
+  volumeMobileMoney: Array<{ mois: string; total: number; nbTransactions: number }>;
+}
+
+export interface SyntheseNationale {
+  couverture:  CouvertureNationale;
+  demographie: DemographieNationale;
+  resultats:   ResultatsNationaux;
+  financier:   FinancierNational;
+}
+
+@Injectable({ providedIn: 'root' })
+export class PilotageNationalApiService {
+  private http = inject(HttpClient);
+  private base = `${environment.apiUrl}/pilotage-national`;
+
+  getSynthese(anneeScol: string) {
+    const params = new HttpParams().set('anneeScol', anneeScol);
+    return this.http.get<SyntheseNationale>(`${this.base}/synthese`, { params });
+  }
+
+  getCouverture() {
+    return this.http.get<CouvertureNationale>(`${this.base}/couverture`);
+  }
+
+  getDemographie() {
+    return this.http.get<DemographieNationale>(`${this.base}/demographie`);
+  }
+
+  getResultats(anneeScol: string) {
+    const params = new HttpParams().set('anneeScol', anneeScol);
+    return this.http.get<ResultatsNationaux>(`${this.base}/resultats`, { params });
+  }
+
+  getFinancier(anneeScol: string) {
+    const params = new HttpParams().set('anneeScol', anneeScol);
+    return this.http.get<FinancierNational>(`${this.base}/financier`, { params });
+  }
+}

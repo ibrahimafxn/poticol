@@ -1,4 +1,4 @@
-import { Component, inject, signal, OnInit, OnDestroy } from '@angular/core';
+import { Component, inject, signal, OnInit, OnDestroy, ElementRef, HostListener } from '@angular/core';
 import { RouterLink, RouterLinkActive, Router } from '@angular/router';
 import { CommonModule } from '@angular/common';
 import { AuthService } from '../../core/auth/auth.service';
@@ -22,6 +22,7 @@ const ROLE_I18N_KEYS: Record<string, string> = {
 })
 export class NavComponent implements OnInit, OnDestroy {
   readonly auth           = inject(AuthService);
+  private elementRef      = inject(ElementRef<HTMLElement>);
   private unreadMessages  = inject(UnreadMessagesService);
   private agendaBadge     = inject(AgendaBadgeService);
   private notifApi        = inject(NotificationsApiService);
@@ -31,7 +32,7 @@ export class NavComponent implements OnInit, OnDestroy {
   readonly agendaBadgeCount  = this.agendaBadge.count;
   readonly notifCount        = this.notifApi.unreadCount;
 
-  navOpen  = signal(false);
+  navOpen  = signal(this.isDesktopViewport());
   darkMode = signal(localStorage.getItem('darkMode') === '1');
 
   toggleNav(): void  { this.navOpen.update(v => !v); }
@@ -85,6 +86,7 @@ export class NavComponent implements OnInit, OnDestroy {
   isEnseignant(): boolean       { return this.auth.hasRole('ENSEIGNANT') && !this.isDirecteurOrAdmin(); }
   isStaff(): boolean            { return !this.isParent(); }
   isSuperviseur(): boolean      { return this.auth.hasRole('SUPERVISEUR_IEPP') || this.auth.hasRole('SUPERVISEUR_DRENA'); }
+  isMena(): boolean             { return this.auth.hasRole('SUPERVISEUR_MENA'); }
 
   ngOnInit(): void {
     document.documentElement.classList.toggle('dark', this.darkMode());
@@ -97,6 +99,19 @@ export class NavComponent implements OnInit, OnDestroy {
   ngOnDestroy(): void {
     clearInterval(this.clockInterval);
     clearInterval(this.unreadInterval);
+  }
+
+  @HostListener('document:click', ['$event'])
+  onDocumentClick(event: MouseEvent): void {
+    if (!this.navOpen()) return;
+    if (!this.elementRef.nativeElement.contains(event.target as Node)) {
+      this.closeNav();
+    }
+  }
+
+  @HostListener('window:resize')
+  onWindowResize(): void {
+    this.syncNavWithViewport();
   }
 
   private tickClock(): void {
@@ -128,4 +143,14 @@ export class NavComponent implements OnInit, OnDestroy {
   }
 
   logout(): void { this.auth.logout(); }
+
+  private isDesktopViewport(): boolean {
+    return typeof window !== 'undefined' && window.innerWidth > 768;
+  }
+
+  private syncNavWithViewport(): void {
+    if (!this.isDesktopViewport()) {
+      this.navOpen.set(false);
+    }
+  }
 }
