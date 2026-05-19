@@ -101,6 +101,20 @@ Thumbs.db
 .angular/cache/
 
 # ============================================================
+# FICHIERS ET DOSSIERS LOCAUX A NE PAS VERSIONNER
+# ============================================================
+.codex
+.env.example
+AGENTS.md
+agents.md
+Ladoniso-Android.sh
+LadonisoAndroid.sh
+docs/
+monitoring/
+nginx/
+vault/config/
+
+# ============================================================
 # FICHIERS TEMPORAIRES
 # ============================================================
 *.tmp
