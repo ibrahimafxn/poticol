@@ -6,16 +6,18 @@ import { Role } from '../common/enums/roles.enum';
 import { PilotageNationalService } from './pilotage-national.service';
 
 /**
- * Pilotage National MENA-CI — accès en lecture seule strictement réservé
- * au Cabinet Ministériel (rôle SUPERVISEUR_MENA). L'ADMIN technique du
- * SaaS Doniso n'a PAS accès : cet espace est dédié au ministère et ne
- * doit jamais apparaître dans l'interface d'un admin d'établissement.
+ * Pilotage National MENA-CI — accès en lecture seule réservé :
+ *   - SUPERVISEUR_MENA : Cabinet Ministériel (audience principale)
+ *   - SUPER_ADMIN      : concepteur SaaS, pour démo et supervision technique
+ *
+ * L'ADMIN d'établissement n'a PAS accès : cet espace n'apparaît jamais
+ * dans l'interface d'un admin d'école.
  *
  * Pas de TenantGuard (multi-école par construction).
  */
 @Controller('api/v1/pilotage-national')
 @UseGuards(JwtAuthGuard, RolesGuard)
-@Roles(Role.SUPERVISEUR_MENA)
+@Roles(Role.SUPERVISEUR_MENA, Role.SUPER_ADMIN)
 export class PilotageNationalController {
   constructor(private readonly service: PilotageNationalService) {}
 

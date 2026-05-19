@@ -21,27 +21,27 @@ export class PilotageTerritorialController {
   constructor(private readonly service: PilotageTerritorialService) {}
 
   @Get('iepp/:codeIepp')
-  @Roles(Role.SUPERVISEUR_IEPP, Role.ADMIN)
+  @Roles(Role.SUPERVISEUR_IEPP, Role.SUPER_ADMIN)
   getByIepp(@Param('codeIepp') codeIepp: string, @Request() req: AuthRequest) {
     return this.service.consolidationParIepp(codeIepp, req.user.userId);
   }
 
   @Get('drena/:region')
-  @Roles(Role.SUPERVISEUR_DRENA, Role.ADMIN)
+  @Roles(Role.SUPERVISEUR_DRENA, Role.SUPER_ADMIN)
   getByDrena(@Param('region') region: string, @Request() req: AuthRequest) {
     return this.service.consolidationParDrena(region, req.user.userId);
   }
 
   /** Liste des codes IEPP référencés — admin uniquement. */
   @Get('referentiel/iepps')
-  @Roles(Role.ADMIN)
+  @Roles(Role.SUPER_ADMIN)
   listIepps() {
     return this.service.listIepps();
   }
 
   /** Liste des régions DRENA référencées — admin uniquement. */
   @Get('referentiel/regions')
-  @Roles(Role.ADMIN)
+  @Roles(Role.SUPER_ADMIN)
   listRegions() {
     return this.service.listRegions();
   }
