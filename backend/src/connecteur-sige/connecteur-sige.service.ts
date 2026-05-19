@@ -1,0 +1,183 @@
+import { Injectable } from '@nestjs/common';
+import { InjectModel } from '@nestjs/mongoose';
+import { Model } from 'mongoose';
+import { School, SchoolDocument } from '../schools/school.schema';
+import { Eleve, EleveDocument } from '../eleves/eleve.schema';
+import {
+  CycleScolaire,
+  NIVEAU_TO_CYCLE,
+  Section,
+  SectionDocument,
+} from '../sections/section.schema';
+import { User, UserDocument } from '../auth/user.schema';
+import { Role } from '../common/enums/roles.enum';
+import { Evaluation, EvaluationDocument } from '../evaluations/evaluation.schema';
+import { Frais, FraisDocument } from '../frais/frais.schema';
+
+/**
+ * Connecteur SIGE — produit des exports nationaux dans un format attendu
+ * par le Système d'Information de Gestion de l'Éducation (SIGE) du MENA-CI.
+ *
+ * Conventions de mapping (extrait — sera affiné lors d'une convention
+ * d'interopérabilité officielle avec la DSPS) :
+ *
+ *   CODE_ETAB          ← School._id
+ *   NOM_ETAB           ← School.nom
+ *   VILLE              ← School.ville
+ *   REGION_DRENA       ← School.regionDrena
+ *   TYPE_GESTION       ← School.typeGestion
+ *   CODE_IEPP          ← School.codeIepp
+ *   NUMERO_AGREMENT    ← School.numeroAgrement
+ *
+ *   CYCLE              ← Section.niveau mappé via NIVEAU_TO_CYCLE
+ *   NB_ELEVES_G        ← count(Eleve where genre='Garçon')
+ *   NB_ELEVES_F        ← count(Eleve where genre='Fille')
+ *
+ *   MOYENNE_GENERALE   ← AVG(note/bareme*20) sur anneeScol
+ *
+ * Aucune donnée nominative n'est exportée — l'export est statistique
+ * et anonymisé par construction, conforme à la loi 2013-450.
+ */
+@Injectable()
+export class ConnecteurSigeService {
+  constructor(
+    @InjectModel(School.name)     private schoolModel:     Model<SchoolDocument>,
+    @InjectModel(Eleve.name)      private eleveModel:      Model<EleveDocument>,
+    @InjectModel(Section.name)    private sectionModel:    Model<SectionDocument>,
+    @InjectModel(User.name)       private userModel:       Model<UserDocument>,
+    @InjectModel(Evaluation.name) private evaluationModel: Model<EvaluationDocument>,
+    @InjectModel(Frais.name)      private fraisModel:      Model<FraisDocument>,
+  ) {}
+
+  /**
+   * Aperçu — renvoie le payload JSON complet structuré pour SIGE.
+   * Utilisé par la page UI pour la prévisualisation.
+   */
+  async getApercu(anneeScol: string) {
+    const ecoles = await this.schoolModel.find({}).lean<Array<Record<string, unknown>>>();
+    const lignes = await Promise.all(
+      ecoles.map((ec) => this.buildLigneEcole(ec, anneeScol)),
+    );
+
+    return {
+      meta: {
+        format:        'SIGE-MENA-CI v1',
+        anneeScol,
+        dateGeneration: new Date().toISOString(),
+        nbEtablissements: ecoles.length,
+        nbEleves:      lignes.reduce((s, l) => s + l.NB_ELEVES_TOTAL, 0),
+        nbEnseignants: lignes.reduce((s, l) => s + l.NB_ENSEIGNANTS,  0),
+        emetteur:      'Doniso ENT',
+        cible:         'SIGE / DSPS — MENA-CI',
+      },
+      etablissements: lignes,
+    };
+  }
+
+  /** Convertit le payload en CSV (UTF-8 BOM, séparateur point-virgule FR). */
+  async toCsv(anneeScol: string): Promise<string> {
+    const { etablissements } = await this.getApercu(anneeScol);
+    if (etablissements.length === 0) return '';
+
+    const headers = Object.keys(etablissements[0]);
+    const escape = (v: unknown): string => {
+      const s = v === null || v === undefined ? '' : String(v);
+      return /[;"\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
+    };
+    const lines = [
+      headers.join(';'),
+      ...etablissements.map((row) =>
+        headers.map((h) => escape((row as Record<string, unknown>)[h])).join(';'),
+      ),
+    ];
+    return '﻿' + lines.join('\n');
+  }
+
+  /** Convertit en XML avec balisage SIGE. */
+  async toXml(anneeScol: string): Promise<string> {
+    const payload = await this.getApercu(anneeScol);
+    const xmlEsc = (v: unknown): string => String(v ?? '')
+      .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;').replace(/'/g, '&apos;');
+
+    const etablissementsXml = payload.etablissements.map((e) => {
+      const fields = Object.entries(e)
+        .map(([k, v]) => `      <${k}>${xmlEsc(v)}</${k}>`)
+        .join('\n');
+      return `    <Etablissement>\n${fields}\n    </Etablissement>`;
+    }).join('\n');
+
+    return `<?xml version="1.0" encoding="UTF-8"?>\n`
+      + `<ExportSIGE format="${payload.meta.format}" anneeScol="${payload.meta.anneeScol}" `
+      + `dateGeneration="${payload.meta.dateGeneration}" emetteur="${payload.meta.emetteur}">\n`
+      + `  <Etablissements>\n${etablissementsXml}\n  </Etablissements>\n`
+      + `</ExportSIGE>\n`;
+  }
+
+  // ── Construction d'une ligne par établissement ─────────────────────────────
+  private async buildLigneEcole(ecole: Record<string, unknown>, anneeScol: string) {
+    const ecoleId = ecole._id as { toString(): string };
+    const filterEcole = { ecoleId };
+
+    const [nbG, nbF, sections, enseignants, moyenne, recouv] = await Promise.all([
+      this.eleveModel.countDocuments({ ...filterEcole, actif: true, genre: 'Garçon' }),
+      this.eleveModel.countDocuments({ ...filterEcole, actif: true, genre: 'Fille'  }),
+      this.sectionModel.find(filterEcole).select('niveau').lean(),
+      this.userModel.countDocuments({ ecoleId, roles: Role.ENSEIGNANT }),
+      this.computeMoyenneEcole(ecoleId, anneeScol),
+      this.computeRecouvrement(ecoleId, anneeScol),
+    ]);
+
+    // Cycles couverts par l'établissement.
+    const cyclesSet = new Set<CycleScolaire>();
+    for (const s of sections) {
+      const cycle = NIVEAU_TO_CYCLE[(s as { niveau: keyof typeof NIVEAU_TO_CYCLE }).niveau];
+      if (cycle) cyclesSet.add(cycle);
+    }
+
+    const total = nbG + nbF;
+
+    return {
+      CODE_ETAB:        ecoleId.toString(),
+      NOM_ETAB:         (ecole.nom as string) ?? '',
+      VILLE:            (ecole.ville as string) ?? '',
+      REGION_DRENA:     (ecole.regionDrena as string) ?? '',
+      TYPE_GESTION:     (ecole.typeGestion as string) ?? '',
+      TYPE_ETAB:        (ecole.typeEtablissement as string) ?? '',
+      CODE_IEPP:        (ecole.codeIepp as string) ?? '',
+      NUMERO_AGREMENT:  (ecole.numeroAgrement as string) ?? '',
+      STATUT:           (ecole.statut as string) ?? '',
+      CYCLES_COUVERTS:  Array.from(cyclesSet).join('|'),
+      NB_ELEVES_TOTAL:  total,
+      NB_ELEVES_G:      nbG,
+      NB_ELEVES_F:      nbF,
+      TAUX_FILLES_PCT:  total > 0 ? Math.round((nbF / total) * 1000) / 10 : 0,
+      NB_ENSEIGNANTS:   enseignants,
+      RATIO_E_M:        enseignants > 0 ? Math.round((total / enseignants) * 10) / 10 : null,
+      MOYENNE_GENERALE: moyenne,
+      TAUX_RECOUVREMENT_PCT: recouv,
+    };
+  }
+
+  private async computeMoyenneEcole(ecoleId: unknown, anneeScol: string): Promise<number | null> {
+    const agg = await this.evaluationModel.aggregate<{ moyenne: number; nb: number }>([
+      { $match: { ecoleId, anneeScol } },
+      { $group: {
+          _id: null,
+          moyenne: { $avg: { $multiply: [{ $divide: ['$note', '$bareme'] }, 20] } },
+          nb: { $sum: 1 },
+      } },
+    ]);
+    if (agg.length === 0 || agg[0].nb < 5) return null;
+    return Math.round(agg[0].moyenne * 100) / 100;
+  }
+
+  private async computeRecouvrement(ecoleId: unknown, anneeScol: string): Promise<number | null> {
+    const agg = await this.fraisModel.aggregate<{ du: number; paye: number }>([
+      { $match: { ecoleId, anneeScol } },
+      { $group: { _id: null, du: { $sum: '$montantDu' }, paye: { $sum: '$montantPaye' } } },
+    ]);
+    if (agg.length === 0 || agg[0].du === 0) return null;
+    return Math.round((agg[0].paye / agg[0].du) * 1000) / 10;
+  }
+}

@@ -5,6 +5,7 @@ import { SchoolsController, SchoolsPublicController } from './schools.controller
 import { School, SchoolSchema } from './school.schema';
 import { User, UserSchema } from '../auth/user.schema';
 import { MailModule } from '../mail/mail.module';
+import { AdminModule } from '../admin/admin.module';
 
 @Module({
   imports: [
@@ -13,6 +14,7 @@ import { MailModule } from '../mail/mail.module';
       { name: User.name,   schema: UserSchema },
     ]),
     MailModule,
+    AdminModule,
   ],
   controllers: [SchoolsPublicController, SchoolsController],
   providers:   [SchoolsService],

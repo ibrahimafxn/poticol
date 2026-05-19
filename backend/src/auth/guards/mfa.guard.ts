@@ -1,7 +1,21 @@
 import { Injectable, CanActivate, ExecutionContext, ForbiddenException } from '@nestjs/common';
 import { Role } from '../../common/enums/roles.enum';
 
-const MFA_REQUIRED_ROLES: string[] = [Role.ENSEIGNANT, Role.ATSEM, Role.DIRECTEUR, Role.ADMIN];
+/**
+ * SEC-08 : MFA obligatoire pour les rôles à fort impact métier ou
+ * système. Concerne :
+ *   - SUPER_ADMIN : concepteur SaaS (peut tout suspendre, exporter SIGE…)
+ *   - ADMIN       : administrateur d'école (peut créer/supprimer des comptes)
+ *   - DIRECTEUR   : chef d'établissement (signe les bulletins, valide les notes)
+ *   - ENSEIGNANT/ATSEM : accès quotidien aux données sensibles enfants
+ */
+export const MFA_REQUIRED_ROLES: string[] = [
+  Role.SUPER_ADMIN,
+  Role.ADMIN,
+  Role.DIRECTEUR,
+  Role.ENSEIGNANT,
+  Role.ATSEM,
+];
 
 @Injectable()
 export class MfaGuard implements CanActivate {

@@ -158,6 +158,18 @@ export const routes: Routes = [
       import('./features/pilotage-national/pilotage-national.component').then((m) => m.PilotageNationalComponent),
   },
   {
+    path: 'connecteur-sige',
+    canActivate: [authGuard],
+    loadComponent: () =>
+      import('./features/connecteur-sige/connecteur-sige.component').then((m) => m.ConnecteurSigeComponent),
+  },
+  {
+    path: 'securite/mfa',
+    canActivate: [authGuard],
+    loadComponent: () =>
+      import('./features/securite-mfa/securite-mfa.component').then((m) => m.SecuriteMfaComponent),
+  },
+  {
     path: 'mes-paiements',
     canActivate: [authGuard],
     loadComponent: () =>

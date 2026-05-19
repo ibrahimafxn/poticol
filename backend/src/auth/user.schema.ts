@@ -15,8 +15,11 @@ export class User {
   @Prop({ type: [String], enum: Role, default: [Role.PARENT] })
   roles: Role[];
 
-  @Prop({ required: true })
-  ecoleId: string;
+  // Volontairement non requis : un compte transversal (SUPER_ADMIN,
+  // SUPERVISEUR_MENA…) n'est rattaché à aucune école. Les guards
+  // (TenantGuard) gèrent l'autorisation au cas par cas.
+  @Prop({ type: String, default: null })
+  ecoleId: string | null;
 
   @Prop({ type: String, default: null })
   nom: string | null;
@@ -24,8 +27,16 @@ export class User {
   @Prop({ type: String, default: null })
   prenom: string | null;
 
+  /** Secret TOTP actif. Si non null, MFA exigible à chaque login. */
   @Prop({ type: String, default: null })
   mfaSecret: string | null;
+
+  /**
+   * Secret TOTP en cours d'enrôlement (SEC-08). Devient mfaSecret après
+   * validation du premier code TOTP par l'utilisateur (POST /mfa/activate).
+   */
+  @Prop({ type: String, default: null })
+  pendingMfaSecret: string | null;
 
   @Prop({ type: String, default: null })
   telephone: string | null;

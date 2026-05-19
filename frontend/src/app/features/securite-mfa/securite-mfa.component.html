@@ -1,0 +1,87 @@
+<div class="page mfa-page">
+  <header class="hero">
+    <span class="eyebrow">SÉCURITÉ — SEC-08</span>
+    <h1>Activation de l'authentification à 2 facteurs (MFA)</h1>
+    <p class="intro">
+      Votre rôle exige une protection renforcée. La MFA ajoute un code à 6 chiffres
+      changeant toutes les 30 secondes, généré par une application
+      (Google Authenticator, Authy, FreeOTP, 1Password…) sur votre téléphone.
+    </p>
+  </header>
+
+  @if (error()) {
+    <div class="banner banner-error">{{ error() }}</div>
+  }
+
+  @switch (step()) {
+    @case ('idle') {
+      <section class="card">
+        <h2>Démarrer l'enrôlement</h2>
+        <ol class="instructions">
+          <li>Installez une application authenticator sur votre téléphone (Google Authenticator, Authy…).</li>
+          <li>Cliquez sur le bouton ci-dessous pour générer votre code secret.</li>
+          <li>Scannez le QR code (ou saisissez la clé manuelle) dans l'application.</li>
+          <li>Saisissez le code à 6 chiffres pour confirmer.</li>
+        </ol>
+        <button class="btn-primary"
+                (click)="demarrer()"
+                [disabled]="loading()">
+          {{ loading() ? 'Préparation…' : '🔐  Générer mon code secret' }}
+        </button>
+      </section>
+    }
+
+    @case ('activate') {
+      <section class="card activate">
+        <h2>2. Scannez et confirmez</h2>
+        <div class="grid">
+          <div class="qr">
+            <img [src]="qrUrl()" alt="QR code à scanner avec l'application authenticator" />
+            <p class="qr-hint">Scannez avec votre app authenticator</p>
+          </div>
+          <div class="manual">
+            <h3>Clé manuelle</h3>
+            <p>Si le QR code ne fonctionne pas, saisissez cette clé dans l'app :</p>
+            <code class="key">{{ manualKey() }}</code>
+
+            <h3>Vérification</h3>
+            <label>
+              Code à 6 chiffres affiché par l'app
+              <input type="text"
+                     [ngModel]="code()"
+                     (ngModelChange)="code.set($event)"
+                     placeholder="000000"
+                     maxlength="6"
+                     inputmode="numeric"
+                     autocomplete="one-time-code" />
+            </label>
+            <button class="btn-primary"
+                    (click)="valider()"
+                    [disabled]="loading()">
+              {{ loading() ? 'Validation…' : '✓  Activer la MFA' }}
+            </button>
+          </div>
+        </div>
+      </section>
+    }
+
+    @case ('done') {
+      <section class="card success">
+        <h2>✅  MFA activée</h2>
+        <p>
+          Votre compte est désormais protégé par double authentification.
+          Vous serez redirigé(e) vers la page de connexion pour vous reconnecter
+          avec votre code.
+        </p>
+      </section>
+    }
+  }
+
+  <footer class="hint-footer">
+    <p>
+      <strong>⚠️  Conservez votre application authenticator</strong> — sans elle,
+      vous ne pourrez plus accéder à votre compte. En cas de perte, contactez le
+      concepteur Doniso (SUPER_ADMIN) pour une procédure de réinitialisation.
+    </p>
+  </footer>
+</div>

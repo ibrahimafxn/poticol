@@ -1,4 +1,7 @@
-export type Role = 'PARENT' | 'ENSEIGNANT' | 'ATSEM' | 'DIRECTEUR' | 'ADMIN';
+export type Role =
+  | 'PARENT' | 'ENSEIGNANT' | 'ATSEM' | 'DIRECTEUR' | 'ADMIN'
+  | 'SUPER_ADMIN'
+  | 'SUPERVISEUR_IEPP' | 'SUPERVISEUR_DRENA' | 'SUPERVISEUR_MENA';
 
 export interface User {
   userId: string;
@@ -7,6 +10,8 @@ export interface User {
   nom: string | null;
   roles: Role[];
   mfaVerified: boolean;
+  /** SEC-08 : un rôle sensible n'a pas encore configuré sa MFA. */
+  mfaSetupRequired?: boolean;
   ecoleId: string;
   telephone?: string | null;
   smsOptIn?: boolean;

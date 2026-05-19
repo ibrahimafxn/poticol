@@ -1,0 +1,89 @@
+import { Component, OnInit, computed, inject, signal } from '@angular/core';
+import { CommonModule } from '@angular/common';
+import { FormsModule } from '@angular/forms';
+import { finalize } from 'rxjs';
+import {
+  ApercuSige,
+  ConnecteurSigeApiService,
+} from '../../core/services/connecteur-sige-api.service';
+import { TokenStorageService } from '../../core/auth/token-storage.service';
+import { currentSchoolYear } from '../../shared/utils/school-year';
+
+/**
+ * Connecteur SIGE — page concepteur permettant de prévisualiser puis
+ * d'exporter les indicateurs nationaux au format attendu par le SIGE/DSPS.
+ *
+ * Argumentaire ministériel : "Les écoles connectées à Doniso remontent
+ * automatiquement leurs données au SIGE, en temps réel, dans le format
+ * officiel — fin du double encodage, fin des formulaires papier."
+ */
+@Component({
+  selector: 'app-connecteur-sige',
+  standalone: true,
+  imports: [CommonModule, FormsModule],
+  templateUrl: './connecteur-sige.component.html',
+  styleUrls: ['./connecteur-sige.component.scss'],
+})
+export class ConnecteurSigeComponent implements OnInit {
+  private api    = inject(ConnecteurSigeApiService);
+  private tokens = inject(TokenStorageService);
+
+  anneeScol  = signal(currentSchoolYear());
+  apercu     = signal<ApercuSige | null>(null);
+  loading    = signal(false);
+  exporting  = signal<'csv' | 'xml' | 'json' | null>(null);
+  error      = signal<string | null>(null);
+  success    = signal<string | null>(null);
+
+  /** Échantillon des 10 premières lignes pour la prévisualisation. */
+  echantillon = computed(() => this.apercu()?.etablissements.slice(0, 10) ?? []);
+
+  /** Colonnes affichées (sous-ensemble des plus parlantes). */
+  readonly colonnes = [
+    'CODE_ETAB', 'NOM_ETAB', 'VILLE', 'REGION_DRENA', 'TYPE_GESTION',
+    'CYCLES_COUVERTS', 'NB_ELEVES_TOTAL', 'TAUX_FILLES_PCT',
+    'NB_ENSEIGNANTS', 'RATIO_E_M', 'MOYENNE_GENERALE', 'TAUX_RECOUVREMENT_PCT',
+  ] as const;
+
+  ngOnInit(): void { this.charger(); }
+
+  charger(): void {
+    this.loading.set(true);
+    this.error.set(null);
+    this.api.getApercu(this.anneeScol())
+      .pipe(finalize(() => this.loading.set(false)))
+      .subscribe({
+        next: (data) => this.apercu.set(data),
+        error: (err) => {
+          this.apercu.set(null);
+          this.error.set(err?.error?.message ?? 'Impossible de charger l\'aperçu SIGE.');
+        },
+      });
+  }
+
+  async telecharger(format: 'csv' | 'xml' | 'json'): Promise<void> {
+    const token = this.tokens.getAccessToken();
+    if (!token) { this.error.set('Session expirée — reconnectez-vous.'); return; }
+    this.exporting.set(format);
+    this.error.set(null);
+    this.success.set(null);
+    try {
+      await this.api.telecharger(this.anneeScol(), format, token);
+      this.success.set(`Export ${format.toUpperCase()} généré et téléchargé. Trace consignée dans l'audit log.`);
+    } catch (err) {
+      this.error.set((err as Error).message);
+    } finally {
+      this.exporting.set(null);
+    }
+  }
+
+  formatNumber(n: number): string { return n.toLocaleString('fr-FR'); }
+  formatDate(iso: string): string {
+    return new Date(iso).toLocaleString('fr-FR', { dateStyle: 'long', timeStyle: 'short' });
+  }
+  valeur(row: Record<string, unknown>, col: string): string {
+    const v = row[col];
+    if (v === null || v === undefined || v === '') return '—';
+    return String(v);
+  }
+}

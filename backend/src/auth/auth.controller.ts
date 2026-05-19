@@ -1,6 +1,7 @@
 import {
   Controller, Post, Patch, Param, Body, HttpCode, HttpStatus, UseGuards, Request, ForbiddenException,
 } from '@nestjs/common';
+import type { Request as ExpressRequest } from 'express';
 import { Throttle, SkipThrottle } from '@nestjs/throttler';
 import { AuthService } from './auth.service';
 import { LoginDto } from './dto/login.dto';
@@ -11,15 +12,20 @@ import { JwtAuthGuard } from './guards/jwt-auth.guard';
 import { RolesGuard } from './guards/roles.guard';
 import { Roles } from './decorators/roles.decorator';
 import { Role } from '../common/enums/roles.enum';
+import { AdminAuditService } from '../admin/admin-audit.service';
+import { auditContext } from '../admin/audit-context';
 
 @Controller('api/v1/auth')
 export class AuthController {
-  constructor(private readonly authService: AuthService) {}
+  constructor(
+    private readonly authService: AuthService,
+    private readonly audit: AdminAuditService,
+  ) {}
 
-  /** POST /register — créer un compte (ADMIN ou DIRECTEUR) */
+  /** POST /register — créer un compte (ADMIN/DIRECTEUR d'école, ou SUPER_ADMIN éditeur). */
   @Post('register')
   @UseGuards(JwtAuthGuard, RolesGuard)
-  @Roles(Role.ADMIN, Role.DIRECTEUR)
+  @Roles(Role.ADMIN, Role.DIRECTEUR, Role.SUPER_ADMIN)
   @HttpCode(HttpStatus.CREATED)
   register(
     @Body() dto: RegisterDto,
@@ -82,10 +88,15 @@ export class AuthController {
    */
   @Post('revoke-all/:userId')
   @UseGuards(JwtAuthGuard, RolesGuard)
-  @Roles(Role.ADMIN)
+  @Roles(Role.ADMIN, Role.SUPER_ADMIN)
   @HttpCode(HttpStatus.NO_CONTENT)
-  revokeAll(@Param('userId') userId: string) {
-    return this.authService.revokeAllForUser(userId);
+  async revokeAll(@Param('userId') userId: string, @Request() req: ExpressRequest) {
+    await this.authService.revokeAllForUser(userId);
+    await this.audit.log({
+      ...auditContext(req),
+      action:   'USER.REVOKE_TOKENS',
+      targetId: userId,
+    });
   }
 
   /**
@@ -102,5 +113,45 @@ export class AuthController {
     @Request() req: { user: { mfaSecret?: string } },
   ) {
     return this.authService.verifyTotp(dto, req.user.mfaSecret ?? '');
+  }
+
+  /**
+   * POST /mfa/enroll — SEC-08 étape 1/2. Génère un secret + QR (otpauthUrl).
+   * Le secret n'est validé que par /mfa/activate.
+   */
+  @Post('mfa/enroll')
+  @UseGuards(JwtAuthGuard)
+  @HttpCode(HttpStatus.OK)
+  async enrollMfa(
+    @Request() req: ExpressRequest & { user: { sub: string } },
+  ) {
+    const result = await this.authService.enrollMfa(req.user.sub);
+    await this.audit.log({
+      ...auditContext(req),
+      action:   'AUTH.MFA_ENROLL',
+      targetId: req.user.sub,
+    });
+    return result;
+  }
+
+  /**
+   * POST /mfa/activate — SEC-08 étape 2/2. Valide le code TOTP et fige
+   * le secret. Throttle pour empêcher le brute-force du setup.
+   */
+  @Post('mfa/activate')
+  @Throttle({ login: { limit: 5, ttl: 60_000 } })
+  @UseGuards(JwtAuthGuard)
+  @HttpCode(HttpStatus.OK)
+  async activateMfa(
+    @Body() body: { code: string },
+    @Request() req: ExpressRequest & { user: { sub: string } },
+  ) {
+    const result = await this.authService.activateMfa(req.user.sub, body.code);
+    await this.audit.log({
+      ...auditContext(req),
+      action:   'AUTH.MFA_ACTIVATE',
+      targetId: req.user.sub,
+    });
+    return result;
   }
 }

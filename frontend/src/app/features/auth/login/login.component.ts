@@ -1,6 +1,6 @@
-import { Component, inject, signal } from '@angular/core';
+import { Component, computed, inject, signal } from '@angular/core';
 import { HttpErrorResponse } from '@angular/common/http';
-import { Router, RouterLink } from '@angular/router';
+import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { FormsModule } from '@angular/forms';
 import { CommonModule } from '@angular/common';
 import { AuthService } from '../../../core/auth/auth.service';
@@ -15,6 +15,7 @@ import { TranslationService } from '../../../core/services/translation.service';
 export class LoginComponent {
   private auth = inject(AuthService);
   private router = inject(Router);
+  private route = inject(ActivatedRoute);
   readonly ts    = inject(TranslationService);
 
   email = signal('');
@@ -22,6 +23,22 @@ export class LoginComponent {
   loading = signal(false);
   error = signal<string | null>(null);
   showPassword = signal(false);
+  audience = signal<'institution' | 'family'>(this.readAudienceFromRoute());
+  readonly audienceIsFamily = computed(() => this.audience() === 'family');
+
+  setAudience(audience: 'institution' | 'family'): void {
+    this.audience.set(audience);
+    void this.router.navigate([], {
+      relativeTo: this.route,
+      queryParams: { audience: audience === 'family' ? 'family' : null },
+      queryParamsHandling: 'merge',
+      replaceUrl: true,
+    });
+  }
+
+  contentKey(key: string): string {
+    return this.audienceIsFamily() ? `login.family.${key}` : `login.${key}`;
+  }
 
   onSubmit() {
     if (!this.email() || !this.password()) return;
@@ -40,11 +57,13 @@ export class LoginComponent {
 
   /**
    * Choisit la route de destination après login en fonction du rôle :
+   *  - SUPER_ADMIN       → console concepteur (multi-tenant)
    *  - SUPERVISEUR_MENA  → espace ministère (Pilotage National)
    *  - SUPERVISEUR_IEPP/DRENA → espace pilotage territorial
    *  - Autres → /eleves (espace école standard)
    */
   private landingRouteForUser(): string {
+    if (this.auth.hasRole('SUPER_ADMIN'))       return '/supervision';
     if (this.auth.hasRole('SUPERVISEUR_MENA'))  return '/pilotage-national';
     if (this.auth.hasRole('SUPERVISEUR_IEPP'))  return '/pilotage-territorial';
     if (this.auth.hasRole('SUPERVISEUR_DRENA')) return '/pilotage-territorial';
@@ -142,5 +161,13 @@ export class LoginComponent {
     }
 
     return parts.join(' - ');
+  }
+
+  private readAudienceFromRoute(): 'institution' | 'family' {
+    const rawAudience = this.route.snapshot.queryParamMap.get('audience')?.toLowerCase();
+    if (rawAudience === 'family' || rawAudience === 'parent' || rawAudience === 'parents' || rawAudience === 'eleve' || rawAudience === 'student') {
+      return 'family';
+    }
+    return 'institution';
   }
 }

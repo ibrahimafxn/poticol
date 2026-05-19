@@ -8,7 +8,9 @@ import {
   UseGuards,
   HttpCode,
   HttpStatus,
+  Req,
 } from '@nestjs/common';
+import type { Request } from 'express';
 import { SchoolsService } from './schools.service';
 import { CreateSchoolDto } from './dto/create-school.dto';
 import { RegisterSchoolDto } from './dto/register-school.dto';
@@ -20,6 +22,8 @@ import { TenantGuard } from '../auth/guards/tenant.guard';
 import { Roles } from '../auth/decorators/roles.decorator';
 import { CurrentEcole } from '../auth/decorators/current-ecole.decorator';
 import { Role } from '../common/enums/roles.enum';
+import { AdminAuditService } from '../admin/admin-audit.service';
+import { auditContext } from '../admin/audit-context';
 
 // ── Routes publiques (aucun guard) ──────────────────────────────────────────
 @Controller('api/v1/schools')
@@ -60,23 +64,35 @@ export class SchoolsPublicController {
 @Controller('api/v1/schools')
 @UseGuards(JwtAuthGuard, RolesGuard, TenantGuard)
 export class SchoolsController {
-  constructor(private readonly schoolsService: SchoolsService) {}
+  constructor(
+    private readonly schoolsService: SchoolsService,
+    private readonly audit: AdminAuditService,
+  ) {}
 
   /**
-   * POST / — création directe par un ADMIN (sans email).
+   * POST / — création directe par le concepteur SaaS (SUPER_ADMIN).
    */
   @Post()
-  @Roles(Role.ADMIN)
+  @Roles(Role.SUPER_ADMIN)
   @HttpCode(HttpStatus.CREATED)
-  create(@Body() dto: CreateSchoolDto) {
-    return this.schoolsService.create(dto);
+  async create(@Body() dto: CreateSchoolDto, @Req() req: Request) {
+    const ecole = await this.schoolsService.create(dto);
+    await this.audit.log({
+      ...auditContext(req),
+      action:      'SCHOOL.CREATE',
+      targetId:    (ecole as { _id?: { toString(): string } })?._id?.toString() ?? null,
+      targetLabel: dto.nom,
+      metadata:    { typeEtablissement: dto.typeEtablissement, ville: dto.ville },
+    });
+    return ecole;
   }
 
   /**
-   * GET / — liste de tous les établissements (ADMIN uniquement).
+   * GET / — liste de tous les établissements (SUPER_ADMIN uniquement).
+   * L'admin d'une école n'a pas le droit de voir les autres tenants.
    */
   @Get()
-  @Roles(Role.ADMIN)
+  @Roles(Role.SUPER_ADMIN)
   findAll() {
     return this.schoolsService.findAll();
   }
@@ -107,31 +123,43 @@ export class SchoolsController {
   }
 
   /**
-   * GET /:id — détail d'un établissement.
+   * GET /:id — détail d'un établissement (lui-même ou n'importe lequel
+   * pour le SUPER_ADMIN). Pour DIRECTEUR/ADMIN, le TenantGuard veillera
+   * à ce que l'id corresponde bien à leur école.
    */
   @Get(':id')
-  @Roles(Role.DIRECTEUR, Role.ADMIN)
+  @Roles(Role.DIRECTEUR, Role.ADMIN, Role.SUPER_ADMIN)
   findById(@Param('id') id: string) {
     return this.schoolsService.findById(id);
   }
 
-  /**
-   * PATCH /:id/activer — activer un établissement.
-   */
+  /** PATCH /:id/activer — réactivation d'un établissement (SUPER_ADMIN). */
   @Patch(':id/activer')
-  @Roles(Role.ADMIN)
+  @Roles(Role.SUPER_ADMIN)
   @HttpCode(HttpStatus.OK)
-  activate(@Param('id') id: string) {
-    return this.schoolsService.activate(id);
+  async activate(@Param('id') id: string, @Req() req: Request) {
+    const ecole = await this.schoolsService.activate(id);
+    await this.audit.log({
+      ...auditContext(req),
+      action:      'SCHOOL.ACTIVATE',
+      targetId:    id,
+      targetLabel: (ecole as { nom?: string })?.nom ?? null,
+    });
+    return ecole;
   }
 
-  /**
-   * PATCH /:id/suspendre — suspendre un établissement.
-   */
+  /** PATCH /:id/suspendre — suspension d'un établissement (SUPER_ADMIN). */
   @Patch(':id/suspendre')
-  @Roles(Role.ADMIN)
+  @Roles(Role.SUPER_ADMIN)
   @HttpCode(HttpStatus.OK)
-  suspend(@Param('id') id: string) {
-    return this.schoolsService.suspend(id);
+  async suspend(@Param('id') id: string, @Req() req: Request) {
+    const ecole = await this.schoolsService.suspend(id);
+    await this.audit.log({
+      ...auditContext(req),
+      action:      'SCHOOL.SUSPEND',
+      targetId:    id,
+      targetLabel: (ecole as { nom?: string })?.nom ?? null,
+    });
+    return ecole;
   }
 }

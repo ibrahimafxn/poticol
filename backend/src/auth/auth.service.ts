@@ -17,6 +17,7 @@ import { RefreshTokenDto } from './dto/refresh-token.dto';
 import { MfaVerifyDto } from './dto/mfa-verify.dto';
 import { RegisterDto } from './dto/register.dto';
 import { TokenBlocklistService } from './token-blocklist.service';
+import { MFA_REQUIRED_ROLES } from './guards/mfa.guard';
 
 const SALT_ROUNDS = 12;
 const REFRESH_EXPIRES = '7d';
@@ -144,18 +145,69 @@ export class AuthService {
     return { secret, otpauthUrl };
   }
 
+  /**
+   * SEC-08 — Étape 1/2 : génère un secret TOTP éphémère et l'URL otpauth
+   * à scanner par l'app authenticator. Le secret est stocké en attente
+   * sur le user (champ `pendingMfaSecret`) ; il ne devient `mfaSecret`
+   * effectif qu'après validation par `activateMfa`.
+   */
+  async enrollMfa(userId: string): Promise<{ otpauthUrl: string; manualKey: string }> {
+    const user = await this.userModel.findById(userId);
+    if (!user) throw new UnauthorizedException('Utilisateur introuvable');
+    const secret = generateSecret();
+    const label = encodeURIComponent(user.email);
+    const otpauthUrl = `otpauth://totp/Doniso%20ENT:${label}?secret=${secret}&issuer=Doniso%20ENT&algorithm=SHA1&digits=6&period=30`;
+
+    // On stocke temporairement dans un champ libre — confirmé par activateMfa.
+    await this.userModel.updateOne({ _id: userId }, { $set: { pendingMfaSecret: secret } });
+    return { otpauthUrl, manualKey: secret };
+  }
+
+  /**
+   * SEC-08 — Étape 2/2 : l'utilisateur a scanné le QR, fournit un code
+   * TOTP. Si valide, on déplace pendingMfaSecret → mfaSecret.
+   */
+  async activateMfa(userId: string, code: string): Promise<{ activated: true }> {
+    const user = await this.userModel.findById(userId) as
+      (UserDocument & { pendingMfaSecret?: string }) | null;
+    if (!user) throw new UnauthorizedException('Utilisateur introuvable');
+    const pending = user.pendingMfaSecret;
+    if (!pending) throw new BadRequestException('Aucun enrôlement MFA en cours');
+
+    const ok = totpVerify({ token: code, secret: pending });
+    if (!ok) throw new BadRequestException('Code TOTP invalide');
+
+    await this.userModel.updateOne(
+      { _id: userId },
+      { $set: { mfaSecret: pending }, $unset: { pendingMfaSecret: '' } },
+    );
+    return { activated: true };
+  }
+
   // ── Méthode privée — émission des tokens ─────────────────────────────────
   private issueTokens(user: UserDocument) {
     const userId = user._id.toString();
 
+    // SEC-08 : si le rôle exige MFA et que le secret n'est PAS configuré,
+    // on marque le setup comme requis (le frontend force un onboarding).
+    // mfa_verified reste true tant que le secret est absent pour laisser
+    // l'utilisateur se connecter à la page de configuration ; les endpoints
+    // sensibles protégés par MfaGuard refuseront tant que le setup
+    // n'est pas terminé (cf. ci-dessous, on bascule mfa_verified à false
+    // dès qu'un secret existe).
+    const rolesArr = user.roles ?? [];
+    const requiresMfa = rolesArr.some((r) => MFA_REQUIRED_ROLES.includes(r));
+    const mfaConfigured = !!user.mfaSecret;
+
     const accessPayload = {
-      sub:           userId,
-      email:         user.email,
-      prenom:        user.prenom ?? null,
-      nom:           user.nom ?? null,
-      realm_access:  { roles: user.roles },   // compat JwtStrategy existant
-      mfa_verified:  !user.mfaSecret,         // true si MFA non configurée
-      ecole_id:      user.ecoleId,
+      sub:                 userId,
+      email:               user.email,
+      prenom:              user.prenom ?? null,
+      nom:                 user.nom ?? null,
+      realm_access:        { roles: rolesArr },
+      mfa_verified:        !mfaConfigured,                    // true si pas encore configuré ou validé par TOTP
+      mfa_setup_required:  requiresMfa && !mfaConfigured,     // flag pour le frontend
+      ecole_id:            user.ecoleId,
     };
 
     // SEC-09 : un JTI unique par refresh token autorise la révocation ciblée.

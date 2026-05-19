@@ -11,10 +11,12 @@ import { MfaGuard } from './guards/mfa.guard';
 import { TenantGuard } from './guards/tenant.guard';
 import { TokenBlocklistService } from './token-blocklist.service';
 import { User, UserSchema } from './user.schema';
+import { AdminModule } from '../admin/admin.module';
 
 @Module({
   imports: [
     PassportModule,
+    AdminModule,
     MongooseModule.forFeature([{ name: User.name, schema: UserSchema }]),
     JwtModule.registerAsync({
       imports: [ConfigModule],

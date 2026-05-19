@@ -77,6 +77,30 @@
           </a>
         </li>
       }
+      @if (isSuperAdmin()) {
+        <li>
+          <a routerLink="/supervision" routerLinkActive="active">
+            <span class="nav-icon">🛰️</span> Console concepteur — Écoles
+          </a>
+        </li>
+        <li>
+          <a routerLink="/pilotage-national" routerLinkActive="active">
+            <span class="nav-icon">🇨🇮</span> Pilotage National (lecture)
+          </a>
+        </li>
+        <li>
+          <a routerLink="/utilisateurs" routerLinkActive="active">
+            <span class="nav-icon">👥</span> Utilisateurs (transversal)
+          </a>
+        </li>
+      }
+      @if (isSuperAdmin() || isMena()) {
+        <li>
+          <a routerLink="/connecteur-sige" routerLinkActive="active">
+            <span class="nav-icon">🔄</span> Connecteur SIGE
+          </a>
+        </li>
+      }
       <li>
         <a routerLink="/notifications" routerLinkActive="active">
           <span class="nav-icon">🔔</span> {{ ts.t('nav.notifications') }}
@@ -116,13 +140,6 @@
       <li>
         <a routerLink="/pilotage" routerLinkActive="active">
           <span class="nav-icon">🏫</span> Pilotage &amp; STATMEN
-        </a>
-      </li>
-    }
-    @if (isAdmin()) {
-      <li>
-        <a routerLink="/supervision" routerLinkActive="active">
-          <span class="nav-icon">🛰️</span> Supervision institutionnelle
         </a>
       </li>
     }
