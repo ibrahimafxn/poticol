@@ -33,6 +33,18 @@ export interface SchoolProfile {
   updatedAt?: string;
 }
 
+export interface UpdateMonEcoleDto {
+  nom?: string;
+  ville?: string;
+  telephone?: string;
+  adresse?: string;
+  typeEtablissement?: TypeEtablissement;
+  typeGestion?: string;
+  numeroAgrement?: string;
+  codeIepp?: string;
+  regionDrena?: string;
+}
+
 @Injectable({ providedIn: 'root' })
 export class SchoolsApiService {
   private http = inject(HttpClient);
@@ -40,5 +52,9 @@ export class SchoolsApiService {
 
   getMonEcole() {
     return this.http.get<SchoolProfile>(`${this.base}/mon-ecole`);
+  }
+
+  updateMonEcole(dto: UpdateMonEcoleDto) {
+    return this.http.patch<SchoolProfile>(`${this.base}/mon-ecole`, dto);
   }
 }

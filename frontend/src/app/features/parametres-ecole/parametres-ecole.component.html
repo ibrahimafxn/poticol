@@ -1,0 +1,148 @@
+<div class="page parametres-ecole">
+  <header class="page-header">
+    <h1>🏫 Paramètres de l'établissement</h1>
+    <p class="hint">
+      Mettez à jour le nom, l'adresse, le téléphone et les références
+      administratives de votre établissement.
+    </p>
+  </header>
+
+  @if (loading()) {
+    <p class="muted">Chargement…</p>
+  }
+
+  @if (error()) {
+    <div class="alert alert-error">{{ error() }}</div>
+  }
+  @if (success()) {
+    <div class="alert alert-success">{{ success() }}</div>
+  }
+
+  @if (ecole(); as e) {
+    <!-- Bloc lecture seule — infos non modifiables -->
+    <section class="card readonly">
+      <h2>Identifiants administratifs (non modifiables)</h2>
+      <div class="info-grid">
+        <div>
+          <span class="info-label">Email administrateur</span>
+          <span class="info-value">{{ e.adminEmail }}</span>
+        </div>
+        <div>
+          <span class="info-label">Statut</span>
+          <span class="info-value" [class.badge-active]="e.statut === 'active'"
+                                  [class.badge-trial]="e.statut === 'trial'"
+                                  [class.badge-suspended]="e.statut === 'suspended'">
+            {{ e.statut === 'active' ? 'Actif' : e.statut === 'trial' ? 'Période d\'essai' : 'Suspendu' }}
+          </span>
+        </div>
+        <div>
+          <span class="info-label">Pays</span>
+          <span class="info-value">🇨🇮 Côte d'Ivoire</span>
+        </div>
+        <div>
+          <span class="info-label">Devise</span>
+          <span class="info-value">{{ e.devise }}</span>
+        </div>
+      </div>
+      <p class="muted-small">
+        Pour modifier ces informations, contactez le support Doniso.
+      </p>
+    </section>
+
+    <!-- Formulaire édition -->
+    <section class="card">
+      <h2>Informations descriptives</h2>
+
+      <div class="form-grid">
+        <label class="full">
+          Nom de l'établissement *
+          <input type="text"
+                 [value]="form().nom ?? ''"
+                 (input)="setField('nom', $any($event.target).value)"
+                 placeholder="ex: Groupe Scolaire Pilote d'Abidjan" />
+        </label>
+
+        <label>
+          Ville *
+          <input type="text"
+                 [value]="form().ville ?? ''"
+                 (input)="setField('ville', $any($event.target).value)"
+                 placeholder="ex: Abidjan" />
+        </label>
+
+        <label>
+          Téléphone
+          <input type="tel"
+                 [value]="form().telephone ?? ''"
+                 (input)="setField('telephone', $any($event.target).value)"
+                 placeholder="+225 27 20 00 00 00" />
+        </label>
+
+        <label class="full">
+          Adresse postale
+          <textarea rows="2"
+                    [value]="form().adresse ?? ''"
+                    (input)="setField('adresse', $any($event.target).value)"
+                    placeholder="ex: Quartier Cocody, Rue des Jardins, BP 1234"></textarea>
+        </label>
+
+        <label>
+          Type d'établissement
+          <select [value]="form().typeEtablissement ?? ''"
+                  (change)="setField('typeEtablissement', $any($event.target).value)">
+            @for (t of types; track t.value) {
+              <option [value]="t.value">{{ t.label }}</option>
+            }
+          </select>
+        </label>
+
+        <label>
+          Type de gestion
+          <select [value]="form().typeGestion ?? ''"
+                  (change)="setField('typeGestion', $any($event.target).value)">
+            <option value="">— Non précisé —</option>
+            @for (g of gestions; track g.value) {
+              <option [value]="g.value">{{ g.label }}</option>
+            }
+          </select>
+        </label>
+      </div>
+
+      <h3 class="sub-section">Références MENA-CI</h3>
+      <div class="form-grid">
+        <label>
+          Numéro d'agrément
+          <input type="text"
+                 [value]="form().numeroAgrement ?? ''"
+                 (input)="setField('numeroAgrement', $any($event.target).value)"
+                 placeholder="ex: AG-2018-0042" />
+        </label>
+
+        <label>
+          Code IEPP
+          <input type="text"
+                 [value]="form().codeIepp ?? ''"
+                 (input)="setField('codeIepp', $any($event.target).value)"
+                 placeholder="ex: IEPP-ABJ-01-A" />
+        </label>
+
+        <label>
+          Région DRENA
+          <input type="text"
+                 [value]="form().regionDrena ?? ''"
+                 (input)="setField('regionDrena', $any($event.target).value)"
+                 placeholder="ex: Abidjan 1, Bouaké, Korhogo…" />
+        </label>
+      </div>
+
+      <div class="form-actions">
+        <button class="btn btn-secondary" (click)="charger()" [disabled]="saving()">
+          Annuler les modifications
+        </button>
+        <button class="btn btn-primary" (click)="sauvegarder()" [disabled]="saving()">
+          {{ saving() ? 'Enregistrement…' : '💾 Enregistrer' }}
+        </button>
+      </div>
+    </section>
+  }
+</div>

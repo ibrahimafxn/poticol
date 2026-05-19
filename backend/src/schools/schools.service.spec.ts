@@ -201,4 +201,57 @@ describe('SchoolsService', () => {
       await expect(service.resendSetupEmail('inconnu@test.ci')).rejects.toThrow(NotFoundException);
     });
   });
+
+  // ── updateMonEcole() ────────────────────────────────────────────────────────
+  describe('updateMonEcole()', () => {
+    it('ne pousse que les clés fournies (pas d\'écrasement par undefined)', async () => {
+      schoolModel.findByIdAndUpdate.mockReturnValue({
+        lean: jest.fn().mockReturnValue({ exec: jest.fn().mockResolvedValue(mockSchoolDoc({ nom: 'Nouveau Nom' })) }),
+      });
+
+      await service.updateMonEcole('school-id-1', {
+        nom: 'Nouveau Nom',
+        telephone: undefined,    // ne doit PAS être propagé
+      });
+
+      const callArgs = schoolModel.findByIdAndUpdate.mock.calls[0];
+      expect(callArgs[0]).toBe('school-id-1');
+      expect(callArgs[1]).toEqual({ $set: { nom: 'Nouveau Nom' } });
+      expect((callArgs[1] as { $set: Record<string, unknown> }).$set.telephone).toBeUndefined();
+    });
+
+    it('renvoie l\'école courante sans appel update si DTO vide', async () => {
+      schoolModel.findById.mockReturnValue({
+        lean: jest.fn().mockReturnValue({ exec: jest.fn().mockResolvedValue(mockSchoolDoc()) }),
+      });
+      await service.updateMonEcole('school-id-1', {});
+      expect(schoolModel.findByIdAndUpdate).not.toHaveBeenCalled();
+      expect(schoolModel.findById).toHaveBeenCalledWith('school-id-1');
+    });
+
+    it('lève NotFoundException si l\'école n\'existe plus', async () => {
+      schoolModel.findByIdAndUpdate.mockReturnValue({
+        lean: jest.fn().mockReturnValue({ exec: jest.fn().mockResolvedValue(null) }),
+      });
+      await expect(service.updateMonEcole('ghost', { nom: 'X' })).rejects.toThrow(NotFoundException);
+    });
+
+    it('accepte tous les champs autorisés du DTO', async () => {
+      schoolModel.findByIdAndUpdate.mockReturnValue({
+        lean: jest.fn().mockReturnValue({ exec: jest.fn().mockResolvedValue(mockSchoolDoc()) }),
+      });
+
+      await service.updateMonEcole('school-id-1', {
+        nom: 'Lycée Pilote', ville: 'Bouaké', telephone: '+225 27 00 00 00',
+        adresse: 'Quartier Belleville', typeEtablissement: 'lycee',
+        typeGestion: 'prive_catholique', numeroAgrement: 'AG-2018-0042',
+        codeIepp: 'IEPP-BKE-01', regionDrena: 'Bouaké',
+      });
+
+      const $set = (schoolModel.findByIdAndUpdate.mock.calls[0][1] as { $set: Record<string, unknown> }).$set;
+      expect(Object.keys($set).length).toBe(9);
+      expect($set.typeEtablissement).toBe('lycee');
+      expect($set.regionDrena).toBe('Bouaké');
+    });
+  });
 });

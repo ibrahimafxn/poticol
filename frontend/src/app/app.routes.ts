@@ -140,6 +140,12 @@ export const routes: Routes = [
       import('./features/config-ecole/config-ecole.component').then((m) => m.ConfigEcoleComponent),
   },
   {
+    path: 'parametres-ecole',
+    canActivate: [authGuard],
+    loadComponent: () =>
+      import('./features/parametres-ecole/parametres-ecole.component').then((m) => m.ParametresEcoleComponent),
+  },
+  {
     path: 'pilotage-territorial',
     canActivate: [authGuard],
     loadComponent: () =>

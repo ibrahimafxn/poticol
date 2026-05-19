@@ -15,6 +15,7 @@ import { MailService } from '../mail/mail.service';
 import { CreateSchoolDto } from './dto/create-school.dto';
 import { RegisterSchoolDto } from './dto/register-school.dto';
 import { SetupSchoolDto } from './dto/setup-school.dto';
+import { UpdateMonEcoleDto } from './dto/update-mon-ecole.dto';
 
 const SETUP_TOKEN_TTL_MS = 24 * 60 * 60 * 1000; // 24h
 const SALT_ROUNDS = 12;
@@ -130,6 +131,30 @@ export class SchoolsService {
 
   async findByEcoleId(ecoleId: string): Promise<SchoolDocument> {
     return this.findById(ecoleId);
+  }
+
+  /**
+   * Met à jour les informations descriptives de l'école par son directeur.
+   * Les champs sensibles (adminEmail, statut, tokens) ne sont pas exposés
+   * via le DTO et sont donc protégés naturellement.
+   */
+  async updateMonEcole(ecoleId: string, dto: UpdateMonEcoleDto): Promise<SchoolDocument> {
+    // Ne pousser que les clés réellement fournies — évite d'écraser un champ
+    // existant avec `undefined` quand le directeur n'a modifié qu'une partie
+    // du formulaire.
+    const $set: Record<string, unknown> = {};
+    for (const [k, v] of Object.entries(dto)) {
+      if (v !== undefined) $set[k] = v;
+    }
+    if (Object.keys($set).length === 0) {
+      return this.findByEcoleId(ecoleId);
+    }
+    const school = await this.schoolModel
+      .findByIdAndUpdate(ecoleId, { $set }, { returnDocument: 'after' })
+      .lean()
+      .exec();
+    if (!school) throw new NotFoundException('Établissement introuvable');
+    return school;
   }
 
   // ── Gestion du statut ────────────────────────────────────────────────────

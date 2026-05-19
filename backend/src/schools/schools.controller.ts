@@ -13,6 +13,7 @@ import { SchoolsService } from './schools.service';
 import { CreateSchoolDto } from './dto/create-school.dto';
 import { RegisterSchoolDto } from './dto/register-school.dto';
 import { SetupSchoolDto } from './dto/setup-school.dto';
+import { UpdateMonEcoleDto } from './dto/update-mon-ecole.dto';
 import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
 import { RolesGuard } from '../auth/guards/roles.guard';
 import { TenantGuard } from '../auth/guards/tenant.guard';
@@ -87,6 +88,22 @@ export class SchoolsController {
   @Roles(Role.DIRECTEUR, Role.ADMIN)
   getMonEcole(@CurrentEcole() ecoleId: string) {
     return this.schoolsService.findByEcoleId(ecoleId);
+  }
+
+  /**
+   * PATCH /mon-ecole — le directeur (ou un ADMIN) met à jour les
+   * informations descriptives de son établissement. Le DTO restreint
+   * les champs modifiables (cf. UpdateMonEcoleDto) — pas d'accès à
+   * adminEmail, statut, tokens…
+   */
+  @Patch('mon-ecole')
+  @Roles(Role.DIRECTEUR, Role.ADMIN)
+  @HttpCode(HttpStatus.OK)
+  updateMonEcole(
+    @CurrentEcole() ecoleId: string,
+    @Body() dto: UpdateMonEcoleDto,
+  ) {
+    return this.schoolsService.updateMonEcole(ecoleId, dto);
   }
 
   /**
