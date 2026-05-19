@@ -254,7 +254,146 @@ export class PilotageNationalService {
     };
   }
 
-  // ── 5. SYNTHÈSE — Toutes les sections d'un coup pour la home ──────────────
+  // ── 5. CARTE SCOLAIRE NATIONALE ────────────────────────────────────────────
+  /**
+   * Agrégation par DRENA pour la carte interactive du ministre.
+   * Fournit pour chaque région : effectifs, ratio E/M, performance académique,
+   * taux de recouvrement et un score d'alerte (déserts scolaires, sureffectifs).
+   */
+  async getCarteScolaire(anneeScol: string) {
+    const [ecolesParRegion, elevesParRegion, notesParRegion, fraisParRegion] = await Promise.all([
+      // Nombre d'écoles + type-mix par DRENA
+      this.schoolModel.aggregate<{
+        _id: string | null; nbEcoles: number; types: string[];
+      }>([
+        { $group: {
+            _id: '$regionDrena',
+            nbEcoles: { $sum: 1 },
+            types:    { $addToSet: '$typeEtablissement' },
+        } },
+      ]),
+
+      // Élèves par DRENA (via école)
+      this.eleveModel.aggregate<{
+        _id: string | null; nbEleves: number; nbFilles: number;
+      }>([
+        { $match: { actif: true } },
+        { $lookup: {
+            from: 'schools', localField: 'ecoleId', foreignField: '_id', as: 'ec',
+        } },
+        { $unwind: '$ec' },
+        { $group: {
+            _id: '$ec.regionDrena',
+            nbEleves: { $sum: 1 },
+            nbFilles: { $sum: { $cond: [{ $eq: ['$genre', 'Fille'] }, 1, 0] } },
+        } },
+      ]),
+
+      // Moyenne académique /20 par DRENA
+      this.evaluationModel.aggregate<{
+        _id: string | null; moyenne: number; nbNotes: number;
+      }>([
+        { $match: { anneeScol } },
+        { $lookup: {
+            from: 'schools', localField: 'ecoleId', foreignField: '_id', as: 'ec',
+        } },
+        { $unwind: '$ec' },
+        { $group: {
+            _id: '$ec.regionDrena',
+            moyenne: { $avg: { $multiply: [{ $divide: ['$note', '$bareme'] }, 20] } },
+            nbNotes: { $sum: 1 },
+        } },
+      ]),
+
+      // Recouvrement par DRENA
+      this.fraisModel.aggregate<{
+        _id: string | null; totalDu: number; totalPaye: number;
+      }>([
+        { $match: { anneeScol } },
+        { $lookup: {
+            from: 'schools', localField: 'ecoleId', foreignField: '_id', as: 'ec',
+        } },
+        { $unwind: '$ec' },
+        { $group: {
+            _id: '$ec.regionDrena',
+            totalDu:   { $sum: '$montantDu' },
+            totalPaye: { $sum: '$montantPaye' },
+        } },
+      ]),
+    ]);
+
+    // Enseignants par DRENA (User + ecoleId)
+    const enseignantsAgg = await this.userModel.aggregate<{
+      _id: string | null; nbEnseignants: number;
+    }>([
+      { $match: { roles: Role.ENSEIGNANT, ecoleId: { $exists: true, $ne: null } } },
+      { $lookup: {
+          from: 'schools', localField: 'ecoleId', foreignField: '_id', as: 'ec',
+      } },
+      { $unwind: '$ec' },
+      { $group: { _id: '$ec.regionDrena', nbEnseignants: { $sum: 1 } } },
+    ]);
+
+    // Indexation pour jointure mémoire
+    const idxEleves     = new Map(elevesParRegion.map((r)     => [r._id ?? '__nul__', r]));
+    const idxNotes      = new Map(notesParRegion.map((r)      => [r._id ?? '__nul__', r]));
+    const idxFrais      = new Map(fraisParRegion.map((r)      => [r._id ?? '__nul__', r]));
+    const idxEnseignants = new Map(enseignantsAgg.map((r)     => [r._id ?? '__nul__', r]));
+
+    const regions = ecolesParRegion.map((row) => {
+      const key  = row._id ?? '__nul__';
+      const eff  = idxEleves.get(key);
+      const aca  = idxNotes.get(key);
+      const fin  = idxFrais.get(key);
+      const ens  = idxEnseignants.get(key);
+
+      const nbEleves       = eff?.nbEleves ?? 0;
+      const nbFilles       = eff?.nbFilles ?? 0;
+      const nbEnseignants  = ens?.nbEnseignants ?? 0;
+      const ratio          = nbEnseignants > 0 ? Math.round((nbEleves / nbEnseignants) * 10) / 10 : null;
+      const moyenne        = aca && aca.nbNotes >= 5 ? Math.round(aca.moyenne * 100) / 100 : null;
+      const tauxRecouv     = fin && fin.totalDu > 0 ? Math.round((fin.totalPaye / fin.totalDu) * 1000) / 10 : null;
+      const tauxFilles     = nbEleves > 0 ? Math.round((nbFilles / nbEleves) * 1000) / 10 : null;
+
+      // Alertes : un signal par anomalie détectée.
+      const alertes: string[] = [];
+      if (ratio !== null && ratio > 50)               alertes.push('SUREFFECTIF');           // > 50 élèves/maître
+      if (moyenne !== null && moyenne < 10)           alertes.push('PERFORMANCE_FAIBLE');    // moyenne < 10/20
+      if (tauxRecouv !== null && tauxRecouv < 50)     alertes.push('RECOUVREMENT_FAIBLE');   // < 50% encaissé
+      if (tauxFilles !== null && tauxFilles < 40)     alertes.push('PARITE_FAIBLE');         // < 40% de filles
+      if (row.nbEcoles < 2)                           alertes.push('DESERT_SCOLAIRE');       // densité très faible
+
+      return {
+        region:        row._id ?? 'Non renseignée',
+        nbEcoles:      row.nbEcoles,
+        types:         row.types,
+        nbEleves,
+        nbFilles,
+        tauxFilles,
+        nbEnseignants,
+        ratioElevesEnseignant: ratio,
+        moyenneAcademique:     moyenne,
+        tauxRecouvrement:      tauxRecouv,
+        alertes,
+      };
+    });
+
+    // Tri par nombre d'écoles décroissant (les DRENAs les plus actives en haut)
+    regions.sort((a, b) => b.nbEcoles - a.nbEcoles);
+
+    return {
+      anneeScol,
+      regions,
+      totaux: {
+        nbEcoles:      regions.reduce((s, r) => s + r.nbEcoles, 0),
+        nbEleves:      regions.reduce((s, r) => s + r.nbEleves, 0),
+        nbEnseignants: regions.reduce((s, r) => s + r.nbEnseignants, 0),
+        nbAlertes:     regions.reduce((s, r) => s + r.alertes.length, 0),
+      },
+    };
+  }
+
+  // ── 6. SYNTHÈSE — Toutes les sections d'un coup pour la home ──────────────
   async getSynthese(anneeScol: string) {
     const [couverture, demographie, resultats, financier] = await Promise.all([
       this.getCouverture(),

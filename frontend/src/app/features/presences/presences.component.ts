@@ -1,38 +1,75 @@
-import { Component, inject, signal, computed, OnInit } from '@angular/core';
+import { Component, inject, signal, computed, OnDestroy, OnInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
+import { RouterLink } from '@angular/router';
 import { finalize, forkJoin } from 'rxjs';
-import { PresencesApiService, PresenceStats, SessionPresence, StatEleveRow } from '../../core/services/presences-api.service';
+import { PresencesApiService, PresenceStats, PresenceRecord, SessionPresence, StatEleveRow } from '../../core/services/presences-api.service';
 import { exportCsv } from '../../shared/utils/export-csv';
 import { AuthService } from '../../core/auth/auth.service';
 import { ConfirmService } from '../../core/services/confirm.service';
 import { ElevesApiService, Eleve } from '../../core/services/eleves-api.service';
+import { NativeUiService } from '../../core/services/native-ui.service';
 import { SectionsApiService, Section } from '../../core/services/sections-api.service';
 import { TranslationService } from '../../core/services/translation.service';
 
 @Component({
   selector: 'app-presences',
   standalone: true,
-  imports: [CommonModule],
+  imports: [CommonModule, RouterLink],
   templateUrl: './presences.component.html',
   styleUrls: ['./presences.component.scss'],
 })
-export class PresencesComponent implements OnInit {
+export class PresencesComponent implements OnInit, OnDestroy {
   private presencesApi = inject(PresencesApiService);
   readonly auth = inject(AuthService);
   readonly ts   = inject(TranslationService);
   private confirmSvc = inject(ConfirmService);
+  private nativeUi = inject(NativeUiService);
   private elevesApi = inject(ElevesApiService);
   private sectionsApi = inject(SectionsApiService);
+  private readonly cardGestureStart = new Map<string, { x: number; y: number }>();
+  private readonly cardTapEligible = new Set<string>();
+  private readonly suppressNextCardTap = new Set<string>();
+  private sessionGestureStart: { x: number; y: number } | null = null;
+  private sessionTransitionTimer: ReturnType<typeof setTimeout> | null = null;
 
   readonly ecoleId = this.auth.currentUser()?.ecoleId ?? '';
 
   selectedDate    = signal(new Date().toISOString().slice(0, 10));
   selectedSession = signal<SessionPresence>('matin');
+  sessionMeta = computed(() => (
+    this.selectedSession() === 'matin'
+      ? {
+          key: 'matin',
+          label: 'Matin',
+          icon: '🌅',
+          hint: 'Repère bleu-menthe pour la tournée du matin.',
+        }
+      : {
+          key: 'apres-midi',
+          label: 'Après-midi',
+          icon: '🌤',
+          hint: 'Repère orange-doré pour la tournée de l’après-midi.',
+        }
+  ));
   eleves    = signal<Eleve[]>([]);
   sections  = signal<Section[]>([]);
   presences = signal<Record<string, string>>({});
   notes     = signal<Record<string, string | undefined>>({});
   stats = signal<PresenceStats | null>(null);
+  draftStats = computed(() => {
+    const counts = { total: this.eleves().length, present: 0, absent: 0, justifie: 0, cantine: 0 };
+    const presences = this.presences();
+
+    for (const eleve of this.eleves()) {
+      const statut = presences[eleve._id] ?? 'present';
+      if (statut === 'present') counts.present += 1;
+      if (statut === 'absent') counts.absent += 1;
+      if (statut === 'justifie') counts.justifie += 1;
+      if (statut === 'cantine') counts.cantine += 1;
+    }
+
+    return counts;
+  });
 
   elevesParSection = computed(() => {
     const sectionMap = new Map(this.sections().map((s) => [s._id, s]));
@@ -65,18 +102,32 @@ export class PresencesComponent implements OnInit {
   historyError   = signal<string | null>(null);
 
   // Stats par élève / période
-  activeTab       = signal<'saisie' | 'stats'>('saisie');
+  activeTab       = signal<'saisie' | 'stats' | 'historique'>('saisie');
   statsDateDebut  = signal(new Date(new Date().getFullYear(), new Date().getMonth(), 1).toISOString().slice(0, 10));
   statsDateFin    = signal(new Date().toISOString().slice(0, 10));
   statsRows       = signal<StatEleveRow[]>([]);
   statsLoading    = signal(false);
   statsError      = signal<string | null>(null);
 
+  // Historique par plage
+  histoDateDebut  = signal(new Date(new Date().setDate(new Date().getDate() - 6)).toISOString().slice(0, 10));
+  histoDateFin    = signal(new Date().toISOString().slice(0, 10));
+  histoSession    = signal<SessionPresence | ''>('');
+  histoRecords    = signal<(PresenceRecord & { prenom: string; nom: string })[]>([]);
+  histoLoading    = signal(false);
+  histoError      = signal<string | null>(null);
+  sessionSwipePreview = signal<-1 | 0 | 1>(0);
+  sessionTransitionDirection = signal<-1 | 0 | 1>(0);
+
   readonly statutOptions = ['present', 'absent', 'justifie', 'cantine'] as const;
 
   ngOnInit(): void {
     this.loadEleves();
     this.loadHistory();
+  }
+
+  ngOnDestroy(): void {
+    if (this.sessionTransitionTimer) clearTimeout(this.sessionTransitionTimer);
   }
 
   loadEleves(): void {
@@ -105,6 +156,122 @@ export class PresencesComponent implements OnInit {
     this.presences.update((p) => ({ ...p, [eleveId]: statut }));
   }
 
+  nextStatut(current: string, direction: 1 | -1 = 1): (typeof this.statutOptions)[number] {
+    const options = [...this.statutOptions];
+    const currentIndex = Math.max(options.indexOf(current as (typeof this.statutOptions)[number]), 0);
+    const nextIndex = (currentIndex + direction + options.length) % options.length;
+    return options[nextIndex];
+  }
+
+  cycleStatut(eleveId: string, direction: 1 | -1 = 1): void {
+    const current = this.presences()[eleveId] ?? 'present';
+    this.setStatut(eleveId, this.nextStatut(current, direction));
+    void this.nativeUi.impact('light');
+  }
+
+  nextSession(current: SessionPresence, direction: 1 | -1 = 1): SessionPresence {
+    const sessions: SessionPresence[] = ['matin', 'apres_midi'];
+    const currentIndex = Math.max(sessions.indexOf(current), 0);
+    const nextIndex = (currentIndex + direction + sessions.length) % sessions.length;
+    return sessions[nextIndex];
+  }
+
+  cycleSession(direction: 1 | -1 = 1): void {
+    this.selectedSession.set(this.nextSession(this.selectedSession(), direction));
+    this.startSessionTransition(direction);
+    void this.nativeUi.impact('medium');
+  }
+
+  setSession(session: SessionPresence): void {
+    if (session === this.selectedSession()) return;
+    const direction: 1 | -1 = session === 'apres_midi' ? 1 : -1;
+    this.selectedSession.set(session);
+    this.startSessionTransition(direction);
+    void this.nativeUi.impact('medium');
+  }
+
+  handleCardTap(eleveId: string, event: MouseEvent): void {
+    if (this.shouldIgnoreCardGesture(event.target)) return;
+    if (!this.cardTapEligible.delete(eleveId)) return;
+    if (this.suppressNextCardTap.delete(eleveId)) return;
+    this.cycleStatut(eleveId, 1);
+  }
+
+  onCardPointerDown(event: PointerEvent, eleveId: string): void {
+    if (event.pointerType === 'mouse' || this.shouldIgnoreCardGesture(event.target)) return;
+    this.cardGestureStart.set(eleveId, { x: event.clientX, y: event.clientY });
+    this.cardTapEligible.add(eleveId);
+  }
+
+  onCardPointerUp(event: PointerEvent, eleveId: string): void {
+    if (event.pointerType === 'mouse' || this.shouldIgnoreCardGesture(event.target)) return;
+
+    const start = this.cardGestureStart.get(eleveId);
+    this.cardGestureStart.delete(eleveId);
+    if (!start) return;
+
+    const deltaX = event.clientX - start.x;
+    const deltaY = event.clientY - start.y;
+    const isHorizontalSwipe = Math.abs(deltaX) >= 44 && Math.abs(deltaX) > Math.abs(deltaY) * 1.2;
+    if (!isHorizontalSwipe) return;
+
+    this.cardTapEligible.delete(eleveId);
+    this.suppressNextCardTap.add(eleveId);
+    this.cycleStatut(eleveId, deltaX < 0 ? 1 : -1);
+  }
+
+  onCardPointerCancel(eleveId: string): void {
+    this.cardGestureStart.delete(eleveId);
+    this.cardTapEligible.delete(eleveId);
+  }
+
+  onSessionPointerDown(event: PointerEvent): void {
+    if (this.activeTab() !== 'saisie') return;
+    if (event.pointerType === 'mouse' || this.shouldIgnoreSessionGesture(event.target)) return;
+    this.sessionGestureStart = { x: event.clientX, y: event.clientY };
+    this.sessionSwipePreview.set(0);
+  }
+
+  onSessionPointerMove(event: PointerEvent): void {
+    if (this.activeTab() !== 'saisie') return;
+    if (event.pointerType === 'mouse') return;
+
+    const start = this.sessionGestureStart;
+    if (!start) return;
+
+    const deltaX = event.clientX - start.x;
+    const deltaY = event.clientY - start.y;
+    const isHorizontalIntent = Math.abs(deltaX) >= 18 && Math.abs(deltaX) > Math.abs(deltaY) * 1.15;
+    if (!isHorizontalIntent) {
+      this.sessionSwipePreview.set(0);
+      return;
+    }
+
+    this.sessionSwipePreview.set(deltaX < 0 ? 1 : -1);
+  }
+
+  onSessionPointerUp(event: PointerEvent): void {
+    if (this.activeTab() !== 'saisie') return;
+    if (event.pointerType === 'mouse' || this.shouldIgnoreSessionGesture(event.target)) return;
+
+    const start = this.sessionGestureStart;
+    this.sessionGestureStart = null;
+    this.sessionSwipePreview.set(0);
+    if (!start) return;
+
+    const deltaX = event.clientX - start.x;
+    const deltaY = event.clientY - start.y;
+    const isHorizontalSwipe = Math.abs(deltaX) >= 72 && Math.abs(deltaX) > Math.abs(deltaY) * 1.4;
+    if (!isHorizontalSwipe) return;
+
+    this.cycleSession(deltaX < 0 ? 1 : -1);
+  }
+
+  onSessionPointerCancel(): void {
+    this.sessionGestureStart = null;
+    this.sessionSwipePreview.set(0);
+  }
+
   setAllStatut(statut: string, eleveIds?: string[]): void {
     const ids = eleveIds ?? this.eleves().map((e) => e._id);
     this.presences.update((p) => {
@@ -126,7 +293,7 @@ export class PresencesComponent implements OnInit {
       statut: (presencesMap[e._id] ?? 'present') as 'present' | 'absent' | 'justifie' | 'cantine',
       ...(notesMap[e._id] ? { note: notesMap[e._id] } : {}),
     }));
-    const sessionLabel = this.selectedSession() === 'matin' ? 'Matin' : 'Après-midi';
+    const sessionLabel = this.sessionMeta().label;
     const ok = await this.confirmSvc.confirm({ title: 'Enregistrer les présences', message: `Enregistrer les présences du ${this.selectedDate()} (${sessionLabel}) pour ${entries.length} élève(s) ?` });
     if (!ok) return;
 
@@ -141,6 +308,7 @@ export class PresencesComponent implements OnInit {
       .subscribe({
         next: () => {
           this.success.set('Présences enregistrées.');
+          void this.nativeUi.success();
           this.loadStats();
           // Synchroniser l'historique si la date correspond
           this.historyDate.set(dateEnregistree);
@@ -246,6 +414,35 @@ export class PresencesComponent implements OnInit {
     return [...grouped.values()].sort((a, b) => a.sectionNom.localeCompare(b.sectionNom));
   }
 
+  loadHistorique(): void {
+    this.histoLoading.set(true);
+    this.histoError.set(null);
+    this.presencesApi
+      .getHistorique(
+        this.ecoleId,
+        this.histoDateDebut(),
+        this.histoDateFin(),
+        this.histoSession() || undefined,
+      )
+      .subscribe({
+        next:  (r) => { this.histoRecords.set(r); this.histoLoading.set(false); },
+        error: () => { this.histoError.set('Impossible de charger l\'historique.'); this.histoLoading.set(false); },
+      });
+  }
+
+  exportHistorique(): void {
+    const rows = this.histoRecords().map((r) => ({
+      Date:     new Date(r.date).toLocaleDateString('fr-FR'),
+      Session:  r.session === 'matin' ? 'Matin' : 'Après-midi',
+      Prénom:   r.prenom,
+      Nom:      r.nom,
+      Statut:   this.statutLabel(r.statut),
+      Note:     r.note ?? '',
+      'Saisi par': r.saisiPar,
+    }));
+    exportCsv(`historique_presences_${this.histoDateDebut()}_${this.histoDateFin()}.csv`, rows);
+  }
+
   exportStats(): void {
     const rows = this.statsRowsEnriched.flatMap((g) =>
       g.rows.map((r) => ({
@@ -262,5 +459,26 @@ export class PresencesComponent implements OnInit {
       }))
     );
     exportCsv(`stats_presences_${this.statsDateDebut()}_${this.statsDateFin()}.csv`, rows);
+  }
+
+  private shouldIgnoreCardGesture(target: EventTarget | null): boolean {
+    return target instanceof Element
+      ? Boolean(target.closest('button, input, textarea, select, a, label'))
+      : false;
+  }
+
+  private shouldIgnoreSessionGesture(target: EventTarget | null): boolean {
+    return target instanceof Element
+      ? Boolean(target.closest('.pr-eleve-card, .pr-section-card, button, input, textarea, select, a, label'))
+      : false;
+  }
+
+  private startSessionTransition(direction: 1 | -1): void {
+    this.sessionTransitionDirection.set(direction);
+    if (this.sessionTransitionTimer) clearTimeout(this.sessionTransitionTimer);
+    this.sessionTransitionTimer = setTimeout(() => {
+      this.sessionTransitionDirection.set(0);
+      this.sessionTransitionTimer = null;
+    }, 260);
   }
 }

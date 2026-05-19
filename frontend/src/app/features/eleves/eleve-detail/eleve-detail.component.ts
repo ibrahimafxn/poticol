@@ -8,6 +8,7 @@ import { AuthService } from '../../../core/auth/auth.service';
 import { ConfirmService } from '../../../core/services/confirm.service';
 import { AppreciationsApiService, Appreciation } from '../../../core/services/appreciations-api.service';
 import { TranslationService } from '../../../core/services/translation.service';
+import { currentSchoolYear } from '../../../shared/utils/school-year';
 import { ConsentsApiService, Consentement } from '../../../core/services/consentements-api.service';
 
 @Component({
@@ -88,12 +89,27 @@ export class EleveDetailComponent implements OnInit {
   isNewParent = computed(() => this.selectedParentId() === 'new');
 
   // Champs d'édition
-  prenom        = signal('');
-  nom           = signal('');
-  dateNaissance = signal('');
-  genre         = signal<Genre>('Garçon');
+  prenom           = signal('');
+  nom              = signal('');
+  dateNaissance    = signal('');
+  genre            = signal<Genre>('Garçon');
+  nationalite      = signal('CI');
+  nationaliteAutre = signal('');
 
   readonly genreOptions: Genre[] = ['Garçon', 'Fille'];
+  readonly nationaliteOptions = [
+    { code: 'CI',    label: 'Ivoirien(ne)' },
+    { code: 'BF',    label: 'Burkinabè' },
+    { code: 'ML',    label: 'Malien(ne)' },
+    { code: 'SN',    label: 'Sénégalais(e)' },
+    { code: 'GN',    label: 'Guinéen(ne)' },
+    { code: 'GH',    label: 'Ghanéen(ne)' },
+    { code: 'NG',    label: 'Nigérian(e)' },
+    { code: 'CM',    label: 'Camerounais(e)' },
+    { code: 'FR',    label: 'Français(e)' },
+    { code: 'LB',    label: 'Libanais(e)' },
+    { code: 'OTHER', label: 'Autre' },
+  ];
 
   initiales(e: Eleve): string {
     return `${e.prenom[0] ?? ''}${e.nom[0] ?? ''}`.toUpperCase();
@@ -271,7 +287,7 @@ export class EleveDetailComponent implements OnInit {
 
   // Appréciations
   appreciations      = signal<Appreciation[]>([]);
-  appreciationPeriode = signal('2025-2026');
+  appreciationPeriode = signal(currentSchoolYear());
   appreciationTexte  = signal('');
   appreciationSaving = signal(false);
   showAppreciationForm = signal(false);
@@ -495,6 +511,15 @@ export class EleveDetailComponent implements OnInit {
     this.nom.set(e.nom);
     this.dateNaissance.set(e.dateNaissance.slice(0, 10));
     this.genre.set(e.genre);
+    const knownCodes = this.nationaliteOptions.map(n => n.code);
+    const nat = e.nationalite ?? 'CI';
+    if (knownCodes.includes(nat)) {
+      this.nationalite.set(nat);
+      this.nationaliteAutre.set('');
+    } else {
+      this.nationalite.set('OTHER');
+      this.nationaliteAutre.set(nat);
+    }
     this.editMode.set(true);
   }
 
@@ -511,6 +536,9 @@ export class EleveDetailComponent implements OnInit {
         nom:           this.nom(),
         dateNaissance: this.dateNaissance(),
         genre:         this.genre(),
+        nationalite:   this.nationalite() === 'OTHER'
+                         ? this.nationaliteAutre().trim() || 'OTHER'
+                         : this.nationalite(),
       })
       .pipe(finalize(() => this.saving.set(false)))
       .subscribe({

@@ -239,3 +239,113 @@
   .niveau-en_cours { background: #fff8e1 !important; color: #f57f17 !important; }
   .bulletin-sig-box { border-style: solid !important; }
 }
+
+@media (max-width: 768px) {
+  .bulletin-toolbar {
+    padding: .75rem 1rem;
+  }
+
+  .bulletin-page {
+    margin-top: 1rem;
+    padding-inline: .85rem;
+  }
+
+  .bulletin-header {
+    grid-template-columns: 1fr;
+    text-align: center;
+    padding: 1.25rem 1rem;
+  }
+
+  .bulletin-school,
+  .bulletin-date {
+    text-align: center;
+  }
+
+  .bulletin-title h1 {
+    font-size: 1rem;
+  }
+
+  .bulletin-identity {
+    grid-template-columns: 1fr;
+  }
+
+  .bulletin-identity-row {
+    border-right: none;
+    border-bottom: 1px solid var(--bl-slate-200);
+  }
+
+  .bulletin-identity-row:last-child {
+    border-bottom: none;
+  }
+
+  .bulletin-section {
+    padding: 1rem;
+  }
+
+  .bulletin-presences {
+    grid-template-columns: repeat(2, 1fr);
+  }
+
+  .bulletin-domaine-title {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: .25rem;
+  }
+
+  .bulletin-table {
+    font-size: .78rem;
+  }
+
+  .bulletin-table td {
+    padding: .4rem .55rem;
+  }
+
+  .bulletin-footer {
+    padding: 1rem;
+  }
+
+  .bulletin-signature {
+    flex-direction: column;
+    gap: .75rem;
+  }
+
+  .bltn-modal {
+    width: min(94vw, 480px);
+    padding: 1.25rem;
+  }
+
+  .bltn-modal-actions {
+    flex-direction: column;
+  }
+
+  .bltn-modal-actions .btn-primary,
+  .bltn-modal-actions .btn-secondary {
+    width: 100%;
+  }
+}
+
+@media (max-width: 480px) {
+  .bulletin-toolbar {
+    gap: .4rem;
+  }
+
+  .bulletin-toolbar > * {
+    width: 100%;
+  }
+
+  .bulletin-title h1 {
+    font-size: .95rem;
+  }
+
+  .bulletin-presences {
+    grid-template-columns: 1fr;
+  }
+
+  .bulletin-pres-nb {
+    font-size: 1.45rem;
+  }
+
+  .bulletin-appreciation {
+    font-size: .88rem;
+  }
+}

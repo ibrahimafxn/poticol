@@ -8,6 +8,7 @@ import { ElevesApiService, Eleve } from '../../core/services/eleves-api.service'
 import { AcquisApiService, Acquis } from '../../core/services/acquis-api.service';
 import { AppreciationsApiService, Appreciation } from '../../core/services/appreciations-api.service';
 import { PresencesApiService, PresenceStats } from '../../core/services/presences-api.service';
+import { currentSchoolYear } from '../../shared/utils/school-year';
 
 interface BulletinData {
   eleve:       Eleve;
@@ -40,7 +41,7 @@ export class BulletinsSectionComponent implements OnInit {
 
   sections          = signal<Section[]>([]);
   selectedSectionId = signal<string | null>(null);
-  periode           = signal('2025-2026');
+  periode           = signal(currentSchoolYear());
   bulletins         = signal<BulletinData[]>([]);
   loading           = signal(false);
   printing          = signal(false);

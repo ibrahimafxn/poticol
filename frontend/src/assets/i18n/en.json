@@ -812,14 +812,22 @@
   },
   "login": {
     "titre": "Login",
-    "sousTitre": "Access your digital space",
+    "sousTitre": "Access the educational management and supervision platform",
     "email": "Email address",
     "motDePasse": "Password",
     "seConnecter": "Sign in",
     "connexionEnCours": "Signing in...",
-    "schoolName": "Donisô",
-    "schoolSub": "Nursery · Kindergarten · Primary",
-    "schoolDesc": "A space designed and built to welcome your children in the best conditions."
+    "badge": "Educational management platform",
+    "formKicker": "Secure access",
+    "schoolName": "Doniso",
+    "schoolSub": "School management • Field data • School-family connection",
+    "schoolDesc": "A platform designed to support school operations, supervision, and data quality as part of education's digital transformation.",
+    "highlightPilotageTitle": "School operations",
+    "highlightPilotageDesc": "Track enrollment, attendance, records, and key indicators from one unified workspace.",
+    "highlightDataTitle": "Data quality",
+    "highlightDataDesc": "Structure more reliable information for leadership, inspection, and territorial supervision.",
+    "highlightTrustTitle": "Trust and traceability",
+    "highlightTrustDesc": "Rely on role-based access, audit logs, and disciplined handling of sensitive data."
   },
   "bottomNav": {
     "accueil": "Home",

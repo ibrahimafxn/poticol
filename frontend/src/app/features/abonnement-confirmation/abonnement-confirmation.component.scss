@@ -65,3 +65,23 @@
 }
 
 @keyframes spin { to { transform: rotate(360deg); } }
+
+@media (max-width: 480px) {
+  .confirm-page {
+    padding: 1rem;
+  }
+
+  .confirm-card {
+    padding: 2rem 1.25rem;
+    border-radius: 1rem;
+  }
+
+  .confirm-card h1 {
+    font-size: 1.25rem;
+  }
+
+  .confirm-btn {
+    width: 100%;
+    padding: .75rem 1rem;
+  }
+}

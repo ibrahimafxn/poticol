@@ -3,10 +3,12 @@ import { MongooseModule } from '@nestjs/mongoose';
 import { NotificationsService } from './notifications.service';
 import { NotificationsController } from './notifications.controller';
 import { Notification, NotificationSchema } from './notification.schema';
+import { DevicesModule } from '../devices/devices.module';
 
 @Module({
   imports: [
     MongooseModule.forFeature([{ name: Notification.name, schema: NotificationSchema }]),
+    DevicesModule,
   ],
   controllers: [NotificationsController],
   providers: [NotificationsService],

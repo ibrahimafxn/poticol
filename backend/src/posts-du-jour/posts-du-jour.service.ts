@@ -1,4 +1,4 @@
-import { Injectable, NotFoundException } from '@nestjs/common';
+import { Injectable, NotFoundException, ForbiddenException } from '@nestjs/common';
 import { InjectModel } from '@nestjs/mongoose';
 import { Model, Types } from 'mongoose';
 import { randomUUID } from 'crypto';
@@ -77,9 +77,10 @@ export class PostsDuJourService {
     );
   }
 
-  async remove(id: string): Promise<{ deleted: boolean }> {
+  async remove(id: string, ecoleId: string): Promise<{ deleted: boolean }> {
     const post = await this.model.findById(id).lean().exec();
     if (!post) throw new NotFoundException('Post introuvable');
+    if (post.ecoleId.toString() !== ecoleId) throw new ForbiddenException('Accès refusé');
     try { await this.uploadService.deletePhoto(post.minioPath); } catch { /* continue */ }
     await this.model.deleteOne({ _id: new Types.ObjectId(id) });
     return { deleted: true };

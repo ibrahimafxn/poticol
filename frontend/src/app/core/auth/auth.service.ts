@@ -1,4 +1,4 @@
-import { Injectable, inject, signal, computed } from '@angular/core';
+import { Injectable, inject, signal, computed, Injector } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 import { Router } from '@angular/router';
 import { tap, catchError, throwError } from 'rxjs';
@@ -22,8 +22,8 @@ interface JwtPayload {
 export class AuthService {
   private http = inject(HttpClient);
   private router = inject(Router);
+  private injector = inject(Injector);
   private tokenStorage = inject(TokenStorageService);
-  private chatSocket = inject(ChatSocketService);
 
   private _currentUser = signal<User | null>(this.loadUserFromToken());
   readonly currentUser = this._currentUser.asReadonly();
@@ -32,7 +32,7 @@ export class AuthService {
   constructor() {
     // Reconnexion WebSocket si déjà authentifié (refresh page)
     if (this._currentUser()) {
-      this.chatSocket.connect();
+      this.connectChatSocketSafely();
     }
   }
 
@@ -43,7 +43,7 @@ export class AuthService {
         tap((tokens) => {
           this.tokenStorage.setTokens(tokens.access_token, tokens.refresh_token);
           this._currentUser.set(this.decodeUser(tokens.access_token));
-          this.chatSocket.connect();
+          this.connectChatSocketSafely();
         }),
       );
   }
@@ -75,7 +75,7 @@ export class AuthService {
         .post(`${environment.apiUrl}/auth/logout`, { refresh_token: refreshToken })
         .subscribe({ error: () => {} });
     }
-    this.chatSocket.disconnect();
+    this.disconnectChatSocketSafely();
     this.tokenStorage.clearTokens();
     this._currentUser.set(null);
     void this.router.navigate(['/login']);
@@ -105,5 +105,21 @@ export class AuthService {
   private loadUserFromToken(): User | null {
     const token = this.tokenStorage.getAccessToken();
     return token ? this.decodeUser(token) : null;
+  }
+
+  private connectChatSocketSafely(): void {
+    try {
+      this.injector.get(ChatSocketService).connect();
+    } catch (error) {
+      console.warn('[AuthService] Chat socket connection failed', error);
+    }
+  }
+
+  private disconnectChatSocketSafely(): void {
+    try {
+      this.injector.get(ChatSocketService).disconnect();
+    } catch {
+      // Ignore logout cleanup failures.
+    }
   }
 }

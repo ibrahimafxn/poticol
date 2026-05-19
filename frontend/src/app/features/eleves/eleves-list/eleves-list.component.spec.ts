@@ -66,4 +66,16 @@ describe('ElevesListComponent', () => {
     expect(fixture.componentInstance.error()).toBe('Impossible de charger la liste des élèves.');
     expect(fixture.componentInstance.loading()).toBe(false);
   });
+
+  it('garde la liste utilisable si les sections échouent', () => {
+    elevesApi.getEleves.mockReturnValue(of(ELEVES));
+    sectionsApi.getByEcole.mockReturnValue(throwError(() => new Error('504')));
+    const fixture = TestBed.createComponent(ElevesListComponent);
+    fixture.detectChanges();
+
+    expect(fixture.componentInstance.eleves()).toEqual(ELEVES);
+    expect(fixture.componentInstance.sections()).toEqual([]);
+    expect(fixture.componentInstance.error()).toBe('Impossible de charger les sections. La liste des élèves reste disponible.');
+    expect(fixture.componentInstance.loading()).toBe(false);
+  });
 });

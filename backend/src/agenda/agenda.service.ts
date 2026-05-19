@@ -35,9 +35,10 @@ export class AgendaService {
       .exec();
   }
 
-  async findById(id: string) {
+  async findById(id: string, ecoleId: string) {
     const ev = await this.evenementModel.findById(id).lean().exec();
     if (!ev) throw new NotFoundException('Événement introuvable');
+    if (ev.ecoleId.toString() !== ecoleId) throw new ForbiddenException('Accès refusé');
     return ev;
   }
 

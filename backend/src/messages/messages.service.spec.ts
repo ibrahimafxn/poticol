@@ -29,6 +29,21 @@ function makeMsg(overrides: Record<string, unknown> = {}) {
   };
 }
 
+function makeUserModel() {
+  return {
+    findById: jest.fn().mockReturnValue({ select: jest.fn().mockReturnThis(), lean: jest.fn().mockReturnThis(), exec: jest.fn().mockResolvedValue(null) }),
+    find:     jest.fn().mockReturnValue({ select: jest.fn().mockReturnThis(), lean: jest.fn().mockReturnThis(), exec: jest.fn().mockResolvedValue([]) }),
+  };
+}
+
+function makeGateway() {
+  return { notifyNewMessage: jest.fn(), notifyMessageRead: jest.fn() };
+}
+
+function makeNotifService() {
+  return { create: jest.fn().mockResolvedValue(undefined) };
+}
+
 function makeModel(overrides: Partial<Record<string, jest.Mock>> = {}) {
   const msg = makeMsg();
   return {
@@ -53,10 +68,14 @@ function makeModel(overrides: Partial<Record<string, jest.Mock>> = {}) {
   };
 }
 
+function makeService(model = makeModel(), crypto = makeCrypto()) {
+  return new MessagesService(model as never, makeUserModel() as never, crypto, makeGateway() as never, makeNotifService() as never);
+}
+
 describe('MessagesService', () => {
   describe('findInbox', () => {
     it('retourne une page vide', async () => {
-      const service = new MessagesService(makeModel() as never, makeCrypto());
+      const service = makeService();
       const result = await service.findInbox(ECOLE_ID.toHexString(), USER_B.toHexString());
       expect(result.items).toHaveLength(0);
       expect(result.total).toBe(0);
@@ -75,7 +94,7 @@ describe('MessagesService', () => {
         }),
         countDocuments: jest.fn().mockResolvedValue(1),
       });
-      const service = new MessagesService(model as never, crypto);
+      const service = makeService(model, crypto);
       const result = await service.findInbox(ECOLE_ID.toHexString(), USER_B.toHexString());
       expect(result.items[0].corps).toBe('Contenu secret');
     });
@@ -83,7 +102,7 @@ describe('MessagesService', () => {
 
   describe('findSent', () => {
     it('retourne les messages envoyés', async () => {
-      const service = new MessagesService(makeModel() as never, makeCrypto());
+      const service = makeService();
       const result = await service.findSent(ECOLE_ID.toHexString(), USER_A.toHexString());
       expect(Array.isArray(result.items)).toBe(true);
     });
@@ -91,7 +110,7 @@ describe('MessagesService', () => {
 
   describe('findById', () => {
     it('lève NotFoundException si message inexistant', async () => {
-      const service = new MessagesService(makeModel() as never, makeCrypto());
+      const service = makeService();
       await expect(service.findById('nonexistent', USER_A.toHexString())).rejects.toThrow(NotFoundException);
     });
 
@@ -103,7 +122,7 @@ describe('MessagesService', () => {
           exec: jest.fn().mockResolvedValue(msg),
         }),
       });
-      const service = new MessagesService(model as never, makeCrypto());
+      const service = makeService(model);
       await expect(service.findById(msg._id.toHexString(), OTHER.toHexString())).rejects.toThrow(ForbiddenException);
     });
 
@@ -116,7 +135,7 @@ describe('MessagesService', () => {
           exec: jest.fn().mockResolvedValue(msg),
         }),
       });
-      const service = new MessagesService(model as never, crypto);
+      const service = makeService(model, crypto);
       const result = await service.findById(msg._id.toHexString(), USER_B.toHexString());
       expect(result.corps).toBe('Message confidentiel');
     });
@@ -126,7 +145,7 @@ describe('MessagesService', () => {
     it('chiffre le corps et crée le message', async () => {
       const model = makeModel();
       const crypto = makeCrypto();
-      const service = new MessagesService(model as never, crypto);
+      const service = makeService(model, crypto);
       const result = await service.send({
         ecoleId: ECOLE_ID.toHexString(),
         destinataireId: USER_B.toHexString(),
@@ -144,7 +163,7 @@ describe('MessagesService', () => {
 
   describe('markAsRead', () => {
     it('lève NotFoundException si message inexistant', async () => {
-      const service = new MessagesService(makeModel() as never, makeCrypto());
+      const service = makeService();
       await expect(service.markAsRead('nonexistent', USER_B.toHexString())).rejects.toThrow(NotFoundException);
     });
 
@@ -156,7 +175,7 @@ describe('MessagesService', () => {
       const model = makeModel({
         findById: jest.fn().mockReturnValue({ exec: jest.fn().mockResolvedValue(msg) }),
       });
-      const service = new MessagesService(model as never, makeCrypto());
+      const service = makeService(model);
       await expect(service.markAsRead(msg._id.toHexString(), OTHER.toHexString())).rejects.toThrow(ForbiddenException);
     });
 
@@ -169,7 +188,7 @@ describe('MessagesService', () => {
       const model = makeModel({
         findById: jest.fn().mockReturnValue({ exec: jest.fn().mockResolvedValue(msg) }),
       });
-      const service = new MessagesService(model as never, makeCrypto());
+      const service = makeService(model);
       await service.markAsRead(msg._id.toHexString(), USER_B.toHexString());
       expect(msg.lu).toBe(true);
       expect(msg.save).toHaveBeenCalled();
@@ -178,7 +197,7 @@ describe('MessagesService', () => {
 
   describe('delete', () => {
     it('lève NotFoundException si message inexistant', async () => {
-      const service = new MessagesService(makeModel() as never, makeCrypto());
+      const service = makeService();
       await expect(service.delete('nonexistent', USER_A.toHexString())).rejects.toThrow(NotFoundException);
     });
 
@@ -190,7 +209,7 @@ describe('MessagesService', () => {
           exec: jest.fn().mockResolvedValue(msg),
         }),
       });
-      const service = new MessagesService(model as never, makeCrypto());
+      const service = makeService(model);
       await expect(service.delete(msg._id.toHexString(), OTHER.toHexString())).rejects.toThrow(ForbiddenException);
     });
 
@@ -203,7 +222,7 @@ describe('MessagesService', () => {
         }),
         findByIdAndDelete: jest.fn().mockReturnValue({ exec: jest.fn().mockResolvedValue(msg) }),
       });
-      const service = new MessagesService(model as never, makeCrypto());
+      const service = makeService(model);
       const result = await service.delete(msg._id.toHexString(), USER_A.toHexString());
       expect(model.findByIdAndDelete).toHaveBeenCalled();
       expect(result.message).toBe('Message supprimé');
@@ -213,7 +232,7 @@ describe('MessagesService', () => {
   describe('countUnread', () => {
     it('retourne le nombre de messages non lus', async () => {
       const model = makeModel({ countDocuments: jest.fn().mockReturnValue({ exec: jest.fn().mockResolvedValue(3) }) });
-      const service = new MessagesService(model as never, makeCrypto());
+      const service = makeService(model);
       const result = await service.countUnread(ECOLE_ID.toHexString(), USER_B.toHexString());
       expect(result.nonLus).toBe(3);
     });

@@ -1,0 +1,83 @@
+<div class="sms-page">
+  <header class="page-header">
+    <h1>Notifications SMS</h1>
+    <p class="subtitle">Gérez les alertes envoyées aux parents via Africa's Talking</p>
+  </header>
+
+  @if (loading()) {
+    <div class="loading">Chargement…</div>
+  } @else if (errorMsg()) {
+    <div class="error-banner">{{ errorMsg() }}</div>
+  } @else {
+    <div class="tabs">
+      <button class="tab-btn" [class.active]="activeTab() === 'settings'" (click)="setTab('settings')">Paramètres</button>
+      <button class="tab-btn" [class.active]="activeTab() === 'logs'" (click)="setTab('logs')">Historique</button>
+    </div>
+
+    @if (activeTab() === 'settings') {
+      <section class="settings-card">
+        <div class="sender-row">
+          <label>Expéditeur affiché</label>
+          <input type="text" [(ngModel)]="settings()!.senderId" maxlength="11" placeholder="Doniso" />
+          <span class="hint">11 caractères max (Africa's Talking)</span>
+        </div>
+
+        <div class="triggers-list">
+          @for (row of triggers; track row.key) {
+            <div class="trigger-row">
+              <div class="trigger-info">
+                <span class="trigger-label">{{ row.label }}</span>
+                <span class="trigger-desc">{{ row.description }}</span>
+              </div>
+              <button
+                class="toggle-btn"
+                [class.on]="settings()![row.key]"
+                (click)="toggle(row.key)"
+                [attr.aria-label]="settings()![row.key] ? 'Désactiver' : 'Activer'"
+              >
+                <span class="thumb"></span>
+              </button>
+            </div>
+          }
+        </div>
+
+        <div class="actions">
+          <button class="btn-save" (click)="save()" [disabled]="saving()">
+            {{ saving() ? 'Enregistrement…' : 'Enregistrer' }}
+          </button>
+        </div>
+      </section>
+    }
+
+    @if (activeTab() === 'logs') {
+      <section class="logs-section">
+        @if (logs().length === 0) {
+          <p class="empty">Aucun SMS envoyé pour le moment.</p>
+        } @else {
+          <table class="logs-table">
+            <thead>
+              <tr>
+                <th>Date</th>
+                <th>Téléphone</th>
+                <th>Type</th>
+                <th>Statut</th>
+                <th>Message</th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (log of logs(); track log._id) {
+                <tr>
+                  <td>{{ log.sentAt | date:'dd/MM/yy HH:mm' }}</td>
+                  <td>{{ log.telephone }}</td>
+                  <td><span class="trigger-chip">{{ log.trigger }}</span></td>
+                  <td><span class="status-badge" [class]="log.status">{{ log.status }}</span></td>
+                  <td class="msg-cell">{{ log.message }}</td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        }
+      </section>
+    }
+  }
+</div>

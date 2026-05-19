@@ -9,8 +9,10 @@ import { SectionsApiService, Section } from '../../core/services/sections-api.se
 import {
   VieQuotidienneApiService,
   Repas, Sieste, Humeur,
+  VieQuotidienneHistoriqueItem,
 } from '../../core/services/vie-quotidienne-api.service';
 import { ToastService } from '../../core/services/toast.service';
+import { exportCsv } from '../../shared/utils/export-csv';
 
 interface RowState {
   repas:                Repas  | null;
@@ -73,8 +75,15 @@ export class SuiviJournalierComponent implements OnInit {
   rows     = signal<Record<string, RowState>>({});
   loading  = signal(true);
   saving   = signal(false);
+  historyOpen = signal(false);
+  historyLoading = signal(false);
+  historyError = signal<string | null>(null);
+  historyEntries = signal<VieQuotidienneHistoriqueItem[]>([]);
 
   selectedSectionId = signal<string>('');
+  historySectionId = signal('');
+  historyDateDebut = signal('');
+  historyDateFin = signal('');
 
   elevesDeSection = computed(() => {
     const sid = this.selectedSectionId();
@@ -90,6 +99,12 @@ export class SuiviJournalierComponent implements OnInit {
   );
 
   total = computed(() => this.elevesDeSection().length);
+  canViewHistory = computed(() =>
+    this.auth.hasRole('ENSEIGNANT') ||
+    this.auth.hasRole('DIRECTEUR') ||
+    this.auth.hasRole('ADMIN') ||
+    this.auth.hasRole('ATSEM')
+  );
 
   ngOnInit(): void {
     this.load();
@@ -132,6 +147,66 @@ export class SuiviJournalierComponent implements OnInit {
         },
         error: () => this.toast.error('Impossible de charger les données.'),
       });
+  }
+
+  toggleHistory(): void {
+    const next = !this.historyOpen();
+    this.historyOpen.set(next);
+    if (next) {
+      this.loadHistory();
+    }
+  }
+
+  loadHistory(): void {
+    if (!this.canViewHistory()) return;
+    this.historyLoading.set(true);
+    this.historyError.set(null);
+    this.vqApi
+      .getHistorique(this.ecoleId, {
+        dateDebut: this.historyDateDebut() || undefined,
+        dateFin: this.historyDateFin() || undefined,
+        sectionId: this.historySectionId() || undefined,
+      })
+      .pipe(finalize(() => this.historyLoading.set(false)))
+      .subscribe({
+        next: (entries) => this.historyEntries.set(entries),
+        error: () => {
+          this.historyEntries.set([]);
+          this.historyError.set("Impossible de charger l'historique complet.");
+        },
+      });
+  }
+
+  resetHistoryFilters(): void {
+    this.historySectionId.set('');
+    this.historyDateDebut.set('');
+    this.historyDateFin.set('');
+    this.loadHistory();
+  }
+
+  exportHistory(): void {
+    const entries = this.historyEntries();
+    if (entries.length === 0) {
+      this.toast.error("Aucun historique à exporter.");
+      return;
+    }
+
+    const rows = entries.map((entry) => ({
+      Date: new Date(entry.date).toLocaleDateString('fr-FR'),
+      Prénom: entry.elevePrenom,
+      Nom: entry.eleveNom,
+      Section: this.sectionName(entry.sectionId),
+      Repas: this.repasLabel(entry.repas),
+      Sieste: this.siesteLabel(entry.sieste),
+      Humeur: this.humeurLabel(entry.humeur),
+      Médicament: entry.medicamentAdministre ? 'Oui' : 'Non',
+      'Note du jour': entry.commentaire ?? '',
+      'Note médicament': entry.noteMedicament ?? '',
+    }));
+
+    const start = this.historyDateDebut() || 'debut';
+    const end = this.historyDateFin() || 'aujourdhui';
+    exportCsv(`historique_suivi_journalier_${start}_${end}.csv`, rows);
   }
 
   setRepas(eleveId: string, v: Repas): void {
@@ -214,5 +289,22 @@ export class SuiviJournalierComponent implements OnInit {
 
   initiales(e: Eleve): string {
     return `${e.prenom[0] ?? ''}${e.nom[0] ?? ''}`.toUpperCase();
+  }
+
+  sectionName(sectionId: string | null | undefined): string {
+    if (!sectionId) return 'Section non renseignée';
+    return this.sections().find((section) => section._id === sectionId)?.nom ?? 'Section inconnue';
+  }
+
+  repasLabel(value: Repas | null): string {
+    return REPAS_OPTS.find((opt) => opt.value === value)?.label ?? 'Non renseigné';
+  }
+
+  siesteLabel(value: Sieste | null): string {
+    return SIESTE_OPTS.find((opt) => opt.value === value)?.label ?? 'Non renseigné';
+  }
+
+  humeurLabel(value: Humeur | null): string {
+    return HUMEUR_OPTS.find((opt) => opt.value === value)?.label ?? 'Non renseigné';
   }
 }

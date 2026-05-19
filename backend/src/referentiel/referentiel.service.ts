@@ -62,98 +62,174 @@ export class ReferentielService {
 
   async seed(ecoleId: string) {
     const existing = await this.model.countDocuments({ ecoleId: new Types.ObjectId(ecoleId) });
-    if (existing > 0) {
-      return { skipped: true, count: existing };
-    }
+    if (existing > 0) return { skipped: true, count: existing };
+    return this._insertMenaCI(ecoleId);
+  }
 
+  /** Réinitialise et réinsère le référentiel officiel MENA CI (ADMIN seulement) */
+  async resetAndSeedMenaCI(ecoleId: string) {
+    await this.model.deleteMany({ ecoleId: new Types.ObjectId(ecoleId) });
+    return this._insertMenaCI(ecoleId);
+  }
+
+  private async _insertMenaCI(ecoleId: string) {
     const oid = new Types.ObjectId(ecoleId);
+    const D = {
+      social:     'Développement personnel et social',
+      langage:    'Communication et Langage',
+      maths:      'Éveil mathématique et logique',
+      enviro:     "Découverte de l'environnement",
+      physique:   'Éducation physique et motricité',
+      artistique: 'Expression et création artistiques',
+    };
 
     const competences = [
-      // ── TPS ──
-      { ecoleId: oid, niveau: 'TPS', domaine: 'Langage', libelle: "S'exprime par des phrases simples", ordre: 1 },
-      { ecoleId: oid, niveau: 'TPS', domaine: 'Langage', libelle: 'Comprend une consigne simple', ordre: 2 },
-      { ecoleId: oid, niveau: 'TPS', domaine: 'Langage', libelle: 'Nomme des objets courants', ordre: 3 },
-      { ecoleId: oid, niveau: 'TPS', domaine: 'Mathématiques', libelle: 'Distingue les quantités (beaucoup/peu)', ordre: 1 },
-      { ecoleId: oid, niveau: 'TPS', domaine: 'Mathématiques', libelle: 'Reconnaît les formes simples (rond, carré)', ordre: 2 },
-      { ecoleId: oid, niveau: 'TPS', domaine: 'Activités artistiques', libelle: 'Explore les matières et les outils', ordre: 1 },
-      { ecoleId: oid, niveau: 'TPS', domaine: 'Activités artistiques', libelle: 'Produit des traces graphiques', ordre: 2 },
-      { ecoleId: oid, niveau: 'TPS', domaine: 'Éducation physique', libelle: 'Court, saute, grimpe avec plaisir', ordre: 1 },
-      { ecoleId: oid, niveau: 'TPS', domaine: 'Éducation physique', libelle: 'Coordonne ses gestes simples', ordre: 2 },
-      { ecoleId: oid, niveau: 'TPS', domaine: 'Découverte du monde', libelle: "S'intéresse aux êtres vivants", ordre: 1 },
-      { ecoleId: oid, niveau: 'TPS', domaine: 'Découverte du monde', libelle: 'Manipule et explore des objets', ordre: 2 },
-      { ecoleId: oid, niveau: 'TPS', domaine: 'Comportement / Vie de classe', libelle: "S'adapte à la séparation", ordre: 1 },
-      { ecoleId: oid, niveau: 'TPS', domaine: 'Comportement / Vie de classe', libelle: 'Participe aux rituels de classe', ordre: 2 },
+      // ════════════════════════════════════════════════════════════
+      // TPS — Toute Petite Section (2–3 ans)
+      // ════════════════════════════════════════════════════════════
+      // Développement personnel et social
+      { ecoleId: oid, niveau: 'TPS', domaine: D.social, libelle: "Accepte de se séparer de sa famille pour venir à l'école", ordre: 1 },
+      { ecoleId: oid, niveau: 'TPS', domaine: D.social, libelle: "Participe aux activités du groupe", ordre: 2 },
+      { ecoleId: oid, niveau: 'TPS', domaine: D.social, libelle: "Identifie son prénom quand on l'appelle", ordre: 3 },
+      { ecoleId: oid, niveau: 'TPS', domaine: D.social, libelle: "Mange et boit seul à la cantine", ordre: 4 },
+      // Communication et Langage
+      { ecoleId: oid, niveau: 'TPS', domaine: D.langage, libelle: "Comprend et exécute une consigne simple", ordre: 1 },
+      { ecoleId: oid, niveau: 'TPS', domaine: D.langage, libelle: "Nomme des objets de son environnement immédiat", ordre: 2 },
+      { ecoleId: oid, niveau: 'TPS', domaine: D.langage, libelle: "Répète des mots et des phrases courtes", ordre: 3 },
+      { ecoleId: oid, niveau: 'TPS', domaine: D.langage, libelle: "Utilise le 'moi' ou son prénom pour se désigner", ordre: 4 },
+      // Éveil mathématique
+      { ecoleId: oid, niveau: 'TPS', domaine: D.maths, libelle: "Trie des objets selon leur couleur", ordre: 1 },
+      { ecoleId: oid, niveau: 'TPS', domaine: D.maths, libelle: "Reconnaît les formes : rond et carré", ordre: 2 },
+      { ecoleId: oid, niveau: 'TPS', domaine: D.maths, libelle: "Distingue grand et petit, beaucoup et peu", ordre: 3 },
+      // Découverte de l'environnement
+      { ecoleId: oid, niveau: 'TPS', domaine: D.enviro, libelle: "Nomme les membres de sa famille proche (père, mère, frère, sœur)", ordre: 1 },
+      { ecoleId: oid, niveau: 'TPS', domaine: D.enviro, libelle: "Identifie les animaux familiers (poulet, chèvre, chien, chat)", ordre: 2 },
+      { ecoleId: oid, niveau: 'TPS', domaine: D.enviro, libelle: "Reconnaît les principales parties du corps", ordre: 3 },
+      // Éducation physique
+      { ecoleId: oid, niveau: 'TPS', domaine: D.physique, libelle: "Court, saute et monte les escaliers avec aide", ordre: 1 },
+      { ecoleId: oid, niveau: 'TPS', domaine: D.physique, libelle: "Tient un crayon et trace des traits libres", ordre: 2 },
+      { ecoleId: oid, niveau: 'TPS', domaine: D.physique, libelle: "Coordonne ses gestes simples (verser, transférer, empiler)", ordre: 3 },
+      // Expression artistique
+      { ecoleId: oid, niveau: 'TPS', domaine: D.artistique, libelle: "Explore les matières (peinture, sable, eau, argile)", ordre: 1 },
+      { ecoleId: oid, niveau: 'TPS', domaine: D.artistique, libelle: "Fredonne des comptines simples", ordre: 2 },
+      { ecoleId: oid, niveau: 'TPS', domaine: D.artistique, libelle: "Joue à faire semblant (jeu symbolique)", ordre: 3 },
 
-      // ── PS ──
-      { ecoleId: oid, niveau: 'PS', domaine: 'Langage', libelle: 'Raconte un événement vécu', ordre: 1 },
-      { ecoleId: oid, niveau: 'PS', domaine: 'Langage', libelle: 'Comprend une histoire courte', ordre: 2 },
-      { ecoleId: oid, niveau: 'PS', domaine: 'Langage', libelle: 'Pose des questions', ordre: 3 },
-      { ecoleId: oid, niveau: 'PS', domaine: 'Langage', libelle: "Utilise le 'je'", ordre: 4 },
-      { ecoleId: oid, niveau: 'PS', domaine: 'Mathématiques', libelle: "Compte jusqu'à 5", ordre: 1 },
-      { ecoleId: oid, niveau: 'PS', domaine: 'Mathématiques', libelle: 'Compare des quantités', ordre: 2 },
-      { ecoleId: oid, niveau: 'PS', domaine: 'Mathématiques', libelle: 'Reconnaît cercle, carré, triangle', ordre: 3 },
-      { ecoleId: oid, niveau: 'PS', domaine: 'Activités artistiques', libelle: 'Utilise peinture, crayon, collage', ordre: 1 },
-      { ecoleId: oid, niveau: 'PS', domaine: 'Activités artistiques', libelle: 'Chante des comptines', ordre: 2 },
-      { ecoleId: oid, niveau: 'PS', domaine: 'Activités artistiques', libelle: "Participe à des jeux d'imitation", ordre: 3 },
-      { ecoleId: oid, niveau: 'PS', domaine: 'Éducation physique', libelle: 'Lance et attrape un ballon', ordre: 1 },
-      { ecoleId: oid, niveau: 'PS', domaine: 'Éducation physique', libelle: "Se déplace en équilibre", ordre: 2 },
-      { ecoleId: oid, niveau: 'PS', domaine: 'Éducation physique', libelle: "Respecte les règles d'un jeu collectif", ordre: 3 },
-      { ecoleId: oid, niveau: 'PS', domaine: 'Découverte du monde', libelle: 'Observe et décrit la nature', ordre: 1 },
-      { ecoleId: oid, niveau: 'PS', domaine: 'Découverte du monde', libelle: 'Distingue le passé et le présent', ordre: 2 },
-      { ecoleId: oid, niveau: 'PS', domaine: 'Découverte du monde', libelle: 'Nomme les parties du corps', ordre: 3 },
-      { ecoleId: oid, niveau: 'PS', domaine: 'Comportement / Vie de classe', libelle: 'Respecte les règles de vie', ordre: 1 },
-      { ecoleId: oid, niveau: 'PS', domaine: 'Comportement / Vie de classe', libelle: 'Aide ses camarades', ordre: 2 },
-      { ecoleId: oid, niveau: 'PS', domaine: 'Comportement / Vie de classe', libelle: 'Range le matériel', ordre: 3 },
+      // ════════════════════════════════════════════════════════════
+      // PS — Petite Section (3–4 ans)
+      // ════════════════════════════════════════════════════════════
+      // Développement personnel et social
+      { ecoleId: oid, niveau: 'PS', domaine: D.social, libelle: "Exprime ses besoins et ses émotions avec des mots", ordre: 1 },
+      { ecoleId: oid, niveau: 'PS', domaine: D.social, libelle: "Respecte son tour dans les jeux et les activités", ordre: 2 },
+      { ecoleId: oid, niveau: 'PS', domaine: D.social, libelle: "Nomme ses camarades de classe", ordre: 3 },
+      { ecoleId: oid, niveau: 'PS', domaine: D.social, libelle: "Utilise les formules de politesse (bonjour, merci, s'il te plaît)", ordre: 4 },
+      { ecoleId: oid, niveau: 'PS', domaine: D.social, libelle: "Range le matériel après usage", ordre: 5 },
+      // Communication et Langage
+      { ecoleId: oid, niveau: 'PS', domaine: D.langage, libelle: "S'exprime en phrases courtes (3 à 5 mots)", ordre: 1 },
+      { ecoleId: oid, niveau: 'PS', domaine: D.langage, libelle: "Comprend une histoire courte racontée par l'enseignant", ordre: 2 },
+      { ecoleId: oid, niveau: 'PS', domaine: D.langage, libelle: "Récite une comptine complète", ordre: 3 },
+      { ecoleId: oid, niveau: 'PS', domaine: D.langage, libelle: "Pose des questions simples (Qui ? Quoi ? Où ?)", ordre: 4 },
+      // Éveil mathématique
+      { ecoleId: oid, niveau: 'PS', domaine: D.maths, libelle: "Compte jusqu'à 5 en montrant les objets", ordre: 1 },
+      { ecoleId: oid, niveau: 'PS', domaine: D.maths, libelle: "Compare deux quantités : plus, moins, autant", ordre: 2 },
+      { ecoleId: oid, niveau: 'PS', domaine: D.maths, libelle: "Reconnaît cercle, carré, triangle et rectangle", ordre: 3 },
+      { ecoleId: oid, niveau: 'PS', domaine: D.maths, libelle: "Réalise des suites rythmiques simples (rouge-bleu-rouge-bleu)", ordre: 4 },
+      // Découverte de l'environnement
+      { ecoleId: oid, niveau: 'PS', domaine: D.enviro, libelle: "Distingue la saison sèche et la saison des pluies", ordre: 1 },
+      { ecoleId: oid, niveau: 'PS', domaine: D.enviro, libelle: "Nomme les végétaux courants (bananier, manguier, palmier, kolatier)", ordre: 2 },
+      { ecoleId: oid, niveau: 'PS', domaine: D.enviro, libelle: "Identifie les animaux sauvages d'Afrique de l'Ouest (éléphant, lion, singe)", ordre: 3 },
+      { ecoleId: oid, niveau: 'PS', domaine: D.enviro, libelle: "Nomme des métiers courants (médecin, enseignant, commerçant, agriculteur)", ordre: 4 },
+      // Éducation physique
+      { ecoleId: oid, niveau: 'PS', domaine: D.physique, libelle: "Lance et attrape un ballon à courte distance", ordre: 1 },
+      { ecoleId: oid, niveau: 'PS', domaine: D.physique, libelle: "Tient des ciseaux et découpe suivant un tracé droit", ordre: 2 },
+      { ecoleId: oid, niveau: 'PS', domaine: D.physique, libelle: "Dessine un bonhomme reconnaissable (tête, corps, membres)", ordre: 3 },
+      { ecoleId: oid, niveau: 'PS', domaine: D.physique, libelle: "Respecte les règles d'un jeu collectif simple", ordre: 4 },
+      // Expression artistique
+      { ecoleId: oid, niveau: 'PS', domaine: D.artistique, libelle: "Chante en groupe avec l'enseignant", ordre: 1 },
+      { ecoleId: oid, niveau: 'PS', domaine: D.artistique, libelle: "Crée librement avec de la pâte à modeler ou de l'argile", ordre: 2 },
+      { ecoleId: oid, niveau: 'PS', domaine: D.artistique, libelle: "Joue un personnage simple dans une courte saynète", ordre: 3 },
+      { ecoleId: oid, niveau: 'PS', domaine: D.artistique, libelle: "Participe à une danse collective simple", ordre: 4 },
 
-      // ── MS ──
-      { ecoleId: oid, niveau: 'MS', domaine: 'Langage', libelle: 'Décrit une image en détail', ordre: 1 },
-      { ecoleId: oid, niveau: 'MS', domaine: 'Langage', libelle: 'Comprend et reformule un texte lu', ordre: 2 },
-      { ecoleId: oid, niveau: 'MS', domaine: 'Langage', libelle: 'Invente une histoire simple', ordre: 3 },
-      { ecoleId: oid, niveau: 'MS', domaine: 'Langage', libelle: 'Distingue réel et imaginaire', ordre: 4 },
-      { ecoleId: oid, niveau: 'MS', domaine: 'Mathématiques', libelle: "Compte jusqu'à 10", ordre: 1 },
-      { ecoleId: oid, niveau: 'MS', domaine: 'Mathématiques', libelle: 'Résout des problèmes simples', ordre: 2 },
-      { ecoleId: oid, niveau: 'MS', domaine: 'Mathématiques', libelle: 'Compare et classe par taille/masse', ordre: 3 },
-      { ecoleId: oid, niveau: 'MS', domaine: 'Mathématiques', libelle: 'Reconnaît les solides simples', ordre: 4 },
-      { ecoleId: oid, niveau: 'MS', domaine: 'Activités artistiques', libelle: 'Réalise un dessin expressif', ordre: 1 },
-      { ecoleId: oid, niveau: 'MS', domaine: 'Activités artistiques', libelle: 'Joue un rôle dans un jeu dramatique', ordre: 2 },
-      { ecoleId: oid, niveau: 'MS', domaine: 'Activités artistiques', libelle: 'Compose une image en choisissant couleurs et formes', ordre: 3 },
-      { ecoleId: oid, niveau: 'MS', domaine: 'Éducation physique', libelle: "Maîtrise des enchaînements de mouvements", ordre: 1 },
-      { ecoleId: oid, niveau: 'MS', domaine: 'Éducation physique', libelle: "Nage ou s'initie à l'eau", ordre: 2 },
-      { ecoleId: oid, niveau: 'MS', domaine: 'Éducation physique', libelle: "Coopère dans un jeu d'équipe", ordre: 3 },
-      { ecoleId: oid, niveau: 'MS', domaine: 'Découverte du monde', libelle: 'Classe des êtres vivants', ordre: 1 },
-      { ecoleId: oid, niveau: 'MS', domaine: 'Découverte du monde', libelle: 'Comprend le cycle des saisons', ordre: 2 },
-      { ecoleId: oid, niveau: 'MS', domaine: 'Découverte du monde', libelle: 'Utilise des outils numériques simples', ordre: 3 },
-      { ecoleId: oid, niveau: 'MS', domaine: 'Comportement / Vie de classe', libelle: 'Gère ses émotions', ordre: 1 },
-      { ecoleId: oid, niveau: 'MS', domaine: 'Comportement / Vie de classe', libelle: 'Résout un conflit par la parole', ordre: 2 },
-      { ecoleId: oid, niveau: 'MS', domaine: 'Comportement / Vie de classe', libelle: 'Prend des responsabilités dans la classe', ordre: 3 },
+      // ════════════════════════════════════════════════════════════
+      // MS — Moyenne Section (4–5 ans)
+      // ════════════════════════════════════════════════════════════
+      // Développement personnel et social
+      { ecoleId: oid, niveau: 'MS', domaine: D.social, libelle: "Exprime et tente de gérer ses émotions avec les mots", ordre: 1 },
+      { ecoleId: oid, niveau: 'MS', domaine: D.social, libelle: "Résout un désaccord avec un camarade par la parole", ordre: 2 },
+      { ecoleId: oid, niveau: 'MS', domaine: D.social, libelle: "Respecte les règles de vie de la classe", ordre: 3 },
+      { ecoleId: oid, niveau: 'MS', domaine: D.social, libelle: "Prend soin du matériel collectif", ordre: 4 },
+      { ecoleId: oid, niveau: 'MS', domaine: D.social, libelle: "Distingue les comportements acceptables et inacceptables", ordre: 5 },
+      // Communication et Langage
+      { ecoleId: oid, niveau: 'MS', domaine: D.langage, libelle: "Raconte un événement vécu ou une histoire en plusieurs phrases", ordre: 1 },
+      { ecoleId: oid, niveau: 'MS', domaine: D.langage, libelle: "Décrit une image en détail", ordre: 2 },
+      { ecoleId: oid, niveau: 'MS', domaine: D.langage, libelle: "Comprend et reformule un texte lu par l'enseignant", ordre: 3 },
+      { ecoleId: oid, niveau: 'MS', domaine: D.langage, libelle: "Distingue les sons d'un mot (rime, syllabe)", ordre: 4 },
+      { ecoleId: oid, niveau: 'MS', domaine: D.langage, libelle: "Reconnaît son prénom écrit", ordre: 5 },
+      // Éveil mathématique
+      { ecoleId: oid, niveau: 'MS', domaine: D.maths, libelle: "Compte jusqu'à 10 et au-delà", ordre: 1 },
+      { ecoleId: oid, niveau: 'MS', domaine: D.maths, libelle: "Écrit les chiffres de 1 à 5", ordre: 2 },
+      { ecoleId: oid, niveau: 'MS', domaine: D.maths, libelle: "Compare et classe par taille, poids et contenance", ordre: 3 },
+      { ecoleId: oid, niveau: 'MS', domaine: D.maths, libelle: "Résout des situations simples d'ajout et de retrait", ordre: 4 },
+      { ecoleId: oid, niveau: 'MS', domaine: D.maths, libelle: "Se repère dans l'espace (avant, arrière, dessus, dessous, à côté)", ordre: 5 },
+      // Découverte de l'environnement
+      { ecoleId: oid, niveau: 'MS', domaine: D.enviro, libelle: "Décrit le cycle de la vie d'un être vivant (plante ou animal local)", ordre: 1 },
+      { ecoleId: oid, niveau: 'MS', domaine: D.enviro, libelle: "Distingue les matières solides et liquides dans la nature", ordre: 2 },
+      { ecoleId: oid, niveau: 'MS', domaine: D.enviro, libelle: "Connaît le rôle de l'eau et de l'hygiène pour la santé", ordre: 3 },
+      { ecoleId: oid, niveau: 'MS', domaine: D.enviro, libelle: "Situe sa localité et son pays (Côte d'Ivoire) sur une carte simple", ordre: 4 },
+      { ecoleId: oid, niveau: 'MS', domaine: D.enviro, libelle: "Adopte des gestes respectueux de l'environnement (ne pas jeter les déchets)", ordre: 5 },
+      // Éducation physique
+      { ecoleId: oid, niveau: 'MS', domaine: D.physique, libelle: "Réalise des enchaînements de mouvements (sauter, rouler, ramper)", ordre: 1 },
+      { ecoleId: oid, niveau: 'MS', domaine: D.physique, libelle: "Coopère dans un jeu d'équipe simple", ordre: 2 },
+      { ecoleId: oid, niveau: 'MS', domaine: D.physique, libelle: "Découpe en suivant un tracé courbe", ordre: 3 },
+      { ecoleId: oid, niveau: 'MS', domaine: D.physique, libelle: "Reproduit un modèle graphique simple (formes, lignes brisées)", ordre: 4 },
+      // Expression artistique
+      { ecoleId: oid, niveau: 'MS', domaine: D.artistique, libelle: "Réalise un dessin avec une intention expressive", ordre: 1 },
+      { ecoleId: oid, niveau: 'MS', domaine: D.artistique, libelle: "Interprète un rôle dans un jeu dramatique", ordre: 2 },
+      { ecoleId: oid, niveau: 'MS', domaine: D.artistique, libelle: "Compose une image en choisissant couleurs et formes", ordre: 3 },
+      { ecoleId: oid, niveau: 'MS', domaine: D.artistique, libelle: "Joue des instruments à percussion traditionnels (djembé, balafon)", ordre: 4 },
 
-      // ── GS ──
-      { ecoleId: oid, niveau: 'GS', domaine: 'Langage', libelle: 'Produit des phrases complexes', ordre: 1 },
-      { ecoleId: oid, niveau: 'GS', domaine: 'Langage', libelle: 'Comprend des textes variés', ordre: 2 },
-      { ecoleId: oid, niveau: 'GS', domaine: 'Langage', libelle: 'Discrimine les sons (phonologie)', ordre: 3 },
-      { ecoleId: oid, niveau: 'GS', domaine: 'Langage', libelle: 'Reconnaît et écrit son prénom', ordre: 4 },
-      { ecoleId: oid, niveau: 'GS', domaine: 'Langage', libelle: 'Associe lettres et sons', ordre: 5 },
-      { ecoleId: oid, niveau: 'GS', domaine: 'Mathématiques', libelle: "Compte jusqu'à 30 et au-delà", ordre: 1 },
-      { ecoleId: oid, niveau: 'GS', domaine: 'Mathématiques', libelle: "Connaît les nombres en chiffres jusqu'à 10", ordre: 2 },
-      { ecoleId: oid, niveau: 'GS', domaine: 'Mathématiques', libelle: 'Résout des problèmes à deux étapes', ordre: 3 },
-      { ecoleId: oid, niveau: 'GS', domaine: 'Mathématiques', libelle: 'Mesure avec des unités non standards', ordre: 4 },
-      { ecoleId: oid, niveau: 'GS', domaine: 'Mathématiques', libelle: "Repère dans l'espace et le temps", ordre: 5 },
-      { ecoleId: oid, niveau: 'GS', domaine: 'Activités artistiques', libelle: 'Réalise une œuvre personnelle aboutie', ordre: 1 },
-      { ecoleId: oid, niveau: 'GS', domaine: 'Activités artistiques', libelle: 'Interprète un texte chanté ou parlé', ordre: 2 },
-      { ecoleId: oid, niveau: 'GS', domaine: 'Activités artistiques', libelle: 'Apprécie et commente des œuvres', ordre: 3 },
-      { ecoleId: oid, niveau: 'GS', domaine: 'Éducation physique', libelle: 'Réalise un parcours complexe', ordre: 1 },
-      { ecoleId: oid, niveau: 'GS', domaine: 'Éducation physique', libelle: 'Pratique une activité artistique (danse)', ordre: 2 },
-      { ecoleId: oid, niveau: 'GS', domaine: 'Éducation physique', libelle: "Respecte l'arbitrage dans un jeu", ordre: 3 },
-      { ecoleId: oid, niveau: 'GS', domaine: 'Découverte du monde', libelle: 'Comprend les grandes étapes de sa croissance', ordre: 1 },
-      { ecoleId: oid, niveau: 'GS', domaine: 'Découverte du monde', libelle: 'Utilise une règle et un compas', ordre: 2 },
-      { ecoleId: oid, niveau: 'GS', domaine: 'Découverte du monde', libelle: 'S\'initie au codage simple (algorithme)', ordre: 3 },
-      { ecoleId: oid, niveau: 'GS', domaine: 'Comportement / Vie de classe', libelle: "Fait preuve d'empathie", ordre: 1 },
-      { ecoleId: oid, niveau: 'GS', domaine: 'Comportement / Vie de classe', libelle: 'Contribue à la vie collective', ordre: 2 },
-      { ecoleId: oid, niveau: 'GS', domaine: 'Comportement / Vie de classe', libelle: "S'organise de façon autonome", ordre: 3 },
+      // ════════════════════════════════════════════════════════════
+      // GS — Grande Section (5–6 ans) — préparation au CP
+      // ════════════════════════════════════════════════════════════
+      // Développement personnel et social
+      { ecoleId: oid, niveau: 'GS', domaine: D.social, libelle: "S'auto-évalue dans son travail (réussi / à améliorer)", ordre: 1 },
+      { ecoleId: oid, niveau: 'GS', domaine: D.social, libelle: "Accepte les différences entre les élèves", ordre: 2 },
+      { ecoleId: oid, niveau: 'GS', domaine: D.social, libelle: "Assume des responsabilités dans la classe (délégué, responsable)", ordre: 3 },
+      { ecoleId: oid, niveau: 'GS', domaine: D.social, libelle: "Connaît quelques droits et devoirs de l'enfant", ordre: 4 },
+      { ecoleId: oid, niveau: 'GS', domaine: D.social, libelle: "Fait preuve d'empathie envers ses camarades", ordre: 5 },
+      // Communication et Langage
+      { ecoleId: oid, niveau: 'GS', domaine: D.langage, libelle: "Produit un récit structuré (début, milieu, fin)", ordre: 1 },
+      { ecoleId: oid, niveau: 'GS', domaine: D.langage, libelle: "Reconnaît les lettres de l'alphabet en majuscule", ordre: 2 },
+      { ecoleId: oid, niveau: 'GS', domaine: D.langage, libelle: "Associe des lettres à leurs sons (correspondance grapho-phonémique)", ordre: 3 },
+      { ecoleId: oid, niveau: 'GS', domaine: D.langage, libelle: "Distingue les mots dans une phrase écrite", ordre: 4 },
+      { ecoleId: oid, niveau: 'GS', domaine: D.langage, libelle: "Répond correctement à des questions sur un texte lu", ordre: 5 },
+      { ecoleId: oid, niveau: 'GS', domaine: D.langage, libelle: "Reconnaît et écrit son prénom en lettres capitales", ordre: 6 },
+      // Éveil mathématique
+      { ecoleId: oid, niveau: 'GS', domaine: D.maths, libelle: "Compte jusqu'à 20 et reconnaît les chiffres de 1 à 20", ordre: 1 },
+      { ecoleId: oid, niveau: 'GS', domaine: D.maths, libelle: "Décompose les nombres jusqu'à 10", ordre: 2 },
+      { ecoleId: oid, niveau: 'GS', domaine: D.maths, libelle: "Résout des problèmes simples d'addition et de soustraction", ordre: 3 },
+      { ecoleId: oid, niveau: 'GS', domaine: D.maths, libelle: "Écrit les chiffres de 1 à 10 correctement", ordre: 4 },
+      { ecoleId: oid, niveau: 'GS', domaine: D.maths, libelle: "Utilise : avant, après, hier, aujourd'hui, demain", ordre: 5 },
+      { ecoleId: oid, niveau: 'GS', domaine: D.maths, libelle: "Mesure et compare avec des unités non standards", ordre: 6 },
+      // Découverte de l'environnement
+      { ecoleId: oid, niveau: 'GS', domaine: D.enviro, libelle: "Explique les phénomènes naturels courants (pluie, vent, soleil, harmattan)", ordre: 1 },
+      { ecoleId: oid, niveau: 'GS', domaine: D.enviro, libelle: "Nomme des ressources naturelles de la Côte d'Ivoire (cacao, café, hévéa, bois)", ordre: 2 },
+      { ecoleId: oid, niveau: 'GS', domaine: D.enviro, libelle: "Connaît et respecte les symboles nationaux (drapeau CI, hymne Abidjanaise)", ordre: 3 },
+      { ecoleId: oid, niveau: 'GS', domaine: D.enviro, libelle: "Comprend une chaîne alimentaire simple (plante → herbivore → carnivore)", ordre: 4 },
+      { ecoleId: oid, niveau: 'GS', domaine: D.enviro, libelle: "Décrit les grandes étapes de sa propre croissance", ordre: 5 },
+      // Éducation physique
+      { ecoleId: oid, niveau: 'GS', domaine: D.physique, libelle: "Enchaîne des mouvements sur un parcours complexe", ordre: 1 },
+      { ecoleId: oid, niveau: 'GS', domaine: D.physique, libelle: "Participe à une activité sportive collective (football, course)", ordre: 2 },
+      { ecoleId: oid, niveau: 'GS', domaine: D.physique, libelle: "Maîtrise le graphisme pré-cursif (lignes, ronds, boucles, ponts)", ordre: 3 },
+      { ecoleId: oid, niveau: 'GS', domaine: D.physique, libelle: "Tient correctement un crayon et trace les lettres capitales d'imprimerie", ordre: 4 },
+      // Expression artistique
+      { ecoleId: oid, niveau: 'GS', domaine: D.artistique, libelle: "Réalise une œuvre plastique personnelle et explique ses choix", ordre: 1 },
+      { ecoleId: oid, niveau: 'GS', domaine: D.artistique, libelle: "Présente un spectacle devant un public (chanson, danse, théâtre)", ordre: 2 },
+      { ecoleId: oid, niveau: 'GS', domaine: D.artistique, libelle: "Connaît et chante des chants ivoiriens (L'Abidjanaise, comptines locales)", ordre: 3 },
+      { ecoleId: oid, niveau: 'GS', domaine: D.artistique, libelle: "Reproduit des motifs artistiques traditionnels (pagnes, masques, poterie)", ordre: 4 },
     ];
 
     const result = await this.model.insertMany(competences, { ordered: false });
-    return { inserted: result.length };
+    return { inserted: result.length, source: 'MENA-CI' };
   }
 
   /** Répare les acquis à domaine null en les reliant aux domaines du référentiel */

@@ -201,3 +201,67 @@
   .ann-page { flex-direction: column; }
   .ann-sidebar { width: 100%; position: static; }
 }
+
+@media (max-width: 480px) {
+  .ann-page {
+    padding: 1rem;
+    gap: .85rem;
+  }
+
+  .ann-sidebar {
+    padding: 1rem;
+  }
+
+  .ann-tabs {
+    flex-direction: row;
+    overflow-x: auto;
+    padding-bottom: .2rem;
+    margin-bottom: .75rem;
+  }
+
+  .ann-tab {
+    white-space: nowrap;
+    flex-shrink: 0;
+  }
+
+  .ann-search-wrap {
+    flex-direction: column;
+  }
+
+  .ann-search-btn {
+    width: 100%;
+  }
+
+  .ann-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: .75rem;
+  }
+
+  .ann-card-body {
+    padding: .65rem .75rem .8rem;
+  }
+
+  .ann-card-link {
+    width: 100%;
+    justify-content: center;
+  }
+}
+
+@media (max-width: 360px) {
+  .ann-page {
+    padding-inline: .75rem;
+  }
+
+  .ann-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .ann-card-avatar {
+    padding-top: 1.25rem;
+  }
+
+  .ann-silhouette {
+    width: 56px;
+    height: 56px;
+  }
+}

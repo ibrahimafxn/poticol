@@ -52,6 +52,39 @@ export interface SyntheseNationale {
   financier:   FinancierNational;
 }
 
+// ── Carte scolaire ──────────────────────────────────────────────────────────
+export type AlerteCarte =
+  | 'SUREFFECTIF'
+  | 'PERFORMANCE_FAIBLE'
+  | 'RECOUVREMENT_FAIBLE'
+  | 'PARITE_FAIBLE'
+  | 'DESERT_SCOLAIRE';
+
+export interface RegionCarte {
+  region: string;
+  nbEcoles: number;
+  types: string[];
+  nbEleves: number;
+  nbFilles: number;
+  tauxFilles: number | null;
+  nbEnseignants: number;
+  ratioElevesEnseignant: number | null;
+  moyenneAcademique: number | null;
+  tauxRecouvrement: number | null;
+  alertes: AlerteCarte[];
+}
+
+export interface CarteScolaire {
+  anneeScol: string;
+  regions: RegionCarte[];
+  totaux: {
+    nbEcoles: number;
+    nbEleves: number;
+    nbEnseignants: number;
+    nbAlertes: number;
+  };
+}
+
 @Injectable({ providedIn: 'root' })
 export class PilotageNationalApiService {
   private http = inject(HttpClient);
@@ -78,5 +111,10 @@ export class PilotageNationalApiService {
   getFinancier(anneeScol: string) {
     const params = new HttpParams().set('anneeScol', anneeScol);
     return this.http.get<FinancierNational>(`${this.base}/financier`, { params });
+  }
+
+  getCarteScolaire(anneeScol: string) {
+    const params = new HttpParams().set('anneeScol', anneeScol);
+    return this.http.get<CarteScolaire>(`${this.base}/carte`, { params });
   }
 }

@@ -44,4 +44,10 @@ export class PilotageNationalController {
   getFinancier(@Query('anneeScol') anneeScol: string) {
     return this.service.getFinancier(anneeScol);
   }
+
+  /** Carte scolaire nationale — agrégation par DRENA pour la vue cartographique. */
+  @Get('carte')
+  getCarteScolaire(@Query('anneeScol') anneeScol: string) {
+    return this.service.getCarteScolaire(anneeScol);
+  }
 }

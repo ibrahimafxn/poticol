@@ -12,6 +12,17 @@ export interface PointageEntry {
   heureDepart:  string | null;
 }
 
+export interface PointageHistoriqueEntry {
+  _id:          string;
+  eleveId:      string;
+  prenom:       string;
+  nom:          string;
+  genre:        string;
+  date:         string;
+  heureArrivee: string | null;
+  heureDepart:  string | null;
+}
+
 @Injectable({ providedIn: 'root' })
 export class PointageApiService {
   private http = inject(HttpClient);
@@ -38,5 +49,11 @@ export class PointageApiService {
     return this.http.delete(`${this.base}/${eleveId}`, {
       params: new HttpParams().set('date', date),
     });
+  }
+
+  getHistorique(dateDebut: string, dateFin: string, sectionId?: string) {
+    let params = new HttpParams().set('dateDebut', dateDebut).set('dateFin', dateFin);
+    if (sectionId) params = params.set('sectionId', sectionId);
+    return this.http.get<PointageHistoriqueEntry[]>(`${this.base}/historique`, { params });
   }
 }

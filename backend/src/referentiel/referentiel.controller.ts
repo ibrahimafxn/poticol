@@ -66,6 +66,14 @@ export class ReferentielController {
     return this.referentielService.seed(ecoleId);
   }
 
+  /** POST /reset-seed-mena-ci — réinitialise avec le référentiel officiel MENA CI (ADMIN seulement) */
+  @Post('reset-seed-mena-ci')
+  @Roles(Role.ADMIN)
+  @HttpCode(HttpStatus.OK)
+  resetSeedMenaCI(@CurrentEcole() ecoleId: string) {
+    return this.referentielService.resetAndSeedMenaCI(ecoleId);
+  }
+
   /** POST /apply — appliquer le référentiel à un élève (ENSEIGNANT, DIRECTEUR, ADMIN) */
   @Post('apply')
   @Roles(Role.ENSEIGNANT, Role.DIRECTEUR, Role.ADMIN)

@@ -1,0 +1,144 @@
+:host {
+  display: block;
+  min-height: 100vh;
+  background: linear-gradient(135deg, #f8f5ff 0%, #fdf2f8 100%);
+  font-family: 'Inter', sans-serif;
+}
+
+.pp-page {
+  padding: 2rem 1rem 4rem;
+}
+
+.pp-container {
+  max-width: 780px;
+  margin: 0 auto;
+}
+
+/* ── Header ── */
+.pp-header {
+  text-align: center;
+  padding: 3rem 2rem 2.5rem;
+  background: linear-gradient(135deg, #7c3aed 0%, #db2777 100%);
+  border-radius: 1.5rem;
+  color: #fff;
+  margin-bottom: 2rem;
+  box-shadow: 0 8px 32px rgba(124, 58, 237, 0.25);
+
+  .pp-logo {
+    font-size: 3rem;
+    margin-bottom: 0.75rem;
+  }
+
+  h1 {
+    font-size: 1.75rem;
+    font-weight: 700;
+    margin: 0 0 0.25rem;
+  }
+
+  .pp-app {
+    font-size: 1rem;
+    opacity: 0.85;
+    margin: 0 0 0.5rem;
+    font-weight: 600;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+  }
+
+  .pp-date {
+    font-size: 0.85rem;
+    opacity: 0.7;
+    margin: 0;
+  }
+}
+
+/* ── Sections ── */
+.pp-section {
+  background: #fff;
+  border-radius: 1rem;
+  padding: 1.75rem 2rem;
+  margin-bottom: 1rem;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.06);
+  border-left: 4px solid #7c3aed;
+
+  h2 {
+    font-size: 1.05rem;
+    font-weight: 700;
+    color: #4c1d95;
+    margin: 0 0 1rem;
+  }
+
+  p {
+    font-size: 0.9rem;
+    color: #374151;
+    line-height: 1.7;
+    margin: 0 0 0.75rem;
+
+    &:last-child {
+      margin-bottom: 0;
+    }
+  }
+
+  ul {
+    margin: 0.5rem 0 0;
+    padding-left: 1.25rem;
+
+    li {
+      font-size: 0.9rem;
+      color: #374151;
+      line-height: 1.7;
+      margin-bottom: 0.4rem;
+
+      strong {
+        color: #1f2937;
+      }
+    }
+  }
+
+  a {
+    color: #7c3aed;
+    text-decoration: none;
+    font-weight: 500;
+
+    &:hover {
+      text-decoration: underline;
+    }
+  }
+}
+
+/* ── Footer ── */
+.pp-footer {
+  text-align: center;
+  padding: 2rem 1rem 1rem;
+  color: #6b7280;
+  font-size: 0.85rem;
+
+  p {
+    margin: 0.25rem 0;
+  }
+
+  a {
+    color: #7c3aed;
+    text-decoration: none;
+    font-weight: 500;
+
+    &:hover {
+      text-decoration: underline;
+    }
+  }
+}
+
+/* ── Mobile ── */
+@media (max-width: 600px) {
+  .pp-header {
+    padding: 2rem 1.25rem 2rem;
+    border-radius: 1rem;
+
+    h1 {
+      font-size: 1.4rem;
+    }
+  }
+
+  .pp-section {
+    padding: 1.25rem 1.25rem;
+  }
+}

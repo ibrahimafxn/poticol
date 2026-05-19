@@ -19,6 +19,7 @@ const TYPE_ICONS: Record<string, string> = {
   standalone: true,
   imports: [CommonModule],
   templateUrl: './notifications.component.html',
+  styleUrl: './notifications.component.scss',
 })
 export class NotificationsComponent implements OnInit {
   private notifApi = inject(NotificationsApiService);

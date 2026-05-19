@@ -120,6 +120,10 @@ export class Eleve {
   @Prop({ default: false })
   inscritCantine: boolean;
 
+  // Requis par la campagne STATMEN (effectifs par nationalité)
+  @Prop({ type: String, default: 'CI' })
+  nationalite: string;
+
   // IDs des parents/tuteurs liés à cet élève (pour filtre RBAC PARENT)
   @Prop({ type: [Types.ObjectId], default: [] })
   parentIds: Types.ObjectId[];

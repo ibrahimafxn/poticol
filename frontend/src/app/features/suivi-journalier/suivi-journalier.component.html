@@ -9,6 +9,14 @@
 
     @if (!loading()) {
       <div class="sj-header-right">
+        @if (canViewHistory()) {
+          <button
+            class="btn-secondary sj-btn-history"
+            type="button"
+            (click)="toggleHistory()">
+            {{ historyOpen() ? '📕 Masquer l’historique' : '📚 Voir l’historique complet' }}
+          </button>
+        }
         <span class="sj-counter" [class.sj-counter--done]="remplis() === total()">
           {{ remplis() }}/{{ total() }} remplis
         </span>
@@ -20,6 +28,118 @@
       </div>
     }
   </div>
+
+  @if (historyOpen()) {
+    <section class="sj-history-panel">
+      <div class="sj-history-panel__header">
+        <div>
+          <h2 class="sj-history-panel__title">Historique complet du suivi journalier</h2>
+          <p class="sj-history-panel__sub">Consultez les comptes rendus enregistrés par période et par section.</p>
+        </div>
+        <button
+          class="btn-secondary sj-history-export"
+          type="button"
+          (click)="exportHistory()"
+          [disabled]="historyLoading() || historyEntries().length === 0">
+          📥 Export CSV
+        </button>
+      </div>
+
+      <div class="sj-history-filters">
+        <label class="sj-history-filter">
+          <span>Du</span>
+          <input
+            type="date"
+            class="sj-history-input"
+            [value]="historyDateDebut()"
+            (input)="historyDateDebut.set($any($event.target).value)" />
+        </label>
+
+        <label class="sj-history-filter">
+          <span>Au</span>
+          <input
+            type="date"
+            class="sj-history-input"
+            [value]="historyDateFin()"
+            (input)="historyDateFin.set($any($event.target).value)" />
+        </label>
+
+        @if (sections().length > 1) {
+          <label class="sj-history-filter">
+            <span>Section</span>
+            <select
+              class="sj-history-input"
+              [value]="historySectionId()"
+              (change)="historySectionId.set($any($event.target).value)">
+              <option value="">Toutes les sections</option>
+              @for (section of sections(); track section._id) {
+                <option [value]="section._id">{{ section.nom }}</option>
+              }
+            </select>
+          </label>
+        }
+
+        <div class="sj-history-actions">
+          <button class="btn-secondary sj-history-action" type="button" (click)="loadHistory()">
+            Actualiser
+          </button>
+          <button class="btn-secondary sj-history-action" type="button" (click)="resetHistoryFilters()">
+            Réinitialiser
+          </button>
+        </div>
+      </div>
+
+      @if (historyLoading()) {
+        <div class="sj-history-loading">Chargement de l’historique…</div>
+      } @else if (historyError()) {
+        <div class="sj-history-error">{{ historyError() }}</div>
+      } @else if (historyEntries().length === 0) {
+        <div class="sj-history-empty">Aucun historique disponible pour les filtres sélectionnés.</div>
+      } @else {
+        <div class="sj-history-list">
+          @for (entry of historyEntries(); track entry._id) {
+            <article class="sj-history-card">
+              <div class="sj-history-card__top">
+                <div>
+                  <h3 class="sj-history-card__title">{{ entry.elevePrenom }} <strong>{{ entry.eleveNom }}</strong></h3>
+                  <p class="sj-history-card__meta">
+                    {{ entry.date | date:'fullDate':'':'fr' }} · {{ sectionName(entry.sectionId) }}
+                  </p>
+                </div>
+                <span class="sj-history-card__badge">{{ humeurLabel(entry.humeur) }}</span>
+              </div>
+
+              <div class="sj-history-card__grid">
+                <div class="sj-history-card__item">
+                  <span class="sj-history-card__label">Repas</span>
+                  <strong>{{ repasLabel(entry.repas) }}</strong>
+                </div>
+                <div class="sj-history-card__item">
+                  <span class="sj-history-card__label">Sieste</span>
+                  <strong>{{ siesteLabel(entry.sieste) }}</strong>
+                </div>
+                <div class="sj-history-card__item">
+                  <span class="sj-history-card__label">Médicament</span>
+                  <strong>{{ entry.medicamentAdministre ? 'Administré' : 'Non' }}</strong>
+                </div>
+              </div>
+
+              @if (entry.commentaire || entry.noteMedicament) {
+                <div class="sj-history-card__notes">
+                  @if (entry.commentaire) {
+                    <p><span>Note du jour :</span> {{ entry.commentaire }}</p>
+                  }
+                  @if (entry.noteMedicament) {
+                    <p><span>Médicament :</span> {{ entry.noteMedicament }}</p>
+                  }
+                </div>
+              }
+            </article>
+          }
+        </div>
+      }
+    </section>
+  }
 
   <!-- Sélecteur de classe ──────────────────────────────────────────────── -->
   @if (!loading() && sections().length > 1) {

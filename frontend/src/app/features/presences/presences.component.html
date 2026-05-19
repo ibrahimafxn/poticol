@@ -1,19 +1,36 @@
-<div class="pr-page">
+<div class="pr-page"
+     [class.pr-page--matin]="selectedSession() === 'matin'"
+     [class.pr-page--apres-midi]="selectedSession() === 'apres_midi'"
+     [class.pr-page--swipe-next]="sessionSwipePreview() === 1"
+     [class.pr-page--swipe-prev]="sessionSwipePreview() === -1"
+     [class.pr-page--transition-next]="sessionTransitionDirection() === 1"
+     [class.pr-page--transition-prev]="sessionTransitionDirection() === -1"
+     (pointerdown)="onSessionPointerDown($event)"
+     (pointermove)="onSessionPointerMove($event)"
+     (pointerup)="onSessionPointerUp($event)"
+     (pointercancel)="onSessionPointerCancel()"
+     (pointerleave)="onSessionPointerCancel()">
 
   <!-- ══ HERO ══════════════════════════════════════════════════════════════════ -->
   <header class="pr-hero">
     <a routerLink="/tableau-de-bord-enseignant" class="pr-hero__back">← Tableau de bord</a>
-    <div class="pr-hero__row">
-      <h1 class="pr-hero__title">✅ Gestion des présences</h1>
+    <div class="pr-hero__row pr-session-animated">
+      <div class="pr-hero__heading">
+        <h1 class="pr-hero__title">✅ Gestion des présences</h1>
+        <div class="pr-session-pill">
+          <span class="pr-session-pill__label">Session active</span>
+          <strong class="pr-session-pill__value">{{ sessionMeta().icon }} {{ sessionMeta().label }}</strong>
+        </div>
+      </div>
       <div class="pr-hero__controls">
         <input type="date" class="pr-date-input"
                [value]="selectedDate()"
                (input)="selectedDate.set($any($event.target).value)" />
         <div class="pr-session-toggle">
           <button class="pr-session-btn" [class.pr-session-btn--active]="selectedSession() === 'matin'"
-                  (click)="selectedSession.set('matin')">🌅 Matin</button>
+                  (click)="setSession('matin')">🌅 Matin</button>
           <button class="pr-session-btn" [class.pr-session-btn--active]="selectedSession() === 'apres_midi'"
-                  (click)="selectedSession.set('apres_midi')">🌤 Après-midi</button>
+                  (click)="setSession('apres_midi')">🌤 Après-midi</button>
         </div>
       </div>
     </div>
@@ -25,9 +42,108 @@
     <div class="pr-tabs">
       <button class="pr-tab" [class.pr-tab--active]="activeTab() === 'saisie'"
               (click)="activeTab.set('saisie')">✅ Saisie</button>
+      <button class="pr-tab" [class.pr-tab--active]="activeTab() === 'historique'"
+              (click)="activeTab.set('historique')">📋 Historique</button>
       <button class="pr-tab" [class.pr-tab--active]="activeTab() === 'stats'"
               (click)="activeTab.set('stats')">📊 Statistiques</button>
     </div>
+
+    <!-- ══ ONGLET HISTORIQUE ═════════════════════════════════════════════════ -->
+    @if (activeTab() === 'historique') {
+      <div class="pr-section-card">
+        <div class="pr-section-card__header">
+          <span class="pr-section-card__title">📋 Historique des présences</span>
+          <div class="pr-section-card__controls">
+            <input type="date" class="pr-ctrl-input" [value]="histoDateDebut()"
+                   (input)="histoDateDebut.set($any($event.target).value)" />
+            <span style="color:#94a3b8;font-size:.8rem">→</span>
+            <input type="date" class="pr-ctrl-input" [value]="histoDateFin()"
+                   (input)="histoDateFin.set($any($event.target).value)" />
+            <select class="pr-ctrl-input" [value]="histoSession()"
+                    (change)="histoSession.set($any($event.target).value)">
+              <option value="">Toutes sessions</option>
+              <option value="matin">🌅 Matin</option>
+              <option value="apres_midi">🌤 Après-midi</option>
+            </select>
+            <button class="pr-ctrl-btn pr-ctrl-btn--primary" (click)="loadHistorique()"
+                    [disabled]="histoLoading()">Charger</button>
+            @if (histoRecords().length > 0) {
+              <button class="pr-ctrl-btn" (click)="exportHistorique()">📥 CSV</button>
+            }
+          </div>
+        </div>
+
+        @if (histoError())   { <div class="pr-feedback pr-feedback--error">{{ histoError() }}</div> }
+        @if (histoLoading()) { <div class="pr-loading">Chargement…</div> }
+
+        @if (!histoLoading() && histoRecords().length > 0) {
+          <p style="font-size:.75rem;color:#94a3b8;margin:0 0 .75rem">
+            {{ histoRecords().length }} enregistrement(s) du {{ histoDateDebut() }} au {{ histoDateFin() }}
+          </p>
+          <div class="pr-table-wrap">
+            <table class="pr-table">
+              <thead>
+                <tr>
+                  <th>Date</th>
+                  <th>Session</th>
+                  <th>Élève</th>
+                  <th>Statut</th>
+                  <th>Note</th>
+                  <th>Saisi par</th>
+                </tr>
+              </thead>
+              <tbody>
+                @for (r of histoRecords(); track r._id) {
+                  <tr>
+                    <td>{{ r.date | date:'dd/MM/yyyy' }}</td>
+                    <td>{{ r.session === 'matin' ? '🌅 Matin' : '🌤 AM' }}</td>
+                    <td><strong>{{ r.prenom }} {{ r.nom }}</strong></td>
+                    <td>
+                      <span class="pr-statut-badge pr-statut-badge--{{ r.statut }}">
+                        {{ statutLabel(r.statut) }}
+                      </span>
+                    </td>
+                    <td>{{ r.note ?? '—' }}</td>
+                    <td style="font-size:.75rem;color:#94a3b8">{{ r.saisiPar }}</td>
+                  </tr>
+                }
+              </tbody>
+            </table>
+          </div>
+
+          <div class="pr-mobile-list pr-mobile-list--history">
+            @for (r of histoRecords(); track r._id) {
+              <article class="pr-history-card">
+                <div class="pr-history-card__top">
+                  <span class="pr-history-card__date">{{ r.date | date:'dd/MM/yyyy' }}</span>
+                  <span class="pr-history-card__session">
+                    {{ r.session === 'matin' ? '🌅 Matin' : '🌤 Après-midi' }}
+                  </span>
+                  <span class="pr-statut-badge pr-statut-badge--{{ r.statut }}">
+                    {{ statutLabel(r.statut) }}
+                  </span>
+                </div>
+
+                <div class="pr-history-card__name">{{ r.prenom }} {{ r.nom }}</div>
+
+                <div class="pr-history-card__meta">
+                  <div class="pr-history-card__meta-item">
+                    <span class="pr-history-card__meta-label">Note</span>
+                    <span class="pr-history-card__meta-value">{{ r.note ?? '—' }}</span>
+                  </div>
+                  <div class="pr-history-card__meta-item">
+                    <span class="pr-history-card__meta-label">Saisi par</span>
+                    <span class="pr-history-card__meta-value">{{ r.saisiPar }}</span>
+                  </div>
+                </div>
+              </article>
+            }
+          </div>
+        } @else if (!histoLoading() && histoRecords().length === 0) {
+          <div class="pr-empty">Sélectionnez une période et cliquez sur Charger.</div>
+        }
+      </div>
+    }
 
     <!-- ══ ONGLET STATISTIQUES ════════════════════════════════════════════════ -->
     @if (activeTab() === 'stats') {
@@ -53,34 +169,64 @@
 
         @for (groupe of statsRowsEnriched; track groupe.sectionNom) {
           <div class="pr-stats-section-title">{{ groupe.sectionNom }}</div>
-          <table class="pr-table">
-            <thead>
-              <tr>
-                <th>Élève</th>
-                <th>✅ Présents</th>
-                <th>❌ Absents</th>
-                <th>📋 Justifiés</th>
-                <th>🍽️ Cantine</th>
-                <th>Total</th>
-                <th>% Présence</th>
-                <th>% Absence</th>
-              </tr>
-            </thead>
-            <tbody>
-              @for (row of groupe.rows; track row.eleveId) {
+          <div class="pr-table-wrap">
+            <table class="pr-table">
+              <thead>
                 <tr>
-                  <td><strong>{{ row.prenom }} {{ row.nom }}</strong></td>
-                  <td>{{ row.present }}</td>
-                  <td>{{ row.absent }}</td>
-                  <td>{{ row.justifie }}</td>
-                  <td>{{ row.cantine }}</td>
-                  <td><strong>{{ row.total }}</strong></td>
-                  <td><span class="pr-statut-badge pr-statut-badge--present">{{ row.pctPresent }}%</span></td>
-                  <td><span class="pr-statut-badge pr-statut-badge--absent">{{ row.pctAbsent }}%</span></td>
+                  <th>Élève</th>
+                  <th>✅ Présents</th>
+                  <th>❌ Absents</th>
+                  <th>📋 Justifiés</th>
+                  <th>🍽️ Cantine</th>
+                  <th>Total</th>
+                  <th>% Présence</th>
+                  <th>% Absence</th>
                 </tr>
-              }
-            </tbody>
-          </table>
+              </thead>
+              <tbody>
+                @for (row of groupe.rows; track row.eleveId) {
+                  <tr>
+                    <td><strong>{{ row.prenom }} {{ row.nom }}</strong></td>
+                    <td>{{ row.present }}</td>
+                    <td>{{ row.absent }}</td>
+                    <td>{{ row.justifie }}</td>
+                    <td>{{ row.cantine }}</td>
+                    <td><strong>{{ row.total }}</strong></td>
+                    <td><span class="pr-statut-badge pr-statut-badge--present">{{ row.pctPresent }}%</span></td>
+                    <td><span class="pr-statut-badge pr-statut-badge--absent">{{ row.pctAbsent }}%</span></td>
+                  </tr>
+                }
+              </tbody>
+            </table>
+          </div>
+
+          <div class="pr-mobile-list pr-mobile-list--stats">
+            @for (row of groupe.rows; track row.eleveId) {
+              <article class="pr-stats-card">
+                <div class="pr-stats-card__name">{{ row.prenom }} {{ row.nom }}</div>
+                <div class="pr-stats-card__chips">
+                  <span class="pr-stats-card__chip pr-stats-card__chip--present">✅ {{ row.present }}</span>
+                  <span class="pr-stats-card__chip pr-stats-card__chip--absent">❌ {{ row.absent }}</span>
+                  <span class="pr-stats-card__chip pr-stats-card__chip--justifie">📋 {{ row.justifie }}</span>
+                  <span class="pr-stats-card__chip pr-stats-card__chip--cantine">🍽️ {{ row.cantine }}</span>
+                </div>
+                <div class="pr-stats-card__metrics">
+                  <div class="pr-stats-card__metric">
+                    <span class="pr-stats-card__label">Total</span>
+                    <strong class="pr-stats-card__value">{{ row.total }}</strong>
+                  </div>
+                  <div class="pr-stats-card__metric">
+                    <span class="pr-stats-card__label">% présence</span>
+                    <strong class="pr-stats-card__value pr-stats-card__value--present">{{ row.pctPresent }}%</strong>
+                  </div>
+                  <div class="pr-stats-card__metric">
+                    <span class="pr-stats-card__label">% absence</span>
+                    <strong class="pr-stats-card__value pr-stats-card__value--absent">{{ row.pctAbsent }}%</strong>
+                  </div>
+                </div>
+              </article>
+            }
+          </div>
         }
 
         @if (!statsLoading() && statsRows().length === 0 && !statsError()) {
@@ -92,12 +238,30 @@
     <!-- ══ ONGLET SAISIE ══════════════════════════════════════════════════════ -->
     @if (activeTab() === 'saisie') {
 
+      <section class="pr-session-banner pr-session-animated">
+        <div>
+          <p class="pr-session-banner__eyebrow">Session de saisie</p>
+          <h2 class="pr-session-banner__title">{{ sessionMeta().icon }} {{ sessionMeta().label }}</h2>
+          <p class="pr-session-banner__hint">{{ sessionMeta().hint }}</p>
+          <div class="pr-session-banner__stats">
+            <span class="pr-session-banner__stat">{{ draftStats().total }} élève(s)</span>
+            <span class="pr-session-banner__stat pr-session-banner__stat--alert">{{ draftStats().absent + draftStats().justifie }} à vérifier</span>
+            <span class="pr-session-banner__stat">{{ draftStats().cantine }} cantine</span>
+          </div>
+          <p class="pr-session-banner__gesture-hint">Tap carte: statut suivant. Swipe carte ↔: changer vite. Swipe page ↔: matin / après-midi.</p>
+        </div>
+        <div class="pr-session-banner__meta">
+          <span class="pr-session-banner__date">{{ selectedDate() | date:'EEEE d MMMM y':'':'fr' }}</span>
+          <span class="pr-session-banner__status">Les cartes et le bouton d’enregistrement suivent cette session.</span>
+        </div>
+      </section>
+
       @if (error())   { <div class="pr-feedback pr-feedback--error">{{ error() }}</div> }
       @if (success()) { <div class="pr-feedback pr-feedback--success">{{ success() }}</div> }
 
       <!-- KPI strip si stats chargées -->
       @if (stats(); as s) {
-        <div class="pr-kpis">
+        <div class="pr-kpis pr-session-animated">
           <div class="pr-kpi pr-kpi--present">
             <span class="pr-kpi__val">{{ s.present }}</span>
             <span class="pr-kpi__lbl">Présents</span>
@@ -122,7 +286,7 @@
       @if (eleves().length > 0) {
 
         <!-- Bulk global -->
-        <div class="pr-bulk">
+        <div class="pr-bulk pr-session-animated">
           <span class="pr-bulk__label">Tout marquer</span>
           <button class="pr-bulk-btn pr-bulk-btn--present" (click)="setAllStatut('present')">✅ Tous présents</button>
           <button class="pr-bulk-btn pr-bulk-btn--absent"  (click)="setAllStatut('absent')">❌ Tous absents</button>
@@ -131,7 +295,7 @@
 
         <!-- Par section -->
         @for (groupe of elevesParSection(); track groupe.label) {
-          <div class="pr-group">
+          <div class="pr-group pr-session-animated">
             <div class="pr-group__header">
               <span class="pr-group__label">{{ groupe.label }}</span>
               <div class="pr-group__bulk">
@@ -141,11 +305,23 @@
             </div>
 
             @for (eleve of groupe.eleves; track eleve._id) {
-              <div class="pr-eleve-card pr-eleve-card--{{ presences()[eleve._id] }}">
+              <div class="pr-eleve-card pr-eleve-card--{{ presences()[eleve._id] }}"
+                   (click)="handleCardTap(eleve._id, $event)"
+                   (pointerdown)="onCardPointerDown($event, eleve._id)"
+                   (pointerup)="onCardPointerUp($event, eleve._id)"
+                   (pointercancel)="onCardPointerCancel(eleve._id)"
+                   (pointerleave)="onCardPointerCancel(eleve._id)">
                 <div class="pr-eleve-avatar pr-eleve-avatar--{{ eleve.genre === 'Fille' ? 'fille' : 'garcon' }}">
                   {{ eleve.prenom[0] }}{{ eleve.nom[0] }}
                 </div>
-                <span class="pr-eleve-name">{{ eleve.prenom }} {{ eleve.nom }}</span>
+                <div class="pr-eleve-identite">
+                  <span class="pr-eleve-name">{{ eleve.prenom }} {{ eleve.nom }}</span>
+                  <span class="pr-eleve-session-chip">{{ sessionMeta().icon }} {{ sessionMeta().label }}</span>
+                  <div class="pr-eleve-gesture">
+                    <span class="pr-eleve-gesture__status">{{ statutLabel(presences()[eleve._id]) }}</span>
+                    <span class="pr-eleve-gesture__hint">Tap • Swipe ↔</span>
+                  </div>
+                </div>
                 <div class="pr-statut-btns">
                   @for (statut of statutOptions; track statut) {
                     <button class="pr-statut-btn pr-statut-btn--{{ statut }}"
@@ -167,68 +343,26 @@
           </div>
         }
 
-        <button class="pr-save-btn" (click)="submitPresences()" [disabled]="loading()">
-          {{ loading() ? '⏳ Enregistrement…' : '💾 Enregistrer les présences' }}
-        </button>
+        <div class="pr-action-bar pr-session-animated">
+          <div class="pr-action-bar__summary">
+            <span class="pr-action-bar__eyebrow">Prêt à enregistrer</span>
+            <strong class="pr-action-bar__title">{{ sessionMeta().icon }} {{ sessionMeta().label }} • {{ draftStats().total }} élève(s)</strong>
+            <span class="pr-action-bar__detail">
+              {{ draftStats().present }} présents
+              @if (draftStats().absent > 0 || draftStats().justifie > 0) {
+                • {{ draftStats().absent + draftStats().justifie }} signalé(s)
+              }
+            </span>
+          </div>
+          <button class="pr-save-btn" (click)="submitPresences()" [disabled]="loading()">
+            {{ loading() ? '⏳ Enregistrement…' : '💾 Enregistrer les présences' }}
+          </button>
+        </div>
       } @else {
         @if (!loading()) {
           <div class="pr-empty">Aucun élève actif enregistré.</div>
         }
       }
-
-      <!-- ── Historique ──────────────────────────────────────────────────── -->
-      <div class="pr-divider"></div>
-      <div class="pr-section-card">
-        <div class="pr-section-card__header">
-          <span class="pr-section-card__title">🕐 Historique</span>
-          <div class="pr-section-card__controls">
-            <input type="date" #historyInput class="pr-ctrl-input"
-                   [value]="historyDate()" (change)="loadHistory(historyInput.value)" />
-            <div class="pr-session-toggle" style="background:transparent;border-color:#e2e8f0">
-              <button class="pr-session-btn" style="color:#475569"
-                      [class.pr-session-btn--active]="historySession() === 'matin'"
-                      (click)="historySession.set('matin'); loadHistory()">🌅 Matin</button>
-              <button class="pr-session-btn" style="color:#475569"
-                      [class.pr-session-btn--active]="historySession() === 'apres_midi'"
-                      (click)="historySession.set('apres_midi'); loadHistory()">🌤 AM</button>
-            </div>
-            <button class="pr-ctrl-btn" (click)="exportHistory()"
-                    [disabled]="historyRecords().length === 0">📥 CSV</button>
-          </div>
-        </div>
-
-        @if (historyError()) { <div class="pr-feedback pr-feedback--error">{{ historyError() }}</div> }
-        @if (historyLoading()) { <div class="pr-loading">Chargement…</div> }
-
-        @if (!historyLoading() && historyRecords().length > 0) {
-          <table class="pr-table">
-            <thead>
-              <tr>
-                <th>Élève</th>
-                <th>Statut</th>
-                <th>Note</th>
-                <th>Saisi par</th>
-              </tr>
-            </thead>
-            <tbody>
-              @for (record of historyRecords(); track record._id) {
-                <tr>
-                  <td><strong>{{ eleveNom(record.eleveId) }}</strong></td>
-                  <td>
-                    <span class="pr-statut-badge pr-statut-badge--{{ record.statut }}">
-                      {{ statutLabel(record.statut) }}
-                    </span>
-                  </td>
-                  <td>{{ record.note ?? '—' }}</td>
-                  <td>{{ record.saisiPar }}</td>
-                </tr>
-              }
-            </tbody>
-          </table>
-        } @else if (!historyLoading() && historyRecords().length === 0) {
-          <div class="pr-empty">Aucune présence enregistrée pour cette date.</div>
-        }
-      </div>
 
     } <!-- fin @if saisie -->
   </div>

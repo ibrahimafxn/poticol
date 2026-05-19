@@ -25,10 +25,13 @@ describe('JwtStrategy', () => {
 
       const result = strategy.validate(payload);
       expect(result).toEqual({
-        userId: 'user-id',
-        email: 'test@test.com',
-        roles: ['DIRECTEUR'],
+        userId:     'user-id',
+        email:      'test@test.com',
+        roles:      ['DIRECTEUR'],
         mfaVerified: true,
+        prenom:     null,
+        nom:        null,
+        ecoleId:    undefined,
       });
     });
 

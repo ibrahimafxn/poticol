@@ -589,3 +589,367 @@
 .radar-data { fill: rgba(124,58,237,.18); stroke: #7c3aed; stroke-width: 2; stroke-linejoin: round; }
 .radar-label { font-size: 11px; fill: #475569; font-weight: 600; font-family: inherit; }
 .radar-pct   { font-size: 9.5px; fill: #7c3aed; font-weight: 700; font-family: inherit; }
+
+// ── Animations widget ──────────────────────────────────────────────────────────
+.p-anim-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
+  gap: .75rem;
+  margin-top: .5rem;
+}
+
+.p-anim-card {
+  text-decoration: none;
+  color: inherit;
+  border-radius: 10px;
+  overflow: hidden;
+  background: #fff;
+  box-shadow: 0 1px 4px rgba(15,23,42,.07);
+  transition: transform .15s, box-shadow .15s;
+
+  &:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 4px 16px rgba(15,23,42,.12);
+  }
+
+  &__cover {
+    position: relative;
+    height: 100px;
+    background: #1e1b4b;
+    overflow: hidden;
+
+    img {
+      width: 100%; height: 100%;
+      object-fit: cover;
+      transition: transform .3s;
+    }
+
+    &:hover img { transform: scale(1.05); }
+  }
+
+  &__placeholder {
+    height: 100%;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 2rem;
+  }
+
+  &__badge {
+    position: absolute; bottom: .35rem; right: .35rem;
+    background: rgba(0,0,0,.55); color: #fff;
+    font-size: .65rem; padding: .15rem .45rem;
+    border-radius: 12px;
+  }
+
+  &__info {
+    padding: .45rem .6rem .5rem;
+  }
+
+  &__titre {
+    font-size: .78rem;
+    font-weight: 700;
+    color: #1e293b;
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+  }
+}
+
+@media (max-width: 768px) {
+  .p-page {
+    padding-bottom: calc(5rem + env(safe-area-inset-bottom));
+  }
+
+  .p-hero {
+    padding: 1.25rem .75rem 2.75rem;
+  }
+
+  .p-hero__row {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .p-hero__text h1 {
+    font-size: 1.35rem;
+  }
+
+  .p-hero__msg-badge {
+    width: 100%;
+    justify-content: center;
+    white-space: normal;
+  }
+
+  .p-body {
+    margin: -1.4rem auto 0;
+    padding: 0 .75rem;
+  }
+
+  .p-skeleton {
+    padding: 1rem;
+  }
+
+  .p-sk--avatar {
+    width: 60px;
+    height: 60px;
+  }
+
+  .p-child-card__header {
+    padding: 1rem 1rem 0;
+    gap: .85rem;
+    align-items: flex-start;
+  }
+
+  .p-child-card__avatar {
+    width: 60px;
+    height: 60px;
+    font-size: 1.25rem;
+  }
+
+  .p-child-card__name {
+    font-size: 1.05rem;
+  }
+
+  .p-today-status {
+    margin: .9rem 1rem;
+    padding: .8rem .9rem;
+    align-items: flex-start;
+  }
+
+  .p-week {
+    padding: 0 1rem .9rem;
+  }
+
+  .p-week__row {
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+    padding-bottom: .25rem;
+  }
+
+  .p-week__day {
+    flex: 0 0 44px;
+  }
+
+  .p-month-stats {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .p-month-stats__item {
+    padding: .8rem .45rem;
+    border-right: none;
+    border-bottom: 1px solid var(--p-slate-100);
+  }
+
+  .p-month-stats__item:nth-last-child(-n+2) {
+    border-bottom: none;
+  }
+
+  .p-month-stats__val {
+    font-size: 1.15rem;
+  }
+
+  .p-actions {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: .5rem;
+    padding: .9rem 1rem 1rem;
+  }
+
+  .p-action-btn {
+    width: 100%;
+    justify-content: center;
+    min-height: 44px;
+  }
+
+  .p-action-btn--primary,
+  .p-action-btn--radar {
+    grid-column: 1 / -1;
+  }
+
+  .p-radar-panel {
+    padding: .9rem 1rem 1rem;
+  }
+
+  .p-section {
+    padding: 1rem;
+  }
+
+  .p-section__header {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: .35rem;
+  }
+
+  .p-event {
+    align-items: flex-start;
+  }
+
+  .p-event__date {
+    min-width: 38px;
+  }
+
+  .p-event__titre {
+    white-space: normal;
+  }
+
+  .p-year-cta {
+    padding: 1.35rem 1rem;
+  }
+
+  .p-year-cta__btn {
+    width: 100%;
+    justify-content: center;
+  }
+
+  .p-lightbox {
+    padding: .75rem;
+  }
+
+  .p-lightbox-card {
+    padding: 1rem;
+    border-radius: 16px;
+  }
+
+  .p-lightbox-close {
+    top: .5rem;
+    right: .5rem;
+  }
+
+  .radar-svg,
+  .radar-lightbox-svg {
+    max-width: 100%;
+  }
+
+  .p-anim-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: .6rem;
+  }
+
+  .p-anim-card__cover {
+    height: 88px;
+  }
+
+  .p-anim-card__info {
+    padding: .4rem .55rem .45rem;
+  }
+
+  .p-anim-card__titre {
+    font-size: .72rem;
+  }
+}
+
+@media (max-width: 480px) {
+  .p-month-stats {
+    grid-template-columns: 1fr;
+  }
+
+  .p-actions {
+    grid-template-columns: 1fr;
+  }
+
+  .p-action-btn--primary,
+  .p-action-btn--radar {
+    grid-column: auto;
+  }
+
+  .p-anim-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 360px) {
+  .p-hero {
+    padding: 1rem .6rem 2.25rem;
+  }
+
+  .p-body {
+    padding: 0 .6rem;
+  }
+
+  .p-hero__text h1 {
+    font-size: 1.2rem;
+  }
+
+  .p-hero__msg-badge {
+    font-size: .75rem;
+    padding: .45rem .8rem;
+  }
+
+  .p-child-card__header {
+    padding: .9rem .85rem 0;
+    gap: .7rem;
+  }
+
+  .p-child-card__avatar {
+    width: 54px;
+    height: 54px;
+    font-size: 1.1rem;
+  }
+
+  .p-child-card__name {
+    font-size: .98rem;
+  }
+
+  .p-today-status {
+    margin: .8rem .85rem;
+    padding: .75rem .8rem;
+    font-size: .82rem;
+  }
+
+  .p-week {
+    padding: 0 .85rem .85rem;
+  }
+
+  .p-week__day {
+    flex-basis: 40px;
+  }
+
+  .p-month-stats__item {
+    padding: .72rem .4rem;
+  }
+
+  .p-month-stats__val {
+    font-size: 1rem;
+  }
+
+  .p-actions {
+    padding: .8rem .85rem .9rem;
+    gap: .45rem;
+  }
+
+  .p-action-btn {
+    font-size: .74rem;
+    padding: .45rem .75rem;
+  }
+
+  .p-radar-panel,
+  .p-section,
+  .p-year-cta {
+    padding-left: .85rem;
+    padding-right: .85rem;
+  }
+
+  .p-lightbox-card {
+    padding: .9rem;
+  }
+
+  .p-lightbox-title {
+    font-size: .84rem;
+  }
+
+  .p-anim-grid {
+    gap: .5rem;
+  }
+
+  .p-anim-card__cover {
+    height: 82px;
+  }
+
+  .p-anim-card__info {
+    padding: .35rem .5rem .4rem;
+  }
+
+  .p-anim-card__titre {
+    font-size: .7rem;
+  }
+}

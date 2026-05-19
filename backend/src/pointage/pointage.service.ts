@@ -63,6 +63,37 @@ export class PointageService {
     ).exec();
   }
 
+  async getHistorique(ecoleId: string, dateDebut: string, dateFin: string, sectionId?: string) {
+    if (sectionId === 'NO_SECTION') return [];
+
+    const filter: Record<string, unknown> = {
+      ecoleId: new Types.ObjectId(ecoleId),
+      date: { $gte: dateDebut, $lte: dateFin },
+    };
+    if (sectionId) filter.sectionId = new Types.ObjectId(sectionId);
+
+    const pointages = await this.pointageModel
+      .find(filter)
+      .sort({ date: -1, heureArrivee: 1 })
+      .lean()
+      .exec();
+
+    const eleveIdSet = [...new Set(pointages.map((p) => p.eleveId.toString()))];
+    const eleves = await this.eleveModel
+      .find({ _id: { $in: eleveIdSet.map((id) => new Types.ObjectId(id)) } })
+      .select('prenom nom genre')
+      .lean()
+      .exec();
+    const eleveMap = new Map(eleves.map((e) => [e._id.toString(), e]));
+
+    return pointages.map((p) => ({
+      ...p,
+      prenom: eleveMap.get(p.eleveId.toString())?.prenom ?? '—',
+      nom:    eleveMap.get(p.eleveId.toString())?.nom    ?? '—',
+      genre:  eleveMap.get(p.eleveId.toString())?.genre  ?? '—',
+    }));
+  }
+
   async resetPointage(ecoleId: string, eleveId: string, date: string) {
     await this.pointageModel.deleteOne({
       ecoleId: new Types.ObjectId(ecoleId),

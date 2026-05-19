@@ -1,0 +1,73 @@
+import { Injectable, Logger, OnModuleInit } from '@nestjs/common';
+import { ConfigService } from '@nestjs/config';
+import * as admin from 'firebase-admin';
+import { DevicesService } from './devices.service';
+import { TypeNotification } from '../notifications/notification.schema';
+
+export interface PushPayload {
+  destinataireId: string;
+  type: TypeNotification;
+  titre: string;
+  corps: string;
+  ressourceId?: string | null;
+}
+
+@Injectable()
+export class FcmService implements OnModuleInit {
+  private readonly logger = new Logger(FcmService.name);
+  private initialized = false;
+
+  constructor(
+    private config: ConfigService,
+    private devices: DevicesService,
+  ) {}
+
+  onModuleInit(): void {
+    const serviceAccountJson = this.config.get<string>('FIREBASE_SERVICE_ACCOUNT');
+    if (!serviceAccountJson) {
+      this.logger.warn('FIREBASE_SERVICE_ACCOUNT non défini — push notifications désactivées');
+      return;
+    }
+    if (admin.apps.length) {
+      this.initialized = true;
+      return;
+    }
+    try {
+      const serviceAccount = JSON.parse(serviceAccountJson) as admin.ServiceAccount;
+      admin.initializeApp({ credential: admin.credential.cert(serviceAccount) });
+      this.initialized = true;
+      this.logger.log('Firebase Admin initialisé');
+    } catch (err) {
+      this.logger.error('Impossible d\'initialiser Firebase Admin', err);
+    }
+  }
+
+  async send(payload: PushPayload): Promise<void> {
+    if (!this.initialized) return;
+
+    const tokens = await this.devices.getTokensForUser(payload.destinataireId);
+    if (!tokens.length) return;
+
+    const data: Record<string, string> = { type: payload.type };
+    if (payload.ressourceId) data['ressourceId'] = payload.ressourceId;
+
+    const message: admin.messaging.MulticastMessage = {
+      tokens,
+      notification: { title: payload.titre, body: payload.corps },
+      data,
+      android: { priority: 'high' },
+      apns: { payload: { aps: { sound: 'default' } } },
+    };
+
+    try {
+      const result = await admin.messaging().sendEachForMulticast(message);
+      result.responses.forEach((res, i) => {
+        if (!res.success) {
+          this.logger.warn(`Token[${i}] échec: ${res.error?.message}`);
+        }
+      });
+    } catch (err) {
+      this.logger.error('Erreur envoi FCM', err);
+    }
+  }
+}

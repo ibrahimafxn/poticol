@@ -69,7 +69,7 @@ describe('AgendaService', () => {
   describe('findById', () => {
     it('lève NotFoundException si inexistant', async () => {
       const service = new AgendaService(makeModel() as never);
-      await expect(service.findById('nonexistent')).rejects.toThrow(NotFoundException);
+      await expect(service.findById('nonexistent', ECOLE_ID.toHexString())).rejects.toThrow(NotFoundException);
     });
 
     it('retourne l\'événement si existant', async () => {
@@ -77,7 +77,7 @@ describe('AgendaService', () => {
         findById: jest.fn().mockReturnValue({ lean: jest.fn().mockReturnThis(), exec: jest.fn().mockResolvedValue(baseEv) }),
       });
       const service = new AgendaService(model as never);
-      const result = await service.findById(EV_ID.toHexString());
+      const result = await service.findById(EV_ID.toHexString(), ECOLE_ID.toHexString());
       expect(result.titre).toBe('Réunion parents');
     });
   });

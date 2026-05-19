@@ -6,8 +6,8 @@ import { Presence, PresenceSchema } from './presence.schema';
 import { User, UserSchema } from '../auth/user.schema';
 import { Eleve, EleveSchema } from '../eleves/eleve.schema';
 import { NotificationsModule } from '../notifications/notifications.module';
-// Section model maintenant via SectionsModule
 import { SectionsModule } from '../sections/sections.module';
+import { SmsModule } from '../sms/sms.module';
 
 @Module({
   imports: [
@@ -18,6 +18,7 @@ import { SectionsModule } from '../sections/sections.module';
     ]),
     NotificationsModule,
     SectionsModule,
+    SmsModule,
   ],
   providers: [PresencesService],
   controllers: [PresencesController],

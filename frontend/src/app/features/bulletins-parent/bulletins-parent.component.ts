@@ -6,6 +6,7 @@ import { AuthService } from '../../core/auth/auth.service';
 import { TranslationService } from '../../core/services/translation.service';
 import { ElevesApiService, Eleve } from '../../core/services/eleves-api.service';
 import { AcquisApiService, Acquis } from '../../core/services/acquis-api.service';
+import { currentSchoolYear, schoolYearOptions } from '../../shared/utils/school-year';
 
 interface EnfantBulletin {
   enfant: Eleve;
@@ -18,6 +19,7 @@ interface EnfantBulletin {
   standalone: true,
   imports: [CommonModule, RouterLink],
   templateUrl: './bulletins-parent.component.html',
+  styleUrl: './bulletins-parent.component.scss',
 })
 export class BulletinsParentComponent implements OnInit {
   readonly auth      = inject(AuthService);
@@ -29,10 +31,10 @@ export class BulletinsParentComponent implements OnInit {
 
   rows            = signal<EnfantBulletin[]>([]);
   loading         = signal(true);
-  periode         = signal('2025-2026');
+  periode         = signal(currentSchoolYear());
   exportingId     = signal<string | null>(null);
 
-  readonly PERIODES = ['2024-2025', '2025-2026', '2026-2027'];
+  readonly PERIODES = schoolYearOptions();
 
   ngOnInit(): void {
     this.elevesApi.getEleves(this.ecoleId).subscribe({

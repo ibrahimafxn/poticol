@@ -1,5 +1,6 @@
-import { Component, inject, OnInit } from '@angular/core';
-import { RouterOutlet } from '@angular/router';
+import { Component, computed, inject, Injector, OnInit, signal } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { NavigationEnd, Router, RouterOutlet } from '@angular/router';
 import { AuthService } from './core/auth/auth.service';
 import { NavComponent } from './shared/nav/nav.component';
 import { ConfirmModalComponent } from './shared/confirm-modal/confirm-modal.component';
@@ -8,8 +9,8 @@ import { StaffHeroComponent } from './shared/staff-hero/staff-hero.component';
 import { FooterComponent } from './shared/footer/footer.component';
 import { ToastComponent } from './shared/toast/toast.component';
 import { BottomNavComponent } from './shared/bottom-nav/bottom-nav.component';
-import { PushNotificationsService } from './core/services/push-notifications.service';
 import { OfflineBannerComponent } from './shared/offline-banner/offline-banner.component';
+import { environment } from '../environments/environment';
 
 @Component({
   selector: 'app-root',
@@ -20,9 +21,25 @@ import { OfflineBannerComponent } from './shared/offline-banner/offline-banner.c
 })
 export class App implements OnInit {
   readonly auth = inject(AuthService);
-  private pushSvc = inject(PushNotificationsService);
+  private injector = inject(Injector);
+  private router = inject(Router);
+  private currentUrl = signal(this.router.url);
+  readonly isLoginRoute = computed(() => this.currentUrl().startsWith('/login'));
+  readonly showAuthenticatedChrome = computed(() => this.auth.isAuthenticated() && !this.isLoginRoute());
 
   ngOnInit(): void {
-    this.pushSvc.init();
+    this.router.events
+      .pipe(takeUntilDestroyed())
+      .subscribe((event) => {
+        if (event instanceof NavigationEnd) {
+          this.currentUrl.set(event.urlAfterRedirects);
+        }
+      });
+
+    if (environment.pushNotificationsEnabled) {
+      void import('./core/services/push-notifications.service').then(({ PushNotificationsService }) =>
+        this.injector.get(PushNotificationsService).init(),
+      );
+    }
   }
 }

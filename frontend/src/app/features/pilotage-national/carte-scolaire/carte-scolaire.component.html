@@ -1,0 +1,191 @@
+<div class="carte-wrap">
+  <!-- En-tête -->
+  <header class="entete">
+    <div>
+      <h2>Carte scolaire nationale</h2>
+      <p class="sous-titre">
+        Visualisation par DRENA — détection des sureffectifs, performances faibles
+        et déserts scolaires sur l'ensemble du territoire.
+      </p>
+    </div>
+
+    <div class="annee-pick">
+      <label for="annee-carte">Année scolaire</label>
+      <input id="annee-carte"
+             type="text"
+             [ngModel]="anneeScol()"
+             (ngModelChange)="anneeScol.set($event)"
+             (blur)="charger()"
+             placeholder="2025-2026" />
+      <button class="btn-recharger" (click)="charger()" [disabled]="loading()">
+        {{ loading() ? 'Chargement…' : 'Actualiser' }}
+      </button>
+    </div>
+  </header>
+
+  <!-- Bandeau totaux -->
+  @if (carte(); as c) {
+    <div class="kpi-strip">
+      <div class="kpi"><span class="kpi-val">{{ c.totaux.nbEcoles }}</span><span class="kpi-lab">Écoles cartographiées</span></div>
+      <div class="kpi"><span class="kpi-val">{{ formatCompact(c.totaux.nbEleves) }}</span><span class="kpi-lab">Élèves</span></div>
+      <div class="kpi"><span class="kpi-val">{{ formatCompact(c.totaux.nbEnseignants) }}</span><span class="kpi-lab">Enseignants</span></div>
+      <div class="kpi alert" [class.zero]="c.totaux.nbAlertes === 0">
+        <span class="kpi-val">{{ c.totaux.nbAlertes }}</span>
+        <span class="kpi-lab">Alertes territoriales</span>
+      </div>
+    </div>
+
+    <!-- Sélecteur d'indicateur -->
+    <nav class="indicateurs" role="tablist">
+      <button [class.actif]="indicateur() === 'effectifs'"     (click)="indicateur.set('effectifs')">Effectifs</button>
+      <button [class.actif]="indicateur() === 'performance'"   (click)="indicateur.set('performance')">Performance</button>
+      <button [class.actif]="indicateur() === 'ratio'"         (click)="indicateur.set('ratio')">Ratio élèves/maître</button>
+      <button [class.actif]="indicateur() === 'recouvrement'"  (click)="indicateur.set('recouvrement')">Recouvrement</button>
+      <button [class.actif]="indicateur() === 'alertes'"       (click)="indicateur.set('alertes')">Alertes</button>
+    </nav>
+
+    <div class="contenu">
+      <!-- Carte SVG -->
+      <div class="carte-svg-wrap">
+        <svg [attr.viewBox]="viewBox" class="carte-svg" preserveAspectRatio="xMidYMid meet">
+          <!-- Contour CI -->
+          <path [attr.d]="outlinePath"
+                fill="#f0e9d6"
+                stroke="#8d6e63"
+                stroke-width="2"
+                stroke-linejoin="round" />
+
+          <!-- Bulles DRENA -->
+          @for (b of bulles(); track b.region.region) {
+            <g class="bulle"
+               [class.selected]="selection()?.region === b.region.region"
+               (click)="selectionner(b.region)">
+              <circle [attr.cx]="b.cx"
+                      [attr.cy]="b.cy"
+                      [attr.r]="b.r"
+                      [attr.fill]="b.color"
+                      fill-opacity="0.78"
+                      stroke="#fff"
+                      stroke-width="2" />
+              @if (b.region.alertes.length > 0 && indicateur() !== 'alertes') {
+                <circle [attr.cx]="b.cx + b.r * 0.7"
+                        [attr.cy]="b.cy - b.r * 0.7"
+                        r="6"
+                        fill="#d32f2f"
+                        stroke="#fff"
+                        stroke-width="1.5" />
+              }
+              <text [attr.x]="b.cx"
+                    [attr.y]="b.cy + b.r + 14"
+                    text-anchor="middle"
+                    class="bulle-label">{{ b.label }}</text>
+            </g>
+          }
+        </svg>
+
+        <!-- Légende -->
+        <div class="legende">
+          @switch (indicateur()) {
+            @case ('effectifs') {
+              <span>Taille = nombre d'élèves</span>
+            }
+            @case ('performance') {
+              <span class="dot" style="background:#d32f2f"></span><span>&lt; 8/20</span>
+              <span class="dot" style="background:#fb8c00"></span><span>moyen</span>
+              <span class="dot" style="background:#1b5e20"></span><span>≥ 16/20</span>
+            }
+            @case ('ratio') {
+              <span class="dot" style="background:#1b5e20"></span><span>≤ 30</span>
+              <span class="dot" style="background:#fb8c00"></span><span>moyen</span>
+              <span class="dot" style="background:#d32f2f"></span><span>≥ 60 (sureffectif)</span>
+            }
+            @case ('recouvrement') {
+              <span class="dot" style="background:#d32f2f"></span><span>&lt; 30 %</span>
+              <span class="dot" style="background:#fb8c00"></span><span>moyen</span>
+              <span class="dot" style="background:#1b5e20"></span><span>≥ 90 %</span>
+            }
+            @case ('alertes') {
+              <span class="dot" style="background:#43a047"></span><span>aucune</span>
+              <span class="dot" style="background:#fb8c00"></span><span>1 alerte</span>
+              <span class="dot" style="background:#d32f2f"></span><span>2+ alertes</span>
+            }
+          }
+        </div>
+      </div>
+
+      <!-- Panneau détails -->
+      <aside class="panneau-details">
+        @if (selection(); as r) {
+          <header>
+            <h3>{{ r.region }}</h3>
+            <button class="fermer" (click)="selectionner(null)" aria-label="Fermer">×</button>
+          </header>
+
+          <dl class="stats">
+            <div><dt>Écoles</dt><dd>{{ r.nbEcoles }}</dd></div>
+            <div><dt>Élèves</dt><dd>{{ formatCompact(r.nbEleves) }}</dd></div>
+            <div><dt>Filles</dt><dd>{{ r.tauxFilles !== null ? r.tauxFilles + ' %' : '—' }}</dd></div>
+            <div><dt>Enseignants</dt><dd>{{ r.nbEnseignants }}</dd></div>
+            <div><dt>Ratio E/M</dt><dd>{{ r.ratioElevesEnseignant ?? '—' }}</dd></div>
+            <div><dt>Moyenne /20</dt><dd>{{ r.moyenneAcademique ?? '—' }}</dd></div>
+            <div><dt>Recouvrement</dt><dd>{{ r.tauxRecouvrement !== null ? r.tauxRecouvrement + ' %' : '—' }}</dd></div>
+          </dl>
+
+          @if (r.alertes.length > 0) {
+            <section class="alertes-region">
+              <h4>Alertes</h4>
+              <ul>
+                @for (a of r.alertes; track a) {
+                  <li>
+                    <span class="puce" [style.background]="alerteCouleur(a)"></span>
+                    {{ alerteLibelle(a) }}
+                  </li>
+                }
+              </ul>
+            </section>
+          }
+
+          <section class="types">
+            <h4>Types d'établissement</h4>
+            <div class="badges">
+              @for (t of r.types; track t) {
+                <span class="badge">{{ t }}</span>
+              }
+            </div>
+          </section>
+        } @else {
+          <div class="empty">
+            <p>Cliquez sur une bulle régionale pour afficher le détail des indicateurs.</p>
+            <p class="hint">
+              {{ c.regions.length }} DRENA cartographiées —
+              {{ c.totaux.nbAlertes }} alerte(s) en cours.
+            </p>
+          </div>
+        }
+
+        <!-- Liste des régions ordonnée -->
+        <section class="liste-regions">
+          <h4>Toutes les DRENA</h4>
+          <ol>
+            @for (r of c.regions; track r.region) {
+              <li (click)="selectionner(r)"
+                  [class.actif]="selection()?.region === r.region">
+                <span class="nom">{{ r.region }}</span>
+                <span class="meta">{{ r.nbEcoles }} écoles · {{ formatCompact(r.nbEleves) }} él.</span>
+                @if (r.alertes.length > 0) {
+                  <span class="badge-alerte" [title]="r.alertes.length + ' alerte(s)'">
+                    {{ r.alertes.length }}
+                  </span>
+                }
+              </li>
+            }
+          </ol>
+        </section>
+      </aside>
+    </div>
+  } @else if (error()) {
+    <div class="error">{{ error() }}</div>
+  } @else if (loading()) {
+    <div class="loading">Chargement de la carte scolaire…</div>
+  }
+</div>

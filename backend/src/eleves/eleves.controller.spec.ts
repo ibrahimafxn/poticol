@@ -61,18 +61,18 @@ describe('ElevesController', () => {
   });
 
   describe('update', () => {
-    it('appelle elevesService.update', async () => {
+    it('appelle elevesService.update avec ecoleId', async () => {
       mockElevesService.update.mockResolvedValueOnce({ _id: 'id1' });
-      await controller.update('id1', { prenom: 'Nouveau' });
-      expect(mockElevesService.update).toHaveBeenCalledWith('id1', { prenom: 'Nouveau' });
+      await controller.update('id1', { prenom: 'Nouveau' }, 'ecole-id');
+      expect(mockElevesService.update).toHaveBeenCalledWith('id1', { prenom: 'Nouveau' }, 'ecole-id');
     });
   });
 
   describe('archive', () => {
-    it('appelle elevesService.archive', async () => {
+    it('appelle elevesService.archive avec ecoleId', async () => {
       mockElevesService.archive.mockResolvedValueOnce(undefined);
-      await controller.archive('id1');
-      expect(mockElevesService.archive).toHaveBeenCalledWith('id1');
+      await controller.archive('id1', 'ecole-id');
+      expect(mockElevesService.archive).toHaveBeenCalledWith('id1', 'ecole-id');
     });
   });
 });

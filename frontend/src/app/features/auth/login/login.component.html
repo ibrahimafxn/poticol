@@ -1,21 +1,33 @@
 <div class="login-container">
 
-  <!-- Panneau gauche -->
   <div class="login-panel-left">
-    <img src="assets/icons/doniso-logo.jpg" alt="Doniso" class="login-logo-big" />
-    <h1 class="login-school-name">{{ ts.t('login.schoolName') }}</h1>
-    <p class="login-school-sub">{{ ts.t('login.schoolSub') }}</p>
-    <p class="login-school-desc">{{ ts.t('login.schoolDesc') }}</p>
-    <div class="login-contact">
-      <span>📍 Faladie, Bamako, Mali</span>
-      <span>📞 +223 96 54 18 18</span>
-      <span>✉️ cm.doniso&#64;gmail.com</span>
+    <div class="login-panel-content">
+      <span class="login-badge">{{ ts.t('login.badge') }}</span>
+      <img src="assets/icons/doniso-logo.jpg" alt="Doniso" class="login-logo-big" />
+      <h1 class="login-school-name">{{ ts.t('login.schoolName') }}</h1>
+      <p class="login-school-sub">{{ ts.t('login.schoolSub') }}</p>
+      <p class="login-school-desc">{{ ts.t('login.schoolDesc') }}</p>
+
+      <div class="login-highlights" aria-label="Points forts de la plateforme">
+        <article class="login-highlight-card">
+          <h2>{{ ts.t('login.highlightPilotageTitle') }}</h2>
+          <p>{{ ts.t('login.highlightPilotageDesc') }}</p>
+        </article>
+        <article class="login-highlight-card">
+          <h2>{{ ts.t('login.highlightDataTitle') }}</h2>
+          <p>{{ ts.t('login.highlightDataDesc') }}</p>
+        </article>
+        <article class="login-highlight-card">
+          <h2>{{ ts.t('login.highlightTrustTitle') }}</h2>
+          <p>{{ ts.t('login.highlightTrustDesc') }}</p>
+        </article>
+      </div>
     </div>
   </div>
 
-  <!-- Panneau droit -->
   <div class="login-panel-right">
     <div class="login-form-box">
+      <p class="login-form-kicker">{{ ts.t('login.formKicker') }}</p>
       <h2>{{ ts.t('login.titre') }}</h2>
       <p class="login-form-sub">{{ ts.t('login.sousTitre') }}</p>
 
@@ -75,6 +87,10 @@
           @if (loading()) { {{ ts.t('login.connexionEnCours') }} } @else { {{ ts.t('login.seConnecter') }} }
         </button>
       </form>
+
+      <p class="login-privacy">
+        <a routerLink="/confidentialite">Politique de confidentialité</a>
+      </p>
     </div>
   </div>
 

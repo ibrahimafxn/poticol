@@ -812,14 +812,22 @@
   },
   "login": {
     "titre": "Connexion",
-    "sousTitre": "Accédez à votre espace numérique",
+    "sousTitre": "Accédez à la plateforme de gestion et de pilotage éducatif",
     "email": "Adresse e-mail",
     "motDePasse": "Mot de passe",
     "seConnecter": "Se connecter",
     "connexionEnCours": "Connexion en cours...",
-    "schoolName": "Donisô",
-    "schoolSub": "Crèche · Maternelle · Élémentaire",
-    "schoolDesc": "Un espace conçu et pensé pour accueillir vos enfants dans les meilleures conditions."
+    "badge": "Plateforme de pilotage éducatif",
+    "formKicker": "Accès sécurisé",
+    "schoolName": "Doniso",
+    "schoolSub": "Pilotage scolaire • Données de terrain • Relation école-famille",
+    "schoolDesc": "Une plateforme conçue pour accompagner la gestion d'établissement, la supervision et la qualité des données dans le cadre de la transformation numérique de l'éducation.",
+    "highlightPilotageTitle": "Pilotage d'établissement",
+    "highlightPilotageDesc": "Suivez les effectifs, les présences, les dossiers et les indicateurs essentiels depuis un espace unifié.",
+    "highlightDataTitle": "Qualité des données",
+    "highlightDataDesc": "Structurez des informations plus fiables pour la direction, l'inspection et la supervision territoriale.",
+    "highlightTrustTitle": "Confiance et traçabilité",
+    "highlightTrustDesc": "Appuyez-vous sur des accès par rôles, des journaux d'audit et une gestion rigoureuse des données sensibles."
   },
   "bottomNav": {
     "accueil": "Accueil",

@@ -12,6 +12,7 @@ import { TranslationService } from '../../core/services/translation.service';
   standalone: true,
   imports: [CommonModule, RouterLink],
   templateUrl: './recherche.component.html',
+  styleUrl: './recherche.component.scss',
 })
 export class RechercheComponent implements OnInit {
   private elevesApi   = inject(ElevesApiService);

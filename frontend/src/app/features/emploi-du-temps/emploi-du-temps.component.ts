@@ -38,6 +38,7 @@ function timeToMinutes(t: string): number {
   standalone: true,
   imports: [CommonModule],
   templateUrl: './emploi-du-temps.component.html',
+  styleUrl: './emploi-du-temps.component.scss',
 })
 export class EmploiDuTempsComponent implements OnInit {
   private edtApi    = inject(EmploiDuTempsApiService);

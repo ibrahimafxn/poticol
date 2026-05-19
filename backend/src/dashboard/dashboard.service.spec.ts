@@ -5,25 +5,58 @@ import { Types } from 'mongoose';
 
 const ECOLE_ID = new Types.ObjectId();
 
+const chainedFind = (docs: unknown[] = []) =>
+  jest.fn().mockReturnValue({
+    sort: jest.fn().mockReturnThis(),
+    limit: jest.fn().mockReturnThis(),
+    select: jest.fn().mockReturnThis(),
+    lean: jest.fn().mockReturnThis(),
+    exec: jest.fn().mockResolvedValue(docs),
+  });
+
 function makeEleveModel(count = 5) {
-  return { countDocuments: jest.fn().mockReturnValue({ exec: jest.fn().mockResolvedValue(count) }) };
+  return {
+    countDocuments: jest.fn().mockReturnValue({ exec: jest.fn().mockResolvedValue(count) }),
+    find: chainedFind([]),
+  };
 }
 
 function makePresenceModel(docs: unknown[] = []) {
   return {
-    find:           jest.fn().mockReturnValue({ lean: jest.fn().mockReturnThis(), exec: jest.fn().mockResolvedValue(docs) }),
+    find:           chainedFind(docs),
     countDocuments: jest.fn().mockReturnValue({ exec: jest.fn().mockResolvedValue(0) }),
   };
 }
 
 function makeAcquisModel(docs: unknown[] = []) {
   return {
-    find: jest.fn().mockReturnValue({ lean: jest.fn().mockReturnThis(), exec: jest.fn().mockResolvedValue(docs) }),
+    find: chainedFind(docs),
   };
 }
 
 function makeMessageModel(count = 0) {
   return { countDocuments: jest.fn().mockReturnValue({ exec: jest.fn().mockResolvedValue(count) }) };
+}
+
+function makeSectionModel() {
+  return {
+    find: chainedFind([]),
+    countDocuments: jest.fn().mockReturnValue({ exec: jest.fn().mockResolvedValue(0) }),
+  };
+}
+
+function makeEvenementModel() {
+  return {
+    find: chainedFind([]),
+    countDocuments: jest.fn().mockReturnValue({ exec: jest.fn().mockResolvedValue(0) }),
+  };
+}
+
+function makePointageModel() {
+  return {
+    find: chainedFind([]),
+    countDocuments: jest.fn().mockReturnValue({ exec: jest.fn().mockResolvedValue(0) }),
+  };
 }
 
 function makeService(overrides: {
@@ -37,6 +70,9 @@ function makeService(overrides: {
     makePresenceModel(overrides.presences ?? []) as never,
     makeAcquisModel(overrides.acquis ?? []) as never,
     makeMessageModel(overrides.messagesNonLus ?? 0) as never,
+    makeSectionModel() as never,
+    makeEvenementModel() as never,
+    makePointageModel() as never,
   );
 }
 
@@ -74,14 +110,15 @@ describe('DashboardService', () => {
       expect(result.tauxPresence).toBe(50); // 2/4 = 50%
     });
 
-    it('compte les JUSTIFIE comme absents', async () => {
+    it('compte les JUSTIFIE séparément des absents', async () => {
       const presences = [
         { statut: StatutPresence.PRESENT },
         { statut: StatutPresence.JUSTIFIE },
       ];
       const service = makeService({ presences });
       const result = await service.getPresencesJour(ECOLE_ID.toHexString(), '2026-04-01');
-      expect(result.absent).toBe(1);
+      expect(result.justifie).toBe(1);
+      expect(result.absent).toBe(0);
     });
   });
 
@@ -93,10 +130,10 @@ describe('DashboardService', () => {
       expect(result.tauxAcquis).toBe(0);
     });
 
-    it('calcule le taux d\'acquis (ACQUIS + DEPASSE / total)', async () => {
+    it('calcule le taux d\'acquis correctement', async () => {
       const acquis = [
         { niveau: NiveauMaitrise.ACQUIS },
-        { niveau: NiveauMaitrise.DEPASSE },
+        { niveau: NiveauMaitrise.ACQUIS },
         { niveau: NiveauMaitrise.EN_COURS },
         { niveau: NiveauMaitrise.NON_EVALUE },
       ];

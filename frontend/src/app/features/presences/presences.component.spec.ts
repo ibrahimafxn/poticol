@@ -1,3 +1,5 @@
+import { registerLocaleData } from '@angular/common';
+import localeFr from '@angular/common/locales/fr';
 import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { of, throwError } from 'rxjs';
@@ -7,6 +9,7 @@ import { ElevesApiService, Eleve } from '../../core/services/eleves-api.service'
 import { SectionsApiService, Section } from '../../core/services/sections-api.service';
 import { AuthService } from '../../core/auth/auth.service';
 import { ConfirmService } from '../../core/services/confirm.service';
+import { NativeUiService } from '../../core/services/native-ui.service';
 import { TranslationService } from '../../core/services/translation.service';
 
 const SECTIONS: Section[] = [
@@ -16,10 +19,13 @@ const ELEVES: Eleve[] = [
   { _id: 'el1', ecoleId: 'e1', prenom: 'Awa', nom: 'Diallo', dateNaissance: '2020-01-01', actif: true },
 ];
 
+registerLocaleData(localeFr);
+
 describe('PresencesComponent', () => {
   let presencesApi: { getByDate: jest.Mock; getStats: jest.Mock; save: jest.Mock; getHistory: jest.Mock; getEleveStats: jest.Mock };
   let elevesApi:   { getEleves: jest.Mock };
   let sectionsApi: { getByEcole: jest.Mock };
+  let nativeUi: { impact: jest.Mock; success: jest.Mock };
   let authService: Partial<AuthService>;
 
   beforeEach(async () => {
@@ -32,6 +38,7 @@ describe('PresencesComponent', () => {
     };
     elevesApi   = { getEleves:  jest.fn().mockReturnValue(of(ELEVES)) };
     sectionsApi = { getByEcole: jest.fn().mockReturnValue(of(SECTIONS)) };
+    nativeUi = { impact: jest.fn().mockResolvedValue(undefined), success: jest.fn().mockResolvedValue(undefined) };
     authService = {
       currentUser: jest.fn().mockReturnValue({ ecoleId: 'e1', userId: 'u1', roles: ['ENSEIGNANT'] }),
       hasRole:     jest.fn().mockReturnValue(false),
@@ -46,6 +53,7 @@ describe('PresencesComponent', () => {
         { provide: SectionsApiService,  useValue: sectionsApi },
         { provide: AuthService,         useValue: authService },
         { provide: ConfirmService,      useValue: { confirm: jest.fn().mockResolvedValue(true) } },
+        { provide: NativeUiService,     useValue: nativeUi },
         { provide: TranslationService,  useValue: { t: (k: string) => k } },
       ],
     }).compileComponents();
@@ -72,5 +80,80 @@ describe('PresencesComponent', () => {
 
     expect(fixture.componentInstance.error()).toBe('Impossible de charger la liste des élèves.');
     expect(fixture.componentInstance.loading()).toBe(false);
+  });
+
+  it('fait tourner les statuts dans le bon ordre', () => {
+    const fixture = TestBed.createComponent(PresencesComponent);
+    const component = fixture.componentInstance;
+
+    expect(component.nextStatut('present')).toBe('absent');
+    expect(component.nextStatut('cantine')).toBe('present');
+    expect(component.nextStatut('present', -1)).toBe('cantine');
+  });
+
+  it('active le tap rapide uniquement après un contact tactile', () => {
+    const fixture = TestBed.createComponent(PresencesComponent);
+    fixture.detectChanges();
+    const component = fixture.componentInstance;
+
+    component.handleCardTap('el1', { target: document.createElement('div') } as MouseEvent);
+    expect(component.presences()['el1']).toBe('present');
+
+    component.onCardPointerDown({ pointerType: 'touch', clientX: 100, clientY: 100, target: document.createElement('div') } as PointerEvent, 'el1');
+    component.handleCardTap('el1', { target: document.createElement('div') } as MouseEvent);
+
+    expect(component.presences()['el1']).toBe('absent');
+    expect(nativeUi.impact).toHaveBeenCalledWith('light');
+  });
+
+  it('utilise le swipe horizontal pour avancer ou reculer le statut', () => {
+    const fixture = TestBed.createComponent(PresencesComponent);
+    fixture.detectChanges();
+    const component = fixture.componentInstance;
+
+    component.onCardPointerDown({ pointerType: 'touch', clientX: 120, clientY: 100, target: document.createElement('div') } as PointerEvent, 'el1');
+    component.onCardPointerUp({ pointerType: 'touch', clientX: 40, clientY: 102, target: document.createElement('div') } as PointerEvent, 'el1');
+    expect(component.presences()['el1']).toBe('absent');
+
+    component.onCardPointerDown({ pointerType: 'touch', clientX: 40, clientY: 100, target: document.createElement('div') } as PointerEvent, 'el1');
+    component.onCardPointerUp({ pointerType: 'touch', clientX: 120, clientY: 102, target: document.createElement('div') } as PointerEvent, 'el1');
+    expect(component.presences()['el1']).toBe('present');
+  });
+
+  it('fait tourner les sessions dans le bon ordre', () => {
+    const fixture = TestBed.createComponent(PresencesComponent);
+    const component = fixture.componentInstance;
+
+    expect(component.nextSession('matin')).toBe('apres_midi');
+    expect(component.nextSession('apres_midi')).toBe('matin');
+    expect(component.nextSession('matin', -1)).toBe('apres_midi');
+  });
+
+  it('bascule matin et après-midi via un swipe global de page', () => {
+    const fixture = TestBed.createComponent(PresencesComponent);
+    fixture.detectChanges();
+    const component = fixture.componentInstance;
+
+    component.onSessionPointerDown({ pointerType: 'touch', clientX: 180, clientY: 140, target: document.createElement('div') } as PointerEvent);
+    component.onSessionPointerUp({ pointerType: 'touch', clientX: 80, clientY: 144, target: document.createElement('div') } as PointerEvent);
+    expect(component.selectedSession()).toBe('apres_midi');
+
+    component.onSessionPointerDown({ pointerType: 'touch', clientX: 80, clientY: 140, target: document.createElement('div') } as PointerEvent);
+    component.onSessionPointerUp({ pointerType: 'touch', clientX: 180, clientY: 144, target: document.createElement('div') } as PointerEvent);
+    expect(component.selectedSession()).toBe('matin');
+    expect(nativeUi.impact).toHaveBeenCalledWith('medium');
+  });
+
+  it('prévisualise la direction du swipe de session puis la réinitialise', () => {
+    const fixture = TestBed.createComponent(PresencesComponent);
+    fixture.detectChanges();
+    const component = fixture.componentInstance;
+
+    component.onSessionPointerDown({ pointerType: 'touch', clientX: 200, clientY: 120, target: document.createElement('div') } as PointerEvent);
+    component.onSessionPointerMove({ pointerType: 'touch', clientX: 150, clientY: 122, target: document.createElement('div') } as PointerEvent);
+    expect(component.sessionSwipePreview()).toBe(1);
+
+    component.onSessionPointerCancel();
+    expect(component.sessionSwipePreview()).toBe(0);
   });
 });

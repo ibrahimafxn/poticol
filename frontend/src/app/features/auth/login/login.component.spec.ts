@@ -1,3 +1,4 @@
+import { HttpErrorResponse } from '@angular/common/http';
 import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { Router } from '@angular/router';
@@ -54,7 +55,16 @@ describe('LoginComponent', () => {
   });
 
   it('onSubmit affiche une erreur en cas d\'échec', () => {
-    authService.login.mockReturnValue(throwError(() => new Error('401')));
+    authService.login.mockReturnValue(
+      throwError(
+        () =>
+          new HttpErrorResponse({
+            status: 401,
+            statusText: 'Unauthorized',
+            error: { message: 'Identifiants invalides' },
+          }),
+      ),
+    );
 
     const fixture = TestBed.createComponent(LoginComponent);
     const comp = fixture.componentInstance;
@@ -64,6 +74,64 @@ describe('LoginComponent', () => {
     comp.onSubmit();
 
     expect(comp.error()).toBe('Identifiants invalides. Veuillez réessayer.');
+    expect(comp.loading()).toBe(false);
+  });
+
+  it('onSubmit affiche une erreur réseau si le backend est inaccessible', () => {
+    authService.login.mockReturnValue(
+      throwError(
+        () =>
+          new HttpErrorResponse({
+            status: 0,
+            statusText: 'Unknown Error',
+          }),
+      ),
+    );
+
+    const fixture = TestBed.createComponent(LoginComponent);
+    const comp = fixture.componentInstance;
+
+    comp.email.set('test@test.com');
+    comp.password.set('pass');
+    comp.onSubmit();
+
+    expect(comp.error()).toBe("Impossible de joindre le backend. Vérifie la connexion ou l'URL de l'API.");
+    expect(comp.loading()).toBe(false);
+  });
+
+  it('onSubmit gère aussi les objets erreur non typés', () => {
+    authService.login.mockReturnValue(
+      throwError(
+        () => ({
+          status: 502,
+          statusText: 'Bad Gateway',
+          message: 'Gateway unavailable',
+        }),
+      ),
+    );
+
+    const fixture = TestBed.createComponent(LoginComponent);
+    const comp = fixture.componentInstance;
+
+    comp.email.set('test@test.com');
+    comp.password.set('pass');
+    comp.onSubmit();
+
+    expect(comp.error()).toBe('Gateway unavailable');
+    expect(comp.loading()).toBe(false);
+  });
+
+  it('onSubmit affiche un fallback explicite pour une erreur opaque', () => {
+    authService.login.mockReturnValue(throwError(() => ({ })));
+
+    const fixture = TestBed.createComponent(LoginComponent);
+    const comp = fixture.componentInstance;
+
+    comp.email.set('test@test.com');
+    comp.password.set('pass');
+    comp.onSubmit();
+
+    expect(comp.error()).toBe('Erreur lors de la connexion: erreur inattendue.');
     expect(comp.loading()).toBe(false);
   });
 });

@@ -20,7 +20,7 @@ const baseSection = {
 function makeSectionModel(overrides: Partial<Record<string, jest.Mock>> = {}) {
   return {
     find:             jest.fn().mockReturnValue({ sort: jest.fn().mockReturnThis(), lean: jest.fn().mockReturnThis(), exec: jest.fn().mockResolvedValue([]) }),
-    findById:         jest.fn().mockReturnValue({ lean: jest.fn().mockReturnThis(), exec: jest.fn().mockResolvedValue(null) }),
+    findById:         jest.fn().mockReturnValue({ select: jest.fn().mockReturnThis(), lean: jest.fn().mockReturnThis(), exec: jest.fn().mockResolvedValue(null) }),
     findOne:          jest.fn().mockReturnValue({ lean: jest.fn().mockReturnThis(), exec: jest.fn().mockResolvedValue(null) }),
     findByIdAndUpdate: jest.fn().mockReturnValue({ lean: jest.fn().mockReturnThis(), exec: jest.fn().mockResolvedValue(null) }),
     findByIdAndDelete: jest.fn().mockReturnValue({ lean: jest.fn().mockReturnThis(), exec: jest.fn().mockResolvedValue(null) }),
@@ -110,16 +110,17 @@ describe('SectionsService', () => {
   describe('update', () => {
     it('lève NotFoundException si section inexistante', async () => {
       const service = new SectionsService(makeSectionModel() as never, makeEleveModel() as never);
-      await expect(service.update('nonexistent', { nom: 'PS B' })).rejects.toThrow(NotFoundException);
+      await expect(service.update('nonexistent', { nom: 'PS B' }, ECOLE_ID.toHexString())).rejects.toThrow(NotFoundException);
     });
 
     it('met à jour les champs fournis', async () => {
       const updated = { ...baseSection, capacite: 30 };
       const model = makeSectionModel({
+        findById: jest.fn().mockReturnValue({ select: jest.fn().mockReturnThis(), lean: jest.fn().mockReturnThis(), exec: jest.fn().mockResolvedValue(baseSection) }),
         findByIdAndUpdate: jest.fn().mockReturnValue({ lean: jest.fn().mockReturnThis(), exec: jest.fn().mockResolvedValue(updated) }),
       });
       const service = new SectionsService(model as never, makeEleveModel() as never);
-      const result = await service.update(SECTION_ID.toHexString(), { capacite: 30 });
+      const result = await service.update(SECTION_ID.toHexString(), { capacite: 30 }, ECOLE_ID.toHexString());
       expect(result.capacite).toBe(30);
     });
   });

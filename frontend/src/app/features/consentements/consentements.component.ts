@@ -14,6 +14,7 @@ interface EnfantConsent { enfant: Eleve; consent: Consentement | null; }
   standalone: true,
   imports: [CommonModule, RouterLink],
   templateUrl: './consentements.component.html',
+  styleUrl: './consentements.component.scss',
 })
 export class ConsentsComponent implements OnInit {
   readonly auth         = inject(AuthService);

@@ -91,6 +91,17 @@ export class PresencesApiService {
     return this.http.get<PresenceRecord[]>(`${this.base}/enfant/${eleveId}`, { params });
   }
 
+  getHistorique(ecoleId: string, dateDebut: string, dateFin: string, session?: SessionPresence) {
+    let params = new HttpParams()
+      .set('ecoleId', ecoleId)
+      .set('dateDebut', dateDebut)
+      .set('dateFin', dateFin);
+    if (session) params = params.set('session', session);
+    return this.http.get<(PresenceRecord & { prenom: string; nom: string })[]>(
+      `${this.base}/historique`, { params },
+    );
+  }
+
   getAlertes(ecoleId: string, seuil = 3, jours = 14) {
     const params = new HttpParams()
       .set('ecoleId', ecoleId)

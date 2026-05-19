@@ -16,35 +16,71 @@
       }
     },
     {
+      "name": "brand-assets",
+      "installMode": "prefetch",
+      "resources": {
+        "files": [
+          "/assets/icons/**",
+          "/assets/i18n/**"
+        ]
+      }
+    },
+    {
       "name": "assets",
       "installMode": "lazy",
       "updateMode": "prefetch",
       "resources": {
         "files": [
-          "/assets/**"
+          "/assets/**",
+          "!/assets/icons/**",
+          "!/assets/i18n/**"
         ]
       }
     }
   ],
   "dataGroups": [
     {
-      "name": "eleves-api",
-      "urls": ["/api/v1/eleves", "/api/v1/sections"],
+      "name": "sections-shared",
+      "version": 1,
+      "urls": ["/api/v1/sections"],
       "cacheConfig": {
         "strategy": "freshness",
-        "maxSize": 50,
+        "maxSize": 20,
         "maxAge": "1h",
-        "timeout": "5s"
+        "timeout": "10s"
       }
     },
     {
-      "name": "presences-api",
-      "urls": ["/api/v1/presences", "/api/v1/presences/stats"],
+      "name": "agenda-shared",
+      "version": 1,
+      "urls": ["/api/v1/agenda"],
       "cacheConfig": {
         "strategy": "freshness",
-        "maxSize": 100,
-        "maxAge": "30m",
-        "timeout": "5s"
+        "maxSize": 20,
+        "maxAge": "15m",
+        "timeout": "10s"
+      }
+    },
+    {
+      "name": "animations-shared",
+      "version": 1,
+      "urls": ["/api/v1/animations"],
+      "cacheConfig": {
+        "strategy": "freshness",
+        "maxSize": 30,
+        "maxAge": "1h",
+        "timeout": "10s"
+      }
+    },
+    {
+      "name": "posts-du-jour-shared",
+      "version": 1,
+      "urls": ["/api/v1/posts-du-jour"],
+      "cacheConfig": {
+        "strategy": "freshness",
+        "maxSize": 30,
+        "maxAge": "15m",
+        "timeout": "10s"
       }
     }
   ]

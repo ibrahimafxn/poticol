@@ -62,7 +62,7 @@ export class PostsDuJourController {
   @Delete(':id')
   @Roles(Role.ENSEIGNANT, Role.DIRECTEUR, Role.ADMIN)
   @HttpCode(HttpStatus.OK)
-  remove(@Param('id') id: string) {
-    return this.svc.remove(id);
+  remove(@Param('id') id: string, @CurrentEcole() ecoleId: string) {
+    return this.svc.remove(id, ecoleId);
   }
 }

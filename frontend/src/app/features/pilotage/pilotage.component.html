@@ -1,0 +1,319 @@
+<div class="pilotage-page">
+  <header class="pilotage-hero">
+    <div>
+      <p class="pilotage-kicker">Console direction</p>
+      <h1>Pilotage établissement &amp; STATMEN</h1>
+      <p class="pilotage-subtitle">
+        Fiche établissement, complétude des données, effectifs, personnels, locaux et export prêt à soumettre.
+      </p>
+    </div>
+
+    <div class="pilotage-actions">
+      <div class="pilotage-year">
+        <button type="button" class="btn-secondary" (click)="previousSchoolYear()">←</button>
+        <span>{{ anneeScol() }}</span>
+        <button type="button" class="btn-secondary" (click)="nextSchoolYear()">→</button>
+      </div>
+      <button type="button" class="btn-secondary" (click)="reloadWithCurrentYear()">Année courante</button>
+      <button type="button" class="btn-primary" (click)="exportStatmen()" [disabled]="exporting()">
+        {{ exporting() ? 'Export…' : 'Exporter STATMEN' }}
+      </button>
+    </div>
+  </header>
+
+  @if (error()) {
+    <div class="pilotage-banner pilotage-banner--error">{{ error() }}</div>
+  }
+  @if (exportError()) {
+    <div class="pilotage-banner pilotage-banner--error">{{ exportError() }}</div>
+  }
+  @if (exportSuccess()) {
+    <div class="pilotage-banner pilotage-banner--success">{{ exportSuccess() }}</div>
+  }
+
+  @if (loading()) {
+    <section class="pilotage-card">
+      <p class="pilotage-empty">Chargement de la console direction…</p>
+    </section>
+  }
+
+  @if (school(); as school) {
+    <section class="pilotage-grid pilotage-grid--top">
+      <article class="pilotage-card">
+        <div class="card-header">
+          <div>
+            <p class="card-label">Établissement</p>
+            <h2>{{ school.nom }}</h2>
+          </div>
+          <span class="status-chip" [class]="schoolStatusClass(school.statut)">
+            {{ schoolStatusLabel(school.statut) }}
+          </span>
+        </div>
+
+        <div class="meta-grid">
+          <div>
+            <span class="meta-label">Type</span>
+            <strong>{{ schoolTypeLabel(school.typeEtablissement) }}</strong>
+          </div>
+          <div>
+            <span class="meta-label">Gestion</span>
+            <strong>{{ managementTypeLabel(school.typeGestion) }}</strong>
+          </div>
+          <div>
+            <span class="meta-label">Ville</span>
+            <strong>{{ school.ville }}</strong>
+          </div>
+          <div>
+            <span class="meta-label">Pays</span>
+            <strong>{{ school.pays }}</strong>
+          </div>
+          <div>
+            <span class="meta-label">Téléphone</span>
+            <strong>{{ school.telephone || 'Non renseigné' }}</strong>
+          </div>
+          <div>
+            <span class="meta-label">Email admin</span>
+            <strong>{{ school.adminEmail }}</strong>
+          </div>
+          <div>
+            <span class="meta-label">N° agrément</span>
+            <strong>{{ school.numeroAgrement || 'Non renseigné' }}</strong>
+          </div>
+          <div>
+            <span class="meta-label">Code IEPP</span>
+            <strong>{{ school.codeIepp || 'Non renseigné' }}</strong>
+          </div>
+        </div>
+
+        <div class="address-box">
+          <span class="meta-label">Adresse</span>
+          <p>{{ school.adresse || 'Adresse non renseignée' }}</p>
+        </div>
+      </article>
+
+      @if (statmen(); as statmen) {
+        <article class="pilotage-card">
+          <div class="card-header">
+            <div>
+              <p class="card-label">Complétude STATMEN</p>
+              <h2>{{ statmen.completionRate.score }}%</h2>
+            </div>
+            <span class="score-pill" [class]="'score-pill--' + scoreTone()">
+              {{ scoreTone() === 'good' ? 'Prêt' : scoreTone() === 'warn' ? 'À compléter' : 'Critique' }}
+            </span>
+          </div>
+
+          <div class="score-track">
+            <div class="score-fill" [class]="'score-fill--' + scoreTone()" [style.width.%]="statmen.completionRate.score"></div>
+          </div>
+
+          <div class="kpi-grid">
+            <div class="kpi-box">
+              <span class="kpi-value">{{ effectifTotal() }}</span>
+              <span class="kpi-label">Élèves</span>
+            </div>
+            <div class="kpi-box">
+              <span class="kpi-value">{{ personnelTotal() }}</span>
+              <span class="kpi-label">Enseignants</span>
+            </div>
+            <div class="kpi-box">
+              <span class="kpi-value">{{ locauxTotal() }}</span>
+              <span class="kpi-label">Locaux</span>
+            </div>
+            <div class="kpi-box">
+              <span class="kpi-value">{{ statmen.personnel.sansProfil }}</span>
+              <span class="kpi-label">Profils manquants</span>
+            </div>
+          </div>
+
+          <div class="missing-box">
+            <span class="meta-label">Points bloquants</span>
+            @if (statmen.completionRate.manquants.length > 0) {
+              <ul class="missing-list">
+                @for (item of statmen.completionRate.manquants; track item) {
+                  <li>{{ item }}</li>
+                }
+              </ul>
+            } @else {
+              <p class="pilotage-empty">Aucun point bloquant détecté pour l'export.</p>
+            }
+          </div>
+        </article>
+      }
+    </section>
+  }
+
+  @if (statmen(); as statmen) {
+    <section class="pilotage-grid">
+      <article class="pilotage-card">
+        <div class="card-header">
+          <div>
+            <p class="card-label">Effectifs</p>
+            <h2>{{ statmen.effectifs.totalEleves }} élèves</h2>
+          </div>
+          <span class="sub-chip">{{ statmen.fiche.anneeScol }}</span>
+        </div>
+
+        <div class="totals-row">
+          <div><strong>{{ statmen.effectifs.totalGarcons }}</strong><span>Garçons</span></div>
+          <div><strong>{{ statmen.effectifs.totalFilles }}</strong><span>Filles</span></div>
+          <div><strong>{{ statmen.effectifs.totalIvoiriens }}</strong><span>Ivoiriens</span></div>
+          <div><strong>{{ statmen.effectifs.totalEtrangers }}</strong><span>Étrangers</span></div>
+        </div>
+
+        <div class="table-wrap">
+          <table class="pilotage-table">
+            <thead>
+              <tr>
+                <th>Section</th>
+                <th>Niveau</th>
+                <th>Total</th>
+                <th>CI</th>
+                <th>Étrangers</th>
+                <th>Capacité</th>
+                <th>Remplissage</th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (row of statmen.effectifs.lignes; track row.sectionNom) {
+                <tr>
+                  <td>{{ row.sectionNom }}</td>
+                  <td>{{ row.niveau }}</td>
+                  <td>{{ row.total }}</td>
+                  <td>{{ row.ivoiriens }}</td>
+                  <td>{{ row.etrangers }}</td>
+                  <td>{{ row.capacite }}</td>
+                  <td>{{ row.tauxRemplissage }}%</td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      </article>
+
+      <article class="pilotage-card">
+        <div class="card-header">
+          <div>
+            <p class="card-label">Personnel enseignant</p>
+            <h2>{{ statmen.personnel.totalEnseignants }} enseignant(s)</h2>
+          </div>
+          <span class="sub-chip">{{ statmen.personnel.avecProfil }} profilés</span>
+        </div>
+
+        <div class="totals-row totals-row--three">
+          <div><strong>{{ statmen.personnel.totalEnseignants }}</strong><span>Total</span></div>
+          <div><strong>{{ statmen.personnel.avecProfil }}</strong><span>Avec profil</span></div>
+          <div><strong>{{ statmen.personnel.sansProfil }}</strong><span>Sans profil</span></div>
+        </div>
+
+        <div class="table-wrap">
+          <table class="pilotage-table">
+            <thead>
+              <tr>
+                <th>Enseignant</th>
+                <th>Classes</th>
+                <th>Statut</th>
+                <th>Diplôme</th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (row of statmen.personnel.lignes; track row.email) {
+                <tr>
+                  <td>{{ row.prenom }} {{ row.nom }}</td>
+                  <td>{{ row.classesAssignees.length ? row.classesAssignees.join(', ') : '—' }}</td>
+                  <td>{{ row.statutEmploi }}</td>
+                  <td>{{ row.diplomePrincipal || 'Non renseigné' }}</td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      </article>
+    </section>
+
+    <section class="pilotage-grid">
+      <article class="pilotage-card">
+        <div class="card-header">
+          <div>
+            <p class="card-label">Locaux déclarés</p>
+            <h2>{{ statmen.locaux.totalLocaux }} local(aux)</h2>
+          </div>
+          <span class="sub-chip">{{ statmen.locaux.sallesClasse }} salles de classe</span>
+        </div>
+
+        <div class="totals-row totals-row--three">
+          <div><strong>{{ statmen.locaux.sallesClasse }}</strong><span>Salles</span></div>
+          <div><strong>{{ statmen.locaux.autresLocaux }}</strong><span>Autres locaux</span></div>
+          <div><strong>{{ degradedLocaux().length }}</strong><span>Dégradés</span></div>
+        </div>
+
+        <div class="table-wrap">
+          <table class="pilotage-table">
+            <thead>
+              <tr>
+                <th>Local</th>
+                <th>Type</th>
+                <th>Capacité</th>
+                <th>État</th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (local of statmen.locaux.lignes; track local.nom) {
+                <tr>
+                  <td>
+                    <strong>{{ local.nom }}</strong>
+                    @if (hasEquipment(local)) {
+                      <small>{{ local.equipements.join(', ') }}</small>
+                    }
+                  </td>
+                  <td>{{ localTypeLabel(local.type) }}</td>
+                  <td>{{ local.capacite ?? '—' }}</td>
+                  <td>
+                    <span class="state-chip" [class]="localStateClass(local.etat)">
+                      {{ localStateLabel(local.etat) }}
+                    </span>
+                  </td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      </article>
+
+      <article class="pilotage-card">
+        <div class="card-header">
+          <div>
+            <p class="card-label">Actions de direction</p>
+            <h2>Suite recommandée</h2>
+          </div>
+        </div>
+
+        <ul class="action-list">
+          <li>
+            <strong>Compléter la fiche école</strong>
+            <span>Vérifier l'agrément, le code IEPP, l'adresse et le téléphone.</span>
+          </li>
+          <li>
+            <strong>Finaliser les profils enseignants</strong>
+            <span>Compléter le statut d'emploi, les diplômes et l'expérience avant export.</span>
+          </li>
+          <li>
+            <strong>Documenter les locaux</strong>
+            <span>Déclarer chaque salle et signaler les infrastructures dégradées.</span>
+          </li>
+          <li>
+            <strong>Préparer la soutenance</strong>
+            <span>Montrer cette console comme preuve de qualité de données et d'exportabilité.</span>
+          </li>
+        </ul>
+
+        <div class="quick-links">
+          <a routerLink="/dashboard" class="quick-link">Retour dashboard</a>
+          <a routerLink="/config-ecole" class="quick-link">Programmes &amp; cycles</a>
+          <a routerLink="/sections" class="quick-link">Sections</a>
+          <a routerLink="/utilisateurs" class="quick-link">Utilisateurs</a>
+        </div>
+      </article>
+    </section>
+  }
+</div>

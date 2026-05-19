@@ -40,6 +40,30 @@ export class VieQuotidienneController {
     return this.service.getByEcoleDate(ecoleId, date, sectionId);
   }
 
+  /** GET /historique — historique complet par période, restreint à la section de l'enseignant si besoin. */
+  @Get('historique')
+  @Roles(Role.ENSEIGNANT, Role.DIRECTEUR, Role.ADMIN, Role.ATSEM)
+  async getHistorique(
+    @CurrentEcole() ecoleId: string,
+    @Query('dateDebut') dateDebut: string | undefined,
+    @Query('dateFin') dateFin: string | undefined,
+    @Query('sectionId') sectionId: string | undefined,
+    @Request() req: AuthRequest,
+  ) {
+    const allowedSectionIds = await this.sectionAccess.getSectionIdsForUser(
+      req.user.userId,
+      req.user.roles,
+      ecoleId,
+    );
+
+    return this.service.getHistorique(ecoleId, {
+      dateDebut,
+      dateFin,
+      sectionId,
+      allowedSectionIds,
+    });
+  }
+
   /** GET /:eleveId?date= — pour un élève à une date (tous) */
   @Get(':eleveId')
   @Roles(Role.PARENT, Role.ENSEIGNANT, Role.DIRECTEUR, Role.ADMIN, Role.ATSEM)

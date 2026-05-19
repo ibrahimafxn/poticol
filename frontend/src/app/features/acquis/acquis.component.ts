@@ -10,6 +10,7 @@ import { SectionsApiService, Section } from '../../core/services/sections-api.se
 import { AuthService } from '../../core/auth/auth.service';
 import { ConfirmService } from '../../core/services/confirm.service';
 import { TranslationService } from '../../core/services/translation.service';
+import { currentSchoolYear } from '../../shared/utils/school-year';
 
 export interface ChildCard {
   eleve: Eleve;
@@ -67,7 +68,7 @@ export class AcquisComponent implements OnInit {
   photoUrls    = signal<Record<string, string>>({});
   lightboxUrl  = signal<string | null>(null);
 
-  newPeriode   = signal('2025-2026');
+  newPeriode   = signal(currentSchoolYear());
   loading      = signal(false);
   exportingPdf   = signal(false);
   exportingPdfId = signal<string | null>(null);
@@ -97,7 +98,7 @@ export class AcquisComponent implements OnInit {
   activeTab         = signal<'eleve' | 'synthese'>('eleve');
   synthSection      = signal<SyntheseSection | null>(null);
   synthSectionId    = signal('');
-  synthPeriode      = signal('2025-2026');
+  synthPeriode      = signal(currentSchoolYear());
   synthLoading      = signal(false);
   synthSortField    = signal<keyof SyntheseEleveRow>('nom');
   synthSortAsc      = signal(true);

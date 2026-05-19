@@ -27,17 +27,33 @@ import type { AuthRequest } from '../auth/interfaces/auth-request.interface';
 export class PresencesController {
   constructor(private readonly presencesService: PresencesService) {}
 
-  /** GET /presences/enfant/:eleveId — lecture seule pour les parents */
+  /** GET /presences/enfant/:eleveId — lecture seule pour les parents (filtrée sur leurs enfants) */
   @Get('enfant/:eleveId')
   @Roles(Role.PARENT)
   findByEleveMonth(
     @Param('eleveId') eleveId: string,
+    @Request() req: AuthRequest,
     @Query('annee') annee?: string,
     @Query('mois')  mois?: string,
   ) {
     const a = annee ? parseInt(annee, 10) : new Date().getFullYear();
     const m = mois  ? parseInt(mois,  10) : new Date().getMonth() + 1;
-    return this.presencesService.findByEleveMonth(eleveId, a, m);
+    return this.presencesService.findByEleveMonth(eleveId, a, m, req.user.userId);
+  }
+
+  /** GET /historique — présences sur une plage de dates */
+  @Get('historique')
+  @Roles(Role.ENSEIGNANT, Role.ATSEM, Role.DIRECTEUR, Role.ADMIN)
+  findHistorique(
+    @CurrentEcole() ecoleId: string,
+    @Query('dateDebut') dateDebut: string,
+    @Query('dateFin')   dateFin: string,
+    @Query('session')   session: string | undefined,
+    @Request() req: AuthRequest,
+  ) {
+    return this.presencesService.findHistorique(
+      ecoleId, dateDebut, dateFin, req.user.userId, req.user.roles, session,
+    );
   }
 
   @Get('alertes')
@@ -116,7 +132,7 @@ export class PresencesController {
   @Put(':id')
   @Roles(Role.ENSEIGNANT, Role.DIRECTEUR, Role.ADMIN)
   @HttpCode(HttpStatus.OK)
-  update(@Param('id') id: string, @Body() dto: UpdatePresenceDto) {
-    return this.presencesService.update(id, dto);
+  update(@Param('id') id: string, @Body() dto: UpdatePresenceDto, @CurrentEcole() ecoleId: string) {
+    return this.presencesService.update(id, dto, ecoleId);
   }
 }

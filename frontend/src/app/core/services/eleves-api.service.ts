@@ -15,6 +15,7 @@ export interface Eleve {
   photoUrl?: string | null;
   actif: boolean;
   inscritCantine: boolean;
+  nationalite: string;
 }
 
 export interface PersonneAutorisee {
@@ -41,6 +42,7 @@ export interface CreateElevePayload {
   dateNaissance: string;
   genre: Genre;
   sectionId?: string;
+  nationalite?: string;
 }
 
 @Injectable({ providedIn: 'root' })

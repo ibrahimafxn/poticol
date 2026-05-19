@@ -1,0 +1,156 @@
+import { Injectable, Logger } from '@nestjs/common';
+import { InjectModel } from '@nestjs/mongoose';
+import { InjectQueue } from '@nestjs/bull';
+import type { Queue } from 'bull';
+import { Model, Types } from 'mongoose';
+import { ConfigService } from '@nestjs/config';
+import { SmsLog, SmsLogDocument, SmsTrigger } from './sms-log.schema';
+import { SmsSettings, SmsSettingsDocument } from './sms-settings.schema';
+import { User, UserDocument } from '../auth/user.schema';
+
+export const SMS_QUEUE = 'sms';
+
+export interface SendSmsJobData {
+  ecoleId: string;
+  destinataireId: string;
+  telephone: string;
+  message: string;
+  trigger: SmsTrigger;
+}
+
+@Injectable()
+export class SmsService {
+  private readonly logger = new Logger(SmsService.name);
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  private readonly atSms: any = null;
+
+  constructor(
+    private config: ConfigService,
+    @InjectModel(SmsLog.name)      private logModel:      Model<SmsLogDocument>,
+    @InjectModel(SmsSettings.name) private settingsModel: Model<SmsSettingsDocument>,
+    @InjectModel(User.name)        private userModel:     Model<UserDocument>,
+    @InjectQueue(SMS_QUEUE)        private smsQueue:      Queue<SendSmsJobData>,
+  ) {
+    const apiKey   = this.config.get<string>('AT_API_KEY');
+    const username = this.config.get<string>('AT_USERNAME');
+    if (apiKey && username) {
+      // eslint-disable-next-line @typescript-eslint/no-require-imports
+      const AfricasTalking = require('africastalking');
+      const at = AfricasTalking({ apiKey, username });
+      this.atSms = at.SMS;
+    } else {
+      this.logger.warn("Africa's Talking credentials absentes — SMS désactivé");
+    }
+  }
+
+  async triggerAbsence(ecoleId: string, parentId: string, elevePrenom: string, eleveNom: string, date: string) {
+    const msg = `Doniso: Absence enregistrée pour ${elevePrenom} ${eleveNom} le ${date}. Contactez l'école pour plus d'infos.`;
+    await this.enqueueIfEnabled(ecoleId, parentId, 'ABSENCE', msg);
+  }
+
+  async triggerMessage(ecoleId: string, destinataireId: string, expediteurNom: string) {
+    const msg = `Doniso: Nouveau message de ${expediteurNom}. Connectez-vous pour le lire.`;
+    await this.enqueueIfEnabled(ecoleId, destinataireId, 'MESSAGE', msg);
+  }
+
+  async triggerPaiementRetard(ecoleId: string, parentId: string, eleveNom: string, montant: number) {
+    const msg = `Doniso: Rappel frais scolaires — ${eleveNom}. Solde restant : ${montant.toLocaleString('fr-FR')} FCFA. Merci de régulariser auprès de l'école.`;
+    await this.enqueueIfEnabled(ecoleId, parentId, 'PAIEMENT_RETARD', msg);
+  }
+
+  async triggerBulletin(ecoleId: string, parentId: string, elevePrenom: string, periode: string) {
+    const msg = `Doniso: Le bulletin de ${elevePrenom} (${periode}) est disponible. Connectez-vous pour le consulter.`;
+    await this.enqueueIfEnabled(ecoleId, parentId, 'BULLETIN', msg);
+  }
+
+  async triggerCompteCreé(ecoleId: string, userId: string, email: string, motDePasse: string) {
+    const settings = await this.getSettings(ecoleId);
+    if (!settings?.compteCreéEnabled) return;
+    const user = await this.userModel.findById(userId).select('telephone smsOptIn').lean();
+    if (!user?.telephone || user.smsOptIn === false) return;
+    const msg = `Doniso: Bienvenue ! Email: ${email} — Mot de passe temporaire: ${motDePasse}. Changez-le dès la première connexion.`;
+    await this.enqueueJob({ ecoleId, destinataireId: userId, telephone: user.telephone, message: msg, trigger: 'COMPTE_CREE' });
+  }
+
+  /** Envoi effectif via Africa's Talking (appelé par le processor Bull) */
+  async sendNow(data: SendSmsJobData): Promise<void> {
+    const ttl90j = new Date(Date.now() + 90 * 24 * 60 * 60 * 1000);
+    const settings = await this.getSettings(data.ecoleId);
+
+    const log = await this.logModel.create({
+      ecoleId:        new Types.ObjectId(data.ecoleId),
+      destinataireId: new Types.ObjectId(data.destinataireId),
+      telephone:      data.telephone,
+      message:        data.message,
+      trigger:        data.trigger,
+      status:         'queued',
+      expireAt:       ttl90j,
+    });
+
+    if (!this.atSms) {
+      await this.logModel.findByIdAndUpdate(log._id, { status: 'failed', errorMessage: 'Provider non configuré' });
+      return;
+    }
+
+    try {
+      const senderId = settings?.senderId ?? 'Doniso';
+      const res = await this.atSms.send({ to: [data.telephone], message: data.message, from: senderId });
+      const recipient = res?.SMSMessageData?.Recipients?.[0];
+      const ok = recipient?.status === 'Success';
+      await this.logModel.findByIdAndUpdate(log._id, {
+        status:            ok ? 'sent' : 'failed',
+        providerMessageId: recipient?.messageId ?? null,
+        errorMessage:      ok ? null : (recipient?.status ?? 'Unknown error'),
+      });
+    } catch (err: unknown) {
+      const msg = err instanceof Error ? err.message : String(err);
+      this.logger.error(`SMS failed → ${data.telephone}: ${msg}`);
+      await this.logModel.findByIdAndUpdate(log._id, { status: 'failed', errorMessage: msg });
+      throw err;
+    }
+  }
+
+  async getLogs(ecoleId: string, limit = 100) {
+    return this.logModel
+      .find({ ecoleId: new Types.ObjectId(ecoleId) })
+      .sort({ sentAt: -1 })
+      .limit(limit)
+      .lean();
+  }
+
+  async getSettings(ecoleId: string) {
+    return this.settingsModel.findOne({ ecoleId: new Types.ObjectId(ecoleId) }).lean();
+  }
+
+  async upsertSettings(ecoleId: string, patch: Partial<SmsSettings>) {
+    return this.settingsModel.findOneAndUpdate(
+      { ecoleId: new Types.ObjectId(ecoleId) },
+      { $set: patch },
+      { upsert: true, new: true },
+    );
+  }
+
+  private async enqueueIfEnabled(ecoleId: string, destinataireId: string, trigger: SmsTrigger, message: string) {
+    const settings = await this.getSettings(ecoleId);
+    const flagMap: Record<SmsTrigger, keyof SmsSettings> = {
+      ABSENCE:         'absenceEnabled',
+      MESSAGE:         'messageEnabled',
+      BULLETIN:        'bulletinEnabled',
+      PAIEMENT_RETARD: 'paiementRetardEnabled',
+      COMPTE_CREE:     'compteCreéEnabled',
+      AGENDA_J1:       'agendaJ1Enabled',
+    };
+    if (settings && !settings[flagMap[trigger]]) return;
+    const user = await this.userModel.findById(destinataireId).select('telephone smsOptIn').lean();
+    if (!user?.telephone || user.smsOptIn === false) return;
+    await this.enqueueJob({ ecoleId, destinataireId, telephone: user.telephone, message, trigger });
+  }
+
+  private async enqueueJob(data: SendSmsJobData) {
+    await this.smsQueue.add(data, {
+      attempts: 3,
+      backoff: { type: 'exponential', delay: 60_000 },
+      removeOnComplete: true,
+    });
+  }
+}

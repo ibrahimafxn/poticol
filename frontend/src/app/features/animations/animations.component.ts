@@ -20,6 +20,7 @@ const KB_CLASSES = ['kb-1', 'kb-2', 'kb-3', 'kb-4'];
   standalone: true,
   imports: [CommonModule],
   templateUrl: './animations.component.html',
+  styleUrl: './animations.component.scss',
 })
 export class AnimationsComponent implements OnInit, OnDestroy {
   private animApi    = inject(AnimationsApiService);

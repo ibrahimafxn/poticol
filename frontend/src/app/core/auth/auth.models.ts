@@ -8,6 +8,8 @@ export interface User {
   roles: Role[];
   mfaVerified: boolean;
   ecoleId: string;
+  telephone?: string | null;
+  smsOptIn?: boolean;
 }
 
 export interface TokenResponse {

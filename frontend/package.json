@@ -5,6 +5,8 @@
     "ng": "ng",
     "start": "ng serve",
     "build": "ng build",
+    "build:mobile": "ng build --configuration production",
+    "build:mobile:dev": "ng build --configuration development",
     "watch": "ng build --watch --configuration development",
     "test": "jest",
     "test:cov": "jest --coverage",
@@ -48,7 +50,6 @@
     "jest-preset-angular": "^16.1.1",
     "jsdom": "^28.0.0",
     "prettier": "^3.8.1",
-    "typescript": "~5.9.2",
-    "vitest": "^4.0.8"
+    "typescript": "~5.9.2"
   }
 }

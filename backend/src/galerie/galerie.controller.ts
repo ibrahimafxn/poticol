@@ -35,10 +35,11 @@ export class GalerieController {
   @Roles(Role.ENSEIGNANT, Role.ATSEM, Role.DIRECTEUR, Role.ADMIN, Role.PARENT)
   findByEcole(
     @CurrentEcole() ecoleId: string,
+    @Request() req: AuthRequest,
     @Query('sectionId') sectionId?: string,
     @Query('eleveId')   eleveId?: string,
   ) {
-    return this.svc.findByEcole(ecoleId, sectionId, undefined, eleveId);
+    return this.svc.findByEcole(ecoleId, sectionId, undefined, eleveId, req.user.userId, req.user.roles);
   }
 
   @Post()

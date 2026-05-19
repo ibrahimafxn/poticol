@@ -21,6 +21,12 @@ export interface VieQuotidienne {
   auteurId:             string;
 }
 
+export interface VieQuotidienneHistoriqueItem extends VieQuotidienne {
+  elevePrenom: string;
+  eleveNom: string;
+  sectionId: string | null;
+}
+
 export interface UpsertVqDto {
   ecoleId:              string;
   eleveId:              string;
@@ -51,6 +57,14 @@ export class VieQuotidienneApiService {
   getByEcoleDate(ecoleId: string, date: string) {
     const params = new HttpParams().set('ecoleId', ecoleId).set('date', date);
     return this.http.get<VieQuotidienne[]>(`${this.base}/ecole`, { params });
+  }
+
+  getHistorique(ecoleId: string, opts?: { dateDebut?: string; dateFin?: string; sectionId?: string }) {
+    let params = new HttpParams().set('ecoleId', ecoleId);
+    if (opts?.dateDebut) params = params.set('dateDebut', opts.dateDebut);
+    if (opts?.dateFin)   params = params.set('dateFin', opts.dateFin);
+    if (opts?.sectionId) params = params.set('sectionId', opts.sectionId);
+    return this.http.get<VieQuotidienneHistoriqueItem[]>(`${this.base}/historique`, { params });
   }
 
   upsert(dto: UpsertVqDto) {

@@ -1,0 +1,119 @@
+<div class="pp-page">
+  <div class="pp-container">
+
+    <header class="pp-header">
+      <div class="pp-logo">🏫</div>
+      <h1>Politique de confidentialité</h1>
+      <p class="pp-app">Application Doniso</p>
+      <p class="pp-date">Dernière mise à jour : {{ updated }}</p>
+    </header>
+
+    <section class="pp-section">
+      <h2>1. Qui sommes-nous ?</h2>
+      <p>
+        Doniso est une application de gestion scolaire destinée aux écoles maternelles et primaires en Côte d'Ivoire.
+        Éditeur : <strong>ADAMA SYSTEMS</strong>, Abidjan, Côte d'Ivoire.
+        Contact : <a href="mailto:contact@doniso.ci">contact&#64;doniso.ci</a>
+      </p>
+    </section>
+
+    <section class="pp-section">
+      <h2>2. Données collectées</h2>
+      <p>Nous collectons uniquement les données nécessaires au fonctionnement du service :</p>
+      <ul>
+        <li><strong>Identité</strong> — nom, prénom, adresse email des comptes utilisateurs (parents, enseignants, directeurs)</li>
+        <li><strong>Données enfants</strong> — nom, prénom, date de naissance, classe, absences, notes de vie quotidienne, photos (avec consentement écrit)</li>
+        <li><strong>Données de paiement</strong> — montants de frais scolaires, mode de paiement (aucune donnée bancaire complète n'est stockée)</li>
+        <li><strong>Données de communication</strong> — numéro de téléphone (optionnel, pour les SMS), messages internes à l'école</li>
+        <li><strong>Données techniques</strong> — adresse IP, token de session, journaux d'accès et d'audit nécessaires à la sécurité du service</li>
+      </ul>
+    </section>
+
+    <section class="pp-section">
+      <h2>3. Finalités du traitement</h2>
+      <ul>
+        <li>Gestion des présences et du suivi pédagogique</li>
+        <li>Communication école-famille (messages, notifications push, SMS)</li>
+        <li>Gestion administrative des frais scolaires</li>
+        <li>Génération des bulletins et portfolios</li>
+        <li>Sécurité et prévention des abus</li>
+      </ul>
+      <p>Nous ne vendons, ne louons et ne partageons pas vos données avec des tiers à des fins commerciales.</p>
+    </section>
+
+    <section class="pp-section">
+      <h2>4. Base légale</h2>
+      <p>
+        Le traitement des données repose sur l'exécution du contrat de service entre l'école et Doniso,
+        ainsi que sur le consentement explicite des parents pour le traitement des données de leurs enfants
+        (photos, données de santé).
+      </p>
+    </section>
+
+    <section class="pp-section">
+      <h2>5. Partage des données</h2>
+      <p>Vos données peuvent être transmises uniquement à :</p>
+      <ul>
+        <li><strong>Africa's Talking</strong> — pour l'envoi de SMS (numéro de téléphone uniquement)</li>
+        <li><strong>Firebase / FCM</strong> — uniquement si les notifications push sont activées pour l'établissement</li>
+        <li><strong>Infrastructure MongoDB sécurisée</strong> — pour la base de données applicative</li>
+        <li><strong>Stockage objet compatible S3 / MinIO</strong> — pour les photos et documents pédagogiques</li>
+      </ul>
+    </section>
+
+    <section class="pp-section">
+      <h2>6. Durée de conservation</h2>
+      <ul>
+        <li>Données de compte : pendant la durée d'abonnement + 1 an après résiliation</li>
+        <li>Données enfants : jusqu'à la demande de suppression par l'école ou le parent</li>
+        <li>Logs SMS : 90 jours (suppression automatique)</li>
+        <li>Journaux d'accès et d'audit : 12 mois</li>
+      </ul>
+    </section>
+
+    <section class="pp-section">
+      <h2>7. Vos droits</h2>
+      <p>Conformément aux lois applicables sur la protection des données, vous disposez des droits suivants :</p>
+      <ul>
+        <li>Droit d'accès à vos données</li>
+        <li>Droit de rectification</li>
+        <li>Droit à l'effacement ("droit à l'oubli")</li>
+        <li>Droit d'opposition au traitement</li>
+        <li>Droit à la portabilité des données</li>
+      </ul>
+      <p>Pour exercer ces droits : <a href="mailto:contact@doniso.ci">contact&#64;doniso.ci</a></p>
+    </section>
+
+    <section class="pp-section">
+      <h2>8. Sécurité</h2>
+      <p>
+        Les données sont chiffrées en transit (TLS 1.3) et au repos. L'accès est protégé par
+        authentification JWT, authentification multi-facteurs optionnelle, et contrôle d'accès
+        basé sur les rôles. Des mécanismes de journalisation, de purge et de sauvegarde sont prévus
+        pour sécuriser l'exploitation du service.
+      </p>
+    </section>
+
+    <section class="pp-section">
+      <h2>9. Cookies et stockage local</h2>
+      <p>
+        L'application utilise le stockage local du navigateur (localStorage, IndexedDB) uniquement
+        pour le fonctionnement offline et la session utilisateur. Aucun cookie publicitaire n'est utilisé.
+      </p>
+    </section>
+
+    <section class="pp-section">
+      <h2>10. Modifications</h2>
+      <p>
+        Toute modification de cette politique sera notifiée aux utilisateurs via l'application.
+        La version en vigueur est toujours disponible à l'adresse <strong>doniso.ci/confidentialite</strong>.
+      </p>
+    </section>
+
+    <footer class="pp-footer">
+      <p>© {{ updated.slice(-4) }} ADAMA SYSTEMS — Doniso</p>
+      <p><a href="mailto:contact@doniso.ci">contact&#64;doniso.ci</a></p>
+    </footer>
+
+  </div>
+</div>

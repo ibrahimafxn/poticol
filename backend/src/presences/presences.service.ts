@@ -10,6 +10,7 @@ import { NotificationsService } from '../notifications/notifications.service';
 import { TypeNotification } from '../notifications/notification.schema';
 import { SectionAccessService } from '../sections/section-access.service';
 import { Role } from '../common/enums/roles.enum';
+import { SmsService } from '../sms/sms.service';
 
 @Injectable()
 export class PresencesService {
@@ -19,6 +20,7 @@ export class PresencesService {
     @InjectModel(Eleve.name)  private eleveModel:  Model<EleveDocument>,
     private sectionAccess: SectionAccessService,
     private notifService:  NotificationsService,
+    private smsService:    SmsService,
   ) {}
 
   async findByClasseAndDate(
@@ -109,6 +111,13 @@ export class PresencesService {
             corps:          `Une absence a été enregistrée pour ${eleve.prenom} le ${dateStr}.`,
             ressourceId:    p.eleveId,
           }).catch(() => {});
+          this.smsService.triggerAbsence(
+            dto.ecoleId,
+            parentId.toString(),
+            eleve.prenom,
+            eleve.nom,
+            dateStr,
+          ).catch(() => {});
         }
       }
     }
@@ -120,12 +129,14 @@ export class PresencesService {
     };
   }
 
-  async update(id: string, dto: UpdatePresenceDto) {
+  async update(id: string, dto: UpdatePresenceDto, ecoleId: string) {
+    const existing = await this.presenceModel.findById(id).select('ecoleId').lean().exec();
+    if (!existing) throw new NotFoundException('Présence introuvable');
+    if (existing.ecoleId.toString() !== ecoleId) throw new ForbiddenException('Accès refusé');
     const presence = await this.presenceModel
       .findByIdAndUpdate(id, dto, { returnDocument: 'after' })
       .lean()
       .exec();
-    if (!presence) throw new NotFoundException('Présence introuvable');
     return presence;
   }
 
@@ -217,8 +228,14 @@ export class PresencesService {
     }));
   }
 
-  /** GET présences d'un enfant sur un mois donné — accès PARENT */
-  async findByEleveMonth(eleveId: string, annee: number, mois: number) {
+  /** GET présences d'un enfant sur un mois donné — accès PARENT uniquement pour ses enfants */
+  async findByEleveMonth(eleveId: string, annee: number, mois: number, parentId?: string) {
+    if (parentId) {
+      const eleve = await this.eleveModel
+        .findOne({ _id: new Types.ObjectId(eleveId), parentIds: new Types.ObjectId(parentId) })
+        .select('_id').lean().exec();
+      if (!eleve) throw new ForbiddenException('Accès refusé à cet élève');
+    }
     const debut = new Date(annee, mois - 1, 1);
     const fin   = new Date(annee, mois,     0, 23, 59, 59);
     return this.presenceModel
@@ -227,6 +244,61 @@ export class PresencesService {
       .sort({ date: 1, session: 1 })
       .lean()
       .exec();
+  }
+
+  async findHistorique(
+    ecoleId: string,
+    dateDebut: string,
+    dateFin: string,
+    userId: string,
+    roles: string[],
+    session?: string,
+  ) {
+    const sectionIds = await this.sectionAccess.getSectionIdsForUser(userId, roles, ecoleId);
+
+    const filter: Record<string, unknown> = {
+      ecoleId: new Types.ObjectId(ecoleId),
+      date: { $gte: new Date(dateDebut), $lte: new Date(dateFin) },
+    };
+    if (session) filter.session = session;
+
+    if (sectionIds !== null) {
+      if (sectionIds.length === 0) return [];
+      const sectionEleves = await this.eleveModel
+        .find({ sectionId: { $in: sectionIds.map((id) => new Types.ObjectId(id)) } })
+        .select('_id').lean().exec();
+      if (sectionEleves.length === 0) return [];
+      filter.eleveId = { $in: sectionEleves.map((e) => e._id as Types.ObjectId) };
+    }
+
+    const presences = await this.presenceModel
+      .find(filter)
+      .sort({ date: -1, session: 1 })
+      .lean()
+      .exec();
+
+    const eleveIdSet = [...new Set(presences.map((p) => p.eleveId.toString()))];
+    const eleves = await this.eleveModel
+      .find({ _id: { $in: eleveIdSet.map((id) => new Types.ObjectId(id)) } })
+      .select('prenom nom')
+      .lean()
+      .exec();
+    const eleveMap = new Map(eleves.map((e) => [e._id.toString(), e]));
+
+    const userIdSet = [...new Set(presences.map((p) => p.saisiPar))];
+    const users = await this.userModel
+      .find({ _id: { $in: userIdSet.map((id) => new Types.ObjectId(id)) } })
+      .select('email')
+      .lean()
+      .exec();
+    const emailMap = new Map(users.map((u) => [u._id.toString(), u.email]));
+
+    return presences.map((p) => ({
+      ...p,
+      prenom:   eleveMap.get(p.eleveId.toString())?.prenom ?? '—',
+      nom:      eleveMap.get(p.eleveId.toString())?.nom    ?? '—',
+      saisiPar: emailMap.get(p.saisiPar) ?? p.saisiPar,
+    }));
   }
 
   async getAlertes(ecoleId: string, seuil: number, jours: number) {

@@ -52,6 +52,7 @@ const ACTION_LABELS: Record<string, string> = {
   standalone: true,
   imports: [CommonModule],
   templateUrl: './journal.component.html',
+  styleUrl: './journal.component.scss',
 })
 export class JournalComponent implements OnInit {
   private auth    = inject(AuthService);

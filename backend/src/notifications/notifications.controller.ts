@@ -38,12 +38,12 @@ export class NotificationsController {
     return this.notificationsService.countUnread(ecoleId, req.user.userId);
   }
 
-  /** PATCH /:id/lue — marquer une notification comme lue */
+  /** PATCH /:id/lue — marquer une notification comme lue (vérification ownership) */
   @Patch(':id/lue')
   @Roles(Role.PARENT, Role.ENSEIGNANT, Role.ATSEM, Role.DIRECTEUR, Role.ADMIN)
   @HttpCode(HttpStatus.OK)
-  markAsRead(@Param('id') id: string) {
-    return this.notificationsService.markAsRead(id);
+  markAsRead(@Param('id') id: string, @Request() req: AuthRequest) {
+    return this.notificationsService.markAsRead(id, req.user.userId);
   }
 
   /** PATCH /lue-tout — marquer toutes comme lues */

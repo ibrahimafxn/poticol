@@ -16,20 +16,29 @@ import { OfflineSyncService } from '../../core/services/offline-sync.service';
           <span>Synchronisation en cours…</span>
         } @else if (pendingCount() > 0) {
           <span>{{ pendingCount() }} action{{ pendingCount() > 1 ? 's' : '' }} à synchroniser</span>
-          <button class="sync-btn" (click)="sync()">Synchroniser</button>
+          <button type="button" class="sync-btn" (click)="sync()">Synchroniser</button>
         }
       </div>
     }
   `,
   styles: [`
     .offline-banner {
-      position: fixed; bottom: 0; left: 0; right: 0; z-index: 9999;
-      background: #1e293b; color: #f1f5f9;
+      position: fixed;
+      left: 0.75rem;
+      right: 0.75rem;
+      bottom: calc(0.75rem + env(safe-area-inset-bottom));
+      z-index: 9999;
+      background: rgba(15, 23, 42, 0.94);
+      color: #f8fafc;
       display: flex; align-items: center; gap: .6rem;
-      padding: .55rem 1.25rem; font-size: .82rem; font-weight: 600;
-      box-shadow: 0 -2px 8px rgba(0,0,0,.25);
+      padding: .7rem .9rem;
+      font-size: .82rem;
+      font-weight: 600;
+      border-radius: 16px;
+      box-shadow: 0 14px 30px rgba(15,23,42,.26);
+      backdrop-filter: blur(14px);
     }
-    .offline-banner.syncing { background: #0f766e; }
+    .offline-banner.syncing { background: rgba(13, 148, 136, 0.95); }
     .offline-dot {
       width: 8px; height: 8px; border-radius: 50%;
       background: #f59e0b; flex-shrink: 0;
@@ -38,13 +47,22 @@ import { OfflineSyncService } from '../../core/services/offline-sync.service';
     .syncing .offline-dot { background: #6ee7b7; }
     .sync-btn {
       margin-left: auto; padding: .28rem .75rem;
-      border-radius: 6px; border: 1px solid rgba(255,255,255,.25);
-      background: rgba(255,255,255,.1); color: #fff;
+      border-radius: 999px;
+      border: 1px solid rgba(255,255,255,.28);
+      background: rgba(255,255,255,.12); color: #fff;
       font-size: .78rem; font-weight: 700; cursor: pointer;
+      min-height: 36px;
       &:hover { background: rgba(255,255,255,.2); }
     }
     @keyframes pulse {
       0%, 100% { opacity: 1; } 50% { opacity: .35; }
+    }
+    @media (max-width: 768px) {
+      .offline-banner {
+        bottom: calc(5.8rem + env(safe-area-inset-bottom));
+        left: 0.75rem;
+        right: 0.75rem;
+      }
     }
   `],
 })
