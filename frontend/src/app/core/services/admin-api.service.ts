@@ -54,4 +54,23 @@ export class AdminApiService {
   suspendSchool(id: string) {
     return this.http.patch<SupervisionSchool>(`${this.schoolsBase}/${id}/suspendre`, {});
   }
+
+  createSchool(dto: CreateSchoolPayload) {
+    return this.http.post<SchoolProfile>(`${this.schoolsBase}`, dto);
+  }
+}
+
+/** Payload accepté par POST /api/v1/schools (SUPER_ADMIN). */
+export interface CreateSchoolPayload {
+  nom: string;
+  ville: string;
+  pays?: string;
+  typeEtablissement: TypeEtablissement;
+  adminEmail: string;
+  telephone?: string;
+  adresse?: string;
+  typeGestion?: 'prive_laic' | 'prive_catholique' | 'prive_protestant' | 'prive_musulman' | 'public' | 'communautaire';
+  numeroAgrement?: string;
+  codeIepp?: string;
+  regionDrena?: string;
 }
