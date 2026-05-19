@@ -9,7 +9,7 @@ import { Model } from 'mongoose';
 import { ConfigService } from '@nestjs/config';
 import { JwtService } from '@nestjs/jwt';
 import { hash, compare } from 'bcryptjs';
-import { v4 as uuidv4 } from 'uuid';
+import { randomUUID } from 'crypto';
 import { verifySync as totpVerify, generateSecret } from 'otplib';
 import { User, UserDocument } from './user.schema';
 import { LoginDto } from './dto/login.dto';
@@ -159,10 +159,11 @@ export class AuthService {
     };
 
     // SEC-09 : un JTI unique par refresh token autorise la révocation ciblée.
+    // `randomUUID` est natif Node (Web Crypto) — pas de dépendance ESM.
     const refreshPayload = {
       sub:  userId,
       type: 'refresh',
-      jti:  uuidv4(),
+      jti:  randomUUID(),
     };
 
     const access_token  = this.jwtService.sign(accessPayload);
