@@ -19,7 +19,12 @@
     "test:debug": "node --inspect-brk -r tsconfig-paths/register -r ts-node/register node_modules/.bin/jest --runInBand",
     "test:e2e": "jest --config ./test/jest-e2e.json",
     "test:e2e:cov": "jest --config ./test/jest-e2e.json --coverage",
-    "seed:demo-mena": "ts-node -r tsconfig-paths/register scripts/seed-demo-mena.ts"
+    "seed:demo-mena":      "ts-node -r tsconfig-paths/register scripts/seed-demo-mena.ts",
+    "auth:list":           "ts-node -r tsconfig-paths/register scripts/auth-tool.ts list",
+    "auth:list-schools":   "ts-node -r tsconfig-paths/register scripts/auth-tool.ts list-schools",
+    "auth:diag":           "ts-node -r tsconfig-paths/register scripts/auth-tool.ts diag",
+    "auth:reset-password": "ts-node -r tsconfig-paths/register scripts/auth-tool.ts reset-password",
+    "auth:attach-orphans": "ts-node -r tsconfig-paths/register scripts/auth-tool.ts attach-orphans"
   },
   "dependencies": {
     "@nestjs/bull": "^11.0.4",
