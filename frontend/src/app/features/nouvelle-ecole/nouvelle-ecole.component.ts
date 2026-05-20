@@ -72,14 +72,13 @@ export class NouvelleEcoleComponent {
   /**
    * Catalogue MENA-CI — système éducatif ivoirien :
    * préscolaire → primaire → secondaire (1er cycle = collège,
-   * 2nd cycle = lycée), plus les CAFOP (formation des instituteurs).
+   * 2nd cycle = lycée).
    */
   readonly typeEtablissementOptions = [
     { value: 'prescolaire', label: 'Préscolaire (TPS · PS · MS · GS)' },
     { value: 'primaire',    label: 'Primaire (CP1 → CM2)' },
     { value: 'college',     label: 'Secondaire 1er cycle — Collège (6ᵉ → 3ᵉ)' },
     { value: 'lycee',       label: 'Secondaire 2nd cycle — Lycée (2ⁿᵈᵉ → Tle)' },
-    { value: 'cafop',       label: 'CAFOP (formation des instituteurs)' },
     { value: 'mixte',       label: 'Mixte (plusieurs niveaux)' },
   ];
 

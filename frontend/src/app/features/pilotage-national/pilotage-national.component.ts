@@ -40,7 +40,6 @@ const TYPE_LABEL: Record<string, string | undefined> = {
   primaire:    'Primaire',
   college:     'Secondaire 1er cycle',
   lycee:       'Secondaire 2nd cycle',
-  cafop:       'CAFOP',
   mixte:       'Mixte',
 };
 

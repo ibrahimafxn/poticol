@@ -94,8 +94,10 @@ export class FamilleService {
     if (!newPassword || newPassword.length < 8) {
       throw new ConflictException('Le mot de passe doit contenir au moins 8 caractères.');
     }
-    const hashed = await hash(newPassword, 10);
-    const updated = await this.userModel.findByIdAndUpdate(userId, { $set: { password: hashed } }, { new: true }).lean().exec();
+    // Le champ de connexion lu par AuthService est `passwordHash` — écrire
+    // dans `password` laissait le hash inopérant (réinitialisation sans effet).
+    const passwordHash = await hash(newPassword, 12);
+    const updated = await this.userModel.findByIdAndUpdate(userId, { $set: { passwordHash } }, { new: true }).lean().exec();
     if (!updated) throw new NotFoundException('Utilisateur introuvable');
     return { message: 'Mot de passe réinitialisé.' };
   }
