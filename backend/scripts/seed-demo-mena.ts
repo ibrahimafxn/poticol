@@ -126,6 +126,7 @@ const EleveSchema = new mongoose.Schema({
   actif: { type: Boolean, default: true },
   responsablesLegaux: { type: Array, default: [] },
   consentementImage: { type: Object, default: { accord: false } },
+  vulnerabilite: { type: Object, default: null },
 }, { timestamps: true, collection: 'eleves' });
 
 const UserSchema = new mongoose.Schema({
@@ -220,6 +221,57 @@ function dateNaissancePourNiveau(niveau: string): Date {
   const mois = range(1, 12);
   const jour = range(1, 28);
   return new Date(`${annee}-${String(mois).padStart(2, '0')}-${String(jour).padStart(2, '0')}`);
+}
+
+/**
+ * DRENA proches des frontières Nord / Est (Burkina, Mali, Ghana) — zones
+ * où la part d'élèves déplacés internes et réfugiés est sensiblement
+ * plus élevée. Sert à donner une distribution réaliste à la démo.
+ */
+const REGIONS_FRONTALIERES = new Set(['Korhogo', 'Bondoukou', 'Man']);
+
+/**
+ * Génère des marqueurs d'inclusion / vulnérabilité réalistes pour un
+ * élève, avec un biais régional sur le déplacement. Distributions
+ * calées sur les ordres de grandeur du système éducatif ivoirien.
+ */
+function genererVulnerabilite(region: string): Record<string, unknown> {
+  const frontaliere = REGIONS_FRONTALIERES.has(region);
+  const r = Math.random;
+
+  // Handicap ~2,5 % des élèves
+  const situationHandicap = r() < 0.025;
+  let typeHandicap: string | null = null;
+  let amenagementRequis = false;
+  if (situationHandicap) {
+    typeHandicap = pick([
+      'moteur', 'moteur', 'moteur', 'visuel', 'visuel', 'auditif',
+      'auditif', 'intellectuel', 'intellectuel', 'langage', 'multiple', 'autre',
+    ]);
+    amenagementRequis = r() < 0.6;
+  }
+
+  // Orphelins ~9 % (dont ~2 % orphelins totaux)
+  const o = r();
+  const orphelin = o < 0.02 ? 'total' : (o < 0.09 ? 'partiel' : 'non');
+
+  // Déplacement — fortement biaisé vers les régions frontalières
+  const deplaceInterne = r() < (frontaliere ? 0.06 : 0.006);
+  const enfantRefugie  = r() < (frontaliere ? 0.025 : 0.003);
+
+  // Risque de décrochage ~8 %
+  const d = r();
+  const risqueDecrochage = d < 0.025 ? 'eleve' : (d < 0.08 ? 'surveille' : 'aucun');
+
+  // Prise en charge sociale — corrélée à la vulnérabilité globale
+  const vulnerable = situationHandicap || orphelin !== 'non' || deplaceInterne || enfantRefugie;
+  const priseEnChargeSociale = r() < (vulnerable ? 0.45 : 0.08);
+
+  return {
+    situationHandicap, typeHandicap, amenagementRequis,
+    orphelin, deplaceInterne, enfantRefugie, risqueDecrochage,
+    priseEnChargeSociale, observations: null, miseAJour: new Date(),
+  };
 }
 
 function nomEcole(type: string, ville: string, idx: number): string {
@@ -371,6 +423,7 @@ async function seed(): Promise<void> {
             dateNaissance: dateNaissancePourNiveau(section.niveau),
             genre: isFille ? 'Fille' : 'Garçon',
             actif: true, responsablesLegaux: [], consentementImage: { accord: false },
+            vulnerabilite: genererVulnerabilite(drena.region),
           });
           eleveDocs.push({ _id: eleveId, sectionId: section._id, niveau: section.niveau });
         }
