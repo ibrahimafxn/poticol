@@ -63,21 +63,36 @@
     <!-- Section 2 — Rattachement administratif -->
     <fieldset>
       <legend>2. Rattachement administratif MENA-CI</legend>
+      @if (referentielVide()) {
+        <p class="hint hint-warn">
+          ⚠️ Le référentiel territorial est vide. Lancez
+          <code>npm run seed:referentiel</code> pour peupler les DRENA et IEPP,
+          ou créez-les depuis la page « Référentiel territorial ».
+        </p>
+      }
       <div class="grid">
         <label class="field">
-          <span>Région DRENA</span>
-          <select formControlName="regionDrena">
-            <option value="">— Non renseignée —</option>
-            @for (d of drenaOptions; track d) {
-              <option [value]="d">{{ d }}</option>
+          <span>DRENA de rattachement</span>
+          <select [value]="drenaSelectionnee()"
+                  (change)="onDrenaChange($any($event.target).value)"
+                  [disabled]="referentielVide()">
+            <option value="">— Sélectionner une DRENA —</option>
+            @for (d of arborescence(); track d._id) {
+              <option [value]="d._id">{{ d.nom }}</option>
             }
           </select>
         </label>
 
         <label class="field">
-          <span>Code IEPP</span>
-          <input type="text" formControlName="codeIepp" placeholder="Ex : IEPP-ABJ-01-A" />
-          @if (err('codeIepp'); as e) { <small class="err">{{ e }}</small> }
+          <span>IEPP de rattachement</span>
+          <select formControlName="ieppId" [disabled]="!drenaSelectionnee()">
+            <option value="">
+              {{ drenaSelectionnee() ? '— Sélectionner un IEPP —' : '— Choisir d\'abord une DRENA —' }}
+            </option>
+            @for (i of ieppsDisponibles(); track i._id) {
+              <option [value]="i._id">{{ i.nom }} ({{ i.code }})</option>
+            }
+          </select>
         </label>
 
         <label class="field">
@@ -87,8 +102,9 @@
         </label>
       </div>
       <p class="hint">
-        Le numéro d'agrément concerne les établissements privés. La DRENA et l'IEPP
-        permettent l'agrégation des indicateurs dans le Pilotage National et la carte scolaire.
+        Le rattachement se fait par l'IEPP : la DRENA en découle automatiquement,
+        ce qui garantit la cohérence hiérarchique. Le numéro d'agrément concerne
+        les établissements privés.
       </p>
     </fieldset>
 

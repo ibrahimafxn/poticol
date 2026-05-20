@@ -111,6 +111,14 @@ fieldset {
     border-radius: 4px;
     font-size: 0.8rem;
   }
+
+  &.hint-warn {
+    background: #fff8e1;
+    border-left: 3px solid #f9a825;
+    border-radius: 6px;
+    padding: 0.55rem 0.8rem;
+    color: #ad6800;
+  }
 }
 
 .hint-inline {

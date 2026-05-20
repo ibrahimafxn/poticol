@@ -78,6 +78,16 @@ export class CreateSchoolDto {
   @MaxLength(60)
   regionDrena?: string;
 
+  /**
+   * Référence vers un IEPP du référentiel territorial. Si fourni, le
+   * couple (codeIepp, regionDrena) est dérivé du référentiel — ce qui
+   * garantit la cohérence hiérarchique IEPP ⊂ DRENA. Prioritaire sur
+   * les champs codeIepp/regionDrena saisis librement.
+   */
+  @IsString()
+  @IsOptional()
+  ieppId?: string;
+
   // ── Compte de connexion ADMIN (facultatif) ────────────────────────────────
   /**
    * Si fourni, un compte utilisateur de rôle ADMIN est créé en même temps

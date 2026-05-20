@@ -1,9 +1,13 @@
-import { Component, inject, signal } from '@angular/core';
+import { Component, OnInit, computed, inject, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { Router } from '@angular/router';
 import { finalize } from 'rxjs';
 import { AdminApiService, CreateSchoolPayload } from '../../core/services/admin-api.service';
+import {
+  DrenaAvecIepps,
+  ReferentielTerritorialApiService,
+} from '../../core/services/referentiel-territorial-api.service';
 
 /**
  * Formulaire concepteur (SUPER_ADMIN) pour enrôler une école avec tous les
@@ -17,10 +21,11 @@ import { AdminApiService, CreateSchoolPayload } from '../../core/services/admin-
   templateUrl: './nouvelle-ecole.component.html',
   styleUrls: ['./nouvelle-ecole.component.scss'],
 })
-export class NouvelleEcoleComponent {
-  private api    = inject(AdminApiService);
-  private router = inject(Router);
-  private fb     = inject(FormBuilder);
+export class NouvelleEcoleComponent implements OnInit {
+  private api          = inject(AdminApiService);
+  private referentiel  = inject(ReferentielTerritorialApiService);
+  private router       = inject(Router);
+  private fb           = inject(FormBuilder);
 
   saving  = signal(false);
   error   = signal<string | null>(null);
@@ -28,6 +33,19 @@ export class NouvelleEcoleComponent {
 
   /** Pilote l'affichage et la validation des champs du compte ADMIN. */
   creerCompteAdmin = signal(true);
+
+  // ── Référentiel territorial (cascade DRENA → IEPP) ─────────────────────────
+  arborescence    = signal<DrenaAvecIepps[]>([]);
+  drenaSelectionnee = signal<string>('');
+
+  /** IEPP de la DRENA sélectionnée, pour le second menu déroulant. */
+  ieppsDisponibles = computed(() => {
+    const drena = this.arborescence().find((d) => d._id === this.drenaSelectionnee());
+    return drena?.iepps ?? [];
+  });
+
+  /** Vrai tant que le référentiel n'a pas été peuplé (seed manquant). */
+  referentielVide = computed(() => this.arborescence().length === 0);
 
   readonly form = this.fb.group({
     // Identité
@@ -44,16 +62,28 @@ export class NouvelleEcoleComponent {
     telephone: ['', [Validators.pattern(/^[+0-9 .()-]{6,20}$/)]],
     adresse:   ['', [Validators.maxLength(255)]],
 
-    // Référentiel MENA
+    // Rattachement territorial — l'IEPP dérive la DRENA + le code IEPP.
+    ieppId:         [''],
     numeroAgrement: ['', [Validators.maxLength(60)]],
-    codeIepp:       ['', [Validators.maxLength(40)]],
-    regionDrena:    [''],
 
     // Compte de connexion ADMIN (créé en même temps si activé)
     adminPassword: ['', [Validators.required, Validators.minLength(8), Validators.maxLength(72)]],
     adminNom:      ['', [Validators.maxLength(80)]],
     adminPrenom:   ['', [Validators.maxLength(80)]],
   });
+
+  ngOnInit(): void {
+    this.referentiel.getArborescence().subscribe({
+      next: (arbo) => this.arborescence.set(arbo),
+      error: () => this.error.set('Référentiel territorial indisponible — le rattachement DRENA/IEPP sera vide.'),
+    });
+  }
+
+  /** Quand la DRENA change, on réinitialise l'IEPP sélectionné. */
+  onDrenaChange(drenaId: string): void {
+    this.drenaSelectionnee.set(drenaId);
+    this.form.get('ieppId')?.setValue('');
+  }
 
   /** Active/désactive les validateurs du mot de passe selon la case à cocher. */
   toggleCompteAdmin(): void {
@@ -89,16 +119,6 @@ export class NouvelleEcoleComponent {
     { value: 'prive_protestant',  label: 'Privé protestant' },
     { value: 'prive_musulman',    label: 'Privé musulman' },
     { value: 'communautaire',     label: 'Communautaire' },
-  ];
-
-  /** 26 DRENA officielles + 4 Abidjan, identique au catalogue carte scolaire. */
-  readonly drenaOptions = [
-    'Abidjan 1', 'Abidjan 2', 'Abidjan 3', 'Abidjan 4',
-    'Bouaké', 'Korhogo', 'San-Pédro', 'Yamoussoukro',
-    'Daloa', 'Gagnoa', 'Man', 'Bondoukou', 'Abengourou',
-    'Aboisso', 'Divo', 'Odienné', 'Agboville', 'Dimbokro',
-    'Adzopé', 'Soubré', 'Boundiali', 'Ferkessédougou',
-    'Séguéla', 'Touba', 'Bouna',
   ];
 
   err(field: string): string | null {

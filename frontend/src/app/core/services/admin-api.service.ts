@@ -73,6 +73,8 @@ export interface CreateSchoolPayload {
   numeroAgrement?: string;
   codeIepp?: string;
   regionDrena?: string;
+  /** Référence IEPP du référentiel — dérive codeIepp + regionDrena côté serveur. */
+  ieppId?: string;
   // Compte de connexion ADMIN créé en même temps (facultatif).
   adminPassword?: string;
   adminNom?: string;

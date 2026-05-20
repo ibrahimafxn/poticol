@@ -44,6 +44,13 @@ export const routes: Routes = [
       import('./features/nouvelle-ecole/nouvelle-ecole.component').then((m) => m.NouvelleEcoleComponent),
   },
   {
+    path: 'referentiel-territorial',
+    canActivate: [authGuard, rolesGuard],
+    data: { roles: ['SUPER_ADMIN'] },
+    loadComponent: () =>
+      import('./features/referentiel-territorial/referentiel-territorial.component').then((m) => m.ReferentielTerritorialComponent),
+  },
+  {
     path: 'tableau-de-bord-enseignant',
     canActivate: [authGuard, schoolOnlyGuard],
     loadComponent: () =>

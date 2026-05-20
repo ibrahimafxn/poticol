@@ -16,6 +16,7 @@ import { CreateSchoolDto } from './dto/create-school.dto';
 import { RegisterSchoolDto } from './dto/register-school.dto';
 import { SetupSchoolDto } from './dto/setup-school.dto';
 import { UpdateMonEcoleDto } from './dto/update-mon-ecole.dto';
+import { ReferentielTerritorialService } from '../referentiel-territorial/referentiel-territorial.service';
 
 const SETUP_TOKEN_TTL_MS = 24 * 60 * 60 * 1000; // 24h
 const SALT_ROUNDS = 12;
@@ -26,6 +27,7 @@ export class SchoolsService {
     @InjectModel(School.name) private schoolModel: Model<SchoolDocument>,
     @InjectModel(User.name)   private userModel:   Model<UserDocument>,
     private readonly mailService: MailService,
+    private readonly referentiel: ReferentielTerritorialService,
   ) {}
 
   // ── Admin : création directe ─────────────────────────────────────────────
@@ -50,8 +52,17 @@ export class SchoolsService {
       }
     }
 
-    // Champs école uniquement — on retire les champs du compte admin.
-    const { adminPassword, adminNom, adminPrenom, ...ecoleFields } = dto;
+    // Champs école uniquement — on retire les champs du compte admin
+    // et l'ieppId (qui sert seulement à dériver le rattachement).
+    const { adminPassword, adminNom, adminPrenom, ieppId, ...ecoleFields } = dto;
+
+    // Si un IEPP du référentiel est fourni, il fait autorité : codeIepp et
+    // regionDrena en sont dérivés de façon cohérente (IEPP ⊂ DRENA).
+    if (ieppId) {
+      const rattachement = await this.referentiel.resoudreRattachement(ieppId);
+      ecoleFields.codeIepp    = rattachement.codeIepp;
+      ecoleFields.regionDrena = rattachement.regionDrena;
+    }
 
     const ecole = await this.schoolModel.create({
       ...ecoleFields,
