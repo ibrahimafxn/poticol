@@ -116,6 +116,13 @@ export const routes: Routes = [
       import('./features/sante/sante.component').then((m) => m.SanteComponent),
   },
   {
+    path: 'import-eleves',
+    canActivate: [authGuard, schoolOnlyGuard, rolesGuard],
+    data: { roles: ['DIRECTEUR', 'ADMIN'] },
+    loadComponent: () =>
+      import('./features/import-eleves/import-eleves.component').then((m) => m.ImportElevesComponent),
+  },
+  {
     path: 'eleves',
     canActivate: [authGuard, schoolOnlyGuard],
     children: [
