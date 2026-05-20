@@ -7,6 +7,8 @@ import {
   Delete,
   Body,
   Param,
+  Query,
+  Res,
   UseGuards,
   UseInterceptors,
   UploadedFile,
@@ -15,9 +17,12 @@ import {
   HttpStatus,
   BadRequestException,
 } from '@nestjs/common';
+import type { Response } from 'express';
 import { FileInterceptor } from '@nestjs/platform-express';
 import { ElevesService } from './eleves.service';
+import { ElevesImportService } from './eleves-import.service';
 import { CreateEleveDto } from './dto/create-eleve.dto';
+import { UpdateVulnerabiliteDto } from './dto/update-vulnerabilite.dto';
 import { UpdateEleveDto } from './dto/update-eleve.dto';
 import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
 import { RolesGuard } from '../auth/guards/roles.guard';
@@ -31,7 +36,45 @@ import type { AuthRequest } from '../auth/interfaces/auth-request.interface';
 @Controller('api/v1/eleves')
 @UseGuards(JwtAuthGuard, MfaGuard, RolesGuard, TenantGuard)
 export class ElevesController {
-  constructor(private readonly elevesService: ElevesService) {}
+  constructor(
+    private readonly elevesService: ElevesService,
+    private readonly importService: ElevesImportService,
+  ) {}
+
+  /** GET /import/template — télécharge le modèle Excel à remplir. */
+  @Get('import/template')
+  @Roles(Role.DIRECTEUR, Role.ADMIN)
+  async downloadTemplate(@Res() res: Response): Promise<void> {
+    const buf = await this.importService.genererTemplate();
+    res.setHeader('Content-Type', 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
+    res.setHeader('Content-Disposition', 'attachment; filename="modele-import-eleves.xlsx"');
+    res.send(buf);
+  }
+
+  /**
+   * POST /import — analyse un fichier Excel d'élèves.
+   * ?commit=false (défaut) : aperçu validé sans insertion (dry-run).
+   * ?commit=true            : insère les lignes valides.
+   */
+  @Post('import')
+  @Roles(Role.DIRECTEUR, Role.ADMIN)
+  @UseInterceptors(FileInterceptor('fichier', {
+    limits: { fileSize: 5 * 1024 * 1024 },
+    fileFilter: (_: unknown, file: { mimetype: string; originalname: string }, cb: (e: Error | null, ok: boolean) => void) => {
+      const ok = /\.(xlsx|xls)$/i.test(file.originalname)
+        || file.mimetype.includes('spreadsheet')
+        || file.mimetype.includes('excel');
+      cb(ok ? null : new BadRequestException('Fichier Excel (.xlsx) attendu'), ok);
+    },
+  }))
+  importEleves(
+    @UploadedFile() file: Express.Multer.File | undefined,
+    @CurrentEcole() ecoleId: string,
+    @Query('commit') commit?: string,
+  ) {
+    if (!file) throw new BadRequestException('Aucun fichier reçu.');
+    return this.importService.analyser(file.buffer, ecoleId, commit === 'true');
+  }
 
   @Get()
   @Roles(Role.PARENT, Role.ENSEIGNANT, Role.ATSEM, Role.DIRECTEUR, Role.ADMIN)
@@ -61,6 +104,17 @@ export class ElevesController {
   @Roles(Role.ENSEIGNANT, Role.DIRECTEUR, Role.ADMIN)
   setCantine(@Param('id') id: string, @Body('inscrit') inscrit: boolean, @CurrentEcole() ecoleId: string) {
     return this.elevesService.setCantine(id, inscrit, ecoleId);
+  }
+
+  /** PATCH /:id/vulnerabilite — marqueurs d'inclusion / vulnérabilité. */
+  @Patch(':id/vulnerabilite')
+  @Roles(Role.ENSEIGNANT, Role.DIRECTEUR, Role.ADMIN)
+  updateVulnerabilite(
+    @Param('id') id: string,
+    @Body() dto: UpdateVulnerabiliteDto,
+    @CurrentEcole() ecoleId: string,
+  ) {
+    return this.elevesService.updateVulnerabilite(id, { ...dto }, ecoleId);
   }
 
   @Delete(':id')

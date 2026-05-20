@@ -37,6 +37,27 @@ export const routes: Routes = [
       import('./features/supervision/supervision.component').then((m) => m.SupervisionComponent),
   },
   {
+    path: 'nouvelle-ecole',
+    canActivate: [authGuard, rolesGuard],
+    data: { roles: ['SUPER_ADMIN'] },
+    loadComponent: () =>
+      import('./features/nouvelle-ecole/nouvelle-ecole.component').then((m) => m.NouvelleEcoleComponent),
+  },
+  {
+    path: 'referentiel-territorial',
+    canActivate: [authGuard, rolesGuard],
+    data: { roles: ['SUPER_ADMIN'] },
+    loadComponent: () =>
+      import('./features/referentiel-territorial/referentiel-territorial.component').then((m) => m.ReferentielTerritorialComponent),
+  },
+  {
+    path: 'alertes',
+    canActivate: [authGuard, rolesGuard],
+    data: { roles: ['SUPER_ADMIN', 'SUPERVISEUR_MENA'] },
+    loadComponent: () =>
+      import('./features/alertes/alertes.component').then((m) => m.AlertesComponent),
+  },
+  {
     path: 'tableau-de-bord-enseignant',
     canActivate: [authGuard, schoolOnlyGuard],
     loadComponent: () =>
@@ -107,6 +128,20 @@ export const routes: Routes = [
     canActivate: [authGuard, schoolOnlyGuard],
     loadComponent: () =>
       import('./features/sante/sante.component').then((m) => m.SanteComponent),
+  },
+  {
+    path: 'import-eleves',
+    canActivate: [authGuard, schoolOnlyGuard, rolesGuard],
+    data: { roles: ['DIRECTEUR', 'ADMIN'] },
+    loadComponent: () =>
+      import('./features/import-eleves/import-eleves.component').then((m) => m.ImportElevesComponent),
+  },
+  {
+    path: 'import-enseignants',
+    canActivate: [authGuard, schoolOnlyGuard, rolesGuard],
+    data: { roles: ['DIRECTEUR', 'ADMIN'] },
+    loadComponent: () =>
+      import('./features/import-enseignants/import-enseignants.component').then((m) => m.ImportEnseignantsComponent),
   },
   {
     path: 'eleves',

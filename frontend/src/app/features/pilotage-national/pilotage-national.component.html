@@ -75,9 +75,15 @@
       <app-carte-scolaire />
     </section>
 
+    <!-- ─── Inclusion & vulnérabilité ───────────────────────────────────── -->
+    <section class="dash-section">
+      <h2><span class="num-badge">♥</span> Inclusion &amp; vulnérabilité</h2>
+      <app-inclusion-national />
+    </section>
+
     <!-- ─── Section 1 — Couverture & adoption ──────────────────────────── -->
     <section class="dash-section">
-      <h2><span class="num-badge">1</span> Couverture nationale &amp; adoption Doniso</h2>
+      <h2><span class="num-badge">1</span> Couverture nationale &amp; établissements connectés</h2>
 
       <div class="grid-2">
         <article class="card">
@@ -124,9 +130,9 @@
       </div>
 
       <article class="card">
-        <h3>Adoption mensuelle (création d'écoles)</h3>
+        <h3>Raccordement mensuel des établissements</h3>
         @if (s.couverture.adoption.length === 0) {
-          <p class="muted">Aucune donnée d'adoption disponible.</p>
+          <p class="muted">Aucune donnée de raccordement disponible.</p>
         } @else {
           <div class="adoption-chart">
             @for (a of s.couverture.adoption; track a.mois) {

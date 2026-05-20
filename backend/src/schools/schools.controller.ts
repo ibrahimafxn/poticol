@@ -82,7 +82,12 @@ export class SchoolsController {
       action:      'SCHOOL.CREATE',
       targetId:    (ecole as { _id?: { toString(): string } })?._id?.toString() ?? null,
       targetLabel: dto.nom,
-      metadata:    { typeEtablissement: dto.typeEtablissement, ville: dto.ville },
+      metadata:    {
+        typeEtablissement: dto.typeEtablissement,
+        ville:             dto.ville,
+        regionDrena:       dto.regionDrena ?? null,
+        compteAdminCree:   !!dto.adminPassword,
+      },
     });
     return ecole;
   }

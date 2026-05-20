@@ -1,18 +1,23 @@
 import { Module } from '@nestjs/common';
 import { MongooseModule } from '@nestjs/mongoose';
 import { ElevesService } from './eleves.service';
+import { ElevesImportService } from './eleves-import.service';
 import { ElevesController } from './eleves.controller';
 import { Eleve, EleveSchema } from './eleve.schema';
+import { Section, SectionSchema } from '../sections/section.schema';
 import { UploadModule } from '../upload/upload.module';
 import { SectionsModule } from '../sections/sections.module';
 
 @Module({
   imports: [
-    MongooseModule.forFeature([{ name: Eleve.name, schema: EleveSchema }]),
+    MongooseModule.forFeature([
+      { name: Eleve.name,   schema: EleveSchema   },
+      { name: Section.name, schema: SectionSchema },
+    ]),
     UploadModule,
     SectionsModule,
   ],
-  providers: [ElevesService],
+  providers: [ElevesService, ElevesImportService],
   controllers: [ElevesController],
   exports: [ElevesService],
 })

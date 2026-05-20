@@ -6,6 +6,7 @@
       <p class="supervision-subtitle">
         Lecture transverse des établissements, qualité administrative des fiches école, signaux d'activation et agrégation par zone.
       </p>
+      <a routerLink="/nouvelle-ecole" class="btn-nouvelle-ecole">🏫 Créer une nouvelle école</a>
     </div>
 
     @if (dashboard(); as dash) {
@@ -13,7 +14,7 @@
         <div><strong>{{ dash.ecoles.total }}</strong><span>écoles</span></div>
         <div><strong>{{ dash.eleves.total }}</strong><span>élèves</span></div>
         <div><strong>{{ dash.utilisateurs.total }}</strong><span>utilisateurs</span></div>
-        <div><strong>{{ dash.ecoles.trialsExpirantBientot }}</strong><span>trials proches</span></div>
+        <div><strong>{{ dash.ecoles.trialsExpirantBientot }}</strong><span>activations à suivre</span></div>
       </div>
     }
   </header>
@@ -49,7 +50,7 @@
       <select class="status-select" [value]="schoolFilter()" (change)="setFilter($any($event.target).value)">
         <option value="all">Tous statuts</option>
         <option value="active">Actives</option>
-        <option value="trial">Essai</option>
+        <option value="trial">Prévalidation</option>
         <option value="suspended">Suspendues</option>
       </select>
     </div>
@@ -189,7 +190,7 @@
                 <th>Écoles</th>
                 <th>Élèves</th>
                 <th>Actives</th>
-                <th>Trial</th>
+                <th>Prévalidation</th>
                 <th>Suspendues</th>
                 <th>Qualité</th>
               </tr>

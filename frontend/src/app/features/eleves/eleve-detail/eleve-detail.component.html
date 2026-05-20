@@ -131,6 +131,154 @@
       }
     </div>
 
+    <!-- ── Inclusion & vulnérabilité ── -->
+    @if (!auth.hasRole('PARENT')) {
+    <div class="ed-section ed-vuln">
+      <div class="ed-section-header">
+        <div class="ed-section-title">
+          <span>🤝</span> Inclusion &amp; vulnérabilité
+          @if (nbMarqueursVuln() > 0) {
+            <span class="ed-vuln-badge">{{ nbMarqueursVuln() }} marqueur(s)</span>
+          }
+        </div>
+        @if (!vulnEdit()) {
+          <button class="btn-secondary btn-sm" (click)="startVulnEdit()">
+            ✏️ {{ ts.t('eleves.modifier') }}
+          </button>
+        }
+      </div>
+
+      @if (vulnEdit(); as v) {
+        <!-- Formulaire d'édition -->
+        <div class="ed-vuln-form">
+          <label class="ed-vuln-check">
+            <input type="checkbox" [checked]="v.situationHandicap"
+                   (change)="majVuln('situationHandicap', $any($event.target).checked)" />
+            Situation de handicap
+          </label>
+
+          @if (v.situationHandicap) {
+            <div class="ed-vuln-sub">
+              <label>
+                Type de handicap
+                <select [value]="v.typeHandicap ?? ''"
+                        (change)="majVuln('typeHandicap', $any($event.target).value || null)"
+                        class="ed-select">
+                  <option value="">— À préciser —</option>
+                  <option value="moteur">Moteur</option>
+                  <option value="visuel">Visuel</option>
+                  <option value="auditif">Auditif</option>
+                  <option value="intellectuel">Intellectuel</option>
+                  <option value="langage">Langage</option>
+                  <option value="multiple">Multiple</option>
+                  <option value="autre">Autre</option>
+                </select>
+              </label>
+              <label class="ed-vuln-check">
+                <input type="checkbox" [checked]="v.amenagementRequis"
+                       (change)="majVuln('amenagementRequis', $any($event.target).checked)" />
+                Aménagements pédagogiques requis (PAI)
+              </label>
+            </div>
+          }
+
+          <label>
+            Statut « orphelin »
+            <select [value]="v.orphelin"
+                    (change)="majVuln('orphelin', $any($event.target).value)"
+                    class="ed-select">
+              <option value="non">Non concerné</option>
+              <option value="partiel">Orphelin partiel (un parent)</option>
+              <option value="total">Orphelin total (deux parents)</option>
+            </select>
+          </label>
+
+          <label class="ed-vuln-check">
+            <input type="checkbox" [checked]="v.deplaceInterne"
+                   (change)="majVuln('deplaceInterne', $any($event.target).checked)" />
+            Enfant déplacé interne
+          </label>
+          <label class="ed-vuln-check">
+            <input type="checkbox" [checked]="v.enfantRefugie"
+                   (change)="majVuln('enfantRefugie', $any($event.target).checked)" />
+            Enfant réfugié
+          </label>
+
+          <label>
+            Risque de décrochage scolaire
+            <select [value]="v.risqueDecrochage"
+                    (change)="majVuln('risqueDecrochage', $any($event.target).value)"
+                    class="ed-select">
+              <option value="aucun">Aucun</option>
+              <option value="surveille">À surveiller</option>
+              <option value="eleve">Élevé</option>
+            </select>
+          </label>
+
+          <label class="ed-vuln-check">
+            <input type="checkbox" [checked]="v.priseEnChargeSociale"
+                   (change)="majVuln('priseEnChargeSociale', $any($event.target).checked)" />
+            Prise en charge sociale (bourse, cantine gratuite, kit scolaire)
+          </label>
+
+          <label>
+            Observations
+            <textarea [value]="v.observations ?? ''"
+                      (input)="majVuln('observations', $any($event.target).value || null)"
+                      maxlength="500"
+                      placeholder="Contexte, suivi particulier…"></textarea>
+          </label>
+
+          <div class="form-actions">
+            <button class="btn-primary btn-sm" (click)="saveVulnerabilite()" [disabled]="vulnSaving()">
+              {{ vulnSaving() ? ts.t('eleves.enregistrement') : ts.t('eleves.enregistrer') }}
+            </button>
+            <button class="btn-secondary btn-sm" (click)="cancelVulnEdit()" [disabled]="vulnSaving()">
+              {{ ts.t('eleves.annuler') }}
+            </button>
+          </div>
+        </div>
+      } @else if (eleve()?.vulnerabilite; as v) {
+        <!-- Affichage -->
+        <ul class="ed-vuln-list">
+          @if (v.situationHandicap) {
+            <li><span class="ed-vuln-dot dot-handicap"></span>
+              Situation de handicap{{ v.typeHandicap ? ' — ' + v.typeHandicap : '' }}
+              {{ v.amenagementRequis ? ' (aménagements requis)' : '' }}
+            </li>
+          }
+          @if (v.orphelin === 'partiel' || v.orphelin === 'total') {
+            <li><span class="ed-vuln-dot dot-orphelin"></span>
+              Orphelin {{ v.orphelin === 'total' ? 'total' : 'partiel' }}
+            </li>
+          }
+          @if (v.deplaceInterne) {
+            <li><span class="ed-vuln-dot dot-deplace"></span> Enfant déplacé interne</li>
+          }
+          @if (v.enfantRefugie) {
+            <li><span class="ed-vuln-dot dot-deplace"></span> Enfant réfugié</li>
+          }
+          @if (v.risqueDecrochage !== 'aucun') {
+            <li><span class="ed-vuln-dot dot-decrochage"></span>
+              Risque de décrochage : {{ v.risqueDecrochage === 'eleve' ? 'élevé' : 'à surveiller' }}
+            </li>
+          }
+          @if (v.priseEnChargeSociale) {
+            <li><span class="ed-vuln-dot dot-social"></span> Prise en charge sociale</li>
+          }
+          @if (nbMarqueursVuln() === 0) {
+            <li class="ed-empty">Aucun marqueur de vulnérabilité.</li>
+          }
+        </ul>
+        @if (v.observations) {
+          <p class="ed-vuln-obs">{{ v.observations }}</p>
+        }
+      } @else {
+        <p class="ed-empty">Aucune information d'inclusion renseignée.</p>
+      }
+    </div>
+    }
+
     <!-- ── Responsables légaux ── -->
     <div class="ed-section">
       <div class="ed-section-header">

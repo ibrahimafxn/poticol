@@ -2,9 +2,14 @@
 
   <div class="page-header">
     <h1>{{ ts.t('utilisateurs.title') }}</h1>
-    <button class="btn-primary" (click)="showForm.set(!showForm())">
-      {{ showForm() ? ts.t('utilisateurs.annuler') : ts.t('utilisateurs.nouveauCompte') }}
-    </button>
+    <div class="page-header-actions">
+      @if (auth.hasRole('DIRECTEUR') || auth.hasRole('ADMIN')) {
+        <a class="btn-secondary" routerLink="/import-enseignants">⬆ Importer enseignants</a>
+      }
+      <button class="btn-primary" (click)="showForm.set(!showForm())">
+        {{ showForm() ? ts.t('utilisateurs.annuler') : ts.t('utilisateurs.nouveauCompte') }}
+      </button>
+    </div>
   </div>
 
   @if (error())   { <div class="error-message" role="alert">{{ error() }}</div> }

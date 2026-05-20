@@ -4,6 +4,19 @@ import { environment } from '../../../environments/environment';
 
 export type Genre = 'Garçon' | 'Fille';
 
+export interface Vulnerabilite {
+  situationHandicap: boolean;
+  typeHandicap: string | null;
+  amenagementRequis: boolean;
+  orphelin: 'non' | 'partiel' | 'total';
+  deplaceInterne: boolean;
+  enfantRefugie: boolean;
+  risqueDecrochage: 'aucun' | 'surveille' | 'eleve';
+  priseEnChargeSociale: boolean;
+  observations: string | null;
+  miseAJour: string | null;
+}
+
 export interface Eleve {
   _id: string;
   ecoleId: string;
@@ -16,6 +29,7 @@ export interface Eleve {
   actif: boolean;
   inscritCantine: boolean;
   nationalite: string;
+  vulnerabilite?: Vulnerabilite | null;
 }
 
 export interface PersonneAutorisee {
@@ -69,6 +83,12 @@ export class ElevesApiService {
 
   setCantine(id: string, inscrit: boolean) {
     return this.http.patch<Eleve>(`${this.base}/${id}/cantine`, { inscrit });
+  }
+
+  updateVulnerabilite(id: string, patch: Partial<Vulnerabilite>) {
+    return this.http.patch<{ vulnerabilite: Vulnerabilite }>(
+      `${this.base}/${id}/vulnerabilite`, patch,
+    );
   }
 
   archiveEleve(id: string) {

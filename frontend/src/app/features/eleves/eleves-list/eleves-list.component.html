@@ -5,6 +5,7 @@
       <div class="header-actions">
         <button class="btn-secondary" (click)="exportEleves()">⬇ {{ ts.t('eleves.exportCsv') }}</button>
         @if (auth.hasRole('DIRECTEUR') || auth.hasRole('ADMIN')) {
+          <a class="btn-secondary" routerLink="/import-eleves">⬆ Importer (Excel)</a>
           <button class="btn-primary" (click)="openForm()">+ {{ ts.t('eleves.nouvelEleve') }}</button>
         }
       </div>

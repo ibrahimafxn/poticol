@@ -1,6 +1,7 @@
 import { Test, TestingModule } from '@nestjs/testing';
 import { AuthController } from './auth.controller';
 import { AuthService } from './auth.service';
+import { AdminAuditService } from '../admin/admin-audit.service';
 
 const mockAuthService = {
   login: jest.fn(),
@@ -9,13 +10,20 @@ const mockAuthService = {
   verifyTotp: jest.fn(),
 };
 
+const mockAuditService = {
+  log: jest.fn().mockResolvedValue(undefined),
+};
+
 describe('AuthController', () => {
   let controller: AuthController;
 
   beforeEach(async () => {
     const module: TestingModule = await Test.createTestingModule({
       controllers: [AuthController],
-      providers: [{ provide: AuthService, useValue: mockAuthService }],
+      providers: [
+        { provide: AuthService, useValue: mockAuthService },
+        { provide: AdminAuditService, useValue: mockAuditService },
+      ],
     })
       .overrideGuard(require('./guards/jwt-auth.guard').JwtAuthGuard)
       .useValue({ canActivate: () => true })

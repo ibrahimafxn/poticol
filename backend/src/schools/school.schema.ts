@@ -3,12 +3,13 @@ import { HydratedDocument } from 'mongoose';
 
 export type SchoolDocument = HydratedDocument<School>;
 
+// Système éducatif ivoirien : préscolaire → primaire → secondaire (2 cycles).
 export type TypeEtablissement =
-  | 'prescolaire'   // crèche/garderie
-  | 'maternelle'    // TPS/PS/MS/GS
+  | 'prescolaire'   // Préscolaire / Maternelle — TPS/PS/MS/GS
+  | 'maternelle'    // conservé pour compatibilité — synonyme de prescolaire
   | 'primaire'      // CP1→CM2
-  | 'college'       // 6e→3e
-  | 'lycee'         // 2nde→Tle (général/technique/professionnel)
+  | 'college'       // Secondaire 1er cycle — 6e→3e
+  | 'lycee'         // Secondaire 2nd cycle — 2nde→Tle (général/technique/professionnel)
   | 'mixte';        // établissement couvrant plusieurs cycles (très fréquent en CI)
 export type StatutEcole = 'trial' | 'active' | 'suspended';
 
@@ -26,7 +27,7 @@ export class School {
   @Prop({
     required: true,
     enum: ['prescolaire', 'maternelle', 'primaire', 'college', 'lycee', 'mixte'],
-    default: 'maternelle',
+    default: 'prescolaire',
   })
   typeEtablissement: TypeEtablissement;
 

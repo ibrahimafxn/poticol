@@ -48,6 +48,24 @@
   color: rgba(255, 255, 255, 0.88);
 }
 
+.btn-nouvelle-ecole {
+  display: inline-block;
+  margin-top: 0.9rem;
+  padding: 0.6rem 1.2rem;
+  background: #fff;
+  color: #1b5e20;
+  font-weight: 700;
+  border-radius: 8px;
+  text-decoration: none;
+  font-size: 0.95rem;
+  transition: transform 0.12s, box-shadow 0.12s;
+
+  &:hover {
+    transform: translateY(-1px);
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.18);
+  }
+}
+
 .hero-kpis {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));

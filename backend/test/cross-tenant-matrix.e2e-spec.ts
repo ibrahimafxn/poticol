@@ -288,15 +288,19 @@ describe('SEC-07 — Isolation cross-tenant (matrice E2E)', () => {
   });
 
   // ─────────────────────────────────────────────────────────────────────────
-  //  ADMIN — le bypass légitime
+  //  ADMIN — désormais cloisonné à son tenant
+  //
+  //  Le bypass cross-tenant du TenantGuard n'est plus accordé au rôle ADMIN
+  //  (administrateur d'UNE école) mais au seul SUPER_ADMIN (concepteur SaaS).
+  //  Un ADMIN qui tente de lire les élèves d'une autre école est donc rejeté.
   // ─────────────────────────────────────────────────────────────────────────
-  describe('ADMIN — peut traverser les tenants (légitime)', () => {
-    it('ADMIN reçoit autre chose que 403 sur /eleves?ecoleId=B', async () => {
+  describe('ADMIN — cloisonné à son établissement', () => {
+    it('ADMIN(A) ne peut PAS lire les élèves de l\'école B (403)', async () => {
       const t = tokenFor(['ADMIN'], { ecoleId: ecoleA.toHexString() });
       const res = await request(app.getHttpServer())
         .get(`/api/v1/eleves?ecoleId=${ecoleB.toHexString()}`)
         .set('Authorization', `Bearer ${t}`);
-      expect(res.status).not.toBe(403);
+      expect(res.status).toBe(403);
     });
   });
 });

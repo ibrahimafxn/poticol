@@ -22,9 +22,17 @@ describe('TenantGuard', () => {
     expect(guard.canActivate(ctx)).toBe(false);
   });
 
-  it('accepte si ADMIN (cross-school)', () => {
+  it('refuse ADMIN cross-school', () => {
     const ctx = makeCtx(
       { ecoleId: 'ecole-A', roles: [Role.ADMIN] },
+      { ecoleId: 'ecole-B' },
+    );
+    expect(() => guard.canActivate(ctx)).toThrow(ForbiddenException);
+  });
+
+  it('accepte si SUPER_ADMIN (cross-school)', () => {
+    const ctx = makeCtx(
+      { ecoleId: 'ecole-A', roles: [Role.SUPER_ADMIN] },
       { ecoleId: 'ecole-B' },
     );
     expect(guard.canActivate(ctx)).toBe(true);

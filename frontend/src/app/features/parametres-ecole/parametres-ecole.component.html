@@ -32,7 +32,7 @@
           <span class="info-value" [class.badge-active]="e.statut === 'active'"
                                   [class.badge-trial]="e.statut === 'trial'"
                                   [class.badge-suspended]="e.statut === 'suspended'">
-            {{ e.statut === 'active' ? 'Actif' : e.statut === 'trial' ? 'Période d\'essai' : 'Suspendu' }}
+            {{ e.statut === 'active' ? 'Actif' : e.statut === 'trial' ? 'Prévalidation pilote' : 'Suspendu' }}
           </span>
         </div>
         <div>

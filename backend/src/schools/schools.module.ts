@@ -6,6 +6,7 @@ import { School, SchoolSchema } from './school.schema';
 import { User, UserSchema } from '../auth/user.schema';
 import { MailModule } from '../mail/mail.module';
 import { AdminModule } from '../admin/admin.module';
+import { ReferentielTerritorialModule } from '../referentiel-territorial/referentiel-territorial.module';
 
 @Module({
   imports: [
@@ -15,6 +16,7 @@ import { AdminModule } from '../admin/admin.module';
     ]),
     MailModule,
     AdminModule,
+    ReferentielTerritorialModule,
   ],
   controllers: [SchoolsPublicController, SchoolsController],
   providers:   [SchoolsService],

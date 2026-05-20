@@ -149,7 +149,7 @@ export class PilotageComponent implements OnInit {
 
   schoolStatusLabel(status?: string): string {
     const labels: Record<string, string> = {
-      trial: 'Essai',
+      trial: 'Prévalidation',
       active: 'Actif',
       suspended: 'Suspendu',
     };

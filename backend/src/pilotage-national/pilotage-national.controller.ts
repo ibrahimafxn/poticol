@@ -52,4 +52,10 @@ export class PilotageNationalController {
   getCarteScolaire(@Query('anneeScol') anneeScol: string) {
     return this.service.getCarteScolaire(anneeScol);
   }
+
+  /** Tableau de bord national de l'inclusion et de la vulnérabilité. */
+  @Get('inclusion')
+  getInclusion() {
+    return this.service.getInclusion();
+  }
 }

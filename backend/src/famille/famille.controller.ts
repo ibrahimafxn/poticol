@@ -8,12 +8,19 @@ import {
   Param,
   Body,
   Query,
+  Res,
   UseGuards,
+  UseInterceptors,
+  UploadedFile,
   HttpCode,
   HttpStatus,
+  BadRequestException,
   Request,
 } from '@nestjs/common';
+import type { Response } from 'express';
+import { FileInterceptor } from '@nestjs/platform-express';
 import { FamilleService } from './famille.service';
+import { EnseignantsImportService } from './enseignants-import.service';
 import { UpdateFamilleDto } from './dto/update-famille.dto';
 import { CreateParentDto } from './dto/create-parent.dto';
 import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
@@ -38,7 +45,46 @@ export class AllParentsController {
 @Controller('api/v1/users')
 @UseGuards(JwtAuthGuard, RolesGuard)
 export class UsersListController {
-  constructor(private readonly familleService: FamilleService) {}
+  constructor(
+    private readonly familleService: FamilleService,
+    private readonly enseignantsImport: EnseignantsImportService,
+  ) {}
+
+  /** GET /users/enseignants/import/template — modèle Excel d'import. */
+  @Get('enseignants/import/template')
+  @Roles(Role.DIRECTEUR, Role.ADMIN)
+  async downloadEnseignantsTemplate(@Res() res: Response): Promise<void> {
+    const buf = await this.enseignantsImport.genererTemplate();
+    res.setHeader('Content-Type', 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
+    res.setHeader('Content-Disposition', 'attachment; filename="modele-import-enseignants.xlsx"');
+    res.send(buf);
+  }
+
+  /**
+   * POST /users/enseignants/import — import en masse des enseignants.
+   * ?commit=false (défaut) : aperçu validé ; ?commit=true : crée les comptes.
+   */
+  @Post('enseignants/import')
+  @Roles(Role.DIRECTEUR, Role.ADMIN)
+  @UseInterceptors(FileInterceptor('fichier', {
+    limits: { fileSize: 5 * 1024 * 1024 },
+    fileFilter: (_: unknown, file: { mimetype: string; originalname: string }, cb: (e: Error | null, ok: boolean) => void) => {
+      const ok = /\.(xlsx|xls)$/i.test(file.originalname)
+        || file.mimetype.includes('spreadsheet')
+        || file.mimetype.includes('excel');
+      cb(ok ? null : new BadRequestException('Fichier Excel (.xlsx) attendu'), ok);
+    },
+  }))
+  importEnseignants(
+    @UploadedFile() file: Express.Multer.File | undefined,
+    @Request() req: AuthRequest,
+    @Query('commit') commit?: string,
+  ) {
+    if (!file) throw new BadRequestException('Aucun fichier reçu.');
+    const ecoleId = req.user.ecoleId;
+    if (!ecoleId) throw new BadRequestException('Aucune école associée à ce compte.');
+    return this.enseignantsImport.analyser(file.buffer, ecoleId, commit === 'true');
+  }
 
   @Get()
   @Roles(Role.DIRECTEUR, Role.ADMIN, Role.ENSEIGNANT, Role.ATSEM, Role.SUPER_ADMIN)

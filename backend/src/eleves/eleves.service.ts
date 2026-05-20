@@ -90,6 +90,31 @@ export class ElevesService {
     return eleve;
   }
 
+  /**
+   * Met à jour les marqueurs d'inclusion / vulnérabilité d'un élève.
+   * Seules les clés fournies sont écrites ; horodate la modification.
+   */
+  async updateVulnerabilite(
+    id: string,
+    patch: Record<string, unknown>,
+    ecoleId: string,
+  ) {
+    const existing = await this.eleveModel.findById(id).select('ecoleId').lean().exec();
+    if (!existing) throw new NotFoundException('Élève introuvable');
+    if (existing.ecoleId.toString() !== ecoleId) throw new ForbiddenException('Accès refusé');
+
+    const set: Record<string, unknown> = { 'vulnerabilite.miseAJour': new Date() };
+    for (const [cle, valeur] of Object.entries(patch)) {
+      if (valeur !== undefined) set[`vulnerabilite.${cle}`] = valeur;
+    }
+
+    return this.eleveModel
+      .findByIdAndUpdate(id, { $set: set }, { returnDocument: 'after' })
+      .select('vulnerabilite')
+      .lean()
+      .exec();
+  }
+
   async setCantine(id: string, inscrit: boolean, ecoleId: string) {
     const existing = await this.eleveModel.findById(id).select('ecoleId').lean().exec();
     if (!existing) throw new NotFoundException('Élève introuvable');

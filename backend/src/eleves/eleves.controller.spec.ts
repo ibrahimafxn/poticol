@@ -1,6 +1,7 @@
 import { Test, TestingModule } from '@nestjs/testing';
 import { ElevesController } from './eleves.controller';
 import { ElevesService } from './eleves.service';
+import { ElevesImportService } from './eleves-import.service';
 import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
 import { MfaGuard } from '../auth/guards/mfa.guard';
 import { RolesGuard } from '../auth/guards/roles.guard';
@@ -13,6 +14,11 @@ const mockElevesService = {
   archive: jest.fn(),
 };
 
+const mockImportService = {
+  genererTemplate: jest.fn(),
+  analyser: jest.fn(),
+};
+
 const mockUser = { userId: 'uid1', roles: ['DIRECTEUR'] };
 
 describe('ElevesController', () => {
@@ -21,7 +27,10 @@ describe('ElevesController', () => {
   beforeEach(async () => {
     const module: TestingModule = await Test.createTestingModule({
       controllers: [ElevesController],
-      providers: [{ provide: ElevesService, useValue: mockElevesService }],
+      providers: [
+        { provide: ElevesService, useValue: mockElevesService },
+        { provide: ElevesImportService, useValue: mockImportService },
+      ],
     })
       .overrideGuard(JwtAuthGuard).useValue({ canActivate: () => true })
       .overrideGuard(MfaGuard).useValue({ canActivate: () => true })

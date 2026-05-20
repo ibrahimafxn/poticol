@@ -161,4 +161,53 @@ describe('PilotageNationalService', () => {
       expect(out.totalDu).toBe(0);
     });
   });
+
+  describe('getCarteScolaire', () => {
+    it('joint les enseignants aux écoles malgré ecoleId stocké en chaîne', async () => {
+      const schoolModel = makeModel({
+        aggregate: jest.fn().mockResolvedValue([
+          { _id: 'Abidjan 1', nbEcoles: 2, types: ['primaire'] },
+        ]),
+      });
+      const eleveModel = makeModel({
+        aggregate: jest.fn().mockResolvedValue([
+          { _id: 'Abidjan 1', nbEleves: 120, nbFilles: 60 },
+        ]),
+      });
+      const evalModel = makeModel({ aggregate: jest.fn().mockResolvedValue([]) });
+      const fraisModel = makeModel({ aggregate: jest.fn().mockResolvedValue([]) });
+      const userModel = makeModel({
+        aggregate: jest.fn().mockResolvedValue([
+          { _id: 'Abidjan 1', nbEnseignants: 6 },
+        ]),
+      });
+      const svc = new PilotageNationalService(
+        schoolModel as never, eleveModel as never, makeModel() as never,
+        userModel as never, evalModel as never, fraisModel as never, makeModel() as never,
+      );
+
+      const out = await svc.getCarteScolaire('2025-2026');
+
+      expect(out.totaux.nbEnseignants).toBe(6);
+      expect(out.regions[0].ratioElevesEnseignant).toBe(20);
+      expect(userModel.aggregate).toHaveBeenCalledWith(expect.arrayContaining([
+        expect.objectContaining({
+          $addFields: expect.objectContaining({
+            ecoleObjectId: expect.objectContaining({
+              $convert: expect.objectContaining({
+                input: '$ecoleId',
+                to: 'objectId',
+              }),
+            }),
+          }),
+        }),
+        expect.objectContaining({
+          $lookup: expect.objectContaining({
+            localField: 'ecoleObjectId',
+            foreignField: '_id',
+          }),
+        }),
+      ]));
+    });
+  });
 });

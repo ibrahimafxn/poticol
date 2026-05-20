@@ -1,0 +1,176 @@
+@if (preferences.panelOpen()) {
+  <div class="preferences-backdrop" (click)="preferences.closePanel()"></div>
+
+  <aside class="preferences-panel" role="dialog" aria-modal="true" [attr.aria-label]="ts.t('preferences.title')">
+    <header class="preferences-header">
+      <div>
+        <p>{{ ts.t('preferences.kicker') }}</p>
+        <h2>{{ ts.t('preferences.title') }}</h2>
+      </div>
+      <button type="button" class="preferences-icon-btn" (click)="preferences.closePanel()" [attr.aria-label]="ts.t('common.close')">
+        <span aria-hidden="true">×</span>
+      </button>
+    </header>
+
+    <div class="preferences-body">
+      <section class="preferences-section">
+        <div class="preferences-section__head">
+          <h3>{{ ts.t('preferences.appearanceTitle') }}</h3>
+          <p>{{ ts.t('preferences.appearanceDesc') }}</p>
+        </div>
+
+        <div class="preferences-choice-grid preferences-choice-grid--two">
+          @for (option of themeOptions; track option.value) {
+            <button
+              type="button"
+              class="preferences-choice"
+              [class.preferences-choice--active]="preferences.preferences().theme === option.value"
+              (click)="setTheme(option.value)">
+              <span>{{ ts.t(option.labelKey) }}</span>
+              @if (option.descriptionKey) {
+                <small>{{ ts.t(option.descriptionKey) }}</small>
+              }
+            </button>
+          }
+        </div>
+
+        <div class="preferences-field">
+          <label>{{ ts.t('preferences.accentTitle') }}</label>
+          <div class="preferences-segments">
+            @for (option of accentOptions; track option.value) {
+              <button
+                type="button"
+                class="preferences-segment"
+                [class.preferences-segment--active]="preferences.preferences().accent === option.value"
+                (click)="setAccent(option.value)">
+                <i class="preferences-swatch" [attr.data-accent]="option.value"></i>
+                {{ ts.t(option.labelKey) }}
+              </button>
+            }
+          </div>
+        </div>
+      </section>
+
+      <section class="preferences-section">
+        <div class="preferences-section__head">
+          <h3>{{ ts.t('preferences.readabilityTitle') }}</h3>
+          <p>{{ ts.t('preferences.readabilityDesc') }}</p>
+        </div>
+
+        <div class="preferences-field">
+          <label>{{ ts.t('preferences.fontSizeTitle') }}</label>
+          <div class="preferences-segments">
+            @for (option of fontSizeOptions; track option.value) {
+              <button
+                type="button"
+                class="preferences-segment"
+                [class.preferences-segment--active]="preferences.preferences().fontSize === option.value"
+                (click)="setFontSize(option.value)">
+                {{ ts.t(option.labelKey) }}
+              </button>
+            }
+          </div>
+        </div>
+
+        <div class="preferences-field">
+          <label>{{ ts.t('preferences.densityTitle') }}</label>
+          <div class="preferences-segments">
+            @for (option of densityOptions; track option.value) {
+              <button
+                type="button"
+                class="preferences-segment"
+                [class.preferences-segment--active]="preferences.preferences().density === option.value"
+                (click)="setDensity(option.value)">
+                {{ ts.t(option.labelKey) }}
+              </button>
+            }
+          </div>
+        </div>
+
+        <label class="preferences-toggle">
+          <input
+            type="checkbox"
+            [checked]="preferences.preferences().reduceMotion"
+            (change)="setReduceMotion($any($event.target).checked)"
+          />
+          <span></span>
+          <strong>{{ ts.t('preferences.reduceMotion') }}</strong>
+        </label>
+      </section>
+
+      <section class="preferences-section">
+        <div class="preferences-section__head">
+          <h3>{{ ts.t('preferences.dataTitle') }}</h3>
+          <p>{{ ts.t('preferences.dataDesc') }}</p>
+        </div>
+
+        <div class="preferences-choice-grid">
+          @for (option of datasetOptions; track option.value) {
+            <button
+              type="button"
+              class="preferences-choice"
+              [class.preferences-choice--active]="preferences.preferences().datasetMode === option.value"
+              (click)="setDatasetMode(option.value)">
+              <span>{{ ts.t(option.labelKey) }}</span>
+              @if (option.descriptionKey) {
+                <small>{{ ts.t(option.descriptionKey) }}</small>
+              }
+            </button>
+          }
+        </div>
+
+        <div class="preferences-form-grid">
+          <label class="preferences-input">
+            <span>{{ ts.t('preferences.schoolYear') }}</span>
+            <input type="text" [value]="preferences.preferences().schoolYear" (input)="setSchoolYear($event)" inputmode="numeric" />
+          </label>
+
+          <div class="preferences-field">
+            <label>{{ ts.t('preferences.tableRows') }}</label>
+            <div class="preferences-segments preferences-segments--tight">
+              @for (rows of tableRowOptions; track rows) {
+                <button
+                  type="button"
+                  class="preferences-segment"
+                  [class.preferences-segment--active]="preferences.preferences().tableRows === rows"
+                  (click)="setTableRows(rows)">
+                  {{ rows }}
+                </button>
+              }
+            </div>
+          </div>
+        </div>
+
+        <div class="preferences-field">
+          <label>{{ ts.t('preferences.defaultScope') }}</label>
+          <div class="preferences-segments">
+            @for (option of scopeOptions; track option.value) {
+              <button
+                type="button"
+                class="preferences-segment"
+                [class.preferences-segment--active]="preferences.preferences().defaultScope === option.value"
+                (click)="setDefaultScope(option.value)">
+                {{ ts.t(option.labelKey) }}
+              </button>
+            }
+          </div>
+        </div>
+
+        <label class="preferences-toggle">
+          <input
+            type="checkbox"
+            [checked]="preferences.preferences().hideResolved"
+            (change)="setHideResolved($any($event.target).checked)"
+          />
+          <span></span>
+          <strong>{{ ts.t('preferences.hideResolved') }}</strong>
+        </label>
+      </section>
+    </div>
+
+    <footer class="preferences-footer">
+      <button type="button" class="preferences-reset" (click)="preferences.reset()">{{ ts.t('preferences.reset') }}</button>
+      <button type="button" class="preferences-done" (click)="preferences.closePanel()">{{ ts.t('preferences.done') }}</button>
+    </footer>
+  </aside>
+}

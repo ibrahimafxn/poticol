@@ -10,6 +10,7 @@ import { App } from 'supertest/types';
 import { JwtService } from '@nestjs/jwt';
 import { getModelToken } from '@nestjs/mongoose';
 import { Model, Types } from 'mongoose';
+import { MongoMemoryServer } from 'mongodb-memory-server';
 import { AppModule } from './../src/app.module';
 import { UploadService } from './../src/upload/upload.service';
 import { Eleve, EleveDocument } from './../src/eleves/eleve.schema';
@@ -54,6 +55,16 @@ function makeToken(
   );
 }
 
+// Base MongoDB éphémère en mémoire — spec autonome, aucune dépendance externe.
+let mongoServer: MongoMemoryServer;
+beforeAll(async () => {
+  mongoServer = await MongoMemoryServer.create();
+  process.env['MONGO_URI'] = mongoServer.getUri();
+});
+afterAll(async () => {
+  await mongoServer?.stop();
+});
+
 describe('Isolation multi-tenant (e2e)', () => {
   let app: INestApplication<App>;
   let jwtService: JwtService;
@@ -91,11 +102,11 @@ describe('Isolation multi-tenant (e2e)', () => {
     await sectionModel.deleteMany({});
 
     await eleveModel.create({
-      nom: 'Diallo', prenom: 'Awa', ecoleId: ecoleA,
+      nom: 'Diallo', prenom: 'Awa', ecoleId: ecoleA, genre: 'Fille',
       dateNaissance: new Date('2021-03-01'), actif: true,
     });
     await eleveModel.create({
-      nom: 'Koné', prenom: 'Ibrahim', ecoleId: ecoleB,
+      nom: 'Koné', prenom: 'Ibrahim', ecoleId: ecoleB, genre: 'Garçon',
       dateNaissance: new Date('2021-06-15'), actif: true,
     });
 
@@ -172,14 +183,28 @@ describe('Isolation multi-tenant (e2e)', () => {
     });
   });
 
-  // ── 3. ADMIN cross-tenant — doit pouvoir accéder à n'importe quelle école ─
-  describe('ADMIN cross-tenant', () => {
-    it('ADMIN peut interroger les élèves de ecoleB via query param', async () => {
+  // ── 3. ADMIN cloisonné — ne traverse plus les tenants ────────────────────
+  // Le bypass cross-tenant du TenantGuard est désormais réservé au seul
+  // SUPER_ADMIN (concepteur SaaS). Un ADMIN reste contraint à son école.
+  describe('ADMIN cloisonné à son établissement', () => {
+    it('ADMIN ne peut pas interroger les élèves de ecoleB via query param (403)', async () => {
       const token = makeToken(jwtService, ['ADMIN'], { ecoleId: ecoleA.toHexString() });
 
-      // Un ADMIN passe ?ecoleId=ecoleB — doit être autorisé (200 ou 400 DTO, jamais 403)
       const res = await request(app.getHttpServer())
         .get(`/api/v1/eleves?ecoleId=${ecoleB.toHexString()}`)
+        .set('Authorization', `Bearer ${token}`);
+
+      expect(res.status).toBe(403);
+    });
+
+    it('SUPER_ADMIN traverse les tenants — jamais 403 au TenantGuard', async () => {
+      const token = makeToken(jwtService, ['SUPER_ADMIN'], { ecoleId: ecoleA.toHexString() });
+
+      // SUPER_ADMIN n'est pas un rôle autorisé sur /eleves : le RolesGuard
+      // renvoie 403 « rôle insuffisant ». On vérifie ici le contrat du
+      // TenantGuard sur un endpoint qui l'admet — /schools/:id.
+      const res = await request(app.getHttpServer())
+        .get(`/api/v1/schools/${ecoleB.toHexString()}`)
         .set('Authorization', `Bearer ${token}`);
 
       expect(res.status).not.toBe(403);

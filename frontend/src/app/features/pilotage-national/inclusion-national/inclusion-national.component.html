@@ -1,0 +1,117 @@
+<div class="inclusion-wrap">
+  <header class="entete">
+    <div>
+      <h2>Inclusion &amp; vulnérabilité</h2>
+      <p class="sous-titre">
+        Suivi national des élèves en situation de handicap, orphelins,
+        déplacés et à risque de décrochage — indicateurs agrégés et anonymes
+        (engagements Côte d'Ivoire / UNESCO).
+      </p>
+    </div>
+    <button class="btn-recharger" (click)="charger()" [disabled]="loading()">
+      {{ loading() ? 'Chargement…' : '↻ Actualiser' }}
+    </button>
+  </header>
+
+  @if (error()) {
+    <div class="alert-error">{{ error() }}</div>
+  } @else if (data(); as d) {
+    <!-- KPI -->
+    <div class="kpi-grid">
+      <div class="kpi kpi-handicap">
+        <span class="kpi-val">{{ formatCompact(d.handicap.total) }}</span>
+        <span class="kpi-lab">En situation de handicap</span>
+        <span class="kpi-sub">{{ d.handicap.taux }} % des élèves</span>
+      </div>
+      <div class="kpi kpi-orphelin">
+        <span class="kpi-val">{{ formatCompact(d.orphelins.partiel + d.orphelins.total) }}</span>
+        <span class="kpi-lab">Orphelins</span>
+        <span class="kpi-sub">{{ d.orphelins.taux }} % — dont {{ d.orphelins.total }} total</span>
+      </div>
+      <div class="kpi kpi-deplace">
+        <span class="kpi-val">{{ formatCompact(d.deplacement.deplacesInternes + d.deplacement.refugies) }}</span>
+        <span class="kpi-lab">Déplacés / réfugiés</span>
+        <span class="kpi-sub">{{ d.deplacement.taux }} % des élèves</span>
+      </div>
+      <div class="kpi kpi-decrochage">
+        <span class="kpi-val">{{ formatCompact(d.decrochage.surveille + d.decrochage.eleve) }}</span>
+        <span class="kpi-lab">Risque de décrochage</span>
+        <span class="kpi-sub">{{ d.decrochage.eleve }} élevé · {{ d.decrochage.surveille }} à surveiller</span>
+      </div>
+    </div>
+
+    <div class="grid-2">
+      <!-- Handicap par type -->
+      <article class="card">
+        <h3>Handicap par type</h3>
+        @if (d.handicap.parType.length > 0) {
+          <div class="barres">
+            @for (t of d.handicap.parType; track t.type) {
+              <div class="barre-row">
+                <span class="barre-label">{{ typeHandicapLabel[t.type] ?? t.type }}</span>
+                <div class="barre-track">
+                  <div class="barre-fill"
+                       [style.width.%]="(t.count / maxTypeHandicap()) * 100"></div>
+                </div>
+                <span class="barre-val">{{ t.count }}</span>
+              </div>
+            }
+          </div>
+          <p class="note">
+            {{ d.handicap.amenagementRequis }} élève(s) nécessitent des
+            aménagements pédagogiques particuliers (PAI).
+          </p>
+        } @else {
+          <p class="empty">Aucun élève en situation de handicap renseigné.</p>
+        }
+      </article>
+
+      <!-- Prise en charge -->
+      <article class="card">
+        <h3>Prise en charge sociale</h3>
+        <div class="big-stat">
+          <span class="big-val">{{ formatCompact(d.priseEnChargeSociale) }}</span>
+          <span class="big-lab">élève(s) bénéficient d'une aide<br />(bourse, cantine gratuite, kit scolaire)</span>
+        </div>
+        <div class="repartition">
+          <div class="rep-item">
+            <span class="rep-dot dot-handicap"></span>
+            Handicap : {{ d.handicap.total }}
+          </div>
+          <div class="rep-item">
+            <span class="rep-dot dot-orphelin"></span>
+            Orphelins : {{ d.orphelins.partiel + d.orphelins.total }}
+          </div>
+          <div class="rep-item">
+            <span class="rep-dot dot-deplace"></span>
+            Déplacés : {{ d.deplacement.deplacesInternes }} · Réfugiés : {{ d.deplacement.refugies }}
+          </div>
+        </div>
+      </article>
+    </div>
+
+    <!-- Élèves vulnérables par DRENA -->
+    <article class="card">
+      <h3>Élèves vulnérables par DRENA</h3>
+      <p class="card-hint">Élèves cumulant au moins un marqueur de vulnérabilité.</p>
+      @if (d.parRegion.length > 0) {
+        <div class="barres">
+          @for (r of d.parRegion; track r.region) {
+            <div class="barre-row">
+              <span class="barre-label">{{ r.region }}</span>
+              <div class="barre-track">
+                <div class="barre-fill fill-region"
+                     [style.width.%]="(r.count / maxRegion()) * 100"></div>
+              </div>
+              <span class="barre-val">{{ r.count }}</span>
+            </div>
+          }
+        </div>
+      } @else {
+        <p class="empty">Aucune donnée régionale disponible.</p>
+      }
+    </article>
+  } @else if (loading()) {
+    <div class="loading">Chargement des indicateurs d'inclusion…</div>
+  }
+</div>

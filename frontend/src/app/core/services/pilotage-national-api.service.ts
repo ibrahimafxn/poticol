@@ -85,6 +85,22 @@ export interface CarteScolaire {
   };
 }
 
+// ── Inclusion & vulnérabilité ───────────────────────────────────────────────
+export interface InclusionNationale {
+  totalEleves: number;
+  handicap: {
+    total: number;
+    taux: number;
+    parType: Array<{ type: string; count: number }>;
+    amenagementRequis: number;
+  };
+  orphelins: { partiel: number; total: number; taux: number };
+  deplacement: { deplacesInternes: number; refugies: number; taux: number };
+  decrochage: { surveille: number; eleve: number; taux: number };
+  priseEnChargeSociale: number;
+  parRegion: Array<{ region: string; count: number }>;
+}
+
 @Injectable({ providedIn: 'root' })
 export class PilotageNationalApiService {
   private http = inject(HttpClient);
@@ -116,5 +132,9 @@ export class PilotageNationalApiService {
   getCarteScolaire(anneeScol: string) {
     const params = new HttpParams().set('anneeScol', anneeScol);
     return this.http.get<CarteScolaire>(`${this.base}/carte`, { params });
+  }
+
+  getInclusion() {
+    return this.http.get<InclusionNationale>(`${this.base}/inclusion`);
   }
 }

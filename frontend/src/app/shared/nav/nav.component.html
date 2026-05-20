@@ -80,7 +80,7 @@
       @if (isSuperAdmin()) {
         <li>
           <a routerLink="/supervision" routerLinkActive="active">
-            <span class="nav-icon">🛰️</span> Console concepteur — Écoles
+            <span class="nav-icon">🛰️</span> Console institutionnelle — Écoles
           </a>
         </li>
         <li>
@@ -93,8 +93,18 @@
             <span class="nav-icon">👥</span> Utilisateurs (transversal)
           </a>
         </li>
+        <li>
+          <a routerLink="/referentiel-territorial" routerLinkActive="active">
+            <span class="nav-icon">🗂️</span> Référentiel territorial
+          </a>
+        </li>
       }
       @if (isSuperAdmin() || isMena()) {
+        <li>
+          <a routerLink="/alertes" routerLinkActive="active">
+            <span class="nav-icon">🚨</span> Centre de veille
+          </a>
+        </li>
         <li>
           <a routerLink="/connecteur-sige" routerLinkActive="active">
             <span class="nav-icon">🔄</span> Connecteur SIGE
@@ -334,8 +344,13 @@
   <!-- /menu école -->
 
   <!-- Langue -->
-    <button type="button" class="nav-dark-toggle" (click)="toggleLang()">
+  <button type="button" class="nav-dark-toggle" (click)="toggleLang()">
     🌐 {{ ts.langLabel() }}
+  </button>
+
+  <!-- Préférences -->
+  <button type="button" class="nav-dark-toggle" (click)="openPreferences()">
+    ⚙️ {{ ts.t('nav.preferences') }}
   </button>
 
   <!-- Mode sombre -->

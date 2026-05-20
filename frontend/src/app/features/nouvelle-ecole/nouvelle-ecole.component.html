@@ -1,0 +1,186 @@
+<div class="page nouvelle-ecole">
+  <header class="hero">
+    <div>
+      <span class="eyebrow">CONSOLE INSTITUTIONNELLE — ENRÔLEMENT D'ÉTABLISSEMENT</span>
+      <h1>Nouvelle école</h1>
+      <p class="sous-titre">
+        Fiche signalétique conforme au format STATMEN / MENA-CI. L'établissement
+        est créé en statut <strong>« prévalidation pilote »</strong> ; les champs
+        marqués <span class="req-mark">*</span> sont obligatoires.
+      </p>
+    </div>
+  </header>
+
+  @if (error()) {
+    <div class="banner banner-error">{{ error() }}</div>
+  }
+  @if (success()) {
+    <div class="banner banner-success">{{ success() }}</div>
+  }
+
+  <form [formGroup]="form" (ngSubmit)="submit()" class="form-card">
+    <!-- Section 1 — Identité -->
+    <fieldset>
+      <legend>1. Identité de l'établissement</legend>
+      <div class="grid">
+        <label class="field span-2">
+          <span>Nom de l'établissement <span class="req-mark">*</span></span>
+          <input type="text" formControlName="nom" placeholder="Ex : Groupe Scolaire Les Palmiers" />
+          @if (err('nom'); as e) { <small class="err">{{ e }}</small> }
+        </label>
+
+        <label class="field">
+          <span>Ville <span class="req-mark">*</span></span>
+          <input type="text" formControlName="ville" placeholder="Ex : Abidjan" />
+          @if (err('ville'); as e) { <small class="err">{{ e }}</small> }
+        </label>
+
+        <label class="field">
+          <span>Pays</span>
+          <input type="text" formControlName="pays" />
+        </label>
+
+        <label class="field">
+          <span>Type d'établissement <span class="req-mark">*</span></span>
+          <select formControlName="typeEtablissement">
+            @for (o of typeEtablissementOptions; track o.value) {
+              <option [value]="o.value">{{ o.label }}</option>
+            }
+          </select>
+        </label>
+
+        <label class="field">
+          <span>Type de gestion</span>
+          <select formControlName="typeGestion">
+            @for (o of typeGestionOptions; track o.value) {
+              <option [value]="o.value">{{ o.label }}</option>
+            }
+          </select>
+        </label>
+      </div>
+    </fieldset>
+
+    <!-- Section 2 — Rattachement administratif -->
+    <fieldset>
+      <legend>2. Rattachement administratif MENA-CI</legend>
+      @if (referentielVide()) {
+        <p class="hint hint-warn">
+          ⚠️ Le référentiel territorial est vide. Lancez
+          <code>npm run seed:referentiel</code> pour peupler les DRENA et IEPP,
+          ou créez-les depuis la page « Référentiel territorial ».
+        </p>
+      }
+      <div class="grid">
+        <label class="field">
+          <span>DRENA de rattachement</span>
+          <select [value]="drenaSelectionnee()"
+                  (change)="onDrenaChange($any($event.target).value)"
+                  [disabled]="referentielVide()">
+            <option value="">— Sélectionner une DRENA —</option>
+            @for (d of arborescence(); track d._id) {
+              <option [value]="d._id">{{ d.nom }}</option>
+            }
+          </select>
+        </label>
+
+        <label class="field">
+          <span>IEPP de rattachement</span>
+          <select formControlName="ieppId" [disabled]="!drenaSelectionnee()">
+            <option value="">
+              {{ drenaSelectionnee() ? '— Sélectionner un IEPP —' : '— Choisir d\'abord une DRENA —' }}
+            </option>
+            @for (i of ieppsDisponibles(); track i._id) {
+              <option [value]="i._id">{{ i.nom }} ({{ i.code }})</option>
+            }
+          </select>
+        </label>
+
+        <label class="field">
+          <span>Numéro d'agrément MENA</span>
+          <input type="text" formControlName="numeroAgrement" placeholder="Privés uniquement" />
+          @if (err('numeroAgrement'); as e) { <small class="err">{{ e }}</small> }
+        </label>
+      </div>
+      <p class="hint">
+        Le rattachement se fait par l'IEPP : la DRENA en découle automatiquement,
+        ce qui garantit la cohérence hiérarchique. Le numéro d'agrément concerne
+        les établissements privés.
+      </p>
+    </fieldset>
+
+    <!-- Section 3 — Coordonnées -->
+    <fieldset>
+      <legend>3. Coordonnées</legend>
+      <div class="grid">
+        <label class="field span-2">
+          <span>Adresse</span>
+          <input type="text" formControlName="adresse" placeholder="Quartier, repère, BP…" />
+          @if (err('adresse'); as e) { <small class="err">{{ e }}</small> }
+        </label>
+
+        <label class="field">
+          <span>Téléphone</span>
+          <input type="text" formControlName="telephone" placeholder="+225 27 00 00 00 00" />
+          @if (err('telephone'); as e) { <small class="err">{{ e }}</small> }
+        </label>
+      </div>
+    </fieldset>
+
+    <!-- Section 4 — Administrateur -->
+    <fieldset>
+      <legend>4. Administrateur de l'établissement</legend>
+      <div class="grid">
+        <label class="field span-2">
+          <span>Email administrateur <span class="req-mark">*</span></span>
+          <input type="email" formControlName="adminEmail" placeholder="directeur@etablissement.ci" />
+          @if (err('adminEmail'); as e) { <small class="err">{{ e }}</small> }
+        </label>
+      </div>
+
+      <label class="toggle-row">
+        <input type="checkbox"
+               [checked]="creerCompteAdmin()"
+               (change)="toggleCompteAdmin()" />
+        <span>Créer le compte de connexion ADMIN maintenant</span>
+      </label>
+
+      @if (creerCompteAdmin()) {
+        <div class="grid compte-admin">
+          <label class="field">
+            <span>Prénom de l'administrateur</span>
+            <input type="text" formControlName="adminPrenom" placeholder="Ex : Aya" />
+          </label>
+          <label class="field">
+            <span>Nom de l'administrateur</span>
+            <input type="text" formControlName="adminNom" placeholder="Ex : Koné" />
+          </label>
+          <label class="field span-2">
+            <span>Mot de passe initial <span class="req-mark">*</span></span>
+            <input type="text" formControlName="adminPassword"
+                   placeholder="8 caractères minimum" autocomplete="new-password" />
+            @if (err('adminPassword'); as e) { <small class="err">{{ e }}</small> }
+            <small class="hint-inline">
+              À communiquer à l'établissement de manière sécurisée. L'administrateur
+              devra activer la MFA à sa première connexion (rôle sensible).
+            </small>
+          </label>
+        </div>
+      } @else {
+        <p class="hint">
+          Compte non créé : l'établissement existera mais personne ne pourra
+          s'y connecter. Le compte ADMIN devra être provisionné ensuite
+          (console Utilisateurs ou CLI <code>auth-tool</code>).
+        </p>
+      }
+    </fieldset>
+
+    <div class="actions">
+      <button type="button" class="btn-ghost" (click)="annuler()" [disabled]="saving()">
+        Annuler
+      </button>
+      <button type="submit" class="btn-primary" [disabled]="saving()">
+        {{ saving() ? 'Création…' : '🏫  Créer l\'établissement' }}
+      </button>
+    </div>
+  </form>
+</div>
