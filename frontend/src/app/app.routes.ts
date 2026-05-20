@@ -37,6 +37,13 @@ export const routes: Routes = [
       import('./features/supervision/supervision.component').then((m) => m.SupervisionComponent),
   },
   {
+    path: 'nouvelle-ecole',
+    canActivate: [authGuard, rolesGuard],
+    data: { roles: ['SUPER_ADMIN'] },
+    loadComponent: () =>
+      import('./features/nouvelle-ecole/nouvelle-ecole.component').then((m) => m.NouvelleEcoleComponent),
+  },
+  {
     path: 'tableau-de-bord-enseignant',
     canActivate: [authGuard, schoolOnlyGuard],
     loadComponent: () =>

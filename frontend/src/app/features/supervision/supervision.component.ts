@@ -1,5 +1,6 @@
 import { Component, OnInit, computed, inject, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
+import { RouterLink } from '@angular/router';
 import { finalize, forkJoin } from 'rxjs';
 import { AdminApiService, AdminDashboard, SupervisionSchool } from '../../core/services/admin-api.service';
 
@@ -24,7 +25,7 @@ interface ZoneAggregate {
 @Component({
   selector: 'app-supervision',
   standalone: true,
-  imports: [CommonModule],
+  imports: [CommonModule, RouterLink],
   templateUrl: './supervision.component.html',
   styleUrls: ['./supervision.component.scss'],
 })
