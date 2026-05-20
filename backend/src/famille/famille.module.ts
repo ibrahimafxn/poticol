@@ -1,6 +1,7 @@
 import { Module } from '@nestjs/common';
 import { MongooseModule } from '@nestjs/mongoose';
 import { FamilleService } from './famille.service';
+import { EnseignantsImportService } from './enseignants-import.service';
 import { FamilleController, AllParentsController, UsersListController } from './famille.controller';
 import { Eleve, EleveSchema } from '../eleves/eleve.schema';
 import { User, UserSchema } from '../auth/user.schema';
@@ -16,7 +17,7 @@ import { LogsModule } from '../logs/logs.module';
     CryptoModule,
     LogsModule,
   ],
-  providers: [FamilleService],
+  providers: [FamilleService, EnseignantsImportService],
   controllers: [FamilleController, AllParentsController, UsersListController],
 })
 export class FamilleModule {}

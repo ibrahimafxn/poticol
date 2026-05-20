@@ -1,0 +1,160 @@
+<div class="page import-enseignants">
+  <header class="hero">
+    <span class="eyebrow">ONBOARDING — IMPORT EN MASSE</span>
+    <h1>Importer des enseignants</h1>
+    <p class="sous-titre">
+      Créez les comptes de connexion de toute votre équipe pédagogique
+      depuis un fichier Excel. Les mots de passe sont générés
+      automatiquement si vous ne les renseignez pas.
+    </p>
+  </header>
+
+  @if (error()) {
+    <div class="banner banner-error">{{ error() }}</div>
+  }
+
+  <ol class="steps">
+    <li [class.active]="etape() === 'choix'"   [class.done]="etape() !== 'choix'">1. Fichier</li>
+    <li [class.active]="etape() === 'apercu'"  [class.done]="etape() === 'termine'">2. Vérification</li>
+    <li [class.active]="etape() === 'termine'">3. Accès créés</li>
+  </ol>
+
+  <!-- ─── Étape 1 ─────────────────────────────────────────────────────────── -->
+  @if (etape() === 'choix') {
+    <section class="card">
+      <h2>1. Préparez puis déposez votre fichier</h2>
+
+      <div class="modele-bloc">
+        <div>
+          <strong>Pas encore de fichier ?</strong>
+          <p>Téléchargez le modèle Excel — colonnes attendues et exemples inclus.</p>
+        </div>
+        <button class="btn-ghost" (click)="telechargerModele()">⬇ Télécharger le modèle</button>
+      </div>
+
+      <div class="dropzone"
+           [class.survol]="dragSurvol()"
+           (drop)="onDrop($event)"
+           (dragover)="onDragOver($event)"
+           (dragleave)="dragSurvol.set(false)">
+        @if (fichier(); as f) {
+          <p class="fichier-nom">📄 {{ f.name }}</p>
+          <p class="fichier-taille">{{ (f.size / 1024).toFixed(0) }} Ko</p>
+          <button class="btn-lien" (click)="fichier.set(null)">Changer de fichier</button>
+        } @else {
+          <p class="dz-titre">Glissez votre fichier Excel ici</p>
+          <p class="dz-sub">ou</p>
+          <label class="btn-ghost">
+            Parcourir…
+            <input type="file" accept=".xlsx,.xls" hidden (change)="onFichierChoisi($event)" />
+          </label>
+        }
+      </div>
+
+      <div class="actions">
+        <button class="btn-primary" (click)="analyser()" [disabled]="!fichier() || loading()">
+          {{ loading() ? 'Analyse…' : 'Vérifier le fichier →' }}
+        </button>
+      </div>
+    </section>
+  }
+
+  <!-- ─── Étape 2 ─────────────────────────────────────────────────────────── -->
+  @if (etape() === 'apercu' && resultat(); as r) {
+    <section class="card">
+      <h2>2. Vérification — {{ r.total }} ligne(s) analysée(s)</h2>
+
+      <div class="bilan">
+        <div class="pastille ok"><span class="nb">{{ r.valides }}</span><span>compte(s) à créer</span></div>
+        <div class="pastille err" [class.zero]="r.enErreur === 0">
+          <span class="nb">{{ r.enErreur }}</span><span>en erreur</span>
+        </div>
+      </div>
+
+      @if (r.enErreur > 0) {
+        <p class="hint">
+          Les lignes en erreur seront <strong>ignorées</strong>. Corrigez-les
+          dans le fichier puis relancez la vérification, ou poursuivez sans elles.
+        </p>
+        <label class="filtre">
+          <input type="checkbox" [checked]="filtreErreurs()" (change)="filtreErreurs.set(!filtreErreurs())" />
+          N'afficher que les lignes en erreur
+        </label>
+      }
+
+      <div class="table-wrap">
+        <table class="table-import">
+          <thead>
+            <tr><th>Ligne</th><th>Prénom</th><th>Nom</th><th>Email</th><th>Téléphone</th><th>Mot de passe</th><th>État</th></tr>
+          </thead>
+          <tbody>
+            @for (l of lignesAffichees(); track l.ligne) {
+              <tr [class.row-err]="!l.valide">
+                <td>{{ l.ligne }}</td>
+                <td>{{ l.prenom || '—' }}</td>
+                <td>{{ l.nom || '—' }}</td>
+                <td>{{ l.email || '—' }}</td>
+                <td>{{ l.telephone || '—' }}</td>
+                <td>{{ l.motDePasseGenere ? '(généré auto.)' : '(fourni)' }}</td>
+                <td>
+                  @if (l.valide) {
+                    <span class="tag tag-ok">✓ Valide</span>
+                  } @else {
+                    <span class="tag tag-err" [title]="l.erreurs.join(' · ')">✗ {{ l.erreurs.join(' · ') }}</span>
+                  }
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+
+      <div class="actions">
+        <button class="btn-ghost" (click)="recommencer()" [disabled]="loading()">← Changer de fichier</button>
+        <button class="btn-primary" (click)="confirmer()" [disabled]="loading() || r.valides === 0">
+          {{ loading() ? 'Création…' : 'Créer ' + r.valides + ' compte(s) →' }}
+        </button>
+      </div>
+    </section>
+  }
+
+  <!-- ─── Étape 3 ─────────────────────────────────────────────────────────── -->
+  @if (etape() === 'termine' && resultat(); as r) {
+    <section class="card succes">
+      <h2>✅ {{ r.importes }} compte(s) enseignant créé(s)</h2>
+      <p class="resume">
+        Communiquez à chaque enseignant son <strong>email</strong> et son
+        <strong>mot de passe initial</strong> de manière sécurisée. À la
+        première connexion, chacun devra activer la double authentification.
+      </p>
+
+      <div class="acces-bloc">
+        <div class="acces-header">
+          <h3>Identifiants à distribuer</h3>
+          <button class="btn-ghost btn-sm" (click)="copierAcces()">📋 Copier la liste</button>
+        </div>
+        <table class="table-acces">
+          <thead><tr><th>Enseignant</th><th>Email</th><th>Mot de passe</th></tr></thead>
+          <tbody>
+            @for (l of comptesCrees(); track l.email) {
+              <tr>
+                <td>{{ l.prenom }} {{ l.nom }}</td>
+                <td>{{ l.email }}</td>
+                <td><code>{{ l.motDePasse }}</code></td>
+              </tr>
+            }
+          </tbody>
+        </table>
+        <p class="avertissement">
+          ⚠️ Cette liste ne sera plus affichée après avoir quitté la page.
+          Copiez-la maintenant.
+        </p>
+      </div>
+
+      <div class="actions">
+        <button class="btn-ghost" (click)="recommencer()">Importer un autre fichier</button>
+        <button class="btn-primary" (click)="versUtilisateurs()">Voir les utilisateurs →</button>
+      </div>
+    </section>
+  }
+</div>

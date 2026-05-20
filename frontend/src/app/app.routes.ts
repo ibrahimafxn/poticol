@@ -123,6 +123,13 @@ export const routes: Routes = [
       import('./features/import-eleves/import-eleves.component').then((m) => m.ImportElevesComponent),
   },
   {
+    path: 'import-enseignants',
+    canActivate: [authGuard, schoolOnlyGuard, rolesGuard],
+    data: { roles: ['DIRECTEUR', 'ADMIN'] },
+    loadComponent: () =>
+      import('./features/import-enseignants/import-enseignants.component').then((m) => m.ImportEnseignantsComponent),
+  },
+  {
     path: 'eleves',
     canActivate: [authGuard, schoolOnlyGuard],
     children: [

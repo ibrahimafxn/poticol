@@ -1,5 +1,6 @@
 import { Component, inject, signal, computed, OnInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
+import { RouterLink } from '@angular/router';
 import { finalize } from 'rxjs';
 import { UtilisateursApiService, UtilisateurStaff, RoleStaff } from '../../core/services/utilisateurs-api.service';
 import { AuthService } from '../../core/auth/auth.service';
@@ -11,7 +12,7 @@ import { TranslationService } from '../../core/services/translation.service';
 @Component({
   selector: 'app-utilisateurs',
   standalone: true,
-  imports: [CommonModule, PaginationComponent],
+  imports: [CommonModule, RouterLink, PaginationComponent],
   templateUrl: './utilisateurs.component.html',
   styleUrl: './utilisateurs.component.scss',
 })
