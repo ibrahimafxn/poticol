@@ -77,4 +77,26 @@ export class CreateSchoolDto {
   @IsOptional()
   @MaxLength(60)
   regionDrena?: string;
+
+  // ── Compte de connexion ADMIN (facultatif) ────────────────────────────────
+  /**
+   * Si fourni, un compte utilisateur de rôle ADMIN est créé en même temps
+   * que l'école, rattaché à celle-ci (email = adminEmail). Sinon l'école
+   * est créée sans compte de connexion (à provisionner ultérieurement).
+   */
+  @IsString()
+  @IsOptional()
+  @MinLength(8, { message: 'Le mot de passe administrateur doit faire au moins 8 caractères.' })
+  @MaxLength(72)
+  adminPassword?: string;
+
+  @IsString()
+  @IsOptional()
+  @MaxLength(80)
+  adminNom?: string;
+
+  @IsString()
+  @IsOptional()
+  @MaxLength(80)
+  adminPrenom?: string;
 }

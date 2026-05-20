@@ -120,10 +120,42 @@
           @if (err('adminEmail'); as e) { <small class="err">{{ e }}</small> }
         </label>
       </div>
-      <p class="hint">
-        Cet email identifie l'établissement. Le compte de connexion ADMIN devra
-        ensuite être créé séparément (console Utilisateurs ou CLI <code>auth-tool</code>).
-      </p>
+
+      <label class="toggle-row">
+        <input type="checkbox"
+               [checked]="creerCompteAdmin()"
+               (change)="toggleCompteAdmin()" />
+        <span>Créer le compte de connexion ADMIN maintenant</span>
+      </label>
+
+      @if (creerCompteAdmin()) {
+        <div class="grid compte-admin">
+          <label class="field">
+            <span>Prénom de l'administrateur</span>
+            <input type="text" formControlName="adminPrenom" placeholder="Ex : Aya" />
+          </label>
+          <label class="field">
+            <span>Nom de l'administrateur</span>
+            <input type="text" formControlName="adminNom" placeholder="Ex : Koné" />
+          </label>
+          <label class="field span-2">
+            <span>Mot de passe initial <span class="req-mark">*</span></span>
+            <input type="text" formControlName="adminPassword"
+                   placeholder="8 caractères minimum" autocomplete="new-password" />
+            @if (err('adminPassword'); as e) { <small class="err">{{ e }}</small> }
+            <small class="hint-inline">
+              À communiquer à l'établissement de manière sécurisée. L'administrateur
+              devra activer la MFA à sa première connexion (rôle sensible).
+            </small>
+          </label>
+        </div>
+      } @else {
+        <p class="hint">
+          Compte non créé : l'établissement existera mais personne ne pourra
+          s'y connecter. Le compte ADMIN devra être provisionné ensuite
+          (console Utilisateurs ou CLI <code>auth-tool</code>).
+        </p>
+      }
     </fieldset>
 
     <div class="actions">

@@ -73,4 +73,8 @@ export interface CreateSchoolPayload {
   numeroAgrement?: string;
   codeIepp?: string;
   regionDrena?: string;
+  // Compte de connexion ADMIN créé en même temps (facultatif).
+  adminPassword?: string;
+  adminNom?: string;
+  adminPrenom?: string;
 }

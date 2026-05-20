@@ -26,6 +26,9 @@ export class NouvelleEcoleComponent {
   error   = signal<string | null>(null);
   success = signal<string | null>(null);
 
+  /** Pilote l'affichage et la validation des champs du compte ADMIN. */
+  creerCompteAdmin = signal(true);
+
   readonly form = this.fb.group({
     // Identité
     nom:               ['', [Validators.required, Validators.maxLength(160)]],
@@ -45,7 +48,26 @@ export class NouvelleEcoleComponent {
     numeroAgrement: ['', [Validators.maxLength(60)]],
     codeIepp:       ['', [Validators.maxLength(40)]],
     regionDrena:    [''],
+
+    // Compte de connexion ADMIN (créé en même temps si activé)
+    adminPassword: ['', [Validators.required, Validators.minLength(8), Validators.maxLength(72)]],
+    adminNom:      ['', [Validators.maxLength(80)]],
+    adminPrenom:   ['', [Validators.maxLength(80)]],
   });
+
+  /** Active/désactive les validateurs du mot de passe selon la case à cocher. */
+  toggleCompteAdmin(): void {
+    const next = !this.creerCompteAdmin();
+    this.creerCompteAdmin.set(next);
+    const pwd = this.form.get('adminPassword');
+    if (next) {
+      pwd?.addValidators([Validators.required, Validators.minLength(8)]);
+    } else {
+      pwd?.clearValidators();
+      pwd?.setValue('');
+    }
+    pwd?.updateValueAndValidity();
+  }
 
   /** Catalogue MENA-CI — listes déroulantes du formulaire. */
   readonly typeEtablissementOptions = [
@@ -97,17 +119,29 @@ export class NouvelleEcoleComponent {
     this.success.set(null);
 
     // On ne transmet pas les champs vides — le backend les laisse à null.
-    const raw = this.form.value as Record<string, string | null | undefined>;
+    const raw = { ...this.form.value } as Record<string, string | null | undefined>;
+    // Si la création du compte ADMIN est désactivée, on purge ses champs.
+    if (!this.creerCompteAdmin()) {
+      delete raw['adminPassword'];
+      delete raw['adminNom'];
+      delete raw['adminPrenom'];
+    }
     const payload: CreateSchoolPayload = Object.fromEntries(
       Object.entries(raw).filter(([, v]) => v !== '' && v !== null && v !== undefined),
     ) as unknown as CreateSchoolPayload;
 
+    const compteCree = this.creerCompteAdmin();
     this.api.createSchool(payload)
       .pipe(finalize(() => this.saving.set(false)))
       .subscribe({
         next: (ecole) => {
-          this.success.set(`✓ Établissement "${ecole.nom}" créé. Statut initial : trial (30 jours).`);
-          setTimeout(() => void this.router.navigate(['/supervision']), 1500);
+          this.success.set(
+            `✓ Établissement "${ecole.nom}" créé (statut trial, 30 jours).`
+            + (compteCree
+              ? ` Compte ADMIN "${payload.adminEmail}" actif — connexion possible immédiatement.`
+              : ' Aucun compte de connexion créé — à provisionner ensuite.'),
+          );
+          setTimeout(() => void this.router.navigate(['/supervision']), 2200);
         },
         error: (err) => {
           const message = err?.error?.message;

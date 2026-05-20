@@ -29,15 +29,57 @@ export class SchoolsService {
   ) {}
 
   // ── Admin : création directe ─────────────────────────────────────────────
+  /**
+   * Crée un établissement. Si `dto.adminPassword` est fourni, crée
+   * également le compte de connexion ADMIN rattaché à l'école dans la
+   * foulée (email = adminEmail). L'opération est best-effort cohérente :
+   * si le compte ne peut être créé, l'école est supprimée pour ne pas
+   * laisser d'établissement orphelin.
+   */
   async create(dto: CreateSchoolDto): Promise<SchoolDocument> {
-    const exists = await this.schoolModel.findOne({ adminEmail: dto.adminEmail.toLowerCase() });
+    const adminEmail = dto.adminEmail.toLowerCase();
+
+    const exists = await this.schoolModel.findOne({ adminEmail });
     if (exists) throw new ConflictException('Un établissement existe déjà pour cet email admin');
 
-    return this.schoolModel.create({
-      ...dto,
-      adminEmail: dto.adminEmail.toLowerCase(),
+    // Si on doit créer le compte, on refuse d'avancer si l'email est déjà pris.
+    if (dto.adminPassword) {
+      const userExists = await this.userModel.findOne({ email: adminEmail });
+      if (userExists) {
+        throw new ConflictException('Un compte utilisateur existe déjà pour cet email.');
+      }
+    }
+
+    // Champs école uniquement — on retire les champs du compte admin.
+    const { adminPassword, adminNom, adminPrenom, ...ecoleFields } = dto;
+
+    const ecole = await this.schoolModel.create({
+      ...ecoleFields,
+      adminEmail,
       statut: 'trial',
+      adminCompteActif: !!adminPassword,
     });
+
+    if (adminPassword) {
+      try {
+        const passwordHash = await hash(adminPassword, SALT_ROUNDS);
+        await this.userModel.create({
+          email:     adminEmail,
+          passwordHash,
+          roles:     [Role.ADMIN],
+          ecoleId:   ecole._id.toString(),
+          nom:       adminNom ?? null,
+          prenom:    adminPrenom ?? null,
+          mfaSecret: null,
+        });
+      } catch (err) {
+        // Rollback : pas d'école orpheline sans compte.
+        await this.schoolModel.deleteOne({ _id: ecole._id });
+        throw err;
+      }
+    }
+
+    return ecole;
   }
 
   // ── Inscription publique ─────────────────────────────────────────────────
