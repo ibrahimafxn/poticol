@@ -4,9 +4,11 @@
  *
  * Usage :
  *   npx ts-node -r tsconfig-paths/register scripts/seed-demo-mena.ts
- *   npx ts-node -r tsconfig-paths/register scripts/seed-demo-mena.ts --clean
+ *   npx ts-node -r tsconfig-paths/register scripts/seed-demo-mena.ts --no-clean
  *
- * Le flag --clean efface toutes les collections concernées avant de regénérer.
+ * Le seed efface TOUJOURS les collections concernées avant de regénérer
+ * (un jeu de démo doit pouvoir être relancé sans collision d'index unique).
+ * Le flag --no-clean désactive ce nettoyage — à réserver à une base vide.
  * À NE JAMAIS lancer en production. Vérifiez votre MONGO_URI avant exécution.
  */
 import 'dotenv/config';
@@ -14,7 +16,7 @@ import mongoose, { Types } from 'mongoose';
 import { hash } from 'bcryptjs';
 
 const MONGO_URI = process.env.MONGO_URI ?? 'mongodb://localhost:27017/doniso';
-const CLEAN     = process.argv.includes('--clean');
+const CLEAN     = !process.argv.includes('--no-clean');
 
 if (process.env.NODE_ENV === 'production') {
   console.error('⛔  Refus d\'exécution : NODE_ENV=production. Ce script écrit des données fictives.');
@@ -310,7 +312,9 @@ async function seed(): Promise<void> {
       mongoose.connection.db?.collection('schools').deleteMany({}),
       mongoose.connection.db?.collection('sections').deleteMany({}),
       mongoose.connection.db?.collection('eleves').deleteMany({}),
-      mongoose.connection.db?.collection('users').deleteMany({}),
+      // On préserve les comptes SUPER_ADMIN (concepteur) — ils ne font pas
+      // partie du jeu de démo et doivent survivre à un re-seed.
+      mongoose.connection.db?.collection('users').deleteMany({ roles: { $ne: 'SUPER_ADMIN' } }),
       mongoose.connection.db?.collection('evaluations').deleteMany({}),
       mongoose.connection.db?.collection('frais').deleteMany({}),
       mongoose.connection.db?.collection('paiements').deleteMany({}),
