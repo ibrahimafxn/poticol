@@ -1,4 +1,4 @@
-import { Component, inject, signal, OnInit, OnDestroy, ElementRef, HostListener } from '@angular/core';
+import { Component, computed, inject, signal, OnInit, OnDestroy, ElementRef, HostListener } from '@angular/core';
 import { RouterLink, RouterLinkActive, Router } from '@angular/router';
 import { CommonModule } from '@angular/common';
 import { AuthService } from '../../core/auth/auth.service';
@@ -6,6 +6,7 @@ import { UnreadMessagesService } from '../../core/services/unread-messages.servi
 import { AgendaBadgeService } from '../../core/services/agenda-badge.service';
 import { TranslationService } from '../../core/services/translation.service';
 import { NotificationsApiService } from '../../core/services/notifications-api.service';
+import { PreferencesService } from '../../core/services/preferences.service';
 
 const ROLE_I18N_KEYS: Record<string, string> = {
   ADMIN:             'roles.admin',
@@ -19,7 +20,7 @@ const ROLE_TUTELLE_LABELS: Record<string, string> = {
   SUPERVISEUR_MENA:  'Cabinet Ministériel MENA-CI',
   SUPERVISEUR_DRENA: 'Direction Régionale (DRENA)',
   SUPERVISEUR_IEPP:  'Inspection (IEPP)',
-  SUPER_ADMIN:       'Concepteur Doniso (Éditeur SaaS)',
+  SUPER_ADMIN:       'Administration plateforme Doniso',
 };
 
 @Component({
@@ -35,13 +36,14 @@ export class NavComponent implements OnInit, OnDestroy {
   private agendaBadge     = inject(AgendaBadgeService);
   private notifApi        = inject(NotificationsApiService);
   private router          = inject(Router);
+  readonly preferences    = inject(PreferencesService);
   readonly ts             = inject(TranslationService);
 
   readonly agendaBadgeCount  = this.agendaBadge.count;
   readonly notifCount        = this.notifApi.unreadCount;
 
   navOpen  = signal(this.isDesktopViewport());
-  darkMode = signal(localStorage.getItem('darkMode') === '1');
+  darkMode = computed(() => ['dark', 'contrast'].includes(this.preferences.effectiveTheme()));
 
   toggleNav(): void  { this.navOpen.update(v => !v); }
   closeNav(): void   { this.navOpen.set(false); }
@@ -52,10 +54,11 @@ export class NavComponent implements OnInit, OnDestroy {
   }
 
   toggleDark(): void {
-    const next = !this.darkMode();
-    this.darkMode.set(next);
-    localStorage.setItem('darkMode', next ? '1' : '0');
-    document.documentElement.classList.toggle('dark', next);
+    this.preferences.toggleTheme();
+  }
+
+  openPreferences(): void {
+    this.preferences.openPanel();
   }
 
   // Horloge
@@ -100,13 +103,12 @@ export class NavComponent implements OnInit, OnDestroy {
   isStaff(): boolean            { return !this.isParent(); }
   isSuperviseur(): boolean      { return this.auth.hasRole('SUPERVISEUR_IEPP') || this.auth.hasRole('SUPERVISEUR_DRENA'); }
   isMena(): boolean             { return this.auth.hasRole('SUPERVISEUR_MENA'); }
-  /** Concepteur / éditeur SaaS Doniso — accès console multi-tenant. */
+  /** Administration plateforme Doniso — accès console multi-tenant. */
   isSuperAdmin(): boolean       { return this.auth.hasRole('SUPER_ADMIN'); }
   /** Autorité de tutelle ou éditeur — pas attaché à une école. */
   isTutelle(): boolean          { return this.isMena() || this.isSuperviseur() || this.isSuperAdmin(); }
 
   ngOnInit(): void {
-    document.documentElement.classList.toggle('dark', this.darkMode());
     this.tickClock();
     this.clockInterval = setInterval(() => this.tickClock(), 1000);
     this.loadUnread();

@@ -8,46 +8,122 @@
 
 /* ---------- Variables ---------- */
 :root {
-  /* Palette "Soleil & Ardoise" – maternelles françaises */
-  --color-primary:       #4f46e5;   /* Indigo chaud */
-  --color-primary-dark:  #3730a3;
-  --color-primary-light: #eef2ff;
-  --color-accent:        #f59e0b;   /* Ambre soleil */
-  --color-accent-light:  #fef3c7;
-  --color-secondary:     #10b981;   /* Vert émeraude */
+  /* Palette Doniso institutionnelle */
+  --color-primary:       #0f5f46;
+  --color-primary-dark:  #0a3f31;
+  --color-primary-light: #e7f3ee;
+  --color-accent:        #f58220;
+  --color-accent-light:  #fff4e8;
+  --color-secondary:     #1d70b8;
   --color-danger:        #ef4444;
   --color-danger-dark:   #b91c1c;
   --color-warning:       #f59e0b;
   --color-success:       #10b981;
-  --color-text:          #1e1b4b;   /* Indigo très sombre */
-  --color-text-light:    #6b7280;
-  --color-border:        #e5e7eb;
-  --color-bg:            #f5f3ff;   /* Lavande très douce */
+  --color-text:          #17231f;
+  --color-text-light:    #65736e;
+  --color-border:        #ded8cb;
+  --color-bg:            #f6f4ef;
   --color-surface:       #ffffff;
-  --color-nav-bg:        #1e1b4b;
-  --color-nav-text:      #ede9fe;
+  --color-nav-bg:        #10271f;
+  --color-nav-bg-strong: #174333;
+  --color-nav-text:      #eef8f2;
   /* Couleurs sections */
   --color-ps:            #3b82f6;   /* Petite Section – bleu ciel */
   --color-ms:            #10b981;   /* Moyenne Section – vert */
   --color-gs:            #f59e0b;   /* Grande Section – ambre */
   --nav-width:           280px;
-  --radius:              12px;
-  --radius-lg:           16px;
-  --shadow:              0 2px 12px rgba(79,70,229,.08);
-  --shadow-md:           0 4px 20px rgba(79,70,229,.12);
+  --radius:              8px;
+  --radius-lg:           8px;
+  --shadow:              0 2px 12px rgba(15,95,70,.08);
+  --shadow-md:           0 4px 20px rgba(15,95,70,.12);
   --font:                'Poppins', system-ui, -apple-system, sans-serif;
   --mobile-bottom-nav-height: 5.25rem;
+  --ui-control-height:   2.65rem;
+  --ui-card-padding:     1.25rem;
+  --ui-table-cell-y:     0.6rem;
+  --ui-table-cell-x:     0.85rem;
+  --app-main-padding:    1.25rem 1.5rem 3rem 1rem;
 }
 
 /* Dark mode overrides */
-html.dark {
-  --color-text:          #e8e6ff;
-  --color-text-light:    #9ca3af;
-  --color-border:        #312e6a;
-  --color-bg:            #0f0e1a;
-  --color-surface:       #1a1828;
-  --color-primary-light: #1e1b4b;
-  --color-accent-light:  #2d2408;
+html[data-accent='school'] {
+  --color-primary:       #0f766e;
+  --color-primary-dark:  #115e59;
+  --color-primary-light: #e6f5f3;
+  --color-secondary:     #2563eb;
+  --color-nav-bg:        #0d2d2b;
+  --color-nav-bg-strong: #0d9488;
+}
+
+html[data-accent='family'] {
+  --color-primary:       #6d28d9;
+  --color-primary-dark:  #4c1d95;
+  --color-primary-light: #f3ecff;
+  --color-accent:        #db2777;
+  --color-accent-light:  #fdf2f8;
+  --color-secondary:     #0ea5e9;
+  --color-nav-bg:        #21143d;
+  --color-nav-bg-strong: #6d28d9;
+}
+
+html[data-accent='ministere'] {
+  --color-primary:       #0b5d3b;
+  --color-primary-dark:  #073f2a;
+  --color-primary-light: #e7f4ed;
+  --color-accent:        #c46a18;
+  --color-accent-light:  #fff1e3;
+  --color-secondary:     #0c4f7d;
+  --color-nav-bg:        #092d22;
+  --color-nav-bg-strong: #0b5d3b;
+}
+
+html.dark,
+html[data-theme='dark'] {
+  --color-text:          #edf7f2;
+  --color-text-light:    #a8b6b1;
+  --color-border:        #28463a;
+  --color-bg:            #0d1714;
+  --color-surface:       #14231e;
+  --color-primary-light: #17382c;
+  --color-accent-light:  #3a2917;
+  --color-nav-bg:        #07110f;
+  --color-nav-bg-strong: #123326;
+}
+
+html.contrast,
+html[data-theme='contrast'] {
+  --color-primary:       #ffd23f;
+  --color-primary-dark:  #ffffff;
+  --color-primary-light: #222222;
+  --color-accent:        #00d1ff;
+  --color-accent-light:  #111111;
+  --color-secondary:     #00ff85;
+  --color-danger:        #ff5a5f;
+  --color-text:          #ffffff;
+  --color-text-light:    #f5f5f5;
+  --color-border:        #ffffff;
+  --color-bg:            #000000;
+  --color-surface:       #111111;
+  --color-nav-bg:        #000000;
+  --color-nav-bg-strong: #141414;
+  --shadow:              none;
+  --shadow-md:           none;
+}
+
+html[data-density='comfortable'] {
+  --ui-control-height: 3rem;
+  --ui-card-padding: 1.45rem;
+  --ui-table-cell-y: 0.78rem;
+  --ui-table-cell-x: 1rem;
+  --app-main-padding: 1.45rem 1.65rem 3.2rem 1.2rem;
+}
+
+html[data-density='compact'] {
+  --ui-control-height: 2.25rem;
+  --ui-card-padding: 0.9rem;
+  --ui-table-cell-y: 0.42rem;
+  --ui-table-cell-x: 0.65rem;
+  --app-main-padding: 0.9rem 1.1rem 2.4rem 0.8rem;
 }
 
 html.dark body { background: var(--color-bg); color: var(--color-text); }
@@ -68,7 +144,7 @@ html.dark .eleves-section-group { background: var(--color-surface); border-color
 html.dark input,
 html.dark select,
 html.dark textarea {
-  background: #1a1828;
+  background: var(--color-surface);
   color: var(--color-text);
   border-color: var(--color-border);
 }
@@ -76,14 +152,36 @@ html.dark textarea {
 html.dark input::placeholder { color: var(--color-text-light); }
 
 html.dark .btn-secondary {
-  background: #1a1828;
+  background: var(--color-surface);
   color: var(--color-text);
   border: 1px solid var(--color-border);
 }
 
-html.dark table th { background: #1e1b4b; }
-html.dark table tr:nth-child(even) { background: #16142a; }
-html.dark table tr:hover { background: #1e1b4b; }
+html.dark table th {
+  background: color-mix(in srgb, var(--color-surface) 78%, var(--color-primary));
+}
+
+html.dark table tr:nth-child(even) {
+  background: color-mix(in srgb, var(--color-surface) 88%, var(--color-bg));
+}
+
+html.dark table tr:hover {
+  background: color-mix(in srgb, var(--color-surface) 74%, var(--color-primary));
+}
+
+html[data-font-size='small'] { font-size: 15px; }
+html[data-font-size='normal'] { font-size: 16px; }
+html[data-font-size='large'] { font-size: 17px; }
+html[data-font-size='xlarge'] { font-size: 18px; }
+
+html.reduce-motion *,
+html.reduce-motion *::before,
+html.reduce-motion *::after {
+  animation-duration: 0.01ms !important;
+  animation-iteration-count: 1 !important;
+  scroll-behavior: auto !important;
+  transition-duration: 0.01ms !important;
+}
 
 /* ---------- Reset ---------- */
 *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
@@ -156,7 +254,7 @@ app-nav {
 
 main {
   flex: 1;
-  padding: 1.25rem 1.5rem 3rem 1rem;
+  padding: var(--app-main-padding);
   overflow: visible;
   min-width: 0;
 }
@@ -165,14 +263,14 @@ main {
 .main-nav {
   width: var(--nav-width);
   min-height: 100vh;
-  background: linear-gradient(180deg, #1e1b4b 0%, #312e81 55%, #1e1b4b 100%);
+  background: linear-gradient(180deg, var(--color-nav-bg) 0%, var(--color-nav-bg-strong) 55%, var(--color-nav-bg) 100%);
   display: flex;
   flex-direction: column;
   position: fixed;
   top: 0; left: 0; bottom: 0;
   z-index: 100;
   overflow-y: auto;
-  box-shadow: 4px 0 24px rgba(79,70,229,.18);
+  box-shadow: 4px 0 24px color-mix(in srgb, var(--color-primary) 24%, transparent);
   transition: transform 0.28s cubic-bezier(0.4, 0, 0.2, 1);
 }
 
@@ -465,6 +563,7 @@ button, .btn-primary, .btn-secondary, .btn-danger, .btn-sm {
   background: var(--color-primary);
   color: #fff;
   padding: 0.55rem 1.25rem;
+  min-height: var(--ui-control-height);
   font-size: 0.9rem;
 
   &:hover:not(:disabled) { background: var(--color-primary-dark); }
@@ -474,6 +573,7 @@ button, .btn-primary, .btn-secondary, .btn-danger, .btn-sm {
   background: #fff;
   color: var(--color-text);
   padding: 0.55rem 1.25rem;
+  min-height: var(--ui-control-height);
   font-size: 0.9rem;
   border: 1px solid var(--color-border);
 
@@ -484,6 +584,7 @@ button, .btn-primary, .btn-secondary, .btn-danger, .btn-sm {
   background: var(--color-danger);
   color: #fff;
   padding: 0.55rem 1.25rem;
+  min-height: var(--ui-control-height);
   font-size: 0.9rem;
 
   &:hover:not(:disabled) { background: var(--color-danger-dark); }
@@ -508,7 +609,7 @@ button, .btn-primary, .btn-secondary, .btn-danger, .btn-sm {
   background: var(--color-surface);
   border-radius: var(--radius);
   box-shadow: var(--shadow);
-  padding: 1.25rem 1.5rem;
+  padding: var(--ui-card-padding);
   margin-bottom: 1.5rem;
 }
 
@@ -533,6 +634,7 @@ button, .btn-primary, .btn-secondary, .btn-danger, .btn-sm {
   select,
   textarea {
     width: 100%;
+    min-height: var(--ui-control-height);
     padding: 0.5rem 0.75rem;
     border: 1px solid var(--color-border);
     border-radius: var(--radius);
@@ -545,13 +647,13 @@ button, .btn-primary, .btn-secondary, .btn-danger, .btn-sm {
     &:focus {
       outline: none;
       border-color: var(--color-primary);
-      box-shadow: 0 0 0 3px rgba(79,70,229,.15);
+      box-shadow: 0 0 0 3px color-mix(in srgb, var(--color-primary) 16%, transparent);
     }
 
     &:disabled { background: #f5f5f5; color: var(--color-text-light); }
   }
 
-  textarea { resize: vertical; min-height: 100px; }
+  textarea { resize: vertical; min-height: calc(var(--ui-control-height) * 2.4); }
 
   select { cursor: pointer; }
 }
@@ -571,6 +673,49 @@ button, .btn-primary, .btn-secondary, .btn-danger, .btn-sm {
   gap: 0.75rem;
   margin-top: 1.25rem;
   align-items: center;
+}
+
+/* ---------- Preferences application layer ---------- */
+.card,
+.user-card,
+.eleve-card,
+.section-card,
+.message-item,
+.kpi-card,
+.synth-kpi-card,
+.page-container,
+.search-row,
+.filter-tabs {
+  border-radius: var(--radius);
+}
+
+.card,
+.user-card,
+.eleve-card,
+.section-card,
+.message-item,
+.kpi-card,
+.synth-kpi-card {
+  box-shadow: var(--shadow);
+}
+
+table th,
+table td {
+  padding: var(--ui-table-cell-y) var(--ui-table-cell-x);
+}
+
+html[data-density='compact'] .nav-list a {
+  padding-block: 0.5rem;
+  font-size: 0.82rem;
+}
+
+html[data-density='comfortable'] .nav-list a {
+  padding-block: 0.78rem;
+}
+
+html[data-theme='contrast'] a,
+html[data-theme='contrast'] .nav-list a.active {
+  text-decoration: underline;
 }
 
 /* ---------- State messages ---------- */

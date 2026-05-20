@@ -4,6 +4,23 @@ Plateforme numérique de gestion scolaire (ENT) pour les établissements présco
 
 ---
 
+## Dossier ministère
+
+Documents prêts pour cadrer un échange avec le Ministère de l'Éducation Nationale et de l'Alphabétisation de Côte d'Ivoire :
+
+- [`CHECKLIST_MINISTERE.md`](CHECKLIST_MINISTERE.md) — tableau de bord de préparation du rendez-vous
+- [`ministere/note-ministerielle-doniso.md`](ministere/note-ministerielle-doniso.md) — note courte de décision
+- [`ministere/plan-pilote-mena-ci.md`](ministere/plan-pilote-mena-ci.md) — pilote limité, mesurable et réversible
+- [`ministere/dossier-conformite-artci.md`](ministere/dossier-conformite-artci.md) — trame conformité données enfants / ARTCI
+- [`ministere/interop-sige-statmen.md`](ministere/interop-sige-statmen.md) — mapping de travail SIGE / STATMEN
+- [`ministere/script-demo-ministere.md`](ministere/script-demo-ministere.md) — scénario de démonstration 8 à 10 minutes
+- [`ministere/deck-ministre-doniso.md`](ministere/deck-ministre-doniso.md) — support de présentation slide par slide
+- [`ministere/deck-ministre-doniso.pptx`](ministere/deck-ministre-doniso.pptx) — version PowerPoint du support
+
+Positionnement à tenir : Doniso ne remplace pas le SIGE. Doniso fiabilise la donnée produite dans les établissements pour mieux alimenter le pilotage local, territorial et national.
+
+---
+
 ## Fonctionnalités principales
 
 ### Gestion scolaire

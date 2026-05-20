@@ -32,34 +32,56 @@
     <div class="severite-grid">
       <button class="sev-card sev-critique"
               [class.actif]="filtreSeverite() === 'critique'"
-              (click)="filtreSeverite.set(filtreSeverite() === 'critique' ? 'tous' : 'critique')">
+              (click)="selectionnerSeverite('critique')">
         <span class="sev-nb">{{ r.parSeverite.critique }}</span>
         <span class="sev-lab">🔴 Critiques</span>
       </button>
       <button class="sev-card sev-avert"
               [class.actif]="filtreSeverite() === 'avertissement'"
-              (click)="filtreSeverite.set(filtreSeverite() === 'avertissement' ? 'tous' : 'avertissement')">
+              (click)="selectionnerSeverite('avertissement')">
         <span class="sev-nb">{{ r.parSeverite.avertissement }}</span>
         <span class="sev-lab">🟠 Avertissements</span>
       </button>
       <button class="sev-card sev-info"
               [class.actif]="filtreSeverite() === 'info'"
-              (click)="filtreSeverite.set(filtreSeverite() === 'info' ? 'tous' : 'info')">
+              (click)="selectionnerSeverite('info')">
         <span class="sev-nb">{{ r.parSeverite.info }}</span>
         <span class="sev-lab">🔵 Informations</span>
       </button>
-      <div class="sev-card sev-total">
+      <button class="sev-card sev-total"
+              [class.actif]="filtresTous()"
+              (click)="reinitialiserFiltres()">
         <span class="sev-nb">{{ r.total }}</span>
         <span class="sev-lab">Total anomalies</span>
-      </div>
+      </button>
     </div>
 
     <!-- Suivi du traitement -->
     <div class="statut-barre">
-      <span class="statut-chip chip-active">{{ r.parStatut.actives }} active(s)</span>
-      <span class="statut-chip chip-acq">{{ r.parStatut.acquittees }} acquittée(s)</span>
-      <span class="statut-chip chip-res">{{ r.parStatut.resolues }} résolue(s)</span>
-      <span class="statut-chip chip-ign">{{ r.parStatut.ignorees }} ignorée(s)</span>
+      <button type="button"
+              class="statut-chip chip-active"
+              [class.actif]="filtreStatut() === 'active'"
+              (click)="selectionnerStatut('active')">
+        {{ r.parStatut.actives }} active(s)
+      </button>
+      <button type="button"
+              class="statut-chip chip-acq"
+              [class.actif]="filtreStatut() === 'acquittee'"
+              (click)="selectionnerStatut('acquittee')">
+        {{ r.parStatut.acquittees }} acquittée(s)
+      </button>
+      <button type="button"
+              class="statut-chip chip-res"
+              [class.actif]="filtreStatut() === 'resolue'"
+              (click)="selectionnerStatut('resolue')">
+        {{ r.parStatut.resolues }} résolue(s)
+      </button>
+      <button type="button"
+              class="statut-chip chip-ign"
+              [class.actif]="filtreStatut() === 'ignoree'"
+              (click)="selectionnerStatut('ignoree')">
+        {{ r.parStatut.ignorees }} ignorée(s)
+      </button>
       <label class="toggle-traitees">
         <input type="checkbox"
                [checked]="masquerTraitees()"
@@ -70,22 +92,29 @@
 
     <!-- Filtre par catégorie -->
     <nav class="cat-filtres">
-      <button [class.actif]="filtreCategorie() === 'tous'" (click)="filtreCategorie.set('tous')">
+      <button [class.actif]="filtreCategorie() === 'tous'" (click)="selectionnerCategorie('tous')">
         Toutes catégories
       </button>
-      <button [class.actif]="filtreCategorie() === 'saas'" (click)="filtreCategorie.set('saas')">
+      <button [class.actif]="filtreCategorie() === 'saas'" (click)="selectionnerCategorie('saas')">
         Cycle de vie ({{ r.parCategorie.saas }})
       </button>
-      <button [class.actif]="filtreCategorie() === 'pedagogique'" (click)="filtreCategorie.set('pedagogique')">
+      <button [class.actif]="filtreCategorie() === 'pedagogique'" (click)="selectionnerCategorie('pedagogique')">
         Pédagogie ({{ r.parCategorie.pedagogique }})
       </button>
-      <button [class.actif]="filtreCategorie() === 'couverture'" (click)="filtreCategorie.set('couverture')">
+      <button [class.actif]="filtreCategorie() === 'couverture'" (click)="selectionnerCategorie('couverture')">
         Couverture ({{ r.parCategorie.couverture }})
       </button>
-      <button [class.actif]="filtreCategorie() === 'financier'" (click)="filtreCategorie.set('financier')">
+      <button [class.actif]="filtreCategorie() === 'financier'" (click)="selectionnerCategorie('financier')">
         Financier ({{ r.parCategorie.financier }})
       </button>
     </nav>
+
+    @if (resumeFiltres(); as resume) {
+      <div class="filtre-resume">
+        <span>{{ anomaliesFiltrees().length }} anomalie(s) affichée(s) — {{ resume }}</span>
+        <button type="button" (click)="reinitialiserFiltres()">Tout afficher</button>
+      </div>
+    }
 
     <!-- Liste -->
     @if (anomaliesFiltrees().length > 0) {

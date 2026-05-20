@@ -327,8 +327,18 @@ export class PilotageNationalService {
       _id: string | null; nbEnseignants: number;
     }>([
       { $match: { roles: Role.ENSEIGNANT, ecoleId: { $exists: true, $ne: null } } },
+      { $addFields: {
+          ecoleObjectId: {
+            $convert: {
+              input: '$ecoleId',
+              to: 'objectId',
+              onError: null,
+              onNull: null,
+            },
+          },
+      } },
       { $lookup: {
-          from: 'schools', localField: 'ecoleId', foreignField: '_id', as: 'ec',
+          from: 'schools', localField: 'ecoleObjectId', foreignField: '_id', as: 'ec',
       } },
       { $unwind: '$ec' },
       { $group: { _id: '$ec.regionDrena', nbEnseignants: { $sum: 1 } } },

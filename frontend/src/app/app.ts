@@ -10,12 +10,13 @@ import { FooterComponent } from './shared/footer/footer.component';
 import { ToastComponent } from './shared/toast/toast.component';
 import { BottomNavComponent } from './shared/bottom-nav/bottom-nav.component';
 import { OfflineBannerComponent } from './shared/offline-banner/offline-banner.component';
+import { PreferencesPanelComponent } from './shared/preferences-panel/preferences-panel.component';
 import { environment } from '../environments/environment';
 
 @Component({
   selector: 'app-root',
   standalone: true,
-  imports: [RouterOutlet, NavComponent, ConfirmModalComponent, ParentHeroComponent, StaffHeroComponent, FooterComponent, ToastComponent, BottomNavComponent, OfflineBannerComponent],
+  imports: [RouterOutlet, NavComponent, ConfirmModalComponent, ParentHeroComponent, StaffHeroComponent, FooterComponent, ToastComponent, BottomNavComponent, OfflineBannerComponent, PreferencesPanelComponent],
   templateUrl: './app.html',
   styleUrl: './app.scss',
 })

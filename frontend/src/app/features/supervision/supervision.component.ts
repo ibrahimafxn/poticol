@@ -218,7 +218,7 @@ export class SupervisionComponent implements OnInit {
   schoolStatusLabel(status: string): string {
     const labels: Record<string, string> = {
       active: 'Actif',
-      trial: 'Essai',
+      trial: 'Prévalidation',
       suspended: 'Suspendu',
     };
     return labels[status] ?? status;

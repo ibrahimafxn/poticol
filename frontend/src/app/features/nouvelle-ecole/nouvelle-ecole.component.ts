@@ -159,7 +159,7 @@ export class NouvelleEcoleComponent implements OnInit {
       .subscribe({
         next: (ecole) => {
           this.success.set(
-            `✓ Établissement "${ecole.nom}" créé (statut trial, 30 jours).`
+            `✓ Établissement "${ecole.nom}" créé en prévalidation pilote.`
             + (compteCree
               ? ` Compte ADMIN "${payload.adminEmail}" actif — connexion possible immédiatement.`
               : ' Aucun compte de connexion créé — à provisionner ensuite.'),

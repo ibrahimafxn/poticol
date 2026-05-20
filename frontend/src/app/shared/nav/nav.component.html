@@ -344,8 +344,13 @@
   <!-- /menu école -->
 
   <!-- Langue -->
-    <button type="button" class="nav-dark-toggle" (click)="toggleLang()">
+  <button type="button" class="nav-dark-toggle" (click)="toggleLang()">
     🌐 {{ ts.langLabel() }}
+  </button>
+
+  <!-- Préférences -->
+  <button type="button" class="nav-dark-toggle" (click)="openPreferences()">
+    ⚙️ {{ ts.t('nav.preferences') }}
   </button>
 
   <!-- Mode sombre -->

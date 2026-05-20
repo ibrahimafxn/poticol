@@ -24,7 +24,7 @@ const CYCLE_LABEL: Record<string, string | undefined> = {
 
 const STATUT_LABEL: Record<string, string | undefined> = {
   active:    'Actives',
-  trial:     'Période d\'essai',
+  trial:     'Prévalidation',
   suspended: 'Suspendues',
 };
 

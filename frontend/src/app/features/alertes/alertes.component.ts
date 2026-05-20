@@ -19,6 +19,8 @@ const CATEGORIE_LABEL: Record<CategorieAnomalie, string> = {
   financier:   'Recouvrement financier',
 };
 
+type FiltreStatut = 'tous' | 'active' | StatutTraitement;
+
 /**
  * Centre de veille — affiche les anomalies détectées sur l'ensemble du
  * réseau, filtrables par sévérité et catégorie, avec suivi du traitement
@@ -44,6 +46,7 @@ export class AlertesComponent implements OnInit {
 
   filtreSeverite  = signal<Severite | 'tous'>('tous');
   filtreCategorie = signal<CategorieAnomalie | 'tous'>('tous');
+  filtreStatut    = signal<FiltreStatut>('tous');
   /** Masque les anomalies résolues / ignorées (les acquittées restent). */
   masquerTraitees = signal(true);
 
@@ -52,15 +55,37 @@ export class AlertesComponent implements OnInit {
     if (!r) return [];
     const sev = this.filtreSeverite();
     const cat = this.filtreCategorie();
+    const statut = this.filtreStatut();
     const masquer = this.masquerTraitees();
     return r.anomalies.filter((a) => {
       if (sev !== 'tous' && a.severite !== sev) return false;
       if (cat !== 'tous' && a.categorie !== cat) return false;
-      if (masquer && (a.traitement?.statut === 'resolue' || a.traitement?.statut === 'ignoree')) {
+      if (statut === 'active' && a.traitement) return false;
+      if (statut !== 'tous' && statut !== 'active' && a.traitement?.statut !== statut) return false;
+      if (statut === 'tous' && masquer && (a.traitement?.statut === 'resolue' || a.traitement?.statut === 'ignoree')) {
         return false;
       }
       return true;
     });
+  });
+
+  filtresTous = computed(() =>
+    this.filtreSeverite() === 'tous'
+    && this.filtreCategorie() === 'tous'
+    && this.filtreStatut() === 'tous'
+    && !this.masquerTraitees(),
+  );
+
+  resumeFiltres = computed(() => {
+    const pieces: string[] = [];
+    const sev = this.filtreSeverite();
+    const cat = this.filtreCategorie();
+    const statut = this.filtreStatut();
+    if (sev !== 'tous') pieces.push(`Sévérité : ${this.severiteLabel(sev)}`);
+    if (cat !== 'tous') pieces.push(`Catégorie : ${this.categorieLabel[cat]}`);
+    if (statut !== 'tous') pieces.push(`Statut : ${this.statutFiltreLabel(statut)}`);
+    if (this.masquerTraitees() && statut === 'tous') pieces.push('Résolues / ignorées masquées');
+    return pieces.length > 0 ? pieces.join(' · ') : null;
   });
 
   ngOnInit(): void { this.charger(); }
@@ -104,6 +129,36 @@ export class AlertesComponent implements OnInit {
       });
   }
 
+  // ── Filtres ────────────────────────────────────────────────────────────────
+  selectionnerSeverite(severite: Severite): void {
+    this.filtreSeverite.set(this.filtreSeverite() === severite ? 'tous' : severite);
+    this.filtreCategorie.set('tous');
+    this.filtreStatut.set('tous');
+    this.masquerTraitees.set(true);
+  }
+
+  selectionnerCategorie(categorie: CategorieAnomalie | 'tous'): void {
+    this.filtreCategorie.set(categorie);
+    this.filtreSeverite.set('tous');
+    this.filtreStatut.set('tous');
+    this.masquerTraitees.set(true);
+  }
+
+  selectionnerStatut(statut: FiltreStatut): void {
+    const next = this.filtreStatut() === statut ? 'tous' : statut;
+    this.filtreStatut.set(next);
+    this.filtreSeverite.set('tous');
+    this.filtreCategorie.set('tous');
+    this.masquerTraitees.set(next === 'resolue' || next === 'ignoree' ? false : true);
+  }
+
+  reinitialiserFiltres(): void {
+    this.filtreSeverite.set('tous');
+    this.filtreCategorie.set('tous');
+    this.filtreStatut.set('tous');
+    this.masquerTraitees.set(false);
+  }
+
   // ── Helpers d'affichage ────────────────────────────────────────────────────
   severiteIcone(s: Severite): string {
     return s === 'critique' ? '🔴' : s === 'avertissement' ? '🟠' : '🔵';
@@ -115,6 +170,12 @@ export class AlertesComponent implements OnInit {
 
   statutLabel(s: StatutTraitement): string {
     return s === 'acquittee' ? 'Acquittée' : s === 'resolue' ? 'Résolue' : 'Ignorée';
+  }
+
+  statutFiltreLabel(s: FiltreStatut): string {
+    if (s === 'tous') return 'Tous';
+    if (s === 'active') return 'Active';
+    return this.statutLabel(s);
   }
 
   formatDate(iso: string): string {

@@ -6,6 +6,7 @@ import { School } from './school.schema';
 import { User } from '../auth/user.schema';
 import { MailService } from '../mail/mail.service';
 import { Role } from '../common/enums/roles.enum';
+import { ReferentielTerritorialService } from '../referentiel-territorial/referentiel-territorial.service';
 
 const VALID_TOKEN = 'valid-uuid-token';
 const FUTURE_DATE = new Date(Date.now() + 86_400_000);
@@ -32,6 +33,7 @@ describe('SchoolsService', () => {
   let schoolModel: Record<string, jest.Mock>;
   let userModel:   Record<string, jest.Mock>;
   let mailService: Record<string, jest.Mock>;
+  let referentiel: Record<string, jest.Mock>;
 
   beforeEach(async () => {
     schoolModel = {
@@ -52,12 +54,20 @@ describe('SchoolsService', () => {
       sendWelcome:         jest.fn().mockResolvedValue(undefined),
     };
 
+    referentiel = {
+      resoudreRattachement: jest.fn().mockResolvedValue({
+        codeIepp: 'IEPP-TEST',
+        regionDrena: 'Abidjan 1',
+      }),
+    };
+
     const module: TestingModule = await Test.createTestingModule({
       providers: [
         SchoolsService,
         { provide: getModelToken(School.name), useValue: schoolModel },
         { provide: getModelToken(User.name),   useValue: userModel },
         { provide: MailService,                useValue: mailService },
+        { provide: ReferentielTerritorialService, useValue: referentiel },
       ],
     }).compile();
 

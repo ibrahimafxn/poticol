@@ -160,13 +160,69 @@ const PaiementSchema = new mongoose.Schema({
   date: Date,
 }, { timestamps: { createdAt: 'date', updatedAt: false }, collection: 'paiements' });
 
-const School      = mongoose.model('SeedSchool',      SchoolSchema);
-const Section     = mongoose.model('SeedSection',     SectionSchema);
-const Eleve       = mongoose.model('SeedEleve',       EleveSchema);
-const User        = mongoose.model('SeedUser',        UserSchema);
-const Evaluation  = mongoose.model('SeedEvaluation',  EvaluationSchema);
-const Frais       = mongoose.model('SeedFrais',       FraisSchema);
-const Paiement    = mongoose.model('SeedPaiement',    PaiementSchema);
+const DrenaSchema = new mongoose.Schema({
+  code: { type: String, unique: true }, nom: String, villeSiege: String,
+  actif: { type: Boolean, default: true },
+}, { timestamps: true, collection: 'drena' });
+
+const IeppSchema = new mongoose.Schema({
+  code: { type: String, unique: true }, nom: String,
+  drenaId: mongoose.Schema.Types.ObjectId,
+  actif: { type: Boolean, default: true },
+}, { timestamps: true, collection: 'iepp' });
+
+const FacilitySchema = new mongoose.Schema({
+  ecoleId: mongoose.Schema.Types.ObjectId, nom: String, type: String,
+  superficie: Number, capacite: Number, etat: String,
+  equipements: [String], actif: { type: Boolean, default: true },
+}, { timestamps: true, collection: 'facilities' });
+
+const TeacherProfileSchema = new mongoose.Schema({
+  ecoleId: mongoose.Schema.Types.ObjectId,
+  enseignantId: { type: mongoose.Schema.Types.ObjectId, unique: true },
+  statutEmploi: String,
+  diplomes: { type: Array, default: [] },
+  specialisation: String,
+  anneeExperience: Number,
+  dateEmbauche: Date,
+  diplomePrincipal: String,
+}, { timestamps: true, collection: 'teacher_profiles' });
+
+const PresenceSchema = new mongoose.Schema({
+  ecoleId: mongoose.Schema.Types.ObjectId,
+  eleveId: mongoose.Schema.Types.ObjectId,
+  sectionId: mongoose.Schema.Types.ObjectId,
+  date: Date,
+  session: String,
+  statut: String,
+  note: String,
+  saisiPar: String,
+}, { timestamps: true, collection: 'presences' });
+
+const AcquisSchema = new mongoose.Schema({
+  ecoleId: mongoose.Schema.Types.ObjectId,
+  eleveId: mongoose.Schema.Types.ObjectId,
+  competence: String,
+  domaine: String,
+  niveau: String,
+  commentaire: String,
+  saisiPar: String,
+  periode: String,
+}, { timestamps: true, collection: 'acquis' });
+
+const School         = mongoose.model('SeedSchool',         SchoolSchema);
+const Section        = mongoose.model('SeedSection',        SectionSchema);
+const Eleve          = mongoose.model('SeedEleve',          EleveSchema);
+const User           = mongoose.model('SeedUser',           UserSchema);
+const Evaluation     = mongoose.model('SeedEvaluation',     EvaluationSchema);
+const Frais          = mongoose.model('SeedFrais',          FraisSchema);
+const Paiement       = mongoose.model('SeedPaiement',       PaiementSchema);
+const Drena          = mongoose.model('SeedDrena',          DrenaSchema);
+const Iepp           = mongoose.model('SeedIepp',           IeppSchema);
+const Facility       = mongoose.model('SeedFacility',       FacilitySchema);
+const TeacherProfile = mongoose.model('SeedTeacherProfile', TeacherProfileSchema);
+const Presence       = mongoose.model('SeedPresence',       PresenceSchema);
+const Acquis         = mongoose.model('SeedAcquis',         AcquisSchema);
 
 // ═════════════════════════════════════════════════════════════════════════════
 //  Helpers
@@ -175,6 +231,14 @@ const Paiement    = mongoose.model('SeedPaiement',    PaiementSchema);
 function pick<T>(arr: T[]): T { return arr[Math.floor(Math.random() * arr.length)]; }
 function range(min: number, max: number): number {
   return Math.floor(Math.random() * (max - min + 1)) + min;
+}
+function codeSafe(input: string): string {
+  return input
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .toUpperCase()
+    .replace(/[^A-Z0-9]+/g, '-')
+    .replace(/^-|-$/g, '');
 }
 function pickWeighted<T extends { poids: number }>(arr: T[]): T {
   const total = arr.reduce((s, x) => s + x.poids, 0);
@@ -223,6 +287,40 @@ function dateNaissancePourNiveau(niveau: string): Date {
   const mois = range(1, 12);
   const jour = range(1, 28);
   return new Date(`${annee}-${String(mois).padStart(2, '0')}-${String(jour).padStart(2, '0')}`);
+}
+
+function recentSchoolDates(count: number): Date[] {
+  const dates: Date[] = [];
+  const cursor = new Date();
+  cursor.setHours(0, 0, 0, 0);
+  while (dates.length < count) {
+    const day = cursor.getDay();
+    if (day !== 0 && day !== 6) dates.push(new Date(cursor));
+    cursor.setDate(cursor.getDate() - 1);
+  }
+  return dates.reverse();
+}
+
+function statutPresence(): string {
+  const r = Math.random();
+  if (r < 0.82) return 'present';
+  if (r < 0.90) return 'cantine';
+  if (r < 0.96) return 'absent';
+  return 'justifie';
+}
+
+function niveauAcquis(): string {
+  const r = Math.random();
+  if (r < 0.58) return 'acquis';
+  if (r < 0.86) return 'en_cours';
+  return 'non_evalue';
+}
+
+function etatLocal(): string {
+  const r = Math.random();
+  if (r < 0.68) return 'bon';
+  if (r < 0.90) return 'acceptable';
+  return 'degrade';
 }
 
 /**
@@ -298,7 +396,10 @@ function nomEcole(type: string, ville: string, idx: number): string {
 // ═════════════════════════════════════════════════════════════════════════════
 
 interface Progress {
+  drenas: number; iepps: number;
   schools: number; sections: number; eleves: number; users: number;
+  directeurs: number; enseignants: number; teacherProfiles: number;
+  facilities: number; presences: number; acquis: number;
   evaluations: number; frais: number; paiements: number;
 }
 
@@ -309,12 +410,18 @@ async function seed(): Promise<void> {
   if (CLEAN) {
     console.log('🧹  Nettoyage des collections…');
     await Promise.all([
+      mongoose.connection.db?.collection('drena').deleteMany({}),
+      mongoose.connection.db?.collection('iepp').deleteMany({}),
       mongoose.connection.db?.collection('schools').deleteMany({}),
       mongoose.connection.db?.collection('sections').deleteMany({}),
       mongoose.connection.db?.collection('eleves').deleteMany({}),
       // On préserve les comptes SUPER_ADMIN (concepteur) — ils ne font pas
       // partie du jeu de démo et doivent survivre à un re-seed.
       mongoose.connection.db?.collection('users').deleteMany({ roles: { $ne: 'SUPER_ADMIN' } }),
+      mongoose.connection.db?.collection('teacher_profiles').deleteMany({}),
+      mongoose.connection.db?.collection('facilities').deleteMany({}),
+      mongoose.connection.db?.collection('presences').deleteMany({}),
+      mongoose.connection.db?.collection('acquis').deleteMany({}),
       mongoose.connection.db?.collection('evaluations').deleteMany({}),
       mongoose.connection.db?.collection('frais').deleteMany({}),
       mongoose.connection.db?.collection('paiements').deleteMany({}),
@@ -322,12 +429,43 @@ async function seed(): Promise<void> {
   }
 
   const progress: Progress = {
+    drenas: 0, iepps: 0,
     schools: 0, sections: 0, eleves: 0, users: 0,
+    directeurs: 0, enseignants: 0, teacherProfiles: 0,
+    facilities: 0, presences: 0, acquis: 0,
     evaluations: 0, frais: 0, paiements: 0,
   };
 
   const anneeScol = '2025-2026';
   let recuCounter = 0;
+  const comptesDirection: string[] = [];
+
+  // Référentiel territorial DRENA → IEPP, utilisé par la console institutionnelle.
+  const ieppCodeToId = new Map<string, Types.ObjectId>();
+  for (const ref of DRENAS) {
+    const drenaId = new Types.ObjectId();
+    await Drena.create({
+      _id: drenaId,
+      code: `DRENA-${codeSafe(ref.region)}`,
+      nom: ref.region,
+      villeSiege: ref.villes[0],
+      actif: true,
+    });
+    progress.drenas++;
+
+    for (const code of ref.iepps) {
+      const ieppId = new Types.ObjectId();
+      await Iepp.create({
+        _id: ieppId,
+        code,
+        nom: `Inspection ${code}`,
+        drenaId,
+        actif: true,
+      });
+      ieppCodeToId.set(code, ieppId);
+      progress.iepps++;
+    }
+  }
 
   // 30 écoles réparties sur les DRENAS — distribution biaisée vers Abidjan (réaliste)
   const nbEcolesParDrena = [4, 4, 3, 3, 3, 2, 2, 2, 2, 2, 2, 1]; // total 30
@@ -366,6 +504,23 @@ async function seed(): Promise<void> {
       await School.create(school);
       progress.schools++;
 
+      const pwd = await hash('Doniso2026!', 10);
+      await User.create({
+        _id: new Types.ObjectId(),
+        email: school.adminEmail,
+        passwordHash: pwd,
+        roles: ['DIRECTEUR'],
+        ecoleId: ecoleId.toString(),
+        prenom: 'Direction',
+        nom: nom.replace(/^(Groupe Scolaire|Institut|Cours|École Internationale|Lycée Pilote|Collège Pilote|EPP|Lycée Moderne|Collège Moderne|CAFOP)\s*/i, ''),
+        telephone: school.telephone,
+        smsOptIn: true,
+        mfaSecret: null,
+      });
+      progress.users++;
+      progress.directeurs++;
+      if (comptesDirection.length < 3) comptesDirection.push(school.adminEmail);
+
       const performance = 9 + Math.random() * 7; // moyenne base [9-16]
       const niveaux = niveauxPourType(type);
 
@@ -385,11 +540,36 @@ async function seed(): Promise<void> {
         }
       }
 
+      // Inventaire des locaux — indispensable pour STATMEN et la qualité fiche école.
+      const facilityBatch: Array<Record<string, unknown>> = [
+        ...sectionDocs.map((section, idx) => ({
+          ecoleId,
+          nom: `Salle ${section.nom}`,
+          type: 'salle_classe',
+          superficie: range(38, 72),
+          capacite: range(28, 48),
+          etat: etatLocal(),
+          equipements: ['tableau', idx % 2 === 0 ? 'ventilateur' : 'éclairage', 'tables-bancs'],
+          actif: true,
+        })),
+        { ecoleId, nom: 'Bureau direction', type: 'bureau', superficie: range(16, 28), capacite: 4, etat: etatLocal(), equipements: ['ordinateur', 'armoire'], actif: true },
+        { ecoleId, nom: 'Cour principale', type: 'cour', superficie: range(250, 900), capacite: null, etat: etatLocal(), equipements: ["point d'eau"], actif: true },
+        { ecoleId, nom: 'Bloc sanitaire élèves', type: 'bloc_sanitaire', superficie: range(20, 55), capacite: null, etat: etatLocal(), equipements: ['lavabos'], actif: true },
+        { ecoleId, nom: 'Cantine', type: 'cantine', superficie: range(35, 120), capacite: range(40, 180), etat: etatLocal(), equipements: ['tables', 'réserve'], actif: true },
+      ];
+      if (Math.random() < 0.55) {
+        facilityBatch.push({
+          ecoleId, nom: 'Bibliothèque', type: 'bibliotheque', superficie: range(25, 75),
+          capacite: range(15, 45), etat: etatLocal(), equipements: ['rayonnages', 'coin lecture'], actif: true,
+        });
+      }
+      await Facility.insertMany(facilityBatch);
+      progress.facilities += facilityBatch.length;
+
       // Enseignants — 1 par section + 1-2 polyvalents
       const enseignantIds: Types.ObjectId[] = [];
       const nbEns = sectionDocs.length + range(1, 3);
       const ensDocs: Array<Record<string, unknown>> = [];
-      const pwd = await hash('Doniso2026!', 10);
       for (let i = 0; i < nbEns; i++) {
         const ensId = new Types.ObjectId();
         enseignantIds.push(ensId);
@@ -401,8 +581,32 @@ async function seed(): Promise<void> {
           nom: pick(NOMS), mfaSecret: null, smsOptIn: true,
         });
         progress.users++;
+        progress.enseignants++;
       }
       await User.insertMany(ensDocs);
+
+      const profileBatch = enseignantIds
+        .filter(() => Math.random() < 0.9)
+        .map((enseignantId) => {
+          const diplomePrincipal = pick(['BAC', 'BTS', 'licence', 'master', 'CAFPE', 'CEAP']);
+          return {
+            ecoleId,
+            enseignantId,
+            statutEmploi: pick(['CDI', 'CDD', 'contractuel', 'vacataire']),
+            diplomes: [{
+              niveau: diplomePrincipal,
+              institution: pick(['ENS Abidjan', 'CAFOP', 'Université Félix Houphouët-Boigny', 'Université Alassane Ouattara']),
+              anneeObtention: range(2008, 2024),
+              intitule: diplomePrincipal === 'CAFPE' || diplomePrincipal === 'CEAP' ? 'Pédagogie préscolaire et primaire' : "Sciences de l'éducation",
+            }],
+            specialisation: pick(['Préscolaire', 'Primaire', 'Mathématiques', 'Français', 'Sciences', 'Vie scolaire']),
+            anneeExperience: range(1, 22),
+            dateEmbauche: new Date(range(2008, 2025), range(0, 8), range(1, 28)),
+            diplomePrincipal,
+          };
+        });
+      if (profileBatch.length > 0) await TeacherProfile.insertMany(profileBatch);
+      progress.teacherProfiles += profileBatch.length;
 
       // Affecte un enseignant à chaque section
       for (let i = 0; i < sectionDocs.length; i++) {
@@ -434,6 +638,69 @@ async function seed(): Promise<void> {
         await Eleve.insertMany(batch);
         progress.eleves += batch.length;
       }
+
+      // Présences récentes — alimente dashboards, STATMEN et indicateurs d'assiduité.
+      const presenceDates = recentSchoolDates(7);
+      const presenceBatch: Array<Record<string, unknown>> = [];
+      for (const eleve of eleveDocs) {
+        for (const date of presenceDates) {
+          const statutMatin = statutPresence();
+          presenceBatch.push({
+            ecoleId,
+            eleveId: eleve._id,
+            sectionId: eleve.sectionId,
+            date,
+            session: 'matin',
+            statut: statutMatin,
+            note: statutMatin === 'absent' ? 'Absence à vérifier par la direction' : null,
+            saisiPar: enseignantIds[0].toString(),
+          });
+          if (Math.random() < 0.55) {
+            const statutApresMidi = statutPresence();
+            presenceBatch.push({
+              ecoleId,
+              eleveId: eleve._id,
+              sectionId: eleve.sectionId,
+              date,
+              session: 'apres_midi',
+              statut: statutApresMidi,
+              note: statutApresMidi === 'justifie' ? 'Justificatif reçu' : null,
+              saisiPar: enseignantIds[0].toString(),
+            });
+          }
+        }
+      }
+      for (let i = 0; i < presenceBatch.length; i += 1000) {
+        await Presence.insertMany(presenceBatch.slice(i, i + 1000));
+      }
+      progress.presences += presenceBatch.length;
+
+      // Acquis maternelle — donne de la matière au suivi préscolaire et au STATMEN.
+      const competencesMaternelle = [
+        { domaine: 'Langage', competence: 'Reconnaît les lettres de son prénom' },
+        { domaine: 'Mathématiques', competence: "Compte jusqu'à 10 avec support visuel" },
+        { domaine: 'Motricité', competence: 'Coordonne ses gestes dans un parcours simple' },
+        { domaine: 'Vivre ensemble', competence: 'Respecte les règles de vie de classe' },
+      ];
+      const acquisBatch: Array<Record<string, unknown>> = [];
+      for (const eleve of eleveDocs.filter((e) => NIVEAUX_MATERNELLE.includes(e.niveau))) {
+        for (const c of competencesMaternelle) {
+          acquisBatch.push({
+            ecoleId,
+            eleveId: eleve._id,
+            competence: c.competence,
+            domaine: c.domaine,
+            niveau: niveauAcquis(),
+            commentaire: null,
+            saisiPar: enseignantIds[0].toString(),
+            periode: '2025-S1',
+          });
+        }
+      }
+      for (let i = 0; i < acquisBatch.length; i += 1000) {
+        await Acquis.insertMany(acquisBatch.slice(i, i + 1000));
+      }
+      progress.acquis += acquisBatch.length;
 
       // Évaluations — uniquement pour primaire/collège/lycée
       const eleveEvaluables = eleveDocs.filter(
@@ -544,17 +811,26 @@ async function seed(): Promise<void> {
   console.log('\n════════════════════════════════════════════════════════════════');
   console.log('✅  Seed démo MENA-CI terminé');
   console.log('════════════════════════════════════════════════════════════════');
+  console.log(`   DRENA        : ${progress.drenas}`);
+  console.log(`   IEPP         : ${progress.iepps}`);
   console.log(`   Écoles       : ${progress.schools}`);
   console.log(`   Sections     : ${progress.sections}`);
+  console.log(`   Locaux       : ${progress.facilities.toLocaleString('fr-FR')}`);
   console.log(`   Élèves       : ${progress.eleves.toLocaleString('fr-FR')}`);
-  console.log(`   Enseignants  : ${progress.users - 3}`);
+  console.log(`   Directeurs   : ${progress.directeurs}`);
+  console.log(`   Enseignants  : ${progress.enseignants}`);
+  console.log(`   Profils ens. : ${progress.teacherProfiles}`);
+  console.log(`   Présences    : ${progress.presences.toLocaleString('fr-FR')}`);
+  console.log(`   Acquis       : ${progress.acquis.toLocaleString('fr-FR')}`);
   console.log(`   Évaluations  : ${progress.evaluations.toLocaleString('fr-FR')}`);
   console.log(`   Frais        : ${progress.frais.toLocaleString('fr-FR')}`);
   console.log(`   Paiements    : ${progress.paiements.toLocaleString('fr-FR')}`);
-  console.log('\n🔐  Comptes démo créés (mot de passe : MENA-CI-2026!) :');
+  console.log('\n🔐  Comptes institutionnels (mot de passe : MENA-CI-2026!) :');
   console.log('   ▸ ministre@mena.ci         — vue Pilotage National');
   console.log('   ▸ dren-bouake@drena.ci     — vue Pilotage DRENA Bouaké');
   console.log('   ▸ iepp-abidjan@iepp.ci     — vue Pilotage IEPP-ABJ-01-A');
+  console.log('\n🔐  Comptes direction école (mot de passe : Doniso2026!) :');
+  for (const email of comptesDirection) console.log(`   ▸ ${email}`);
 
   await mongoose.disconnect();
 }

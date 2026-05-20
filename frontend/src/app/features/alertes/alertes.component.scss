@@ -84,9 +84,9 @@
     &.sev-critique { border-left: 4px solid #c62828; .sev-nb { color: #c62828; } }
     &.sev-avert    { border-left: 4px solid #ef6c00; .sev-nb { color: #ef6c00; } }
     &.sev-info     { border-left: 4px solid #1565c0; .sev-nb { color: #1565c0; } }
-    &.sev-total    { border-left: 4px solid #1b5e20; cursor: default;
+    &.sev-total    { border-left: 4px solid #1b5e20;
                      .sev-nb { color: #1b5e20; }
-                     &:hover { transform: none; box-shadow: none; } }
+                     &.actif { outline-color: #1565c0; } }
   }
 }
 
@@ -97,10 +97,14 @@
   gap: 0.5rem;
 
   .statut-chip {
+    border: 1px solid transparent;
+    cursor: pointer;
     font-size: 0.8rem;
     font-weight: 700;
     padding: 0.25rem 0.7rem;
     border-radius: 999px;
+    &:hover { filter: brightness(0.98); box-shadow: 0 2px 6px rgba(0, 0, 0, 0.08); }
+    &.actif { outline: 2px solid #1b5e20; }
     &.chip-active { background: #ffebee; color: #c62828; }
     &.chip-acq    { background: #fff3e0; color: #ef6c00; }
     &.chip-res    { background: #e8f5e9; color: #1b5e20; }
@@ -134,6 +138,33 @@
     color: #5d4037;
     &:hover { background: #f0e9d6; }
     &.actif { background: #1b5e20; color: #fff; border-color: #1b5e20; }
+  }
+}
+
+.filtre-resume {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  padding: 0.65rem 0.85rem;
+  border: 1px solid #d7ccb1;
+  border-radius: 10px;
+  background: #fff;
+  color: #5d4037;
+  font-size: 0.86rem;
+  font-weight: 700;
+
+  button {
+    border: 1px solid #c8b97b;
+    border-radius: 999px;
+    background: #f8f6ef;
+    color: #3e2723;
+    cursor: pointer;
+    font-size: 0.8rem;
+    font-weight: 700;
+    padding: 0.3rem 0.75rem;
+    white-space: nowrap;
+    &:hover { background: #f0e9d6; }
   }
 }
 
