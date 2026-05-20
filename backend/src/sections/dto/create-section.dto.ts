@@ -1,5 +1,5 @@
 import { IsEnum, IsMongoId, IsNotEmpty, IsNumber, IsOptional, IsString, Max, Min } from 'class-validator';
-import { NiveauSection } from '../section.schema';
+import { NiveauSection, SerieLycee } from '../section.schema';
 
 export class CreateSectionDto {
   @IsMongoId()
@@ -13,13 +13,17 @@ export class CreateSectionDto {
   niveau: NiveauSection;
 
   @IsOptional()
+  @IsEnum(SerieLycee)
+  serie?: SerieLycee;
+
+  @IsOptional()
   @IsMongoId()
   enseignantId?: string;
 
   @IsOptional()
   @IsNumber()
   @Min(1)
-  @Max(40)
+  @Max(80)
   capacite?: number;
 
   @IsString()

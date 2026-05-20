@@ -1,0 +1,284 @@
+import { Injectable } from '@nestjs/common';
+import * as ExcelJS from 'exceljs';
+import { FicheSignaletique } from '../builders/fiche-signaletique.builder';
+import { EffectifsEleves } from '../builders/effectifs-eleves.builder';
+import { PersonnelEnseignant } from '../builders/personnel-enseignant.builder';
+import { InventaireLocaux } from '../builders/inventaire-locaux.builder';
+import { ResultatsPresences } from '../builders/resultats-presences.builder';
+
+const HEADER_FILL: ExcelJS.Fill = {
+  type: 'pattern', pattern: 'solid', fgColor: { argb: 'FF1A5C38' },
+};
+const HEADER_FONT: Partial<ExcelJS.Font> = { bold: true, color: { argb: 'FFFFFFFF' }, size: 11 };
+const TOTAL_FILL: ExcelJS.Fill = {
+  type: 'pattern', pattern: 'solid', fgColor: { argb: 'FFE8F5E9' },
+};
+const BORDER: Partial<ExcelJS.Borders> = {
+  top: { style: 'thin' }, left: { style: 'thin' },
+  bottom: { style: 'thin' }, right: { style: 'thin' },
+};
+
+function styleHeader(row: ExcelJS.Row) {
+  row.eachCell(cell => {
+    cell.fill   = HEADER_FILL;
+    cell.font   = HEADER_FONT;
+    cell.border = BORDER;
+    cell.alignment = { vertical: 'middle', horizontal: 'center' };
+  });
+  row.height = 20;
+}
+
+function styleData(row: ExcelJS.Row) {
+  row.eachCell(cell => {
+    cell.border    = BORDER;
+    cell.alignment = { vertical: 'middle' };
+  });
+}
+
+function styleTotal(row: ExcelJS.Row) {
+  row.eachCell(cell => {
+    cell.fill   = TOTAL_FILL;
+    cell.font   = { bold: true };
+    cell.border = BORDER;
+  });
+}
+
+@Injectable()
+export class StatmenXlsxFormatter {
+  async format(
+    fiche:      FicheSignaletique,
+    effectifs:  EffectifsEleves,
+    personnel:  PersonnelEnseignant,
+    locaux:     InventaireLocaux,
+    resultats:  ResultatsPresences,
+  ): Promise<Buffer> {
+    const wb = new ExcelJS.Workbook();
+    wb.creator  = 'DoniSô';
+    wb.created  = new Date();
+    wb.modified = new Date();
+
+    this.buildFicheSheet(wb, fiche);
+    this.buildEffectifsSheet(wb, effectifs);
+    this.buildPersonnelSheet(wb, personnel);
+    this.buildLocauxSheet(wb, locaux);
+    this.buildResultatsSheet(wb, resultats);
+
+    const buffer = await wb.xlsx.writeBuffer();
+    return Buffer.from(buffer);
+  }
+
+  // ─── Onglet A : Fiche signalétique ──────────────────────────────────────
+  private buildFicheSheet(wb: ExcelJS.Workbook, fiche: FicheSignaletique) {
+    const ws = wb.addWorksheet('A - Fiche signalétique');
+    ws.columns = [
+      { key: 'champ', width: 35 },
+      { key: 'valeur', width: 45 },
+    ];
+
+    const titleRow = ws.addRow(['FICHE SIGNALÉTIQUE DE L\'ÉTABLISSEMENT', '']);
+    titleRow.getCell(1).font = { bold: true, size: 13 };
+    titleRow.getCell(1).fill = HEADER_FILL;
+    titleRow.getCell(1).font = HEADER_FONT;
+    ws.mergeCells(`A1:B1`);
+    titleRow.height = 25;
+
+    const rows: [string, string | null][] = [
+      ['Nom de l\'établissement',    fiche.nomEtablissement],
+      ['Année scolaire',             fiche.anneeScol],
+      ['Type d\'établissement',      fiche.typeEtablissement],
+      ['Type de gestion',            fiche.typeGestion],
+      ['Ville',                      fiche.ville],
+      ['Adresse',                    fiche.adresse],
+      ['Téléphone',                  fiche.telephone],
+      ['N° d\'agrément',             fiche.numeroAgrement],
+      ['Code IEPP',                  fiche.codeIepp],
+    ];
+
+    for (const [champ, valeur] of rows) {
+      const row = ws.addRow([champ, valeur ?? 'Non renseigné']);
+      styleData(row);
+      row.getCell(1).font = { bold: true };
+    }
+  }
+
+  // ─── Onglet B : Effectifs élèves ─────────────────────────────────────────
+  private buildEffectifsSheet(wb: ExcelJS.Workbook, effectifs: EffectifsEleves) {
+    const ws = wb.addWorksheet('B - Effectifs élèves');
+    ws.columns = [
+      { key: 'section',    header: 'Classe',       width: 18 },
+      { key: 'niveau',     header: 'Niveau',       width: 10 },
+      { key: 'garcons',    header: 'Garçons',      width: 12 },
+      { key: 'filles',     header: 'Filles',       width: 12 },
+      { key: 'total',      header: 'Total',        width: 10 },
+      { key: 'ivoiriens',  header: 'CI',           width: 10 },
+      { key: 'etrangers',  header: 'Étrangers',    width: 12 },
+      { key: 'capacite',   header: 'Capacité',     width: 12 },
+      { key: 'taux',       header: 'Remplissage %',width: 16 },
+    ];
+
+    styleHeader(ws.getRow(1));
+
+    for (const l of effectifs.lignes) {
+      const row = ws.addRow({
+        section:   l.sectionNom,
+        niveau:    l.niveau,
+        garcons:   l.garcons,
+        filles:    l.filles,
+        total:     l.total,
+        ivoiriens: l.ivoiriens,
+        etrangers: l.etrangers,
+        capacite:  l.capacite,
+        taux:      `${l.tauxRemplissage}%`,
+      });
+      styleData(row);
+    }
+
+    const totRow = ws.addRow({
+      section:   'TOTAL',
+      niveau:    '',
+      garcons:   effectifs.totalGarcons,
+      filles:    effectifs.totalFilles,
+      total:     effectifs.totalEleves,
+      ivoiriens: effectifs.totalIvoiriens,
+      etrangers: effectifs.totalEtrangers,
+      capacite:  '',
+      taux:      '',
+    });
+    styleTotal(totRow);
+  }
+
+  // ─── Onglet C : Personnel enseignant ─────────────────────────────────────
+  private buildPersonnelSheet(wb: ExcelJS.Workbook, personnel: PersonnelEnseignant) {
+    const ws = wb.addWorksheet('C - Personnel enseignant');
+    ws.columns = [
+      { key: 'nom',        header: 'Nom',             width: 18 },
+      { key: 'prenom',     header: 'Prénom',          width: 18 },
+      { key: 'email',      header: 'Email',           width: 28 },
+      { key: 'classes',    header: 'Classe(s)',       width: 20 },
+      { key: 'statut',     header: 'Statut emploi',  width: 16 },
+      { key: 'diplome',    header: 'Diplôme principal', width: 20 },
+      { key: 'experience', header: 'Expérience (ans)', width: 18 },
+    ];
+
+    styleHeader(ws.getRow(1));
+
+    for (const l of personnel.lignes) {
+      const row = ws.addRow({
+        nom:        l.nom,
+        prenom:     l.prenom,
+        email:      l.email,
+        classes:    l.classesAssignees.join(', ') || '—',
+        statut:     l.statutEmploi,
+        diplome:    l.diplomePrincipal ?? 'Non renseigné',
+        experience: l.anneeExperience ?? '—',
+      });
+      styleData(row);
+      // Alerte visuelle si profil incomplet
+      if (l.statutEmploi === 'non renseigné') {
+        row.getCell('statut').fill = {
+          type: 'pattern', pattern: 'solid', fgColor: { argb: 'FFFFF9C4' },
+        };
+      }
+    }
+
+    // Résumé bas de page
+    ws.addRow([]);
+    const resumeRow = ws.addRow([
+      `Total : ${personnel.totalEnseignants} enseignant(s) — ` +
+      `${personnel.avecProfil} avec profil complet, ` +
+      `${personnel.sansProfil} sans profil`,
+    ]);
+    resumeRow.getCell(1).font = { italic: true };
+  }
+
+  // ─── Onglet D : Inventaire des locaux ───────────────────────────────────
+  private buildLocauxSheet(wb: ExcelJS.Workbook, locaux: InventaireLocaux) {
+    const ws = wb.addWorksheet('D - Inventaire locaux');
+    ws.columns = [
+      { key: 'nom',         header: 'Nom du local',  width: 22 },
+      { key: 'type',        header: 'Type',          width: 20 },
+      { key: 'superficie',  header: 'Superficie (m²)', width: 16 },
+      { key: 'capacite',    header: 'Capacité',      width: 12 },
+      { key: 'etat',        header: 'État',          width: 14 },
+      { key: 'equipements', header: 'Équipements',   width: 40 },
+    ];
+
+    styleHeader(ws.getRow(1));
+
+    for (const l of locaux.lignes) {
+      const row = ws.addRow({
+        nom:         l.nom,
+        type:        l.type,
+        superficie:  l.superficie ?? '—',
+        capacite:    l.capacite ?? '—',
+        etat:        l.etat,
+        equipements: l.equipements.join(', ') || '—',
+      });
+      styleData(row);
+      if (l.etat === 'degrade') {
+        row.getCell('etat').fill = {
+          type: 'pattern', pattern: 'solid', fgColor: { argb: 'FFFFCDD2' },
+        };
+      }
+    }
+
+    ws.addRow([]);
+    const resumeRow = ws.addRow([
+      `Total : ${locaux.totalLocaux} local/locaux — ` +
+      `${locaux.sallesClasse} salle(s) de classe, ` +
+      `${locaux.autresLocaux} autre(s)` +
+      (locaux.alertesDegradees.length > 0
+        ? ` | ⚠ Dégradés : ${locaux.alertesDegradees.join(', ')}`
+        : ''),
+    ]);
+    resumeRow.getCell(1).font = { italic: true };
+  }
+
+  // ─── Onglet E : Résultats & présences ───────────────────────────────────
+  private buildResultatsSheet(wb: ExcelJS.Workbook, resultats: ResultatsPresences) {
+    const ws = wb.addWorksheet('E - Présences & acquis');
+
+    // Section présences par classe
+    ws.addRow(['PRÉSENCES PAR CLASSE']).getCell(1).font = { bold: true, size: 12 };
+    ws.addRow([]);
+
+    const presHeaders = ws.addRow(['Classe', 'Niveau', 'Saisies totales', 'Taux présence %', 'Taux absence %']);
+    styleHeader(presHeaders);
+
+    for (const p of resultats.presencesParSection) {
+      const row = ws.addRow([
+        p.sectionNom, p.niveau, p.totalSaisies,
+        `${p.tauxPresence}%`, `${p.tauxAbsence}%`,
+      ]);
+      styleData(row);
+    }
+
+    const globalRow = ws.addRow(['TAUX GLOBAL', '', '', `${resultats.tauxPresenceGlobal}%`, '']);
+    styleTotal(globalRow);
+
+    ws.addRow([]);
+    ws.addRow([]);
+
+    // Section acquis par domaine
+    ws.addRow(['TAUX D\'ACQUISITION PAR DOMAINE']).getCell(1).font = { bold: true, size: 12 };
+    ws.addRow([]);
+
+    const acquisHeaders = ws.addRow(['Domaine', 'Acquis', 'En cours', 'Non évalué', 'Taux acquisition %']);
+    styleHeader(acquisHeaders);
+
+    for (const a of resultats.acquisParDomaine) {
+      const row = ws.addRow([
+        a.domaine, a.acquis, a.enCours, a.nonEvalue, `${a.tauxAcquisition}%`,
+      ]);
+      styleData(row);
+    }
+
+    ws.columns = [
+      { width: 30 }, { width: 12 }, { width: 12 }, { width: 14 }, { width: 20 },
+    ];
+
+    ws.addRow([]);
+    ws.addRow([`Période couverte : du ${resultats.periodeDebut} au ${resultats.periodeFin}`])
+      .getCell(1).font = { italic: true };
+  }
+}

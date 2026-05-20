@@ -352,3 +352,225 @@
   &:disabled { opacity: .5; cursor: not-allowed; }
 }
 .btn-sm { padding: .4rem .85rem; font-size: .78rem; }
+
+@media (max-width: 768px) {
+  .acquis {
+    padding: 1rem .75rem calc(7rem + env(safe-area-inset-bottom));
+  }
+
+  .acquis-parent-header {
+    margin-bottom: 1.15rem;
+  }
+
+  .child-cards-grid {
+    grid-template-columns: 1fr;
+    gap: 1rem;
+  }
+
+  .child-card-header {
+    padding: .85rem .9rem;
+    align-items: flex-start;
+  }
+
+  .child-name {
+    white-space: normal;
+  }
+
+  .child-kpis {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .child-kpi {
+    padding: .65rem .4rem;
+  }
+
+  .child-kpi-val {
+    font-size: 1.05rem;
+  }
+
+  .child-progress-wrap {
+    padding: .6rem .9rem;
+  }
+
+  .child-acquis-list {
+    max-height: 260px;
+  }
+
+  .acquis-item {
+    flex-direction: column;
+    align-items: stretch;
+    gap: .4rem;
+    padding: .7rem .9rem;
+  }
+
+  .acquis-comp-thumb {
+    width: 44px;
+    height: 44px;
+    align-self: flex-start;
+  }
+
+  .acquis-competence {
+    width: 100%;
+    white-space: normal;
+  }
+
+  .acquis-periode {
+    width: 100%;
+  }
+
+  .acquis-niveau {
+    display: inline-flex;
+    width: fit-content;
+  }
+
+  .niveau-choices {
+    width: 100%;
+    flex-wrap: wrap;
+  }
+
+  .btn-niveau-choice {
+    flex: 1 1 calc(50% - .2rem);
+    min-height: 44px;
+  }
+
+  .acquis-item > .btn-secondary.btn-sm {
+    width: 100%;
+    min-height: 44px;
+  }
+
+  .tabs {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+    padding-bottom: .25rem;
+  }
+
+  .tab-btn {
+    flex: 0 0 auto;
+    white-space: nowrap;
+  }
+
+  .form-row {
+    flex-direction: column;
+  }
+
+  .form-row .form-group {
+    min-width: 0;
+  }
+
+  .form-group select,
+  .form-group input {
+    min-height: 44px;
+  }
+
+  .acquis-stats-section {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: .6rem;
+    padding: .9rem;
+  }
+
+  .acquis-stat-item {
+    padding: .35rem .25rem;
+  }
+
+  .acquis-stat-progress {
+    grid-column: 1 / -1;
+    padding: 0;
+  }
+
+  .child-card-export .btn-secondary.btn-sm,
+  .acquis-list-toolbar .btn-secondary.btn-sm,
+  .acquis-referentiel .btn-secondary,
+  .synthese-filters .btn-primary {
+    width: 100%;
+    min-height: 44px;
+  }
+
+  .search-row,
+  .synthese-filters {
+    flex-direction: column;
+    align-items: stretch;
+    gap: .65rem;
+  }
+
+  .search-bar {
+    width: 100%;
+  }
+
+  .search-bar input {
+    width: 100%;
+  }
+
+  .filter-tabs {
+    width: 100%;
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+    padding-bottom: .2rem;
+  }
+
+  .filter-tabs .tab-btn {
+    flex: 0 0 auto;
+  }
+
+  .result-count {
+    margin-left: 0;
+    width: 100%;
+    text-align: right;
+  }
+
+  .acquis-referentiel {
+    padding: 1rem;
+  }
+
+  .synth-kpi-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: .65rem;
+  }
+
+  .synth-kpi-card {
+    padding: .9rem;
+  }
+
+  .synth-kpi--progress {
+    grid-column: 1 / -1;
+  }
+
+  .synthese-table-wrap {
+    overflow-x: auto;
+    overflow-y: hidden;
+    -webkit-overflow-scrolling: touch;
+  }
+
+  .synthese-table {
+    min-width: 760px;
+  }
+
+  .acquis-lightbox-close {
+    top: .75rem;
+    right: .75rem;
+  }
+
+  .acquis-lightbox-img {
+    max-width: 94vw;
+    max-height: 76vh;
+  }
+}
+
+@media (max-width: 480px) {
+  .child-kpis {
+    grid-template-columns: 1fr;
+  }
+
+  .btn-niveau-choice {
+    flex-basis: 100%;
+  }
+
+  .acquis-stats-section {
+    grid-template-columns: 1fr;
+  }
+
+  .synth-kpi-grid {
+    grid-template-columns: 1fr;
+  }
+}

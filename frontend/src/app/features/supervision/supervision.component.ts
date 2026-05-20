@@ -1,0 +1,256 @@
+import { Component, OnInit, computed, inject, signal } from '@angular/core';
+import { CommonModule } from '@angular/common';
+import { finalize, forkJoin } from 'rxjs';
+import { AdminApiService, AdminDashboard, SupervisionSchool } from '../../core/services/admin-api.service';
+
+type SupervisionTab = 'multi-ecoles' | 'inspection' | 'drena';
+type SchoolFilter = 'all' | 'active' | 'trial' | 'suspended';
+
+interface ZoneAggregate {
+  zone: string;
+  ecoles: number;
+  actives: number;
+  trial: number;
+  suspendues: number;
+  eleves: number;
+  utilisateurs: number;
+  sansAgrement: number;
+  sansIepp: number;
+  adminInactif: number;
+  types: string[];
+  schools: SupervisionSchool[];
+}
+
+@Component({
+  selector: 'app-supervision',
+  standalone: true,
+  imports: [CommonModule],
+  templateUrl: './supervision.component.html',
+  styleUrls: ['./supervision.component.scss'],
+})
+export class SupervisionComponent implements OnInit {
+  private adminApi = inject(AdminApiService);
+
+  readonly activeTab = signal<SupervisionTab>('multi-ecoles');
+  readonly schoolFilter = signal<SchoolFilter>('all');
+  readonly search = signal('');
+
+  readonly dashboard = signal<AdminDashboard | null>(null);
+  readonly schools = signal<SupervisionSchool[]>([]);
+  readonly loading = signal(false);
+  readonly actionLoadingId = signal<string | null>(null);
+  readonly error = signal<string | null>(null);
+  readonly success = signal<string | null>(null);
+
+  readonly filteredSchools = computed(() => {
+    const query = this.search().trim().toLowerCase();
+    const filter = this.schoolFilter();
+    return this.schools().filter((school) => {
+      const statusOk = filter === 'all' || school.statut === filter;
+      if (!statusOk) return false;
+      if (!query) return true;
+      return [
+        school.nom,
+        school.ville,
+        school.adminEmail,
+        school.typeEtablissement,
+        school.numeroAgrement ?? '',
+        school.codeIepp ?? '',
+      ].some((value) => value.toLowerCase().includes(query));
+    });
+  });
+
+  readonly zones = computed<ZoneAggregate[]>(() => {
+    const map = new Map<string, ZoneAggregate>();
+
+    for (const school of this.filteredSchools()) {
+      const key = school.ville?.trim() || 'Zone non renseignée';
+      const current = map.get(key) ?? {
+        zone: key,
+        ecoles: 0,
+        actives: 0,
+        trial: 0,
+        suspendues: 0,
+        eleves: 0,
+        utilisateurs: 0,
+        sansAgrement: 0,
+        sansIepp: 0,
+        adminInactif: 0,
+        types: [],
+        schools: [],
+      };
+
+      current.ecoles += 1;
+      current.eleves += school.nbEleves;
+      current.utilisateurs += school.nbUtilisateurs;
+      current.schools.push(school);
+      if (!current.types.includes(school.typeEtablissement)) current.types.push(school.typeEtablissement);
+      if (!school.numeroAgrement) current.sansAgrement += 1;
+      if (!school.codeIepp) current.sansIepp += 1;
+      if (school.adminCompteActif === false) current.adminInactif += 1;
+      if (school.statut === 'active') current.actives += 1;
+      if (school.statut === 'trial') current.trial += 1;
+      if (school.statut === 'suspended') current.suspendues += 1;
+
+      map.set(key, current);
+    }
+
+    return Array.from(map.values()).sort((a, b) => b.eleves - a.eleves || a.zone.localeCompare(b.zone));
+  });
+
+  readonly totalZones = computed(() => this.zones().length);
+  readonly totalSchoolsFiltered = computed(() => this.filteredSchools().length);
+
+  readonly inspectionAlerts = computed(() =>
+    this.zones().filter((zone) => zone.sansAgrement > 0 || zone.sansIepp > 0 || zone.adminInactif > 0),
+  );
+
+  readonly drenaRanking = computed(() =>
+    this.zones().map((zone) => ({
+      ...zone,
+      scoreQualite:
+        zone.ecoles === 0
+          ? 0
+          : Math.round(
+              ((zone.ecoles * 3 - zone.sansAgrement - zone.sansIepp - zone.adminInactif) / (zone.ecoles * 3)) * 100,
+            ),
+    })),
+  );
+
+  ngOnInit(): void {
+    this.loadSupervision();
+  }
+
+  loadSupervision(): void {
+    this.loading.set(true);
+    this.error.set(null);
+    this.success.set(null);
+
+    forkJoin({
+      dashboard: this.adminApi.getDashboard(),
+      schools: this.adminApi.getEcoles(),
+    })
+      .pipe(finalize(() => this.loading.set(false)))
+      .subscribe({
+        next: ({ dashboard, schools }) => {
+          this.dashboard.set(dashboard);
+          this.schools.set(schools);
+        },
+        error: () => this.error.set("Impossible de charger la supervision institutionnelle."),
+      });
+  }
+
+  setTab(tab: SupervisionTab): void {
+    this.activeTab.set(tab);
+  }
+
+  setFilter(filter: SchoolFilter): void {
+    this.schoolFilter.set(filter);
+  }
+
+  setSearch(value: string): void {
+    this.search.set(value);
+  }
+
+  activateSchool(school: SupervisionSchool): void {
+    this.actionLoadingId.set(school._id);
+    this.success.set(null);
+    this.error.set(null);
+
+    this.adminApi.activateSchool(school._id)
+      .pipe(finalize(() => this.actionLoadingId.set(null)))
+      .subscribe({
+        next: () => {
+          this.schools.update((list) =>
+            list.map((item) => (item._id === school._id ? { ...item, statut: 'active' } : item)),
+          );
+          this.dashboard.update((dash) =>
+            dash
+              ? {
+                  ...dash,
+                  ecoles: {
+                    ...dash.ecoles,
+                    actives: dash.ecoles.actives + (school.statut === 'active' ? 0 : 1),
+                    trial: dash.ecoles.trial - (school.statut === 'trial' ? 1 : 0),
+                    suspendues: dash.ecoles.suspendues - (school.statut === 'suspended' ? 1 : 0),
+                  },
+                }
+              : dash,
+          );
+          this.success.set(`École activée: ${school.nom}`);
+        },
+        error: () => this.error.set(`Impossible d'activer ${school.nom}.`),
+      });
+  }
+
+  suspendSchool(school: SupervisionSchool): void {
+    this.actionLoadingId.set(school._id);
+    this.success.set(null);
+    this.error.set(null);
+
+    this.adminApi.suspendSchool(school._id)
+      .pipe(finalize(() => this.actionLoadingId.set(null)))
+      .subscribe({
+        next: () => {
+          this.schools.update((list) =>
+            list.map((item) => (item._id === school._id ? { ...item, statut: 'suspended' } : item)),
+          );
+          this.dashboard.update((dash) =>
+            dash
+              ? {
+                  ...dash,
+                  ecoles: {
+                    ...dash.ecoles,
+                    suspendues: dash.ecoles.suspendues + (school.statut === 'suspended' ? 0 : 1),
+                    actives: dash.ecoles.actives - (school.statut === 'active' ? 1 : 0),
+                    trial: dash.ecoles.trial - (school.statut === 'trial' ? 1 : 0),
+                  },
+                }
+              : dash,
+          );
+          this.success.set(`École suspendue: ${school.nom}`);
+        },
+        error: () => this.error.set(`Impossible de suspendre ${school.nom}.`),
+      });
+  }
+
+  schoolStatusLabel(status: string): string {
+    const labels: Record<string, string> = {
+      active: 'Actif',
+      trial: 'Essai',
+      suspended: 'Suspendu',
+    };
+    return labels[status] ?? status;
+  }
+
+  schoolStatusClass(status: string): string {
+    const classes: Record<string, string> = {
+      active: 'status-active',
+      trial: 'status-trial',
+      suspended: 'status-suspended',
+    };
+    return classes[status] ?? '';
+  }
+
+  typeLabel(type: string): string {
+    const labels: Record<string, string> = {
+      prescolaire: 'Préscolaire',
+      maternelle: 'Maternelle',
+      primaire: 'Primaire',
+      college: 'Collège',
+      lycee: 'Lycée',
+      mixte: 'Mixte',
+    };
+    return labels[type] ?? type;
+  }
+
+  qualityTone(score: number): string {
+    if (score >= 80) return 'quality-good';
+    if (score >= 55) return 'quality-warn';
+    return 'quality-risk';
+  }
+
+  isBusy(id: string): boolean {
+    return this.actionLoadingId() === id;
+  }
+}

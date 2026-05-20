@@ -1,4 +1,4 @@
-import { Injectable, NotFoundException } from '@nestjs/common';
+import { Injectable, NotFoundException, ForbiddenException } from '@nestjs/common';
 import { InjectModel } from '@nestjs/mongoose';
 import { Model, Types } from 'mongoose';
 import { v4 as uuidv4 } from 'uuid';
@@ -57,9 +57,10 @@ export class AnimationsService {
     return this.toDto(doc.toObject());
   }
 
-  async remove(id: string) {
+  async remove(id: string, ecoleId: string) {
     const doc = await this.model.findById(id).lean().exec();
     if (!doc) throw new NotFoundException('Animation introuvable');
+    if (doc.ecoleId.toString() !== ecoleId) throw new ForbiddenException('Accès refusé');
     await Promise.allSettled(doc.medias.map((m) => this.uploadService.deletePhoto(m.minioPath)));
     await this.model.deleteOne({ _id: new Types.ObjectId(id) });
     return { deleted: true };

@@ -3,6 +3,7 @@ import { CommonModule } from '@angular/common';
 import { Router, RouterLink } from '@angular/router';
 import { forkJoin, Observable } from 'rxjs';
 import { finalize } from 'rxjs';
+import { currentSchoolYear } from '../../shared/utils/school-year';
 import { AuthService } from '../../core/auth/auth.service';
 import { TranslationService } from '../../core/services/translation.service';
 import { ElevesApiService, Eleve } from '../../core/services/eleves-api.service';
@@ -12,6 +13,7 @@ import { AcquisApiService, Acquis } from '../../core/services/acquis-api.service
 import { PresencesApiService, PresenceRecord } from '../../core/services/presences-api.service';
 import { FamilleApiService, ResponsableLegal } from '../../core/services/famille-api.service';
 import { NotificationsApiService } from '../../core/services/notifications-api.service';
+import { AnimationsApiService, Animation } from '../../core/services/animations-api.service';
 
 @Component({
   selector: 'app-parent-dashboard',
@@ -31,9 +33,10 @@ export class ParentDashboardComponent implements OnInit {
   private presencesApi    = inject(PresencesApiService);
   private familleApi      = inject(FamilleApiService);
   private notifApi         = inject(NotificationsApiService);
+  private animApi          = inject(AnimationsApiService);
 
   readonly ecoleId = this.auth.currentUser()?.ecoleId ?? '';
-  readonly periode = '2025-2026';
+  readonly periode = currentSchoolYear();
 
   readonly RADAR_DOMAINS = [
     { key: 'Langage',                     short: 'Langage' },
@@ -57,6 +60,7 @@ export class ParentDashboardComponent implements OnInit {
 
   responsablesParEnfant  = signal<Record<string, ResponsableLegal[]>>({});
   radarLightboxId        = signal<string | null>(null);
+  dernieresAnimations    = signal<Animation[]>([]);
 
   readonly moisActuel   = new Date().getMonth() + 1;
   readonly anneeActuelle = new Date().getFullYear();
@@ -139,7 +143,16 @@ export class ParentDashboardComponent implements OnInit {
       next: (r) => this.messagesNonLus.set(r.nonLus),
     });
 
+    this.animApi.getByEcole(this.ecoleId).subscribe({
+      next: (list) => this.dernieresAnimations.set(list.slice(0, 4)),
+    });
+
     this.notifApi.refresh(this.ecoleId);
+  }
+
+  animCover(anim: Animation): string {
+    const photo = anim.medias.find((m) => m.type === 'photo');
+    return photo?.url ?? '';
   }
 
   // ── KPI par enfant ────────────────────────────────────────────────

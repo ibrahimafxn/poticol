@@ -1,4 +1,4 @@
-import { Injectable, inject, signal, computed } from '@angular/core';
+import { Injectable, inject, signal, computed, Injector } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 import { Router } from '@angular/router';
 import { tap, catchError, throwError } from 'rxjs';
@@ -15,6 +15,7 @@ interface JwtPayload {
   nom?: string | null;
   realm_access?: { roles: string[] };
   mfa_verified?: boolean;
+  mfa_setup_required?: boolean;
   ecole_id?: string;
 }
 
@@ -22,8 +23,8 @@ interface JwtPayload {
 export class AuthService {
   private http = inject(HttpClient);
   private router = inject(Router);
+  private injector = inject(Injector);
   private tokenStorage = inject(TokenStorageService);
-  private chatSocket = inject(ChatSocketService);
 
   private _currentUser = signal<User | null>(this.loadUserFromToken());
   readonly currentUser = this._currentUser.asReadonly();
@@ -32,7 +33,7 @@ export class AuthService {
   constructor() {
     // Reconnexion WebSocket si déjà authentifié (refresh page)
     if (this._currentUser()) {
-      this.chatSocket.connect();
+      this.connectChatSocketSafely();
     }
   }
 
@@ -43,7 +44,7 @@ export class AuthService {
         tap((tokens) => {
           this.tokenStorage.setTokens(tokens.access_token, tokens.refresh_token);
           this._currentUser.set(this.decodeUser(tokens.access_token));
-          this.chatSocket.connect();
+          this.connectChatSocketSafely();
         }),
       );
   }
@@ -75,7 +76,7 @@ export class AuthService {
         .post(`${environment.apiUrl}/auth/logout`, { refresh_token: refreshToken })
         .subscribe({ error: () => {} });
     }
-    this.chatSocket.disconnect();
+    this.disconnectChatSocketSafely();
     this.tokenStorage.clearTokens();
     this._currentUser.set(null);
     void this.router.navigate(['/login']);
@@ -89,13 +90,14 @@ export class AuthService {
     try {
       const payload = jwtDecode<JwtPayload>(token);
       return {
-        userId:      payload.sub,
-        email:       payload.email,
-        prenom:      payload.prenom ?? null,
-        nom:         payload.nom ?? null,
-        roles:       (payload.realm_access?.roles ?? []) as User['roles'],
-        mfaVerified: payload.mfa_verified ?? false,
-        ecoleId:     payload.ecole_id ?? '',
+        userId:           payload.sub,
+        email:            payload.email,
+        prenom:           payload.prenom ?? null,
+        nom:              payload.nom ?? null,
+        roles:            (payload.realm_access?.roles ?? []) as User['roles'],
+        mfaVerified:      payload.mfa_verified ?? false,
+        mfaSetupRequired: payload.mfa_setup_required ?? false,
+        ecoleId:          payload.ecole_id ?? '',
       };
     } catch {
       return null;
@@ -105,5 +107,21 @@ export class AuthService {
   private loadUserFromToken(): User | null {
     const token = this.tokenStorage.getAccessToken();
     return token ? this.decodeUser(token) : null;
+  }
+
+  private connectChatSocketSafely(): void {
+    try {
+      this.injector.get(ChatSocketService).connect();
+    } catch (error) {
+      console.warn('[AuthService] Chat socket connection failed', error);
+    }
+  }
+
+  private disconnectChatSocketSafely(): void {
+    try {
+      this.injector.get(ChatSocketService).disconnect();
+    } catch {
+      // Ignore logout cleanup failures.
+    }
   }
 }

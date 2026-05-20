@@ -13,6 +13,7 @@ import { AcquisApiService, NiveauMaitrise, UpsertAcquisDto } from '../../core/se
 import { ReferentielApiService, CompetenceRef } from '../../core/services/referentiel-api.service';
 import { TranslationService } from '../../core/services/translation.service';
 import { ConfirmService } from '../../core/services/confirm.service';
+import { currentSchoolYear } from '../../shared/utils/school-year';
 
 @Component({
   selector: 'app-tableau-de-bord-enseignant',
@@ -51,7 +52,7 @@ export class TableauDeBordEnseignantComponent implements OnInit {
   quickEleveId   = signal('');
   quickCompId    = signal('');
   quickNiveau    = signal<NiveauMaitrise>('acquis');
-  quickPeriode   = signal('2025-2026');
+  quickPeriode   = signal(currentSchoolYear());
   quickSaving    = signal(false);
   quickSuccess   = signal<string | null>(null);
   quickError     = signal<string | null>(null);

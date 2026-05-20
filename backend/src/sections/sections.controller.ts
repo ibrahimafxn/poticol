@@ -1,6 +1,6 @@
 import {
   Controller, Get, Post, Put, Delete,
-  Param, Body, Query, UseGuards,
+  Param, Body, Query, Request, UseGuards,
   HttpCode, HttpStatus,
 } from '@nestjs/common';
 import { SectionsService } from './sections.service';
@@ -12,27 +12,31 @@ import { TenantGuard } from '../auth/guards/tenant.guard';
 import { Roles } from '../auth/decorators/roles.decorator';
 import { CurrentEcole } from '../auth/decorators/current-ecole.decorator';
 import { Role } from '../common/enums/roles.enum';
+import type { AuthRequest } from '../auth/interfaces/auth-request.interface';
 
 @Controller('api/v1/sections')
 @UseGuards(JwtAuthGuard, RolesGuard, TenantGuard)
 export class SectionsController {
   constructor(private readonly sectionsService: SectionsService) {}
 
-  /** GET / — liste par école */
+  /** GET / — liste par école (filtrée par enseignant pour ENSEIGNANT/ATSEM) */
   @Get()
   @Roles(Role.PARENT, Role.ENSEIGNANT, Role.ATSEM, Role.DIRECTEUR, Role.ADMIN)
   findByEcole(
     @CurrentEcole() ecoleId: string,
+    @Request() req: AuthRequest,
     @Query('anneeScol') anneeScol?: string,
   ) {
-    return this.sectionsService.findByEcole(ecoleId, anneeScol);
+    const { userId, roles } = req.user;
+    const isTeacher = roles.includes(Role.ENSEIGNANT) || roles.includes(Role.ATSEM);
+    return this.sectionsService.findByEcole(ecoleId, anneeScol, isTeacher ? userId : undefined);
   }
 
   /** GET /:id — détail */
   @Get(':id')
   @Roles(Role.ENSEIGNANT, Role.ATSEM, Role.DIRECTEUR, Role.ADMIN)
-  findById(@Param('id') id: string) {
-    return this.sectionsService.findById(id);
+  findById(@Param('id') id: string, @CurrentEcole() ecoleId: string) {
+    return this.sectionsService.findById(id, ecoleId);
   }
 
   /** GET /:id/eleves — élèves de la section */
@@ -54,8 +58,8 @@ export class SectionsController {
   @Put(':id')
   @Roles(Role.DIRECTEUR, Role.ADMIN)
   @HttpCode(HttpStatus.OK)
-  update(@Param('id') id: string, @Body() dto: UpdateSectionDto) {
-    return this.sectionsService.update(id, dto);
+  update(@Param('id') id: string, @Body() dto: UpdateSectionDto, @CurrentEcole() ecoleId: string) {
+    return this.sectionsService.update(id, dto, ecoleId);
   }
 
   /** DELETE /:id */

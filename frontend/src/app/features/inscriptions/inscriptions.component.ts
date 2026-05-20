@@ -9,11 +9,13 @@ import { SectionsApiService, Section } from '../../core/services/sections-api.se
 import { AuthService } from '../../core/auth/auth.service';
 import { ConfirmService } from '../../core/services/confirm.service';
 import { TranslationService } from '../../core/services/translation.service';
+import { currentSchoolYear } from '../../shared/utils/school-year';
 @Component({
   selector: 'app-inscriptions',
   standalone: true,
   imports: [CommonModule],
   templateUrl: './inscriptions.component.html',
+  styleUrl: './inscriptions.component.scss',
 })
 export class InscriptionsComponent implements OnInit {
   private inscriptionsApi = inject(InscriptionsApiService);
@@ -47,7 +49,7 @@ export class InscriptionsComponent implements OnInit {
 
   eleveId = signal('');
   sectionId = signal('');
-  anneeScol = signal('2025-2026');
+  anneeScol = signal(currentSchoolYear());
 
   changerEleveId = signal('');
   nouvelleSectionId = signal('');

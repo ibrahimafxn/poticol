@@ -2,6 +2,7 @@ import { Injectable } from '@nestjs/common';
 import { InjectModel } from '@nestjs/mongoose';
 import { Model, Types } from 'mongoose';
 import { Notification, NotificationDocument, TypeNotification } from './notification.schema';
+import { FcmService } from '../devices/fcm.service';
 
 const TTL_90J = 90 * 24 * 3600 * 1000;
 
@@ -18,10 +19,11 @@ export interface CreateNotifDto {
 export class NotificationsService {
   constructor(
     @InjectModel(Notification.name) private notifModel: Model<NotificationDocument>,
+    private fcm: FcmService,
   ) {}
 
   async create(dto: CreateNotifDto) {
-    return this.notifModel.create({
+    const notif = await this.notifModel.create({
       ecoleId:        new Types.ObjectId(dto.ecoleId),
       destinataireId: new Types.ObjectId(dto.destinataireId),
       type:           dto.type,
@@ -31,6 +33,14 @@ export class NotificationsService {
       lue:            false,
       expireAt:       new Date(Date.now() + TTL_90J),
     });
+    this.fcm.send({
+      destinataireId: dto.destinataireId,
+      type:           dto.type,
+      titre:          dto.titre,
+      corps:          dto.corps,
+      ressourceId:    dto.ressourceId ?? null,
+    });
+    return notif;
   }
 
   async findByUser(ecoleId: string, userId: string, page = 1, limit = 20) {
@@ -55,7 +65,12 @@ export class NotificationsService {
     return { nonLues: count };
   }
 
-  async markAsRead(id: string) {
+  async markAsRead(id: string, userId: string) {
+    const notif = await this.notifModel.findOne({
+      _id: new Types.ObjectId(id),
+      destinataireId: new Types.ObjectId(userId),
+    }).select('_id').lean().exec();
+    if (!notif) return { message: 'Notification introuvable ou accès refusé' };
     await this.notifModel.findByIdAndUpdate(id, { lue: true }).exec();
     return { message: 'Notification marquée comme lue' };
   }

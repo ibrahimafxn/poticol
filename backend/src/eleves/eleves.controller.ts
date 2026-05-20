@@ -41,8 +41,8 @@ export class ElevesController {
 
   @Get(':id')
   @Roles(Role.PARENT, Role.ENSEIGNANT, Role.ATSEM, Role.DIRECTEUR, Role.ADMIN)
-  findOne(@Param('id') id: string, @Request() req: AuthRequest) {
-    return this.elevesService.findOne(id, req.user);
+  findOne(@Param('id') id: string, @Request() req: AuthRequest, @CurrentEcole() ecoleId: string) {
+    return this.elevesService.findOne(id, req.user, ecoleId);
   }
 
   @Post()
@@ -53,29 +53,29 @@ export class ElevesController {
 
   @Put(':id')
   @Roles(Role.ENSEIGNANT, Role.DIRECTEUR, Role.ADMIN)
-  update(@Param('id') id: string, @Body() dto: UpdateEleveDto) {
-    return this.elevesService.update(id, dto);
+  update(@Param('id') id: string, @Body() dto: UpdateEleveDto, @CurrentEcole() ecoleId: string) {
+    return this.elevesService.update(id, dto, ecoleId);
   }
 
   @Patch(':id/cantine')
   @Roles(Role.ENSEIGNANT, Role.DIRECTEUR, Role.ADMIN)
-  setCantine(@Param('id') id: string, @Body('inscrit') inscrit: boolean) {
-    return this.elevesService.setCantine(id, inscrit);
+  setCantine(@Param('id') id: string, @Body('inscrit') inscrit: boolean, @CurrentEcole() ecoleId: string) {
+    return this.elevesService.setCantine(id, inscrit, ecoleId);
   }
 
   @Delete(':id')
   @HttpCode(HttpStatus.NO_CONTENT)
   @Roles(Role.DIRECTEUR, Role.ADMIN)
-  archive(@Param('id') id: string) {
-    return this.elevesService.archive(id);
+  archive(@Param('id') id: string, @CurrentEcole() ecoleId: string) {
+    return this.elevesService.archive(id, ecoleId);
   }
 
   // ── Personnes autorisées retrait ─────────────────────────────────────────
 
   @Get(':id/personnes-autorisees')
   @Roles(Role.PARENT, Role.ENSEIGNANT, Role.ATSEM, Role.DIRECTEUR, Role.ADMIN)
-  getPersonnesAutorisees(@Param('id') id: string) {
-    return this.elevesService.getPersonnesAutorisees(id);
+  getPersonnesAutorisees(@Param('id') id: string, @CurrentEcole() ecoleId: string) {
+    return this.elevesService.getPersonnesAutorisees(id, ecoleId);
   }
 
   @Post(':id/personnes-autorisees')
@@ -91,12 +91,13 @@ export class ElevesController {
   addPersonneAutorisee(
     @Param('id')       eleveId: string,
     @Body()            body: { prenom: string; nom: string; telephone?: string; lienAvecEnfant: string },
+    @CurrentEcole()    ecoleId: string,
     @UploadedFile()    file?: Express.Multer.File,
   ) {
     if (!body.prenom || !body.nom || !body.lienAvecEnfant) {
       throw new BadRequestException('prenom, nom et lienAvecEnfant sont requis');
     }
-    return this.elevesService.addPersonneAutorisee(eleveId, body, file);
+    return this.elevesService.addPersonneAutorisee(eleveId, body, file, ecoleId);
   }
 
   @Post(':id/personnes-autorisees/:personneId/photo')
@@ -111,10 +112,11 @@ export class ElevesController {
   uploadPhotoPersonne(
     @Param('id')          eleveId: string,
     @Param('personneId')  personneId: string,
+    @CurrentEcole()       ecoleId: string,
     @UploadedFile()       file: Express.Multer.File,
   ) {
     if (!file) throw new BadRequestException('Photo requise');
-    return this.elevesService.uploadPhotoPersonne(eleveId, personneId, file);
+    return this.elevesService.uploadPhotoPersonne(eleveId, personneId, file, ecoleId);
   }
 
   @Delete(':id/personnes-autorisees/:personneId')
@@ -123,7 +125,8 @@ export class ElevesController {
   removePersonneAutorisee(
     @Param('id')         eleveId: string,
     @Param('personneId') personneId: string,
+    @CurrentEcole()      ecoleId: string,
   ) {
-    return this.elevesService.removePersonneAutorisee(eleveId, personneId);
+    return this.elevesService.removePersonneAutorisee(eleveId, personneId, ecoleId);
   }
 }

@@ -558,3 +558,270 @@
   font-size: .85rem; font-weight: 700; cursor: pointer; transition: all .15s;
   &:hover { border-color: var(--gl-teal); color: var(--gl-teal); }
 }
+
+@media (max-width: 768px) {
+  .page-container {
+    padding: 1rem .75rem calc(7rem + env(safe-area-inset-bottom));
+  }
+
+  :host .page-header {
+    flex-direction: column;
+    align-items: stretch;
+    gap: .75rem;
+  }
+
+  :host .page-header > div {
+    display: flex !important;
+    flex-direction: column !important;
+    align-items: stretch !important;
+    width: 100%;
+    gap: .5rem;
+  }
+
+  .view-toggle {
+    width: 100%;
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+  }
+
+  .view-btn {
+    flex: 0 0 auto;
+    white-space: nowrap;
+  }
+
+  .btn-rewind,
+  :host .page-header .btn-primary,
+  .form-actions .btn-primary {
+    width: 100%;
+    min-height: 44px;
+    justify-content: center;
+  }
+
+  .search-row {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .galerie-filter-select {
+    width: 100%;
+    min-height: 44px;
+  }
+
+  .filter-tabs {
+    width: 100%;
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+    padding-bottom: .25rem;
+  }
+
+  .filter-tabs .tab-btn {
+    flex: 0 0 auto;
+  }
+
+  .galerie-album-header {
+    flex-direction: column;
+    align-items: stretch;
+    gap: .35rem;
+  }
+
+  .form-card {
+    padding: 1rem;
+  }
+
+  .form-row {
+    flex-direction: column;
+  }
+
+  .form-group {
+    min-width: 0;
+  }
+
+  .form-group input,
+  .form-group select {
+    min-height: 44px;
+  }
+
+  .upload-preview-grid {
+    gap: .5rem;
+  }
+
+  .upload-preview-item {
+    width: 96px;
+  }
+
+  .upload-legende-input {
+    font-size: .7rem;
+  }
+
+  .blog-hero {
+    aspect-ratio: 4 / 3;
+    margin-bottom: 1rem;
+  }
+
+  .blog-hero-overlay {
+    padding: 1.5rem 1rem 1rem;
+  }
+
+  .blog-hero-title {
+    font-size: 1.1rem;
+  }
+
+  .blog-hero-sub,
+  .blog-hero-legende {
+    font-size: .78rem;
+  }
+
+  .blog-hero-btn {
+    min-height: 44px;
+    align-items: center;
+  }
+
+  .blog-albums-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: .75rem;
+  }
+
+  .lightbox-overlay {
+    padding: .75rem;
+  }
+
+  .lightbox-content {
+    max-width: 94vw;
+  }
+
+  .lightbox-close {
+    top: -2rem;
+    right: 0;
+  }
+
+  .lightbox-nav {
+    width: 42px;
+    height: 42px;
+  }
+
+  .rewind-close,
+  .rewind-badge {
+    top: calc(env(safe-area-inset-top) + .75rem);
+  }
+
+  .rewind-close {
+    right: calc(env(safe-area-inset-right) + .75rem);
+  }
+
+  .rewind-badge {
+    left: calc(env(safe-area-inset-left) + .75rem);
+  }
+
+  .rewind-info {
+    bottom: 4rem;
+    padding: 0 1rem;
+  }
+
+  .rewind-chapter-month {
+    font-size: 2rem;
+  }
+
+  .rewind-controls {
+    bottom: 1rem;
+    gap: .5rem;
+  }
+
+  .rewind-ctrl {
+    width: 40px;
+    height: 40px;
+    &--play { width: 48px; height: 48px; }
+  }
+}
+
+@media (max-width: 480px) {
+  .blog-albums-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .upload-preview-item {
+    width: 100px;
+  }
+
+  .rewind-chapter-month {
+    font-size: 1.7rem;
+  }
+}
+
+@media (max-width: 360px) {
+  .page-container {
+    padding: .85rem .6rem calc(7rem + env(safe-area-inset-bottom));
+  }
+
+  :host .page-header h1 {
+    font-size: 1.15rem;
+  }
+
+  .view-btn {
+    padding: .34rem .65rem;
+    font-size: .72rem;
+  }
+
+  .btn-rewind {
+    font-size: .74rem;
+    padding: .4rem .8rem;
+  }
+
+  .galerie-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .upload-preview-item {
+    width: 88px;
+  }
+
+  .blog-hero {
+    aspect-ratio: 1 / 1;
+  }
+
+  .blog-hero-overlay {
+    padding: 1.1rem .85rem .85rem;
+  }
+
+  .blog-hero-title {
+    font-size: 1rem;
+  }
+
+  .blog-hero-sub,
+  .blog-hero-legende {
+    font-size: .74rem;
+  }
+
+  .blog-albums-grid {
+    gap: .6rem;
+  }
+
+  .lightbox-content {
+    max-width: 96vw;
+  }
+
+  .lightbox-nav {
+    width: 38px;
+    height: 38px;
+  }
+
+  .rewind-info {
+    bottom: 3.5rem;
+    padding: 0 .75rem;
+  }
+
+  .rewind-chapter-month {
+    font-size: 1.45rem;
+  }
+
+  .rewind-controls {
+    gap: .35rem;
+  }
+
+  .rewind-ctrl {
+    width: 36px;
+    height: 36px;
+    &--play { width: 44px; height: 44px; }
+  }
+}

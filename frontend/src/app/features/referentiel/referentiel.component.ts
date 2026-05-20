@@ -38,6 +38,7 @@ export class ReferentielComponent implements OnInit {
 
   seeding = signal(false);
   repairing = signal(false);
+  resetting = signal(false);
 
   // Photos
   photoCompId = signal<string | null>(null);
@@ -165,6 +166,25 @@ export class ReferentielComponent implements OnInit {
         },
         error: () => this.error.set('Impossible de modifier la compétence.'),
       });
+  }
+
+  async resetSeedMenaCI(): Promise<void> {
+    const ok = await this.confirmSvc.confirm({
+      title: '⚠️ Réinitialiser avec le référentiel MENA CI',
+      message:
+        'Cette action supprime TOUTES les compétences existantes et les remplace par le programme officiel du Ministère de l\'Éducation Nationale de Côte d\'Ivoire (TPS → GS). Les acquis élèves ne sont pas effacés. Confirmer ?',
+      confirmLabel: 'Réinitialiser',
+      type: 'danger',
+    });
+    if (!ok) return;
+    this.resetting.set(true);
+    this.api.resetSeedMenaCI(this.ecoleId).pipe(finalize(() => this.resetting.set(false))).subscribe({
+      next: (res) => {
+        this.success.set(`✅ ${res.inserted} compétences MENA CI importées avec succès.`);
+        this.load();
+      },
+      error: () => this.error.set('Erreur lors de la réinitialisation du référentiel.'),
+    });
   }
 
   repairDomaines(): void {

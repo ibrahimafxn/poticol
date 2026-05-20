@@ -14,6 +14,14 @@
 
   @if (error()) { <div class="error-message" role="alert">{{ error() }}</div> }
 
+  <!-- ── Mode tabs ── -->
+  <div class="pt-mode-tabs">
+    <button class="pt-mode-tab" [class.pt-mode-tab--active]="activeTab() === 'pointage'"
+            (click)="activeTab.set('pointage')">🕐 Pointage du jour</button>
+    <button class="pt-mode-tab" [class.pt-mode-tab--active]="activeTab() === 'historique'"
+            (click)="activeTab.set('historique')">📋 Historique</button>
+  </div>
+
   <!-- ── Onglets sections ── -->
   <div class="pt-tabs">
     @for (s of sections(); track s._id) {
@@ -23,6 +31,70 @@
       </button>
     }
   </div>
+
+  <!-- ══ ONGLET HISTORIQUE ════════════════════════════════════════════════════ -->
+  @if (activeTab() === 'historique') {
+    <div class="pt-histo-card">
+      <div class="pt-histo-header">
+        <div class="pt-histo-controls">
+          <input type="date" class="pt-histo-input" [value]="hDateDebut()"
+                 (input)="hDateDebut.set($any($event.target).value)" />
+          <span class="pt-histo-sep">→</span>
+          <input type="date" class="pt-histo-input" [value]="hDateFin()"
+                 (input)="hDateFin.set($any($event.target).value)" />
+          <button class="pt-histo-btn pt-histo-btn--primary" (click)="loadHistorique()"
+                  [disabled]="hLoading()">Charger</button>
+          @if (hRecords().length > 0) {
+            <button class="pt-histo-btn" (click)="exportHistorique()">📥 CSV</button>
+          }
+        </div>
+        <span class="pt-histo-count">{{ hRecords().length }} enregistrement(s)</span>
+      </div>
+
+      @if (hError()) { <div class="pt-histo-error">{{ hError() }}</div> }
+      @if (hLoading()) { <div class="pt-histo-loading">Chargement…</div> }
+
+      @if (!hLoading() && hRecords().length > 0) {
+        <div class="pt-histo-table-wrap">
+          <table class="pt-histo-table">
+            <thead>
+              <tr>
+                <th>Date</th>
+                <th>Élève</th>
+                <th>Arrivée</th>
+                <th>Départ</th>
+                <th>Durée</th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (r of hRecords(); track r._id) {
+                <tr>
+                  <td>{{ r.date }}</td>
+                  <td><strong>{{ r.prenom }} {{ r.nom }}</strong></td>
+                  <td>
+                    @if (r.heureArrivee) {
+                      <span class="pt-hbadge pt-hbadge--arrivee">✅ {{ r.heureArrivee }}</span>
+                    } @else { <span class="pt-hbadge pt-hbadge--absent">—</span> }
+                  </td>
+                  <td>
+                    @if (r.heureDepart) {
+                      <span class="pt-hbadge pt-hbadge--depart">🚪 {{ r.heureDepart }}</span>
+                    } @else { <span class="pt-hbadge">—</span> }
+                  </td>
+                  <td>{{ duree(r) }}</td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      } @else if (!hLoading() && hRecords().length === 0) {
+        <p class="pt-empty">Sélectionnez une plage de dates et cliquez sur Charger.</p>
+      }
+    </div>
+  }
+
+  <!-- ══ ONGLET POINTAGE DU JOUR ══════════════════════════════════════════════ -->
+  @if (activeTab() === 'pointage') {
 
   <!-- ── Stats rapides ── -->
   @if (!loading() && entries().length > 0) {
@@ -106,4 +178,6 @@
       }
     </div>
   }
+
+  } <!-- fin @if pointage -->
 </div>

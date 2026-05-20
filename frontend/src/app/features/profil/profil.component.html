@@ -1,0 +1,79 @@
+<div class="profil-page">
+
+  <header class="profil-header">
+    <h1>Mon profil</h1>
+    <p class="subtitle">Gérez vos informations personnelles et préférences de notification</p>
+  </header>
+
+  @if (user(); as u) {
+
+    <!-- Carte identité -->
+    <section class="profil-card identity-card">
+      <div class="avatar-block">
+        <div class="avatar">{{ initiales() }}</div>
+        <div class="identity-info">
+          <span class="identity-name">
+            {{ u.prenom ?? '' }} {{ u.nom ?? '' }}
+            @if (!u.prenom && !u.nom) { <em>Nom non renseigné</em> }
+          </span>
+          <span class="identity-email">{{ u.email }}</span>
+          <span class="role-badge">{{ roleLabel(u.roles) }}</span>
+        </div>
+      </div>
+    </section>
+
+    <!-- Paramètres SMS -->
+    <section class="profil-card">
+      <h2 class="section-title">📱 Notifications SMS</h2>
+      <p class="section-desc">Recevez des alertes par SMS en cas d'absence ou de nouveau message.</p>
+
+      <div class="form-group">
+        <label for="telephone">Numéro de téléphone</label>
+        <input
+          id="telephone"
+          type="tel"
+          [ngModel]="telephone()"
+          (ngModelChange)="telephone.set($event)"
+          placeholder="+225 07 00 00 00 00"
+          autocomplete="tel"
+        />
+        <span class="field-hint">Format international recommandé : +225 07 XX XX XX XX</span>
+      </div>
+
+      <div class="toggle-row">
+        <div class="toggle-info">
+          <span class="toggle-label">Recevoir les alertes SMS</span>
+          <span class="toggle-desc">Absences, bulletins, messages importants</span>
+        </div>
+        <button
+          class="toggle-btn"
+          [class.on]="smsOptIn()"
+          (click)="smsOptIn.set(!smsOptIn())"
+          [attr.aria-label]="smsOptIn() ? 'Désactiver les SMS' : 'Activer les SMS'"
+        >
+          <span class="thumb"></span>
+        </button>
+      </div>
+
+      @if (!telephone() && smsOptIn()) {
+        <div class="info-banner">
+          ℹ️ Ajoutez un numéro de téléphone pour recevoir les SMS.
+        </div>
+      }
+
+      <div class="form-actions">
+        <button class="btn-save" (click)="save()" [disabled]="saving()">
+          {{ saving() ? 'Enregistrement…' : 'Enregistrer les modifications' }}
+        </button>
+      </div>
+    </section>
+
+    <!-- Sécurité -->
+    <section class="profil-card">
+      <h2 class="section-title">🔐 Sécurité</h2>
+      <p class="section-desc">Pour changer votre mot de passe, contactez votre directeur d'école. La réinitialisation vous sera envoyée par email.</p>
+    </section>
+
+  }
+
+</div>

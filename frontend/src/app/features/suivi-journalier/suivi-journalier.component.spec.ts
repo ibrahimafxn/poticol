@@ -18,7 +18,7 @@ const ELEVES: Eleve[] = [
 describe('SuiviJournalierComponent', () => {
   let elevesApi:   { getEleves: jest.Mock };
   let sectionsApi: { getByEcole: jest.Mock };
-  let vqApi:       { getByEcoleDate: jest.Mock; save: jest.Mock };
+  let vqApi:       { getByEcoleDate: jest.Mock; getHistorique: jest.Mock; upsert: jest.Mock };
   let authService: Partial<AuthService>;
   let toast:       { success: jest.Mock; error: jest.Mock };
 
@@ -27,11 +27,12 @@ describe('SuiviJournalierComponent', () => {
     sectionsApi = { getByEcole:      jest.fn().mockReturnValue(of(SECTIONS)) };
     vqApi       = {
       getByEcoleDate: jest.fn().mockReturnValue(of([])),
-      save:           jest.fn().mockReturnValue(of({})),
+      getHistorique:  jest.fn().mockReturnValue(of([])),
+      upsert:         jest.fn().mockReturnValue(of({})),
     };
     authService = {
       currentUser: jest.fn().mockReturnValue({ ecoleId: 'e1', userId: 'u1', roles: ['ENSEIGNANT'], sectionId: 's1' }),
-      hasRole:     jest.fn().mockReturnValue(false),
+      hasRole:     jest.fn().mockImplementation((role: string) => role === 'ENSEIGNANT'),
     };
     toast = { success: jest.fn(), error: jest.fn() };
 
@@ -69,5 +70,19 @@ describe('SuiviJournalierComponent', () => {
     fixture.detectChanges();
 
     expect(fixture.componentInstance.loading()).toBe(false);
+  });
+
+  it('charge l’historique complet quand on ouvre le panneau', () => {
+    const fixture = TestBed.createComponent(SuiviJournalierComponent);
+    fixture.detectChanges();
+
+    fixture.componentInstance.toggleHistory();
+
+    expect(vqApi.getHistorique).toHaveBeenCalledWith('e1', {
+      dateDebut: undefined,
+      dateFin: undefined,
+      sectionId: undefined,
+    });
+    expect(fixture.componentInstance.historyOpen()).toBe(true);
   });
 });

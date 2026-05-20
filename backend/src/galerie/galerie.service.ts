@@ -5,6 +5,7 @@ import { v4 as uuidv4 } from 'uuid';
 import { JwtService } from '@nestjs/jwt';
 import { GaleriePhoto, GaleriePhotoDocument } from './galerie-photo.schema';
 import { UploadService } from '../upload/upload.service';
+import { SectionAccessService } from '../sections/section-access.service';
 
 const PARTAGE_TTL_SECONDS = 7 * 24 * 3600; // 7 jours
 
@@ -14,15 +15,51 @@ export class GalerieService {
     @InjectModel(GaleriePhoto.name) private model: Model<GaleriePhotoDocument>,
     private readonly uploadService: UploadService,
     private readonly jwtService: JwtService,
+    private readonly sectionAccess: SectionAccessService,
   ) {}
 
-  async findByEcole(ecoleId: string, sectionId?: string, album?: string, eleveId?: string) {
+  async findByEcole(
+    ecoleId: string,
+    sectionId?: string,
+    album?: string,
+    eleveId?: string,
+    userId?: string,
+    roles?: string[],
+  ) {
     const filter: Record<string, unknown> = { ecoleId: new Types.ObjectId(ecoleId) };
-    if (sectionId) filter.sectionId = new Types.ObjectId(sectionId);
-    if (album)     filter.album = album;
-    if (eleveId)   filter.eleveId = new Types.ObjectId(eleveId);
-    const photos = await this.model.find(filter).sort({ createdAt: -1 }).lean().exec();
+    if (album)   filter.album = album;
+    if (eleveId) filter.eleveId = new Types.ObjectId(eleveId);
 
+    if (userId && roles) {
+      const sectionIds = await this.sectionAccess.getSectionIdsForUser(userId, roles, ecoleId);
+      if (sectionIds !== null) {
+        // Enseignant/ATSEM : photos sans section (événements école) + photos de ses sections
+        if (sectionIds.length === 0) {
+          // Aucune section assignée → uniquement photos générales (sectionId = null)
+          filter.sectionId = null;
+        } else {
+          const allowedIds = sectionIds.map((id) => new Types.ObjectId(id));
+          filter.$or = [
+            { sectionId: null },
+            { sectionId: { $in: allowedIds } },
+          ];
+          // Si le front a demandé un sectionId spécifique, on vérifie qu'il est bien autorisé
+          if (sectionId) {
+            const isAllowed = sectionIds.includes(sectionId);
+            filter.$or = isAllowed
+              ? [{ sectionId: new Types.ObjectId(sectionId) }]
+              : [{ sectionId: null }]; // section non autorisée → photos générales seulement
+          }
+        }
+      } else if (sectionId) {
+        // Admin/directeur avec filtre explicite
+        filter.sectionId = new Types.ObjectId(sectionId);
+      }
+    } else if (sectionId) {
+      filter.sectionId = new Types.ObjectId(sectionId);
+    }
+
+    const photos = await this.model.find(filter).sort({ createdAt: -1 }).lean().exec();
     return Promise.all(
       photos.map(async (p) => ({
         ...p,

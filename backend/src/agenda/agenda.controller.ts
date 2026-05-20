@@ -36,8 +36,8 @@ export class AgendaController {
   /** GET /:id */
   @Get(':id')
   @Roles(Role.PARENT, Role.ENSEIGNANT, Role.ATSEM, Role.DIRECTEUR, Role.ADMIN)
-  findById(@Param('id') id: string) {
-    return this.agendaService.findById(id);
+  findById(@Param('id') id: string, @CurrentEcole() ecoleId: string) {
+    return this.agendaService.findById(id, ecoleId);
   }
 
   /** POST — créer */

@@ -507,3 +507,71 @@
 
   &:hover { background: rgba(255,255,255,.25); }
 }
+
+@media (max-width: 768px) {
+  .j-page {
+    padding-bottom: 3.5rem;
+  }
+
+  .j-hero {
+    padding: 1.5rem 1rem 3rem;
+  }
+
+  .j-hero__counts {
+    gap: 1rem;
+  }
+
+  .j-body {
+    margin-top: -1rem;
+  }
+
+  .j-filters {
+    padding: .9rem 1rem;
+  }
+
+  .j-filter-row {
+    overflow-x: auto;
+    flex-wrap: nowrap;
+    padding-bottom: .2rem;
+  }
+
+  .j-timeline::before {
+    left: 18px;
+  }
+
+  .j-item {
+    gap: .75rem;
+  }
+
+  .j-item__card-inner {
+    padding: .9rem 1rem;
+  }
+}
+
+@media (max-width: 480px) {
+  .j-hero {
+    padding-inline: .85rem;
+  }
+
+  .j-hero__title {
+    font-size: 1.4rem;
+  }
+
+  .j-hero__count-val {
+    font-size: 1.45rem;
+  }
+
+  .j-item__icon-col {
+    width: 36px;
+  }
+
+  .j-item__icon {
+    width: 36px;
+    height: 36px;
+    font-size: 1rem;
+  }
+
+  .j-lightbox {
+    padding: 1rem;
+  }
+}

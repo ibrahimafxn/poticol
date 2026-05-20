@@ -66,6 +66,12 @@ export class ReferentielApiService {
     );
   }
 
+  resetSeedMenaCI(ecoleId: string) {
+    return this.http.post<{ inserted: number; source: string }>(
+      `${environment.apiUrl}/referentiel/reset-seed-mena-ci?ecoleId=${ecoleId}`, {}
+    );
+  }
+
   addPhoto(id: string, file: File) {
     const fd = new FormData();
     fd.append('file', file);

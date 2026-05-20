@@ -10,6 +10,7 @@ import { PresencesApiService, PresenceRecord } from '../../core/services/presenc
 import { GalerieApiService, GaleriePhoto } from '../../core/services/galerie-api.service';
 import { VieQuotidienneApiService, VieQuotidienne } from '../../core/services/vie-quotidienne-api.service';
 import { AppreciationsApiService, Appreciation } from '../../core/services/appreciations-api.service';
+import { currentSchoolYear, schoolYearMonths } from '../../shared/utils/school-year';
 
 interface Stat {
   key:      string;
@@ -25,6 +26,7 @@ interface Stat {
   standalone: true,
   imports: [CommonModule, RouterLink],
   templateUrl: './annee-en-chiffres.component.html',
+  styleUrl: './annee-en-chiffres.component.scss',
 })
 export class AnneeEnChiffresComponent implements OnInit, OnDestroy {
   private auth             = inject(AuthService);
@@ -54,18 +56,7 @@ export class AnneeEnChiffresComponent implements OnInit, OnDestroy {
     this.enfants().find(e => e._id === this.selectedId()) ?? this.enfants()[0] ?? null
   );
 
-  // Mois de l'année scolaire 2025-2026 jusqu'au mois courant
-  private readonly schoolMonths = (() => {
-    const now = new Date();
-    const months: { year: number; month: number }[] = [];
-    const cur = new Date(2025, 8, 1); // Septembre 2025
-    const limit = new Date(Math.min(now.getTime(), new Date(2026, 5, 30).getTime()));
-    while (cur <= limit) {
-      months.push({ year: cur.getFullYear(), month: cur.getMonth() + 1 });
-      cur.setMonth(cur.getMonth() + 1);
-    }
-    return months;
-  })();
+  private readonly schoolMonths = schoolYearMonths(currentSchoolYear());
 
   readonly DOMAINS = [
     'Langage',
@@ -99,7 +90,7 @@ export class AnneeEnChiffresComponent implements OnInit, OnDestroy {
       acquis:        this.acquisApi.getByEleve(eleveId),
       galerie:       this.galerieApi.getByEcole(this.ecoleId, undefined, eleveId),
       vq:            this.vqApi.getByEleve(eleveId),
-      appreciations: this.appreciationsApi.getByEleve(eleveId, '2025-2026'),
+      appreciations: this.appreciationsApi.getByEleve(eleveId, currentSchoolYear()),
     }).subscribe({
       next: ({ acquis, galerie, vq, appreciations }) => {
         const presObs = this.schoolMonths.map(m =>

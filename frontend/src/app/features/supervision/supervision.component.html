@@ -1,0 +1,222 @@
+<div class="supervision-page">
+  <header class="supervision-hero">
+    <div>
+      <p class="supervision-kicker">Supervision institutionnelle</p>
+      <h1>Vue multi-écoles, inspection et DRENA</h1>
+      <p class="supervision-subtitle">
+        Lecture transverse des établissements, qualité administrative des fiches école, signaux d'activation et agrégation par zone.
+      </p>
+    </div>
+
+    @if (dashboard(); as dash) {
+      <div class="hero-kpis">
+        <div><strong>{{ dash.ecoles.total }}</strong><span>écoles</span></div>
+        <div><strong>{{ dash.eleves.total }}</strong><span>élèves</span></div>
+        <div><strong>{{ dash.utilisateurs.total }}</strong><span>utilisateurs</span></div>
+        <div><strong>{{ dash.ecoles.trialsExpirantBientot }}</strong><span>trials proches</span></div>
+      </div>
+    }
+  </header>
+
+  @if (error()) {
+    <div class="supervision-banner supervision-banner--error">{{ error() }}</div>
+  }
+  @if (success()) {
+    <div class="supervision-banner supervision-banner--success">{{ success() }}</div>
+  }
+
+  <section class="supervision-toolbar">
+    <div class="supervision-tabs">
+      <button type="button" class="tab-btn" [class.active]="activeTab() === 'multi-ecoles'" (click)="setTab('multi-ecoles')">
+        Multi-écoles
+      </button>
+      <button type="button" class="tab-btn" [class.active]="activeTab() === 'inspection'" (click)="setTab('inspection')">
+        Inspection
+      </button>
+      <button type="button" class="tab-btn" [class.active]="activeTab() === 'drena'" (click)="setTab('drena')">
+        DRENA
+      </button>
+    </div>
+
+    <div class="supervision-filters">
+      <input
+        type="search"
+        class="search-input"
+        [value]="search()"
+        (input)="setSearch(($any($event.target)).value)"
+        placeholder="Rechercher une école, une ville, un email, un code IEPP…"
+      />
+      <select class="status-select" [value]="schoolFilter()" (change)="setFilter($any($event.target).value)">
+        <option value="all">Tous statuts</option>
+        <option value="active">Actives</option>
+        <option value="trial">Essai</option>
+        <option value="suspended">Suspendues</option>
+      </select>
+    </div>
+  </section>
+
+  @if (loading()) {
+    <section class="supervision-card">
+      <p class="empty-state">Chargement de la vue de supervision…</p>
+    </section>
+  }
+
+  @if (!loading() && activeTab() === 'multi-ecoles') {
+    <section class="supervision-grid">
+      <article class="supervision-card">
+        <div class="card-header">
+          <div>
+            <p class="card-label">Portefeuille</p>
+            <h2>{{ totalSchoolsFiltered() }} établissement(s)</h2>
+          </div>
+          <span class="sub-chip">{{ totalZones() }} zone(s)</span>
+        </div>
+
+        <div class="table-wrap">
+          <table class="supervision-table">
+            <thead>
+              <tr>
+                <th>École</th>
+                <th>Ville</th>
+                <th>Type</th>
+                <th>Élèves</th>
+                <th>Utilisateurs</th>
+                <th>Statut</th>
+                <th>Fiche</th>
+                <th>Action</th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (school of filteredSchools(); track school._id) {
+                <tr>
+                  <td>
+                    <strong>{{ school.nom }}</strong>
+                    <small>{{ school.adminEmail }}</small>
+                  </td>
+                  <td>{{ school.ville }}</td>
+                  <td>{{ typeLabel(school.typeEtablissement) }}</td>
+                  <td>{{ school.nbEleves }}</td>
+                  <td>{{ school.nbUtilisateurs }}</td>
+                  <td>
+                    <span class="status-chip" [class]="schoolStatusClass(school.statut)">
+                      {{ schoolStatusLabel(school.statut) }}
+                    </span>
+                  </td>
+                  <td>
+                    <small>Agrément: {{ school.numeroAgrement || '—' }}</small>
+                    <small>IEPP: {{ school.codeIepp || '—' }}</small>
+                  </td>
+                  <td>
+                    @if (school.statut !== 'active') {
+                      <button type="button" class="mini-btn mini-btn--success" (click)="activateSchool(school)" [disabled]="isBusy(school._id)">
+                        {{ isBusy(school._id) ? '…' : 'Activer' }}
+                      </button>
+                    }
+                    @if (school.statut !== 'suspended') {
+                      <button type="button" class="mini-btn mini-btn--danger" (click)="suspendSchool(school)" [disabled]="isBusy(school._id)">
+                        {{ isBusy(school._id) ? '…' : 'Suspendre' }}
+                      </button>
+                    }
+                  </td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      </article>
+    </section>
+  }
+
+  @if (!loading() && activeTab() === 'inspection') {
+    <section class="supervision-grid">
+      <article class="supervision-card">
+        <div class="card-header">
+          <div>
+            <p class="card-label">Vue inspection</p>
+            <h2>{{ inspectionAlerts().length }} zone(s) à surveiller</h2>
+          </div>
+          <span class="sub-chip">Lecture opérationnelle</span>
+        </div>
+
+        @if (inspectionAlerts().length > 0) {
+          <div class="zone-list">
+            @for (zone of inspectionAlerts(); track zone.zone) {
+              <div class="zone-card zone-card--alert">
+                <div class="zone-card__header">
+                  <h3>{{ zone.zone }}</h3>
+                  <span>{{ zone.ecoles }} école(s)</span>
+                </div>
+                <div class="zone-card__stats">
+                  <span>{{ zone.eleves }} élèves</span>
+                  <span>{{ zone.sansAgrement }} sans agrément</span>
+                  <span>{{ zone.sansIepp }} sans code IEPP</span>
+                  <span>{{ zone.adminInactif }} admin(s) inactif(s)</span>
+                </div>
+                <div class="zone-card__schools">
+                  @for (school of zone.schools; track school._id) {
+                    <div>
+                      <strong>{{ school.nom }}</strong>
+                      <small>{{ school.numeroAgrement || 'Agrément manquant' }} · {{ school.codeIepp || 'IEPP manquant' }}</small>
+                    </div>
+                  }
+                </div>
+              </div>
+            }
+          </div>
+        } @else {
+          <p class="empty-state">Aucune alerte inspection sur le filtre courant.</p>
+        }
+      </article>
+    </section>
+  }
+
+  @if (!loading() && activeTab() === 'drena') {
+    <section class="supervision-grid">
+      <article class="supervision-card">
+        <div class="card-header">
+          <div>
+            <p class="card-label">Agrégation DRENA</p>
+            <h2>{{ drenaRanking().length }} zone(s) agrégées</h2>
+          </div>
+          <span class="sub-chip">Pré-lecture territoriale</span>
+        </div>
+
+        <div class="table-wrap">
+          <table class="supervision-table">
+            <thead>
+              <tr>
+                <th>Zone</th>
+                <th>Écoles</th>
+                <th>Élèves</th>
+                <th>Actives</th>
+                <th>Trial</th>
+                <th>Suspendues</th>
+                <th>Qualité</th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (zone of drenaRanking(); track zone.zone) {
+                <tr>
+                  <td>
+                    <strong>{{ zone.zone }}</strong>
+                    <small>{{ zone.types.map(typeLabel.bind(this)).join(', ') }}</small>
+                  </td>
+                  <td>{{ zone.ecoles }}</td>
+                  <td>{{ zone.eleves }}</td>
+                  <td>{{ zone.actives }}</td>
+                  <td>{{ zone.trial }}</td>
+                  <td>{{ zone.suspendues }}</td>
+                  <td>
+                    <span class="quality-pill" [class]="qualityTone(zone.scoreQualite)">
+                      {{ zone.scoreQualite }}%
+                    </span>
+                  </td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      </article>
+    </section>
+  }
+</div>

@@ -111,6 +111,12 @@
       <button class="btn-secondary" (click)="repairDomaines()" [disabled]="repairing()" [title]="ts.t('referentiel.reparerDomainesTitre')">
         {{ repairing() ? ts.t('referentiel.reparationEnCours') : ts.t('referentiel.reparerDomaines') }}
       </button>
+      @if (auth.hasRole('ADMIN')) {
+        <button class="btn-danger btn-sm" (click)="resetSeedMenaCI()" [disabled]="resetting()"
+          title="Supprime et réimporte le programme officiel MENA Côte d'Ivoire">
+          {{ resetting() ? '⏳ Réinitialisation…' : '🇨🇮 Référentiel MENA CI' }}
+        </button>
+      }
     </div>
   }
 

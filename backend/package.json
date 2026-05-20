@@ -18,9 +18,18 @@
     "test:cov": "jest --coverage",
     "test:debug": "node --inspect-brk -r tsconfig-paths/register -r ts-node/register node_modules/.bin/jest --runInBand",
     "test:e2e": "jest --config ./test/jest-e2e.json",
-    "test:e2e:cov": "jest --config ./test/jest-e2e.json --coverage"
+    "test:e2e:cov": "jest --config ./test/jest-e2e.json --coverage",
+    "seed:demo-mena":      "ts-node -r tsconfig-paths/register scripts/seed-demo-mena.ts",
+    "auth:list":           "ts-node -r tsconfig-paths/register scripts/auth-tool.ts list",
+    "auth:list-schools":   "ts-node -r tsconfig-paths/register scripts/auth-tool.ts list-schools",
+    "auth:diag":           "ts-node -r tsconfig-paths/register scripts/auth-tool.ts diag",
+    "auth:reset-password": "ts-node -r tsconfig-paths/register scripts/auth-tool.ts reset-password",
+    "auth:attach-orphans":      "ts-node -r tsconfig-paths/register scripts/auth-tool.ts attach-orphans",
+    "auth:promote-super-admin": "ts-node -r tsconfig-paths/register scripts/auth-tool.ts promote-super-admin",
+    "auth:create-super-admin":  "ts-node -r tsconfig-paths/register scripts/auth-tool.ts create-super-admin"
   },
   "dependencies": {
+    "@nestjs/bull": "^11.0.4",
     "@nestjs/cache-manager": "^3.1.0",
     "@nestjs/common": "^11.0.1",
     "@nestjs/config": "^4.0.3",
@@ -41,11 +50,15 @@
     "@types/pdfkit": "^0.17.5",
     "@types/uuid": "^10.0.0",
     "@willsoto/nestjs-prometheus": "^6.0.2",
+    "africastalking": "^0.8.0",
     "axios": "^1.13.6",
     "bcryptjs": "^3.0.3",
+    "bull": "^4.16.5",
     "cache-manager": "^7.2.8",
     "class-transformer": "^0.5.1",
     "class-validator": "^0.14.0",
+    "exceljs": "^4.4.0",
+    "firebase-admin": "^13.10.0",
     "helmet": "^8.1.0",
     "ioredis": "^5.10.1",
     "minio": "^8.0.7",
@@ -68,6 +81,7 @@
     "@nestjs/cli": "^11.0.0",
     "@nestjs/schematics": "^11.0.0",
     "@nestjs/testing": "^11.0.1",
+    "@types/bull": "^3.15.9",
     "@types/express": "^5.0.0",
     "@types/jest": "^30.0.0",
     "@types/multer": "^2.1.0",
@@ -102,6 +116,9 @@
     "transform": {
       "^.+\\.(t|j)s$": "ts-jest"
     },
+    "transformIgnorePatterns": [
+      "/node_modules/(?!(uuid)/)"
+    ],
     "collectCoverageFrom": [
       "**/*.(t|j)s",
       "!**/*.module.ts",

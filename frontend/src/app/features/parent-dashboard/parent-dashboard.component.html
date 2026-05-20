@@ -208,6 +208,35 @@
         </div>
       }
 
+      <!-- ══ ANIMATIONS PÉDAGOGIQUES ════════════════════════════════════════════ -->
+      @if (dernieresAnimations().length > 0) {
+        <div class="p-section">
+          <div class="p-section__head">
+            <span class="p-section__title">🎬 Animations de l'école</span>
+            <a routerLink="/animations" class="p-section__link">Voir tout →</a>
+          </div>
+          <div class="p-anim-grid">
+            @for (anim of dernieresAnimations(); track anim._id) {
+              <a routerLink="/animations" class="p-anim-card">
+                <div class="p-anim-card__cover">
+                  @if (animCover(anim)) {
+                    <img [src]="animCover(anim)" [alt]="anim.titre" loading="lazy" />
+                  } @else {
+                    <div class="p-anim-card__placeholder">🎬</div>
+                  }
+                  <span class="p-anim-card__badge">
+                    {{ anim.medias.length }} média{{ anim.medias.length > 1 ? 's' : '' }}
+                  </span>
+                </div>
+                <div class="p-anim-card__info">
+                  <span class="p-anim-card__titre">{{ anim.titre }}</span>
+                </div>
+              </a>
+            }
+          </div>
+        </div>
+      }
+
       <!-- ══ CTA ANNÉE EN CHIFFRES ══════════════════════════════════════════════ -->
       @if (enfants().length > 0) {
         <div class="p-year-cta">

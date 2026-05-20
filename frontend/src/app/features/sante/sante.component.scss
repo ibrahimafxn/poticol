@@ -152,3 +152,69 @@
   font-size: .88rem; font-weight: 700; cursor: pointer; transition: all .15s;
   &:hover { border-color: var(--sn-teal); color: var(--sn-teal); }
 }
+
+@media (max-width: 768px) {
+  .sante-page {
+    padding: 1rem 1rem 4.5rem;
+  }
+
+  .sante-header {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .eleve-select-card {
+    padding: 1rem;
+  }
+
+  .sante-card-header {
+    align-items: flex-start;
+  }
+
+  .sante-info-row {
+    flex-direction: column;
+  }
+
+  .sante-info-block {
+    min-width: 0;
+  }
+
+  .sante-alert-strip {
+    padding-inline: 1rem;
+  }
+
+  .form-actions {
+    flex-direction: column;
+  }
+
+  .form-actions .btn-primary,
+  .form-actions .btn-secondary {
+    width: 100%;
+  }
+}
+
+@media (max-width: 480px) {
+  .sante-page {
+    padding-inline: .85rem;
+  }
+
+  .sante-header h1 {
+    font-size: 1.25rem;
+  }
+
+  .sante-card {
+    border-radius: 16px;
+  }
+
+  .sante-card-body {
+    padding: .9rem;
+  }
+
+  .sante-card-title {
+    font-size: .9rem;
+  }
+
+  .sante-alert-chip {
+    font-size: .72rem;
+  }
+}

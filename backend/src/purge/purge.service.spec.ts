@@ -38,6 +38,10 @@ function makeUpload() {
   return { deletePhoto: jest.fn().mockResolvedValue(undefined) };
 }
 
+function makeAnimations() {
+  return {};
+}
+
 function makeService(overrides: { presenceCount?: number; eleves?: unknown[] } = {}) {
   return new PurgeService(
     makeEleveModel(overrides.eleves ?? []) as never,
@@ -46,6 +50,7 @@ function makeService(overrides: { presenceCount?: number; eleves?: unknown[] } =
     makeSimple() as never,
     makeJournal() as never,
     makeUpload() as never,
+    makeAnimations() as never,
   );
 }
 
@@ -74,6 +79,7 @@ describe('PurgeService', () => {
         makeSimple() as never,
         makeJournal() as never,
         makeUpload() as never,
+        makeAnimations() as never,
       );
       await service.purgeOldPresences();
       const arg = presenceModel.deleteMany.mock.calls[0][0] as { date: { $lt: Date } };
@@ -96,6 +102,7 @@ describe('PurgeService', () => {
         makeSimple() as never,
         journal as never,
         makeUpload() as never,
+        makeAnimations() as never,
       );
       await service.purgeArchivedEleves();
       expect(journal.create).not.toHaveBeenCalled();
@@ -123,6 +130,7 @@ describe('PurgeService', () => {
         acquisModel as never,
         journalModel as never,
         makeUpload() as never,
+        makeAnimations() as never,
       );
 
       await service.purgeArchivedEleves();
@@ -147,6 +155,7 @@ describe('PurgeService', () => {
         acquisModel as never,
         makeJournal() as never,
         makeUpload() as never,
+        makeAnimations() as never,
       );
       await service.purgeOldAcquis();
       expect(acquisModel.deleteMany).toHaveBeenCalled();

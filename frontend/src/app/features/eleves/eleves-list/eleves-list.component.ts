@@ -1,7 +1,7 @@
 import { Component, inject, signal, computed, OnInit } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { CommonModule } from '@angular/common';
-import { finalize, forkJoin } from 'rxjs';
+import { catchError, finalize, forkJoin, of } from 'rxjs';
 import { ElevesApiService, Eleve, CreateElevePayload, Genre } from '../../../core/services/eleves-api.service';
 import { SectionsApiService, Section } from '../../../core/services/sections-api.service';
 import { AuthService } from '../../../core/auth/auth.service';
@@ -42,8 +42,23 @@ export class ElevesListComponent implements OnInit {
   nom           = signal('');
   dateNaissance = signal('');
   genre         = signal<Genre>('Garçon');
+  nationalite      = signal('CI');
+  nationaliteAutre = signal('');
 
   readonly genreOptions: Genre[] = ['Garçon', 'Fille'];
+  readonly nationaliteOptions = [
+    { code: 'CI', label: 'Ivoirien(ne)' },
+    { code: 'BF', label: 'Burkinabè' },
+    { code: 'ML', label: 'Malien(ne)' },
+    { code: 'SN', label: 'Sénégalais(e)' },
+    { code: 'GN', label: 'Guinéen(ne)' },
+    { code: 'GH', label: 'Ghanéen(ne)' },
+    { code: 'NG', label: 'Nigérian(e)' },
+    { code: 'CM', label: 'Camerounais(e)' },
+    { code: 'FR', label: 'Français(e)' },
+    { code: 'LB', label: 'Libanais(e)' },
+    { code: 'OTHER', label: 'Autre' },
+  ];
 
   searchQuery = signal('');
   page        = signal(1);
@@ -122,15 +137,35 @@ export class ElevesListComponent implements OnInit {
     this.loading.set(true);
     this.error.set(null);
     const ecoleId = this.auth.currentUser()?.ecoleId ?? '';
+    let elevesFailed = false;
+    let sectionsFailed = false;
+
     forkJoin({
-      eleves:   this.elevesApi.getEleves(ecoleId),
-      sections: this.sectionsApi.getByEcole(ecoleId),
+      eleves: this.elevesApi.getEleves(ecoleId).pipe(
+        catchError(() => {
+          elevesFailed = true;
+          return of<Eleve[]>([]);
+        }),
+      ),
+      sections: this.sectionsApi.getByEcole(ecoleId).pipe(
+        catchError(() => {
+          sectionsFailed = true;
+          return of<Section[]>([]);
+        }),
+      ),
     })
       .pipe(finalize(() => this.loading.set(false)))
       .subscribe({
         next: ({ eleves, sections }) => {
           this.eleves.set(eleves);
           this.sections.set(sections);
+          if (elevesFailed && sectionsFailed) {
+            this.error.set('Impossible de joindre le backend. Vérifie la connexion et réessaie.');
+          } else if (elevesFailed) {
+            this.error.set('Impossible de charger la liste des élèves.');
+          } else if (sectionsFailed) {
+            this.error.set('Impossible de charger les sections. La liste des élèves reste disponible.');
+          }
         },
         error: () => this.error.set('Impossible de charger la liste des élèves.'),
       });
@@ -141,6 +176,8 @@ export class ElevesListComponent implements OnInit {
     this.nom.set('');
     this.dateNaissance.set('');
     this.genre.set('Garçon');
+    this.nationalite.set('CI');
+    this.nationaliteAutre.set('');
     this.showForm.set(true);
   }
 
@@ -158,6 +195,7 @@ export class ElevesListComponent implements OnInit {
       nom:           this.nom(),
       dateNaissance: this.dateNaissance(),
       genre:         this.genre(),
+      nationalite:   this.nationalite() === 'OTHER' ? this.nationaliteAutre().trim() || 'OTHER' : this.nationalite(),
     };
     this.elevesApi
       .createEleve(payload)

@@ -36,6 +36,31 @@ ng build
 
 This will compile your project and store the build artifacts in the `dist/` directory. By default, the production build optimizes your application for performance and speed.
 
+## PWA cache policy
+
+The Angular service worker should cache only the shared, stable app surface. Keep user-specific and role-specific data live.
+
+### Cache globally
+
+- App shell: `index.html`, `/*.js`, `/*.css`, `manifest.webmanifest`, `favicon.ico`
+- Static assets: `assets/icons/**`, `assets/i18n/**`
+- Shared school data:
+  - `GET /api/v1/sections`
+  - `GET /api/v1/agenda`
+  - `GET /api/v1/animations`
+  - `GET /api/v1/posts-du-jour`
+
+### Keep live only
+
+- Auth: `/api/v1/auth/**`
+- Student data: `/api/v1/eleves/**`, `/api/v1/consentements/**`, `/api/v1/sante/**`, `/api/v1/portfolio/**`, `/api/v1/rgpd/**`
+- Attendance and learning: `/api/v1/presences/**`, `/api/v1/acquis/**`, `/api/v1/vie-quotidienne/**`, `/api/v1/appreciations/**`
+- Messaging and alerts: `/api/v1/messages/**`, `/api/v1/notifications/**`, `/devices/push-token`
+- Finance and admin: `/api/v1/frais/**`, `/api/v1/subscriptions/**`, `/api/v1/users/**`, `/api/v1/parents`, `/api/v1/teacher-profiles/**`
+- Operations: `/api/health/**`, `/metrics`, `/api/v1/dashboard/**`, `/api/v1/referentiel/**`, `/api/v1/sms/**`
+
+Rule of thumb: cache what is shared, stable, and low risk. Everything tied to a user account, a role, a mutation, or a specific school context stays network-first.
+
 ## Running unit tests
 
 To execute unit tests with the [Vitest](https://vitest.dev/) test runner, use the following command:

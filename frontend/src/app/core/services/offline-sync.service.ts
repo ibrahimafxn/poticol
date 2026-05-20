@@ -1,5 +1,6 @@
 import { Injectable, inject, signal, OnDestroy } from '@angular/core';
 import { HttpClient, HttpHeaders } from '@angular/common/http';
+import { lastValueFrom } from 'rxjs';
 import { OfflineDbService } from './offline-db.service';
 
 const MAX_RETRIES = 5;
@@ -55,9 +56,9 @@ export class OfflineSyncService implements OnDestroy {
       if (!navigator.onLine) break;
       try {
         const headers = new HttpHeaders(JSON.parse(item.headers));
-        await this.http
-          .request(item.method, item.url, { body: JSON.parse(item.body), headers })
-          .toPromise();
+        await lastValueFrom(
+          this.http.request(item.method, item.url, { body: JSON.parse(item.body), headers }),
+        );
         await this.db.remove(item.id!);
       } catch {
         if (item.retries >= MAX_RETRIES) {

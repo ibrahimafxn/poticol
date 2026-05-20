@@ -238,3 +238,59 @@
   border: 1px solid #fecaca; border-radius: var(--op-radius);
   color: #991b1b; font-size: .85rem; font-weight: 600;
 }
+
+@media (max-width: 768px) {
+  .gs-page {
+    padding-bottom: 2.5rem;
+  }
+
+  .gs-header {
+    padding: 1.25rem 1rem 2rem;
+  }
+
+  .gs-tabs {
+    overflow-x: auto;
+    flex-wrap: nowrap;
+    margin-top: -1rem;
+    padding: 0 1rem;
+  }
+
+  .gs-grid,
+  .gs-skeleton-grid,
+  .gs-empty,
+  .error-message {
+    padding-inline: 1rem;
+  }
+
+  .gs-card-header {
+    flex-wrap: wrap;
+  }
+
+  .gs-personnes {
+    padding-inline: .9rem;
+  }
+}
+
+@media (max-width: 480px) {
+  .gs-header {
+    padding-inline: .85rem;
+  }
+
+  .gs-title {
+    font-size: 1.25rem;
+  }
+
+  .gs-grid,
+  .gs-skeleton-grid {
+    grid-template-columns: 1fr;
+    padding-inline: .85rem;
+  }
+
+  .gs-card-header {
+    padding: .75rem .85rem;
+  }
+
+  .gs-personne-badge {
+    align-items: flex-start;
+  }
+}

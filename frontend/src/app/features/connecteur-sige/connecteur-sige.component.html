@@ -1,0 +1,119 @@
+<div class="page sige">
+  <!-- Hero -->
+  <header class="hero">
+    <div class="hero-bande"></div>
+    <div class="hero-content">
+      <span class="eyebrow">INTEROPÉRABILITÉ — MENA-CI / DSPS</span>
+      <h1>Connecteur SIGE</h1>
+      <p class="sous-titre">
+        Préparation et export automatique des données nationales au format
+        attendu par le <strong>Système d'Information de Gestion de l'Éducation</strong>
+        (SIGE) du Ministère. Exports CSV, XML ou JSON — anonymisés par
+        construction (loi 2013-450).
+      </p>
+    </div>
+    <div class="hero-controls">
+      <label>
+        Année scolaire
+        <input type="text"
+               [ngModel]="anneeScol()"
+               (ngModelChange)="anneeScol.set($event)"
+               placeholder="2025-2026" />
+      </label>
+      <button (click)="charger()" [disabled]="loading()">
+        {{ loading() ? 'Chargement…' : '↻ Rafraîchir' }}
+      </button>
+    </div>
+  </header>
+
+  @if (error()) {
+    <div class="banner banner-error">{{ error() }}</div>
+  }
+  @if (success()) {
+    <div class="banner banner-success">{{ success() }}</div>
+  }
+
+  @if (apercu(); as a) {
+    <!-- Métadonnées -->
+    <section class="meta-card">
+      <h2>Métadonnées d'export</h2>
+      <dl class="meta-grid">
+        <div><dt>Format</dt><dd>{{ a.meta.format }}</dd></div>
+        <div><dt>Année scolaire</dt><dd>{{ a.meta.anneeScol }}</dd></div>
+        <div><dt>Date de génération</dt><dd>{{ formatDate(a.meta.dateGeneration) }}</dd></div>
+        <div><dt>Émetteur</dt><dd>{{ a.meta.emetteur }}</dd></div>
+        <div><dt>Destinataire</dt><dd>{{ a.meta.cible }}</dd></div>
+      </dl>
+      <div class="totaux">
+        <div class="total"><span class="val">{{ formatNumber(a.meta.nbEtablissements) }}</span><span class="lab">Établissements</span></div>
+        <div class="total"><span class="val">{{ formatNumber(a.meta.nbEleves) }}</span><span class="lab">Élèves agrégés</span></div>
+        <div class="total"><span class="val">{{ formatNumber(a.meta.nbEnseignants) }}</span><span class="lab">Enseignants</span></div>
+      </div>
+    </section>
+
+    <!-- Boutons d'export -->
+    <section class="exports">
+      <h2>Téléchargement</h2>
+      <p class="hint">
+        Le téléchargement est tracé dans le journal d'audit (action <code>SIGE.EXPORT</code>),
+        consultable depuis la console concepteur.
+      </p>
+      <div class="export-buttons">
+        <button class="btn-export csv"
+                (click)="telecharger('csv')"
+                [disabled]="exporting() !== null">
+          {{ exporting() === 'csv' ? '⏳ Génération…' : '⬇  CSV (UTF-8, FR)' }}
+        </button>
+        <button class="btn-export xml"
+                (click)="telecharger('xml')"
+                [disabled]="exporting() !== null">
+          {{ exporting() === 'xml' ? '⏳ Génération…' : '⬇  XML SIGE' }}
+        </button>
+        <button class="btn-export json"
+                (click)="telecharger('json')"
+                [disabled]="exporting() !== null">
+          {{ exporting() === 'json' ? '⏳ Génération…' : '⬇  JSON brut' }}
+        </button>
+      </div>
+    </section>
+
+    <!-- Prévisualisation -->
+    <section class="apercu">
+      <h2>Aperçu — 10 premières lignes sur {{ formatNumber(a.meta.nbEtablissements) }}</h2>
+      <div class="table-wrap">
+        <table class="table-sige">
+          <thead>
+            <tr>
+              @for (c of colonnes; track c) {
+                <th>{{ c }}</th>
+              }
+            </tr>
+          </thead>
+          <tbody>
+            @for (row of echantillon(); track row.CODE_ETAB) {
+              <tr>
+                @for (c of colonnes; track c) {
+                  <td [class.muted]="valeur($any(row), c) === '—'">{{ valeur($any(row), c) }}</td>
+                }
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- Bandeau conformité -->
+    <footer class="conformite">
+      <h3>🛡️  Garanties de conformité</h3>
+      <ul>
+        <li>Aucune donnée nominative (nom/prénom/téléphone élève) n'est exportée.</li>
+        <li>Agrégats par établissement uniquement — anonymisation par construction.</li>
+        <li>Loi ivoirienne <strong>2013-450</strong> sur la protection des données (ARTCI).</li>
+        <li>Trace d'export consignée dans le journal d'audit (acteur, IP, horodatage).</li>
+        <li>Compatible RGPD article 5 (limitation des finalités, minimisation).</li>
+      </ul>
+    </footer>
+  } @else if (!loading() && !error()) {
+    <div class="empty">Aucun aperçu chargé.</div>
+  }
+</div>

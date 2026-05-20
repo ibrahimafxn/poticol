@@ -4,11 +4,12 @@ export interface DomaineOption {
   color: string;
 }
 
+// Domaines du programme officiel MENA Côte d'Ivoire — Éducation Préscolaire
 export const DOMAINES_MATERNELLE: DomaineOption[] = [
-  { value: 'Langage',                      label: 'Langage',                      color: '#4f46e5' },
-  { value: 'Mathématiques',                label: 'Mathématiques',                color: '#f59e0b' },
-  { value: 'Activités artistiques',        label: 'Activités artistiques',        color: '#7c3aed' },
-  { value: 'Éducation physique',           label: 'Éducation physique',           color: '#10b981' },
-  { value: 'Découverte du monde',          label: 'Découverte du monde',          color: '#0891b2' },
-  { value: 'Comportement / Vie de classe', label: 'Comportement / Vie de classe', color: '#ef4444' },
+  { value: 'Développement personnel et social',  label: 'Développement personnel et social',  color: '#f97316' },
+  { value: 'Communication et Langage',            label: 'Communication et Langage',            color: '#4f46e5' },
+  { value: 'Éveil mathématique et logique',       label: 'Éveil mathématique et logique',       color: '#f59e0b' },
+  { value: "Découverte de l'environnement",       label: "Découverte de l'environnement",       color: '#10b981' },
+  { value: 'Éducation physique et motricité',     label: 'Éducation physique et motricité',     color: '#0891b2' },
+  { value: 'Expression et création artistiques',  label: 'Expression et création artistiques',  color: '#7c3aed' },
 ];

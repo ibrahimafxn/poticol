@@ -29,6 +29,21 @@ export class PointageController {
     private readonly sectionAccess: SectionAccessService,
   ) {}
 
+  @Get('historique')
+  @Roles(Role.ENSEIGNANT, Role.ATSEM, Role.DIRECTEUR, Role.ADMIN)
+  async getHistorique(
+    @CurrentEcole() ecoleId: string,
+    @Query('dateDebut') dateDebut: string,
+    @Query('dateFin')   dateFin: string,
+    @Query('sectionId') sectionId: string | undefined,
+    @Request() req: AuthRequest,
+  ) {
+    const allowedSectionId = await this.sectionAccess.resolveAllowed(
+      req.user.userId, req.user.roles, ecoleId, sectionId,
+    );
+    return this.pointageService.getHistorique(ecoleId, dateDebut, dateFin, allowedSectionId);
+  }
+
   @Get()
   @Roles(Role.ENSEIGNANT, Role.ATSEM, Role.DIRECTEUR, Role.ADMIN)
   async getBySection(

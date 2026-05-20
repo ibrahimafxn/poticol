@@ -1,19 +1,21 @@
-@if (auth.isAuthenticated()) {
-  <app-nav />
-}
 <div class="app-body">
-  <main>
-    @if (auth.isAuthenticated()) {
+  <main [class.app-main--login]="isLoginRoute()">
+    @if (showAuthenticatedChrome()) {
+      <app-nav />
       <app-parent-hero />
       <app-staff-hero />
     }
     <router-outlet />
   </main>
-  <app-footer />
+  @defer (on idle) {
+    <app-footer />
+  }
 </div>
-@if (auth.isAuthenticated()) {
+@if (showAuthenticatedChrome()) {
   <app-bottom-nav />
 }
-<app-confirm-modal />
-<app-toast />
-<app-offline-banner />
+@defer (on idle) {
+  <app-confirm-modal />
+  <app-toast />
+  <app-offline-banner />
+}

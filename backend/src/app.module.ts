@@ -1,9 +1,9 @@
 import { Module } from '@nestjs/common';
-import { APP_INTERCEPTOR } from '@nestjs/core';
+import { APP_GUARD, APP_INTERCEPTOR } from '@nestjs/core';
 import { ConfigModule, ConfigService } from '@nestjs/config';
 import { AuditInterceptor } from './logs/audit.interceptor';
 import { MongooseModule } from '@nestjs/mongoose';
-import { ThrottlerModule } from '@nestjs/throttler';
+import { ThrottlerGuard, ThrottlerModule } from '@nestjs/throttler';
 import { AppController } from './app.controller';
 import { AppService } from './app.service';
 import { AuthModule } from './auth/auth.module';
@@ -41,10 +41,35 @@ import { SubscriptionsModule } from './subscriptions/subscriptions.module';
 import { PostsDuJourModule } from './posts-du-jour/posts-du-jour.module';
 import { PointageModule } from './pointage/pointage.module';
 import { DevicesModule } from './devices/devices.module';
+import { SmsModule } from './sms/sms.module';
+import { FraisModule } from './frais/frais.module';
+import { TeacherProfileModule } from './teacher-profile/teacher-profile.module';
+import { FacilityModule } from './facility/facility.module';
+import { StatmenModule } from './statmen/statmen.module';
+import { EvaluationsModule } from './evaluations/evaluations.module';
+import { ReferentielCiModule } from './referentiel-ci/referentiel-ci.module';
+import { PilotageTerritorialModule } from './pilotage-territorial/pilotage-territorial.module';
+import { PilotageNationalModule } from './pilotage-national/pilotage-national.module';
+import { ConnecteurSigeModule } from './connecteur-sige/connecteur-sige.module';
+import { PaiementsMobileModule } from './paiements-mobile/paiements-mobile.module';
+import { BullModule } from '@nestjs/bull';
+import { ScheduleModule } from '@nestjs/schedule';
 
 @Module({
   imports: [
     ConfigModule.forRoot({ isGlobal: true }),
+    ScheduleModule.forRoot(),
+    BullModule.forRootAsync({
+      imports: [ConfigModule],
+      inject: [ConfigService],
+      useFactory: (config: ConfigService) => ({
+        redis: {
+          host: config.get<string>('REDIS_HOST', 'localhost'),
+          port: config.get<number>('REDIS_PORT', 6379),
+          password: config.get<string>('REDIS_PASSWORD'),
+        },
+      }),
+    }),
     MongooseModule.forRootAsync({
       imports: [ConfigModule],
       inject: [ConfigService],
@@ -52,7 +77,13 @@ import { DevicesModule } from './devices/devices.module';
         uri: config.getOrThrow<string>('MONGO_URI'),
       }),
     }),
-    ThrottlerModule.forRoot([{ ttl: 60000, limit: 100 }]),
+    // Rate-limit multi-niveaux : throttler global (default) + throttler dédié
+    // « login » beaucoup plus strict pour bloquer le brute-force sur /auth/login,
+    // /auth/refresh et /auth/mfa-verify. Cf. SEC-10.
+    ThrottlerModule.forRoot([
+      { name: 'default', ttl: 60_000, limit: 100 }, // 100 req/min global
+      { name: 'login',   ttl: 60_000, limit: 5   }, // 5 tentatives login/min/IP
+    ]),
     AuthModule,
     AcquisModule,
     ConsentsModule,
@@ -88,11 +119,25 @@ import { DevicesModule } from './devices/devices.module';
     PostsDuJourModule,
     PointageModule,
     DevicesModule,
+    SmsModule,
+    FraisModule,
+    TeacherProfileModule,
+    FacilityModule,
+    StatmenModule,
+    EvaluationsModule,
+    ReferentielCiModule,
+    PilotageTerritorialModule,
+    PilotageNationalModule,
+    ConnecteurSigeModule,
+    PaiementsMobileModule,
   ],
   controllers: [AppController],
   providers: [
     AppService,
     { provide: APP_INTERCEPTOR, useClass: AuditInterceptor },
+    // Active le ThrottlerGuard pour toutes les routes — sans cela les
+    // limites ci-dessus ne s'appliquent pas. SEC-10.
+    { provide: APP_GUARD, useClass: ThrottlerGuard },
   ],
 })
 export class AppModule {}

@@ -10,6 +10,7 @@ import { TranslationService } from '../../core/services/translation.service';
 import { ReferentielApiService, CompetenceRef } from '../../core/services/referentiel-api.service';
 import { VieQuotidienneApiService, VieQuotidienne } from '../../core/services/vie-quotidienne-api.service';
 import { PostsDuJourApiService, PostDuJour } from '../../core/services/posts-du-jour-api.service';
+import { currentSchoolYear } from '../../shared/utils/school-year';
 
 export type TimelineType = 'acquis' | 'appreciation' | 'vie' | 'post';
 
@@ -57,7 +58,7 @@ export class ParentTimelineComponent implements OnInit {
   private postsApi         = inject(PostsDuJourApiService);
 
   readonly ecoleId = this.auth.currentUser()?.ecoleId ?? '';
-  readonly periode = '2025-2026';
+  readonly periode = currentSchoolYear();
 
   enfants        = signal<Eleve[]>([]);
   allItems       = signal<TimelineItem[]>([]);

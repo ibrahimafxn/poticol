@@ -2,8 +2,14 @@ import { inject } from '@angular/core';
 import { CanActivateFn, Router, ActivatedRouteSnapshot } from '@angular/router';
 import { AuthService } from '../auth/auth.service';
 
+/**
+ * Vérifie qu'un utilisateur a au moins un des rôles requis par la route.
+ * En cas d'échec, redirige vers l'atterrissage canonique du rôle de
+ * l'utilisateur (et non vers /eleves systématiquement, qui renvoyait
+ * 403 pour les rôles transversaux comme SUPER_ADMIN).
+ */
 export const rolesGuard: CanActivateFn = (route: ActivatedRouteSnapshot) => {
-  const auth = inject(AuthService);
+  const auth   = inject(AuthService);
   const router = inject(Router);
 
   const requiredRoles: string[] = route.data['roles'] ?? [];
@@ -11,8 +17,16 @@ export const rolesGuard: CanActivateFn = (route: ActivatedRouteSnapshot) => {
 
   const hasRole = requiredRoles.some((r) => auth.hasRole(r));
   if (!hasRole) {
-    return router.createUrlTree(['/eleves']);
+    return router.createUrlTree([landingRouteForCurrentUser(auth)]);
   }
 
   return true;
 };
+
+function landingRouteForCurrentUser(auth: AuthService): string {
+  if (auth.hasRole('SUPER_ADMIN'))       return '/supervision';
+  if (auth.hasRole('SUPERVISEUR_MENA'))  return '/pilotage-national';
+  if (auth.hasRole('SUPERVISEUR_IEPP'))  return '/pilotage-territorial';
+  if (auth.hasRole('SUPERVISEUR_DRENA')) return '/pilotage-territorial';
+  return '/eleves';
+}

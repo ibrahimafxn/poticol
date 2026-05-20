@@ -50,4 +50,22 @@ export class SectionAccessService {
 
     return section ? section._id.toString() : null;
   }
+
+  /**
+   * Retourne les IDs de toutes les sections assignées à un enseignant/ATSEM.
+   * Retourne null si l'utilisateur n'est pas un enseignant (pas de restriction).
+   * Retourne [] si l'enseignant n'est assigné à aucune section.
+   */
+  async getSectionIdsForUser(userId: string, roles: string[], ecoleId: string): Promise<string[] | null> {
+    const isTeacher = roles.includes(Role.ENSEIGNANT) || roles.includes(Role.ATSEM);
+    if (!isTeacher) return null;
+
+    const sections = await this.sectionModel
+      .find({ ecoleId: new Types.ObjectId(ecoleId), enseignantId: new Types.ObjectId(userId) })
+      .select('_id')
+      .lean()
+      .exec();
+
+    return sections.map((s) => s._id.toString());
+  }
 }

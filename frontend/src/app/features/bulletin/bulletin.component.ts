@@ -11,6 +11,7 @@ import { PresencesApiService, PresenceStats } from '../../core/services/presence
 import { AppreciationsApiService, Appreciation } from '../../core/services/appreciations-api.service';
 import { AuthService } from '../../core/auth/auth.service';
 import { TranslationService } from '../../core/services/translation.service';
+import { currentSchoolYear, schoolYearBounds } from '../../shared/utils/school-year';
 
 interface DomaineBlock {
   domaine: string;
@@ -41,7 +42,7 @@ export class BulletinComponent implements OnInit {
   readonly today   = new Date().toLocaleDateString('fr-FR', { day: 'numeric', month: 'long', year: 'numeric' });
 
   eleveId  = signal('');
-  periode  = signal('2025-2026');
+  periode  = signal(currentSchoolYear());
 
   eleve        = signal<Eleve | null>(null);
   section      = signal<Section | null>(null);
@@ -91,7 +92,7 @@ export class BulletinComponent implements OnInit {
 
   ngOnInit(): void {
     const id = this.route.snapshot.paramMap.get('eleveId') ?? '';
-    const p  = this.route.snapshot.queryParamMap.get('periode') ?? '2025-2026';
+    const p  = this.route.snapshot.queryParamMap.get('periode') ?? currentSchoolYear();
     this.eleveId.set(id);
     this.periode.set(p);
     this.load();
@@ -105,10 +106,7 @@ export class BulletinComponent implements OnInit {
     this.loading.set(true);
     this.error.set(null);
 
-    // dateDebut / dateFin pour l'année scolaire (ex: 2025-2026 → sept 2025 – juin 2026)
-    const annee = periode.split('-');
-    const dateDebut = `${annee[0]}-09-01`;
-    const dateFin   = `${annee[1] ?? String(+annee[0] + 1)}-07-01`;
+    const { dateDebut, dateFin } = schoolYearBounds(periode);
 
     forkJoin({
       eleves:       this.elevesApi.getEleves(this.ecoleId),

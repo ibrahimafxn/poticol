@@ -5,6 +5,7 @@ import { HttpTestingController, provideHttpClientTesting } from '@angular/common
 import { provideRouter } from '@angular/router';
 import { AuthService } from './auth.service';
 import { TokenStorageService } from './token-storage.service';
+import { ChatSocketService } from '../services/chat-socket.service';
 
 @Component({ template: '', standalone: true })
 class StubComponent {}
@@ -19,8 +20,14 @@ describe('AuthService', () => {
   let service: AuthService;
   let httpMock: HttpTestingController;
   let tokenStorage: TokenStorageService;
+  let chatSocket: { connect: jest.Mock; disconnect: jest.Mock };
 
   beforeEach(() => {
+    chatSocket = {
+      connect: jest.fn(),
+      disconnect: jest.fn(),
+    };
+
     TestBed.configureTestingModule({
       providers: [
         provideHttpClient(),
@@ -28,6 +35,7 @@ describe('AuthService', () => {
         provideRouter([{ path: 'login', component: StubComponent }, { path: 'eleves', component: StubComponent }]),
         AuthService,
         TokenStorageService,
+        { provide: ChatSocketService, useValue: chatSocket },
       ],
     });
 
@@ -48,6 +56,26 @@ describe('AuthService', () => {
 
   describe('login', () => {
     it('stocke les tokens et met à jour currentUser', () => {
+      service.login('test@test.com', 'pass').subscribe();
+
+      const req = httpMock.expectOne((r) => r.url.includes('/auth/login'));
+      req.flush({
+        access_token: MOCK_JWT,
+        refresh_token: 'ref-token',
+        expires_in: 28800,
+      });
+
+      expect(tokenStorage.getAccessToken()).toBe(MOCK_JWT);
+      expect(service.isAuthenticated()).toBe(true);
+      expect(service.currentUser()?.email).toBe('test@test.com');
+      expect(chatSocket.connect).toHaveBeenCalled();
+    });
+
+    it("ne fait pas échouer le login si la socket WebSocket lève une erreur", () => {
+      chatSocket.connect.mockImplementation(() => {
+        throw new Error('socket failed');
+      });
+
       service.login('test@test.com', 'pass').subscribe();
 
       const req = httpMock.expectOne((r) => r.url.includes('/auth/login'));

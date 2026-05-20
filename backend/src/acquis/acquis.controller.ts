@@ -37,14 +37,17 @@ export class AcquisController {
     return this.acquisService.getSyntheseSection(ecoleId, periode, sectionId);
   }
 
-  /** GET /:eleveId — PARENT, ENSEIGNANT, DIRECTEUR */
+  /** GET /:eleveId — PARENT (filtré ses enfants), ENSEIGNANT, DIRECTEUR */
   @Get(':eleveId')
   @Roles(Role.PARENT, Role.ENSEIGNANT, Role.DIRECTEUR, Role.ADMIN)
   findByEleve(
     @Param('eleveId') eleveId: string,
+    @Request() req: AuthRequest,
+    @CurrentEcole() ecoleId: string,
     @Query('periode') periode?: string,
   ) {
-    return this.acquisService.findByEleve(eleveId, periode);
+    const isParent = req.user.roles.includes(Role.PARENT);
+    return this.acquisService.findByEleve(eleveId, periode, isParent ? req.user.userId : undefined, ecoleId);
   }
 
   /** GET /:eleveId/synthese — ENSEIGNANT, DIRECTEUR */
@@ -52,17 +55,18 @@ export class AcquisController {
   @Roles(Role.ENSEIGNANT, Role.DIRECTEUR, Role.ADMIN)
   getSynthese(
     @Param('eleveId') eleveId: string,
+    @CurrentEcole() ecoleId: string,
     @Query('periode') periode: string,
   ) {
-    return this.acquisService.getSynthese(eleveId, periode);
+    return this.acquisService.getSynthese(eleveId, periode, ecoleId);
   }
 
   /** DELETE /:id — supprimer un acquis (ENSEIGNANT, DIRECTEUR, ADMIN) */
   @Delete(':id')
   @Roles(Role.ENSEIGNANT, Role.DIRECTEUR, Role.ADMIN)
   @HttpCode(HttpStatus.OK)
-  remove(@Param('id') id: string) {
-    return this.acquisService.remove(id);
+  remove(@Param('id') id: string, @CurrentEcole() ecoleId: string) {
+    return this.acquisService.remove(id, ecoleId);
   }
 
   /** POST — ENSEIGNANT, DIRECTEUR */

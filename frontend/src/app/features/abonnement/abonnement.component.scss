@@ -175,3 +175,52 @@
   &--failed    { background: #fee2e2; color: #991b1b; }
   &--cancelled { background: #f3f4f6; color: #6b7280; }
 }
+
+@media (max-width: 768px) {
+  .abonn-page {
+    padding-top: 1rem;
+    padding-bottom: 4.5rem;
+  }
+
+  .abonn-header h1 {
+    font-size: 1.45rem;
+  }
+
+  .abonn-card {
+    padding: 1rem;
+  }
+
+  .abonn-plans__grid {
+    grid-template-columns: 1fr;
+  }
+
+  .abonn-statut {
+    flex-direction: column;
+  }
+
+  .abonn-table {
+    min-width: 620px;
+  }
+}
+
+@media (max-width: 480px) {
+  .abonn-page {
+    padding-inline: .85rem;
+  }
+
+  .abonn-header h1 {
+    font-size: 1.25rem;
+  }
+
+  .abonn-section-title {
+    font-size: 1rem;
+  }
+
+  .abonn-plan-card {
+    padding: 1.25rem;
+  }
+
+  .abonn-plan-card__amount {
+    font-size: 1.75rem;
+  }
+}

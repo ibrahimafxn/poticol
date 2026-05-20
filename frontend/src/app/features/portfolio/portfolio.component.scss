@@ -1,0 +1,327 @@
+:host {
+  --brand: #6c47ff;
+  --brand-light: #ede9ff;
+  --muted: #6b7280;
+  --border: #e5e7eb;
+  --success: #22c55e;
+  --danger: #ef4444;
+  --radius: 14px;
+}
+
+.portfolio-page {
+  max-width: 860px;
+  margin: 0 auto;
+  padding: 1.5rem 1rem 5rem;
+}
+
+/* ── Header ──────────────────────────────── */
+.page-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: .75rem;
+  margin-bottom: 1.5rem;
+
+  h1 { font-size: 1.4rem; font-weight: 800; color: #111827; margin: 0; }
+}
+
+.form-group { display: flex; flex-direction: column; gap: .3rem; }
+.eleve-select select {
+  padding: .45rem .75rem;
+  border: 1.5px solid var(--border);
+  border-radius: 10px;
+  font-size: .875rem;
+  &:focus { outline: 2px solid var(--brand); border-color: transparent; }
+}
+
+/* ── Alertes ─────────────────────────────── */
+.alert {
+  border-radius: 10px;
+  padding: .75rem 1rem;
+  font-size: .875rem;
+  margin-bottom: 1rem;
+  &-error   { background: #fef2f2; color: #991b1b; border: 1px solid #fca5a5; }
+  &-success { background: #f0fdf4; color: #166534; border: 1px solid #86efac; }
+}
+
+/* ── Upload ──────────────────────────────── */
+.upload-section {
+  background: #fff;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 1.25rem;
+  margin-bottom: 1.5rem;
+
+  h2 { font-size: 1rem; font-weight: 700; color: #111827; margin: 0 0 1rem; }
+}
+
+.form-row {
+  display: flex;
+  gap: .75rem;
+  flex-wrap: wrap;
+  margin-bottom: .75rem;
+}
+
+.form-group {
+  flex: 1;
+  min-width: 150px;
+
+  label { font-size: .8rem; font-weight: 600; color: #374151; margin-bottom: .25rem; display: block; }
+
+  input, select, textarea {
+    width: 100%;
+    padding: .45rem .7rem;
+    border: 1.5px solid var(--border);
+    border-radius: 8px;
+    font-size: .875rem;
+    box-sizing: border-box;
+    &:focus { outline: 2px solid var(--brand); border-color: transparent; }
+  }
+}
+
+/* ── Compétences liées ───────────────────── */
+.competences-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: .4rem;
+}
+
+.competence-chip {
+  padding: .25rem .65rem;
+  border: 1.5px solid var(--border);
+  border-radius: 999px;
+  font-size: .78rem;
+  cursor: pointer;
+  font-weight: 600;
+  color: #374151;
+  background: #fff;
+  transition: all .12s;
+
+  &.selected {
+    background: var(--brand);
+    border-color: var(--brand);
+    color: #fff;
+  }
+}
+
+/* ── Zone dépôt fichier ──────────────────── */
+.drop-zone {
+  border: 2px dashed var(--border);
+  border-radius: 12px;
+  padding: 1.5rem;
+  text-align: center;
+  cursor: pointer;
+  transition: border-color .15s;
+  color: var(--muted);
+  font-size: .875rem;
+
+  &:hover, &.drag-over { border-color: var(--brand); color: var(--brand); }
+}
+
+/* ── Actions formulaire ──────────────────── */
+.form-actions {
+  display: flex;
+  gap: .5rem;
+  justify-content: flex-end;
+  margin-top: .75rem;
+}
+
+.btn-primary {
+  padding: .55rem 1.25rem;
+  background: var(--brand);
+  color: #fff;
+  border: none;
+  border-radius: 10px;
+  font-weight: 600;
+  font-size: .875rem;
+  cursor: pointer;
+  &:disabled { opacity: .5; cursor: not-allowed; }
+  &:hover:not(:disabled) { opacity: .88; }
+}
+
+.btn-secondary {
+  padding: .55rem 1rem;
+  border: 1.5px solid var(--border);
+  border-radius: 10px;
+  background: #fff;
+  color: #374151;
+  font-weight: 600;
+  font-size: .875rem;
+  cursor: pointer;
+  &:hover { border-color: var(--brand); color: var(--brand); }
+}
+
+/* ── Grille réalisations ─────────────────── */
+.portfolio-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+  gap: 1rem;
+}
+
+.portfolio-card {
+  background: #fff;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  transition: box-shadow .15s;
+  &:hover { box-shadow: 0 4px 16px rgba(108,71,255,.12); }
+}
+
+.portfolio-card-img {
+  width: 100%;
+  aspect-ratio: 4/3;
+  object-fit: cover;
+  background: #f3f4f6;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 2rem;
+  color: var(--muted);
+}
+
+.portfolio-card-body { padding: .75rem; flex: 1; display: flex; flex-direction: column; gap: .25rem; }
+.portfolio-card-titre { font-weight: 700; font-size: .88rem; color: #111827; }
+.portfolio-card-domaine { font-size: .75rem; color: var(--brand); font-weight: 600; }
+.portfolio-card-date { font-size: .72rem; color: var(--muted); margin-top: auto; }
+.portfolio-card-note { font-size: .8rem; color: #374151; line-height: 1.4; }
+
+.portfolio-card-actions {
+  display: flex;
+  gap: .35rem;
+  padding: .5rem .75rem;
+  border-top: 1px solid var(--border);
+}
+
+.btn-sm {
+  padding: .3rem .6rem;
+  font-size: .75rem;
+  border-radius: 6px;
+  border: 1px solid var(--border);
+  background: #fff;
+  cursor: pointer;
+  font-weight: 600;
+  color: #374151;
+  &:hover { background: #f3f4f6; }
+  &.btn-danger { color: #dc2626; border-color: #fca5a5; &:hover { background: #fef2f2; } }
+}
+
+/* ── États ───────────────────────────────── */
+.loading { color: var(--muted); padding: 2rem 0; text-align: center; }
+.empty   { text-align: center; color: var(--muted); padding: 3rem 0; }
+
+@media (max-width: 768px) {
+  .portfolio-page {
+    padding-top: 1rem;
+    padding-bottom: 4.5rem;
+  }
+
+  .page-header {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .eleve-select {
+    width: 100%;
+  }
+
+  .eleve-select select {
+    width: 100%;
+  }
+
+  .upload-section {
+    padding: 1rem;
+  }
+
+  .form-row {
+    flex-direction: column;
+  }
+
+  .form-group {
+    min-width: 0;
+  }
+
+  .competences-list {
+    gap: .35rem;
+  }
+
+  .competence-chip {
+    width: 100%;
+    justify-content: flex-start;
+  }
+
+  .smiley-picker {
+    flex-wrap: wrap;
+  }
+
+  .domaine-filters {
+    overflow-x: auto;
+    flex-wrap: nowrap;
+    padding-bottom: .2rem;
+  }
+
+  .portfolio-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .card-header {
+    align-items: center;
+  }
+
+  .portfolio-card-actions {
+    flex-direction: column;
+  }
+
+  .portfolio-card-actions .btn-sm {
+    width: 100%;
+  }
+}
+
+@media (max-width: 480px) {
+  .portfolio-page {
+    padding-inline: .85rem;
+  }
+
+  .page-header h1 {
+    font-size: 1.25rem;
+  }
+
+  .card-media img {
+    height: 140px;
+  }
+
+  .card-body {
+    padding: .75rem .85rem;
+  }
+
+  .card-title {
+    font-size: .85rem;
+  }
+
+  .smiley-btn {
+    width: 2.25rem;
+    height: 2.25rem;
+    font-size: 1.35rem;
+  }
+}
+
+@media (max-width: 360px) {
+  .portfolio-page {
+    padding-inline: .75rem;
+  }
+
+  .portfolio-card {
+    border-radius: 14px;
+  }
+
+  .competence-chip {
+    font-size: .76rem;
+  }
+
+  .smiley-label {
+    width: 100%;
+    margin-top: .25rem;
+  }
+}

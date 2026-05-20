@@ -28,21 +28,31 @@ function makeModel(doc: unknown) {
   };
 }
 
+function makeAcquisModel() {
+  return {
+    find: jest.fn().mockReturnValue({ sort: jest.fn().mockReturnThis(), lean: jest.fn().mockReturnThis(), exec: jest.fn().mockResolvedValue([]) }),
+  };
+}
+
+function makeService(doc: unknown, crypto = makeCrypto()) {
+  return new ExportService(makeModel(doc) as never, makeAcquisModel() as never, crypto);
+}
+
 describe('ExportService', () => {
   it('lève NotFoundException si élève inexistant', async () => {
-    const service = new ExportService(makeModel(null) as never, makeCrypto());
+    const service = makeService(null);
     await expect(service.exportDossierPdf('nonexistent')).rejects.toThrow(NotFoundException);
   });
 
   it('retourne un Buffer non vide', async () => {
-    const service = new ExportService(makeModel(baseEleve) as never, makeCrypto());
+    const service = makeService(baseEleve);
     const buffer = await service.exportDossierPdf('some-id');
     expect(Buffer.isBuffer(buffer)).toBe(true);
     expect(buffer.length).toBeGreaterThan(0);
   });
 
   it('le PDF commence par %PDF', async () => {
-    const service = new ExportService(makeModel(baseEleve) as never, makeCrypto());
+    const service = makeService(baseEleve);
     const buffer = await service.exportDossierPdf('some-id');
     expect(buffer.toString('ascii', 0, 4)).toBe('%PDF');
   });
@@ -59,7 +69,7 @@ describe('ExportService', () => {
         updatedAt:      new Date(),
       },
     };
-    const service = new ExportService(makeModel(eleve) as never, crypto);
+    const service = makeService(eleve, crypto);
     const buffer = await service.exportDossierPdf('some-id');
     // Le PDF est valide (commence par %PDF et taille > seuil minimal)
     expect(buffer.toString('ascii', 0, 4)).toBe('%PDF');
@@ -74,14 +84,14 @@ describe('ExportService', () => {
         telephone: null, email: null, situationFamiliale: null, autoriteParentale: true,
       }],
     };
-    const service = new ExportService(makeModel(eleve) as never, makeCrypto());
+    const service = makeService(eleve);
     const buffer = await service.exportDossierPdf('some-id');
     expect(buffer.toString('ascii', 0, 4)).toBe('%PDF');
     expect(buffer.length).toBeGreaterThan(500);
   });
 
   it('gère un élève archivé (actif: false)', async () => {
-    const service = new ExportService(makeModel({ ...baseEleve, actif: false }) as never, makeCrypto());
+    const service = makeService({ ...baseEleve, actif: false });
     const buffer = await service.exportDossierPdf('some-id');
     expect(Buffer.isBuffer(buffer)).toBe(true);
   });
@@ -91,7 +101,7 @@ describe('ExportService', () => {
       ...baseEleve,
       consentementImage: { accord: true, dateSignature: new Date(), dateRetrait: null },
     };
-    const service = new ExportService(makeModel(eleve) as never, makeCrypto());
+    const service = makeService(eleve);
     const buffer = await service.exportDossierPdf('some-id');
     expect(buffer.length).toBeGreaterThan(0);
   });

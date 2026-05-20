@@ -15,8 +15,10 @@ export class TenantGuard implements CanActivate {
 
     if (!user) return false;
 
-    // ADMIN peut accéder à n'importe quelle école (super-admin SaaS)
-    if (user.roles?.includes(Role.ADMIN)) return true;
+    // Seul le SUPER_ADMIN (concepteur SaaS) traverse les écoles librement.
+    // Un Role.ADMIN n'est que l'administrateur d'UNE école et reste contraint
+    // au TenantGuard comme tous les autres rôles non-tutelle.
+    if (user.roles?.includes(Role.SUPER_ADMIN)) return true;
 
     const jwtEcoleId = user.ecoleId?.toString();
     if (!jwtEcoleId) {

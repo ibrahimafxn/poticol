@@ -1,5 +1,6 @@
 import { NestFactory } from '@nestjs/core';
 import { ValidationPipe, VersioningType } from '@nestjs/common';
+import { NestExpressApplication } from '@nestjs/platform-express';
 import { DocumentBuilder, SwaggerModule } from '@nestjs/swagger';
 import helmet from 'helmet';
 import { AppModule } from './app.module';
@@ -22,9 +23,16 @@ function getAllowedOrigins(): string[] {
 }
 
 async function bootstrap() {
-  const app = await NestFactory.create(AppModule, {
+  const app = await NestFactory.create<NestExpressApplication>(AppModule, {
     logger: ['error', 'warn', 'log'],
   });
+
+  // ── Trust proxy ────────────────────────────────────────────────────────
+  // Indispensable derrière un reverse proxy (Render, Cloudflare, Nginx) pour
+  // que Express expose la vraie IP cliente via `X-Forwarded-For` plutôt que
+  // celle du proxy. Sans cela, le throttler login (SEC-10) verrait tous les
+  // appels arriver depuis la même IP et bloquerait des utilisateurs légitimes.
+  app.set('trust proxy', 1);
 
   // ── Sécurité HTTP — Helmet ──────────────────────────────────────────────
   app.use(
@@ -79,14 +87,15 @@ async function bootstrap() {
   // ── Swagger / OpenAPI ───────────────────────────────────────────────────
   if (process.env.NODE_ENV !== 'production') {
     const config = new DocumentBuilder()
-      .setTitle('ENT Maternelle Bamako — API')
+      .setTitle('Doniso ENT — API')
       .setDescription(
-        'API REST de l\'ENT pour école maternelle (Bamako, Mali). ' +
+        'API REST de l\'ENT Doniso pour les établissements scolaires de Côte d\'Ivoire. ' +
         'Toutes les routes sont protégées par JWT Bearer. ' +
-        'Données sensibles chiffrées AES-256-GCM.',
+        'Données sensibles chiffrées AES-256-GCM. ' +
+        'Conforme RGPD et loi ivoirienne 2013-450 (ARTCI).',
       )
       .setVersion('1.0')
-      .setContact('Direction technique', '', 'admin@ent-maternelle.ml')
+      .setContact('Direction technique', '', 'admin@doniso.ci')
       .setLicense('Propriétaire', '')
       .addBearerAuth(
         { type: 'http', scheme: 'bearer', bearerFormat: 'JWT', in: 'header' },

@@ -3,7 +3,8 @@ import { CommonModule } from '@angular/common';
 import { RouterLink } from '@angular/router';
 import { AuthService } from '../../core/auth/auth.service';
 import { SectionsApiService, Section } from '../../core/services/sections-api.service';
-import { PointageApiService, PointageEntry } from '../../core/services/pointage-api.service';
+import { PointageApiService, PointageEntry, PointageHistoriqueEntry } from '../../core/services/pointage-api.service';
+import { exportCsv } from '../../shared/utils/export-csv';
 
 @Component({
   selector: 'app-pointage',
@@ -25,6 +26,15 @@ export class PointageComponent implements OnInit, OnDestroy {
 
   today = signal(this.todayStr());
   clock = signal(this.currentTime());
+
+  activeTab = signal<'pointage' | 'historique'>('pointage');
+
+  // ── Historique ────────────────────────────────────────────────────────────
+  hDateDebut    = signal(new Date(new Date().setDate(new Date().getDate() - 6)).toISOString().slice(0, 10));
+  hDateFin      = signal(this.todayStr());
+  hRecords      = signal<PointageHistoriqueEntry[]>([]);
+  hLoading      = signal(false);
+  hError        = signal<string | null>(null);
 
   private clockTimer?: ReturnType<typeof setInterval>;
   private saving = new Set<string>();
@@ -114,4 +124,38 @@ export class PointageComponent implements OnInit, OnDestroy {
   get nbPresents():  number { return this.entries().filter(e => e.heureArrivee && !e.heureDepart).length; }
   get nbPartis():    number { return this.entries().filter(e => !!e.heureDepart).length; }
   get nbAbsents():   number { return this.entries().filter(e => !e.heureArrivee).length; }
+
+  loadHistorique(): void {
+    this.hLoading.set(true);
+    this.hError.set(null);
+    this.pointageApi.getHistorique(
+      this.hDateDebut(),
+      this.hDateFin(),
+      this.selectedSectionId() ?? undefined,
+    ).subscribe({
+      next: (records) => { this.hRecords.set(records); this.hLoading.set(false); },
+      error: () => { this.hError.set('Impossible de charger l\'historique.'); this.hLoading.set(false); },
+    });
+  }
+
+  duree(e: PointageHistoriqueEntry): string {
+    if (!e.heureArrivee || !e.heureDepart) return '—';
+    const [ha, ma] = e.heureArrivee.split(':').map(Number);
+    const [hd, md] = e.heureDepart.split(':').map(Number);
+    const mins = (hd * 60 + md) - (ha * 60 + ma);
+    if (mins <= 0) return '—';
+    return `${Math.floor(mins / 60)}h${String(mins % 60).padStart(2, '0')}`;
+  }
+
+  exportHistorique(): void {
+    const rows = this.hRecords().map((r) => ({
+      Date:          r.date,
+      Prénom:        r.prenom,
+      Nom:           r.nom,
+      'Heure arrivée': r.heureArrivee ?? '',
+      'Heure départ':  r.heureDepart  ?? '',
+      Durée:           this.duree(r),
+    }));
+    exportCsv(`pointage_${this.hDateDebut()}_${this.hDateFin()}.csv`, rows);
+  }
 }

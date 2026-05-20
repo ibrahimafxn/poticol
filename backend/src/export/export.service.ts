@@ -34,7 +34,7 @@ export class ExportService {
       doc.on('error', reject);
 
       // En-tête
-      doc.fontSize(20).font('Helvetica-Bold').text('Dossier Scolaire — ENT Maternelle Bamako', { align: 'center' });
+      doc.fontSize(20).font('Helvetica-Bold').text('Dossier Scolaire — Donisô ENT', { align: 'center' });
       doc.moveDown();
       doc.fontSize(10).font('Helvetica').text(`Exporté le : ${new Date().toLocaleDateString('fr-FR')}`, { align: 'right' });
       doc.moveDown(2);

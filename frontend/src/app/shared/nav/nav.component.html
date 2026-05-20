@@ -1,5 +1,10 @@
 <!-- Bouton hamburger (mobile) -->
-<button class="nav-hamburger" (click)="toggleNav()" [attr.aria-label]="navOpen() ? ts.t('nav.fermerMenu') : ts.t('nav.ouvrirMenu')">
+<button
+  type="button"
+  class="nav-hamburger"
+  [class.nav-hamburger--desktop]="!navOpen()"
+  (click)="toggleNav()"
+  [attr.aria-label]="navOpen() ? ts.t('nav.fermerMenu') : ts.t('nav.ouvrirMenu')">
   <span></span><span></span><span></span>
 </button>
 
@@ -10,15 +15,22 @@
 
 <nav class="main-nav"
      [class.nav-open]="navOpen()"
+     [class.nav-collapsed]="!navOpen()"
      [class.nav--enseignant]="isEnseignant()"
      [class.nav--parent]="isParent()">
 
-  <!-- Logo + nom école -->
+  <!-- Logo + nom école / institution -->
   <div class="nav-brand">
     <img class="nav-logo" src="assets/icons/doniso-logo.jpg" alt="Doniso" />
     <div class="nav-brand-text">
       <span class="nav-school-name">Donisô</span>
-      <span class="nav-school-sub">Crèche-Maternelle</span>
+      @if (isMena()) {
+        <span class="nav-school-sub">🇨🇮 Cabinet Ministériel MENA-CI</span>
+      } @else if (isSuperviseur()) {
+        <span class="nav-school-sub">🛰️ Autorité de tutelle</span>
+      } @else {
+        <span class="nav-school-sub">Système éducatif ivoirien</span>
+      }
     </div>
   </div>
 
@@ -39,12 +51,71 @@
 
   <div class="nav-divider"></div>
 
-  <!-- Recherche rapide -->
-  <form class="nav-search" (submit)="goSearch($event)">
-    <input type="search" [placeholder]="'🔍 ' + ts.t('nav.recherche')" class="nav-search-input" />
-  </form>
+  <!-- Recherche rapide (uniquement utile aux utilisateurs école) -->
+  @if (!isTutelle()) {
+    <form class="nav-search" (submit)="goSearch($event)">
+      <input type="search" [placeholder]="'🔍 ' + ts.t('nav.recherche')" class="nav-search-input" />
+    </form>
+  }
 
-  <!-- Menus -->
+  <!-- ═══════════════════════════════════════════════════════════════════
+       Menu pour autorités de tutelle (MENA / DRENA / IEPP) — vue allégée
+       ═══════════════════════════════════════════════════════════════════ -->
+  @if (isTutelle()) {
+    <ul class="nav-list" (click)="closeNav()">
+      @if (isMena()) {
+        <li>
+          <a routerLink="/pilotage-national" routerLinkActive="active">
+            <span class="nav-icon">🇨🇮</span> Pilotage National MENA-CI
+          </a>
+        </li>
+      }
+      @if (isSuperviseur()) {
+        <li>
+          <a routerLink="/pilotage-territorial" routerLinkActive="active">
+            <span class="nav-icon">🗺️</span> Pilotage IEPP / DRENA
+          </a>
+        </li>
+      }
+      @if (isSuperAdmin()) {
+        <li>
+          <a routerLink="/supervision" routerLinkActive="active">
+            <span class="nav-icon">🛰️</span> Console concepteur — Écoles
+          </a>
+        </li>
+        <li>
+          <a routerLink="/pilotage-national" routerLinkActive="active">
+            <span class="nav-icon">🇨🇮</span> Pilotage National (lecture)
+          </a>
+        </li>
+        <li>
+          <a routerLink="/utilisateurs" routerLinkActive="active">
+            <span class="nav-icon">👥</span> Utilisateurs (transversal)
+          </a>
+        </li>
+      }
+      @if (isSuperAdmin() || isMena()) {
+        <li>
+          <a routerLink="/connecteur-sige" routerLinkActive="active">
+            <span class="nav-icon">🔄</span> Connecteur SIGE
+          </a>
+        </li>
+      }
+      <li>
+        <a routerLink="/notifications" routerLinkActive="active">
+          <span class="nav-icon">🔔</span> {{ ts.t('nav.notifications') }}
+          @if (notifCount() > 0) {
+            <span class="nav-badge">{{ notifCount() }}</span>
+          }
+        </a>
+      </li>
+    </ul>
+  }
+
+  <!-- ═══════════════════════════════════════════════════════════════════
+       Menu pour utilisateurs école (PARENT / ENSEIGNANT / DIRECTEUR / ADMIN)
+       ═══════════════════════════════════════════════════════════════════ -->
+  @if (!isTutelle()) {
   <ul class="nav-list" (click)="closeNav()">
     @if (isParent()) {
       <li>
@@ -64,6 +135,11 @@
       <li>
         <a routerLink="/dashboard" routerLinkActive="active">
           <span class="nav-icon">📊</span> {{ ts.t('nav.dashboard') }}
+        </a>
+      </li>
+      <li>
+        <a routerLink="/pilotage" routerLinkActive="active">
+          <span class="nav-icon">🏫</span> Pilotage &amp; STATMEN
         </a>
       </li>
     }
@@ -91,6 +167,18 @@
         <span class="nav-icon">🎯</span> {{ ts.t('nav.acquis') }}
       </a>
     </li>
+    @if (isEnseignant() || isDirecteurOrAdmin()) {
+      <li>
+        <a routerLink="/evaluations" routerLinkActive="active">
+          <span class="nav-icon">📝</span> Évaluations
+        </a>
+      </li>
+    }
+    <li>
+      <a routerLink="/bulletin-trimestre" routerLinkActive="active">
+        <span class="nav-icon">📄</span> Bulletin trimestriel
+      </a>
+    </li>
     <!-- Portfolio temporairement masqué (S9-02) -->
     <!-- <li><a routerLink="/portfolio" routerLinkActive="active"><span class="nav-icon">📁</span> {{ ts.t('nav.portfolio') }}</a></li> -->
     <li>
@@ -111,13 +199,20 @@
     </li>
     @if (isEnseignant()) {
       <li>
-        <a routerLink="/vie-quotidienne" routerLinkActive="active">
-          <span class="nav-icon">📋</span> Comptes rendus
+        <a routerLink="/suivi-journalier" routerLinkActive="active">
+          <span class="nav-icon">📸</span> Suivi journalier
         </a>
       </li>
       <li>
         <a routerLink="/referentiel" routerLinkActive="active">
           <span class="nav-icon">📚</span> {{ ts.t('nav.referentiel') }}
+        </a>
+      </li>
+    }
+    @if (isDirecteurOrAdmin()) {
+      <li>
+        <a routerLink="/pointage" routerLinkActive="active">
+          <span class="nav-icon">🕐</span> Pointage
         </a>
       </li>
     }
@@ -133,12 +228,44 @@
         </a>
       </li>
       <li>
+        <a routerLink="/frais" routerLinkActive="active">
+          <span class="nav-icon">💰</span> Frais scolaires
+        </a>
+      </li>
+      <li>
+        <a routerLink="/sms-settings" routerLinkActive="active">
+          <span class="nav-icon">💬</span> Notifications SMS
+        </a>
+      </li>
+      <li>
         <a routerLink="/referentiel" routerLinkActive="active">
           <span class="nav-icon">📚</span> {{ ts.t('nav.referentiel') }}
         </a>
       </li>
+      <li>
+        <a routerLink="/config-ecole" routerLinkActive="active">
+          <span class="nav-icon">⚙️</span> Programmes &amp; cycles
+        </a>
+      </li>
+      <li>
+        <a routerLink="/parametres-ecole" routerLinkActive="active">
+          <span class="nav-icon">🏫</span> Paramètres établissement
+        </a>
+      </li>
+    }
+    @if (isAdmin()) {
+      <li>
+        <a routerLink="/pilotage-territorial" routerLinkActive="active">
+          <span class="nav-icon">🗺️</span> Pilotage IEPP / DRENA
+        </a>
+      </li>
     }
     @if (isParent()) {
+      <li>
+        <a routerLink="/mes-paiements" routerLinkActive="active">
+          <span class="nav-icon">💳</span> Mes paiements
+        </a>
+      </li>
       <li>
         <a routerLink="/bulletins" routerLinkActive="active">
           <span class="nav-icon">📄</span> {{ ts.t('nav.bulletin') }}
@@ -203,19 +330,26 @@
       </a>
     </li>
   </ul>
+  }
+  <!-- /menu école -->
 
   <!-- Langue -->
-  <button class="nav-dark-toggle" (click)="toggleLang()">
+    <button type="button" class="nav-dark-toggle" (click)="toggleLang()">
     🌐 {{ ts.langLabel() }}
   </button>
 
   <!-- Mode sombre -->
-  <button class="nav-dark-toggle" (click)="toggleDark()">
+  <button type="button" class="nav-dark-toggle" (click)="toggleDark()">
     {{ darkMode() ? '☀️' : '🌙' }} {{ ts.t(darkMode() ? 'nav.modeClair' : 'nav.modeSombre') }}
   </button>
 
+  <!-- Profil -->
+  <a routerLink="/profil" routerLinkActive="active" class="nav-profil">
+    <span>👤</span> Mon profil
+  </a>
+
   <!-- Déconnexion -->
-  <button class="nav-logout" (click)="logout()">
+  <button type="button" class="nav-logout" (click)="logout()">
     <span>🚪</span> {{ ts.t('nav.deconnexion') }}
   </button>
 

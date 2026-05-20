@@ -1,0 +1,259 @@
+// Palette officielle CI : orange (#ff8400) — blanc — vert (#009e60).
+// On garde une dominante institutionnelle bleue (#0d47a1) pour la lisibilité,
+// avec des accents tricolores sur les éléments distinctifs.
+$ci-orange:  #ff8400;
+$ci-vert:    #009e60;
+$officiel:   #0d47a1;
+$ardoise:    #2d3748;
+$gris-light: #f7f9fc;
+
+.pilotage-national {
+  max-width: 1400px;
+  margin: 0 auto;
+  padding: 0;
+  background: $gris-light;
+  min-height: 100vh;
+}
+
+// ─── Hero ────────────────────────────────────────────────────────────────────
+.hero {
+  background: linear-gradient(135deg, #0d47a1 0%, #1565c0 100%);
+  color: #fff;
+  padding: 0;
+  margin-bottom: 1.5rem;
+  position: relative;
+}
+
+.hero-bandeau {
+  height: 6px;
+  background: linear-gradient(to right,
+    $ci-orange 0%, $ci-orange 33%,
+    #fff 33%, #fff 66%,
+    $ci-vert 66%, $ci-vert 100%);
+}
+
+.hero-content {
+  display: flex; justify-content: space-between; align-items: center;
+  flex-wrap: wrap;
+  padding: 2rem 2.5rem;
+  gap: 1.5rem;
+}
+
+.hero-eyebrow {
+  display: block; font-size: 0.78rem; letter-spacing: 1.5px;
+  text-transform: uppercase; opacity: 0.85; margin-bottom: 0.4rem;
+}
+
+h1 { font-size: 2.1rem; margin: 0 0 0.5rem; font-weight: 700; }
+
+.hero-sub { font-size: 0.98rem; max-width: 700px; line-height: 1.5; opacity: 0.92; margin: 0; }
+
+.hero-actions {
+  display: flex; align-items: flex-end; gap: 0.75rem;
+}
+
+.annee-input {
+  display: flex; flex-direction: column; font-size: 0.8rem;
+  letter-spacing: 0.5px; text-transform: uppercase; opacity: 0.85;
+
+  input {
+    margin-top: 0.3rem;
+    padding: 0.55rem 0.85rem;
+    border-radius: 6px;
+    border: 1px solid rgba(255,255,255,0.3);
+    background: rgba(255,255,255,0.1);
+    color: #fff;
+    font-size: 0.95rem;
+    min-width: 130px;
+
+    &::placeholder { color: rgba(255,255,255,0.6); }
+  }
+}
+
+.btn-refresh {
+  padding: 0.7rem 1.4rem; border-radius: 6px; border: 1px solid rgba(255,255,255,0.3);
+  background: rgba(255,255,255,0.15); color: #fff; cursor: pointer; font-size: 0.9rem;
+  font-weight: 500;
+  &:hover:not(:disabled) { background: rgba(255,255,255,0.25); }
+  &:disabled { opacity: 0.5; cursor: not-allowed; }
+}
+
+.alert-error {
+  margin: 0 2rem 1rem; padding: 0.85rem 1.2rem;
+  background: #ffebee; color: #c62828; border-left: 4px solid #c62828; border-radius: 6px;
+}
+
+// ─── KPI strip ──────────────────────────────────────────────────────────────
+.kpi-strip {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 1rem;
+  padding: 0 2rem 1.5rem;
+}
+
+.kpi {
+  background: #fff; border-radius: 12px; padding: 1.25rem 1.4rem;
+  display: flex; align-items: center; gap: 1.1rem;
+  box-shadow: 0 2px 6px rgba(0,0,0,0.06);
+  border-left: 4px solid $officiel;
+
+  &--primary { border-left-color: $ci-orange; }
+  &--accent  { border-left-color: $ci-vert; }
+}
+
+.kpi-icon { font-size: 2.4rem; }
+.kpi-body { display: flex; flex-direction: column; }
+
+.kpi-label {
+  font-size: 0.78rem; color: #777;
+  text-transform: uppercase; letter-spacing: 0.7px;
+}
+.kpi-value {
+  font-size: 1.9rem; font-weight: 700; color: $ardoise; line-height: 1.1;
+}
+.kpi-sub { font-size: 0.8rem; color: #555; margin-top: 0.2rem; }
+
+// ─── Sections ──────────────────────────────────────────────────────────────
+.dash-section {
+  padding: 0 2rem;
+  margin-bottom: 2.5rem;
+
+  h2 {
+    font-size: 1.4rem; color: $officiel;
+    display: flex; align-items: center; gap: 0.7rem;
+    margin: 0 0 1rem;
+  }
+}
+
+.num-badge {
+  display: inline-flex; align-items: center; justify-content: center;
+  width: 32px; height: 32px; border-radius: 50%;
+  background: linear-gradient(135deg, $ci-orange, $ci-vert);
+  color: #fff; font-weight: 700;
+}
+
+.grid-2 {
+  display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; margin-bottom: 1rem;
+  @media (max-width: 900px) { grid-template-columns: 1fr; }
+}
+
+.card {
+  background: #fff; border-radius: 12px; padding: 1.25rem 1.5rem;
+  box-shadow: 0 1px 3px rgba(0,0,0,0.06);
+  margin-bottom: 1rem;
+
+  h3 { margin: 0 0 0.85rem; font-size: 1.05rem; color: $ardoise; font-weight: 600; }
+  h4.sub { margin: 1rem 0 0.5rem; font-size: 0.92rem; color: #666; font-weight: 600; text-transform: uppercase; letter-spacing: 0.5px; }
+}
+
+.muted { color: #888; font-style: italic; }
+.center { text-align: center; padding: 2rem; }
+.hint { font-size: 0.8rem; color: #777; margin: 0.5rem 0 0; font-style: italic; }
+
+// ─── Tables ──────────────────────────────────────────────────────────────
+.data-table {
+  width: 100%; border-collapse: collapse;
+  th, td { padding: 0.55rem 0.85rem; border-bottom: 1px solid #f0f0f0; text-align: left; font-size: 0.92rem; }
+  th { background: #f5f5f5; font-weight: 600; color: #444; font-size: 0.85rem; border-bottom: 2px solid #ddd; }
+  .num { text-align: right; font-variant-numeric: tabular-nums; }
+  .rang { width: 60px; text-align: center; font-weight: 700; color: $officiel; }
+  tbody tr:nth-child(even) { background: #fafafa; }
+  tr.row-top td { background: linear-gradient(to right, #fff8e1 0%, #fff 100%); }
+  tr.row-total td { border-top: 2px solid $officiel; font-weight: 700; }
+}
+
+// ─── Légendes / pills ──────────────────────────────────────────────────────
+.legend-row { display: flex; gap: 0.8rem; flex-wrap: wrap; margin-bottom: 0.5rem; }
+.legend-pill {
+  display: flex; align-items: center; gap: 0.5rem;
+  padding: 0.35rem 0.75rem; border-radius: 20px;
+  background: #f5f5f5; font-size: 0.85rem;
+  .legend-dot { width: 10px; height: 10px; border-radius: 50%; background: #999; }
+  strong { color: $officiel; }
+
+  &--active   { background: #e8f5e9; .legend-dot { background: $ci-vert; } }
+  &--trial    { background: #fff3e0; .legend-dot { background: $ci-orange; } }
+  &--suspended { background: #ffebee; .legend-dot { background: #c62828; } }
+}
+
+// ─── Bar lists (régions, matières, mentions) ────────────────────────────────
+.bar-list, .mention-row { display: flex; flex-direction: column; gap: 0.45rem; }
+
+.bar-row, .mention-row {
+  display: grid; grid-template-columns: 150px 1fr 110px; align-items: center; gap: 0.7rem;
+  font-size: 0.88rem;
+}
+
+.bar-label, .mention-label { color: #555; }
+.bar-value { text-align: right; color: $ardoise; font-variant-numeric: tabular-nums; }
+
+.bar-track {
+  height: 10px; background: #eef2f6; border-radius: 6px; overflow: hidden;
+}
+.bar-fill {
+  height: 100%; background: linear-gradient(90deg, $officiel, #1976d2);
+  border-radius: 6px; transition: width 0.4s;
+
+  &--score { background: linear-gradient(90deg, $ci-orange, $ci-vert); }
+}
+
+.mention-row { grid-template-columns: 130px 1fr 130px; }
+
+// ─── Adoption chart ─────────────────────────────────────────────────────────
+.adoption-chart {
+  display: flex; align-items: flex-end; gap: 0.5rem;
+  height: 180px; padding-top: 1rem;
+}
+
+.adoption-bar {
+  flex: 1; display: flex; flex-direction: column; align-items: center;
+  justify-content: flex-end; height: 100%; min-width: 0;
+}
+
+.adoption-fill {
+  width: 80%; max-width: 50px;
+  background: linear-gradient(to top, $officiel, #1976d2);
+  border-radius: 6px 6px 0 0;
+  min-height: 4px;
+  transition: height 0.5s;
+
+  &--mm { background: linear-gradient(to top, $ci-orange, #ffb74d); }
+}
+
+.adoption-label {
+  margin-top: 0.4rem; font-size: 0.72rem; color: #777; text-align: center;
+  white-space: nowrap;
+}
+.adoption-value { font-size: 0.78rem; font-weight: 600; color: $ardoise; }
+
+// ─── Parité bar ────────────────────────────────────────────────────────────
+.parite-bar {
+  display: flex; height: 60px; border-radius: 10px; overflow: hidden;
+  box-shadow: 0 1px 3px rgba(0,0,0,0.1);
+}
+.parite-filles, .parite-garcons {
+  display: flex; align-items: center; justify-content: center;
+  color: #fff; font-weight: 600;
+  span { padding: 0 0.7rem; font-size: 0.92rem; }
+}
+.parite-filles { background: linear-gradient(135deg, #ec407a, #c2185b); }
+.parite-garcons { background: linear-gradient(135deg, #1976d2, #0d47a1); }
+
+// ─── Finance strip ──────────────────────────────────────────────────────────
+.finance-strip {
+  display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+  gap: 1rem; margin-bottom: 1rem;
+}
+
+.finance-card {
+  background: #fff; border-radius: 12px; padding: 1.25rem 1.5rem;
+  border-left: 4px solid #777;
+  box-shadow: 0 1px 3px rgba(0,0,0,0.06);
+
+  .finance-label { display: block; font-size: 0.78rem; color: #777;
+                   text-transform: uppercase; letter-spacing: 0.7px; }
+  .finance-value { display: block; font-size: 1.7rem; font-weight: 700; color: $ardoise; margin-top: 0.3rem; }
+
+  &--encaisse { border-left-color: $ci-vert; .finance-value { color: $ci-vert; } }
+  &--taux     { border-left-color: $ci-orange; .finance-value { color: $ci-orange; } }
+}

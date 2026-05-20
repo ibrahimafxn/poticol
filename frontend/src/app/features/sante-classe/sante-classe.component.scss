@@ -260,3 +260,80 @@
   border: 1px solid #fecaca; border-radius: var(--op-radius);
   color: #991b1b; font-size: .85rem; font-weight: 600;
 }
+
+@media (max-width: 768px) {
+  .sc-page {
+    padding-bottom: 2.5rem;
+  }
+
+  .sc-header {
+    padding: 1.25rem 1rem 2rem;
+  }
+
+  .sc-tabs {
+    overflow-x: auto;
+    flex-wrap: nowrap;
+    margin-top: -1rem;
+    padding: 0 1rem;
+  }
+
+  .sc-alerte-banner,
+  .sc-list,
+  .sc-skeleton-list,
+  .error-message {
+    margin-left: 1rem;
+    margin-right: 1rem;
+  }
+
+  .sc-card-header {
+    flex-wrap: wrap;
+  }
+
+  .sc-card-name {
+    min-width: 0;
+    flex: 1 1 auto;
+  }
+
+  .sc-badges {
+    width: 100%;
+  }
+
+  .sc-detail-row {
+    flex-direction: column;
+  }
+
+  .sc-detail-link {
+    align-self: stretch;
+    text-align: center;
+  }
+}
+
+@media (max-width: 480px) {
+  .sc-header {
+    padding-inline: .85rem;
+  }
+
+  .sc-title {
+    font-size: 1.25rem;
+  }
+
+  .sc-subtitle {
+    font-size: .78rem;
+  }
+
+  .sc-card-header {
+    padding: .75rem .85rem;
+  }
+
+  .sc-detail {
+    padding: .75rem .85rem .95rem;
+  }
+
+  .sc-card-name {
+    font-size: .85rem;
+  }
+
+  .sc-badge {
+    font-size: .62rem;
+  }
+}

@@ -19,4 +19,8 @@ export class CreateEleveDto {
   @IsOptional()
   @IsMongoId()
   sectionId?: string;
+
+  @IsOptional()
+  @IsString()
+  nationalite?: string;
 }

@@ -84,18 +84,23 @@
   @if (loading()) { <p class="loading">{{ ts.t('common.loading') }}</p> }
 
   <!-- Barre de recherche + filtre type -->
-  <div class="search-row" style="margin-bottom:1rem">
+  <div class="search-row">
     <div class="search-bar">
       <input type="text" [value]="searchQuery()" (input)="onSearch($any($event.target).value)"
         [placeholder]="ts.t('agenda.rechercherEvenement')" />
     </div>
-    <div class="filter-tabs">
-      <button class="tab-btn" [class.active]="filterType() === ''" (click)="onTypeFilter('')">{{ ts.t('agenda.tous') }}</button>
-      @for (t of typeOptions; track t) {
-        <button class="tab-btn" [class.active]="filterType() === t" (click)="onTypeFilter(t)">{{ typeLabels[t] }}</button>
-      }
+    <div class="filter-panel">
+      <div class="filter-panel-head">
+        <span class="filter-panel-title">{{ ts.t('agenda.type') }}</span>
+        <span class="result-count">{{ agendaTotal }} {{ ts.t('agenda.evenements') }}</span>
+      </div>
+      <div class="filter-tabs">
+        <button class="tab-btn" [class.active]="filterType() === ''" (click)="onTypeFilter('')">{{ ts.t('agenda.tous') }}</button>
+        @for (t of typeOptions; track t) {
+          <button class="tab-btn" [class.active]="filterType() === t" (click)="onTypeFilter(t)">{{ typeLabels[t] }}</button>
+        }
+      </div>
     </div>
-    <span class="result-count">{{ agendaTotal }} {{ ts.t('agenda.evenements') }}</span>
   </div>
 
   <div class="evenements-semaines">

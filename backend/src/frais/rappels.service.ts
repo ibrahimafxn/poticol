@@ -1,0 +1,73 @@
+import { Injectable, Logger } from '@nestjs/common';
+import { InjectModel } from '@nestjs/mongoose';
+import { Cron, CronExpression } from '@nestjs/schedule';
+import { Model, Types } from 'mongoose';
+import { Frais, FraisDocument } from './frais.schema';
+import { Eleve, EleveDocument } from '../eleves/eleve.schema';
+import { School, SchoolDocument } from '../schools/school.schema';
+import { SmsService } from '../sms/sms.service';
+
+@Injectable()
+export class RappelsService {
+  private readonly logger = new Logger(RappelsService.name);
+
+  constructor(
+    @InjectModel(Frais.name)  private fraisModel:  Model<FraisDocument>,
+    @InjectModel(Eleve.name)  private eleveModel:  Model<EleveDocument>,
+    @InjectModel(School.name) private schoolModel: Model<SchoolDocument>,
+    private smsService: SmsService,
+  ) {}
+
+  /** Cron tous les lundis à 8h00 */
+  @Cron('0 8 * * 1')
+  async rappelsHebdo() {
+    this.logger.log('Cron rappels impayés — démarrage');
+    const ecoles = await this.schoolModel.find({}).select('_id').lean();
+    for (const ecole of ecoles) {
+      await this.envoyerRappelsEcole(ecole._id.toString(), this.currentAnnee()).catch(err =>
+        this.logger.error(`Rappels échoués pour école ${ecole._id}: ${String(err)}`)
+      );
+    }
+    this.logger.log('Cron rappels impayés — terminé');
+  }
+
+  /** Déclencher manuellement depuis le controller */
+  async envoyerRappelsEcole(ecoleId: string, anneeScol: string): Promise<{ envoyes: number }> {
+    const impayes = await this.fraisModel
+      .find({
+        ecoleId:  new Types.ObjectId(ecoleId),
+        anneeScol,
+        statut:   { $in: ['IMPAYE', 'PARTIEL'] },
+      })
+      .lean();
+
+    if (impayes.length === 0) return { envoyes: 0 };
+
+    // Agréger le restant par élève
+    const parEleve = new Map<string, number>();
+    for (const f of impayes) {
+      const key = f.eleveId.toString();
+      parEleve.set(key, (parEleve.get(key) ?? 0) + (f.montantDu - f.montantPaye));
+    }
+
+    let envoyes = 0;
+    for (const [eleveId, restant] of parEleve) {
+      const eleve = await this.eleveModel.findById(eleveId).select('prenom nom parentIds').lean();
+      if (!eleve?.parentIds?.length) continue;
+      const eleveNom = `${eleve.prenom} ${eleve.nom}`;
+      for (const parentId of eleve.parentIds) {
+        await this.smsService.triggerPaiementRetard(ecoleId, parentId.toString(), eleveNom, restant).catch(() => {});
+        envoyes++;
+      }
+    }
+
+    this.logger.log(`Rappels envoyés : ${envoyes} SMS pour école ${ecoleId}`);
+    return { envoyes };
+  }
+
+  private currentAnnee(): string {
+    const y = new Date().getFullYear();
+    const m = new Date().getMonth();
+    return m >= 8 ? `${y}-${y + 1}` : `${y - 1}-${y}`;
+  }
+}

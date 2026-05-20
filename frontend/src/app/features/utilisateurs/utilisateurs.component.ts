@@ -13,6 +13,7 @@ import { TranslationService } from '../../core/services/translation.service';
   standalone: true,
   imports: [CommonModule, PaginationComponent],
   templateUrl: './utilisateurs.component.html',
+  styleUrl: './utilisateurs.component.scss',
 })
 export class UtilisateursComponent implements OnInit {
   private api       = inject(UtilisateursApiService);
@@ -96,6 +97,7 @@ export class UtilisateursComponent implements OnInit {
     { value: 'ENSEIGNANT', label: 'Enseignant(e)' },
     { value: 'ATSEM',      label: 'ATSEM' },
     { value: 'DIRECTEUR',  label: 'Directeur / Directrice' },
+    { value: 'ADMIN',      label: 'Administrateur' },
   ];
 
   readonly roleFilterOptions = [
@@ -145,7 +147,7 @@ export class UtilisateursComponent implements OnInit {
     this.formNom.set(u.nom ?? '');
     this.formEmail.set(u.email);
     this.formPassword.set('');
-    const staffRole = u.roles.find((r): r is RoleStaff => ['ENSEIGNANT','ATSEM','DIRECTEUR'].includes(r));
+    const staffRole = u.roles.find((r): r is RoleStaff => ['ENSEIGNANT','ATSEM','DIRECTEUR','ADMIN'].includes(r));
     this.formRole.set(staffRole ?? 'ENSEIGNANT');
     this.showForm.set(false);
     this.error.set(null);

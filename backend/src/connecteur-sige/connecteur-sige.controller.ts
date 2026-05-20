@@ -1,0 +1,67 @@
+import { Controller, Get, Query, Res, UseGuards, Req } from '@nestjs/common';
+import type { Response, Request } from 'express';
+import { ConnecteurSigeService } from './connecteur-sige.service';
+import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
+import { RolesGuard } from '../auth/guards/roles.guard';
+import { Roles } from '../auth/decorators/roles.decorator';
+import { Role } from '../common/enums/roles.enum';
+import { AdminAuditService } from '../admin/admin-audit.service';
+import { auditContext } from '../admin/audit-context';
+
+/**
+ * Connecteur SIGE — exports nationaux pour la DSPS / SIGE.
+ * Accessible aux SUPER_ADMIN (concepteur SaaS) et SUPERVISEUR_MENA
+ * (Cabinet ministériel). Pas de TenantGuard : par construction
+ * multi-école.
+ */
+@Controller('api/v1/connecteur-sige')
+@UseGuards(JwtAuthGuard, RolesGuard)
+@Roles(Role.SUPER_ADMIN, Role.SUPERVISEUR_MENA)
+export class ConnecteurSigeController {
+  constructor(
+    private readonly service: ConnecteurSigeService,
+    private readonly audit: AdminAuditService,
+  ) {}
+
+  /** GET /apercu — aperçu JSON pour la page UI. */
+  @Get('apercu')
+  apercu(@Query('anneeScol') anneeScol: string) {
+    return this.service.getApercu(anneeScol);
+  }
+
+  /** GET /export?format=csv|xml|json — téléchargement effectif. */
+  @Get('export')
+  async export(
+    @Query('anneeScol') anneeScol: string,
+    @Query('format')    format: 'csv' | 'xml' | 'json' = 'csv',
+    @Req()              req: Request,
+    @Res()              res: Response,
+  ): Promise<void> {
+    await this.audit.log({
+      ...auditContext(req),
+      action:   'SIGE.EXPORT',
+      metadata: { anneeScol, format },
+    });
+
+    const filenameBase = `export-sige-${anneeScol.replace('/', '-')}`;
+
+    if (format === 'csv') {
+      const csv = await this.service.toCsv(anneeScol);
+      res.setHeader('Content-Type', 'text/csv; charset=utf-8');
+      res.setHeader('Content-Disposition', `attachment; filename="${filenameBase}.csv"`);
+      res.send(csv);
+      return;
+    }
+    if (format === 'xml') {
+      const xml = await this.service.toXml(anneeScol);
+      res.setHeader('Content-Type', 'application/xml; charset=utf-8');
+      res.setHeader('Content-Disposition', `attachment; filename="${filenameBase}.xml"`);
+      res.send(xml);
+      return;
+    }
+    const json = await this.service.getApercu(anneeScol);
+    res.setHeader('Content-Type', 'application/json; charset=utf-8');
+    res.setHeader('Content-Disposition', `attachment; filename="${filenameBase}.json"`);
+    res.send(JSON.stringify(json, null, 2));
+  }
+}

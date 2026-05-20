@@ -1,6 +1,6 @@
-# Donisô — ENT Maternelle
+# Donisô — ENT pour les établissements scolaires de Côte d'Ivoire
 
-Plateforme numérique de gestion pour crèche et école maternelle à Bamako. Conçue pour centraliser le suivi des élèves, la communication école-famille et la gestion pédagogique dans un environnement sécurisé et conforme RGPD.
+Plateforme numérique de gestion scolaire (ENT) pour les établissements préscolaires, primaires et secondaires de Côte d'Ivoire. Centralise le suivi des élèves, la communication école-famille et la gestion pédagogique dans un environnement sécurisé, multi-tenant et conforme RGPD / loi ivoirienne 2013-450 (ARTCI).
 
 ---
 
@@ -33,7 +33,7 @@ Plateforme numérique de gestion pour crèche et école maternelle à Bamako. Co
 - **Notifications** — In-app avec TTL 90 jours, polling
 
 ### Administration
-- **Utilisateurs** — CRUD comptes (ADMIN / DIRECTEUR / ENSEIGNANT / PARENT), MFA, RBAC
+- **Utilisateurs** — CRUD comptes (ADMIN / DIRECTEUR / ENSEIGNANT / ATSEM / PARENT), MFA, RBAC, isolation multi-tenant par école (`ecoleId`)
 - **Santé / PAI** — Données médicales chiffrées AES-256-GCM (allergies, pathologies, traitements)
 - **Consentements image** — Accord/refus par élève, révocation immédiate, export RGPD JSON (Art. 20)
 - **RGPD** — Art. 15/17/20/21/30, anonymisation, purges automatiques (cron), logs d'accès (TTL 12 mois)
@@ -52,6 +52,32 @@ Plateforme numérique de gestion pour crèche et école maternelle à Bamako. Co
 | **PDF** | PDFKit (côté serveur) |
 | **Infra** | Docker Compose, Nginx (TLS 1.2/1.3), Vault (secrets), GitHub Actions CI/CD |
 | **Monitoring** | Prometheus + Grafana |
+
+---
+
+## Stratégie PWA
+
+Le service worker Angular doit rester **commun à tous les utilisateurs** et ne couvrir que le socle non sensible:
+
+| Couche | À mettre en cache globalement |
+|--------|-------------------------------|
+| App shell | `/index.html`, `/*.js`, `/*.css`, `/manifest.webmanifest`, `/favicon.ico` |
+| Assets statiques | `/assets/icons/**`, `/assets/i18n/**`, autres ressources statiques |
+| Référentiels partagés | `GET /api/v1/sections`, `GET /api/v1/agenda`, `GET /api/v1/animations`, `GET /api/v1/posts-du-jour` |
+| Expérience offline | bannière hors-ligne, retry, détection de mise à jour, navigation rapide |
+
+À garder en **live only**:
+
+| Domaine | Endpoints à ne pas cacher globalement |
+|---------|---------------------------------------|
+| Authentification | `/api/v1/auth/**` |
+| Données élève | `/api/v1/eleves/**`, `/api/v1/consentements/**`, `/api/v1/sante/**`, `/api/v1/portfolio/**`, `/api/v1/rgpd/**` |
+| Vie scolaire | `/api/v1/presences/**`, `/api/v1/acquis/**`, `/api/v1/vie-quotidienne/**`, `/api/v1/appreciations/**` |
+| Communication | `/api/v1/messages/**`, `/api/v1/notifications/**`, `/devices/push-token` |
+| Finances / admin | `/api/v1/frais/**`, `/api/v1/subscriptions/**`, `/api/v1/users/**`, `/api/v1/parents`, `/api/v1/teacher-profiles/**` |
+| Opérations | `/api/health/**`, `/metrics`, `/api/v1/dashboard/**`, `/api/v1/referentiel/**`, `/api/v1/sms/**` |
+
+> Règle pratique: le PWA peut cachér ce qui est partagé, stable et peu sensible. Tout ce qui dépend d’un compte, d’un rôle, d’une mutation ou d’un contexte école doit rester en réseau direct.
 
 ---
 
@@ -147,29 +173,37 @@ doniso/
 
 ## RBAC — Rôles et permissions
 
-| Fonctionnalité | PARENT | ENSEIGNANT | DIRECTEUR | ADMIN |
-|----------------|:------:|:----------:|:---------:|:-----:|
-| Voir son enfant | ✅ | — | ✅ | ✅ |
-| Saisir présences | — | ✅ | ✅ | ✅ |
-| Gérer acquis | — | ✅ | ✅ | ✅ |
-| Accéder santé/PAI | — | ✅ | ✅ | ✅ |
-| Gérer utilisateurs | — | — | — | ✅ |
-| Révoquer consentement | — | — | ✅ | ✅ |
-| Voir galerie | ✅ | ✅ | ✅ | ✅ |
-| Exporter RGPD | ✅* | — | ✅ | ✅ |
+| Fonctionnalité | PARENT | ENSEIGNANT | ATSEM | DIRECTEUR | ADMIN |
+|----------------|:------:|:----------:|:-----:|:---------:|:-----:|
+| Voir son enfant | ✅ | — | — | ✅ | ✅ |
+| Liste élèves (par section) | — | ✅ | ✅ | ✅ | ✅ |
+| Saisir présences | — | ✅ | ✅ | ✅ | ✅ |
+| Gérer acquis | — | ✅ | — | ✅ | ✅ |
+| Synthèse acquis (lecture) | — | ✅ | ✅ | ✅ | ✅ |
+| Accéder santé/PAI | — | ✅ | — | ✅ | ✅ |
+| Gérer utilisateurs | — | — | — | ✅ | ✅ |
+| Révoquer consentement | — | — | — | ✅ | ✅ |
+| Voir galerie | ✅ | ✅ | ✅ | ✅ | ✅ |
+| Exporter RGPD | ✅* | — | — | ✅ | ✅ |
 
 _* export limité aux données de ses propres enfants_
 
+**Isolation multi-tenant** : tous les modules vérifient que la ressource demandée appartient à l'`ecoleId` du token JWT (`TenantGuard` + filtres service). Un directeur de l'école A ne peut accéder à aucune donnée de l'école B, même en connaissant les IDs des ressources.
+
 ---
 
-## Conformité RGPD
+## Conformité — RGPD + Loi ivoirienne 2013-450 (ARTCI)
+
+Le système est conçu pour respecter à la fois le **RGPD (Règlement UE 2016/679)** et la **loi ivoirienne n°2013-450 du 19 juin 2013** relative à la protection des données à caractère personnel (autorité de tutelle : **ARTCI** — Autorité de Régulation des Télécommunications/TIC de Côte d'Ivoire).
 
 - Chiffrement AES-256-GCM pour toutes les données médicales
-- Droit d'accès (Art. 15) : export PDF dossier complet
-- Droit à l'oubli (Art. 17) : suppression sur demande, purge automatique
-- Portabilité (Art. 20) : export JSON consentements + données
-- Registre des traitements (Art. 30) : logs d'accès TTL 12 mois
-- Consentement image : accord/refus par enfant, révocation immédiate avec suppression des photos
+- Droit d'accès (Art. 15 RGPD / Art. 28 loi 2013-450) : export PDF dossier complet
+- Droit à l'oubli (Art. 17 RGPD / Art. 30 loi 2013-450) : suppression sur demande, purge automatique
+- Portabilité (Art. 20 RGPD) : export JSON consentements + données
+- Registre des traitements (Art. 30 RGPD / Art. 14 loi 2013-450) : logs d'accès TTL 12 mois
+- Consentement image (Art. 7 RGPD / Art. 36 loi 2013-450) : accord/refus par enfant, révocation immédiate avec suppression des photos
+- Isolation multi-tenant stricte : aucune fuite de données entre établissements (TenantGuard + filtre `ecoleId` systématique)
+- Hébergement souverain possible : Docker + Vault + MinIO auto-hébergeables sur infrastructure ivoirienne
 
 ---
 
@@ -192,4 +226,4 @@ Niveaux de couverture atteints : 97–99% statements, 82–86% branches.
 
 ## Licence
 
-Propriétaire — Tous droits réservés. Projet développé pour Doniso, Bamako.
+Propriétaire — Tous droits réservés. Projet développé par ADAMA Systems pour les établissements scolaires de Côte d'Ivoire.

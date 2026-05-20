@@ -7,6 +7,7 @@ import { AuthService } from '../../core/auth/auth.service';
 import { PresencesApiService } from '../../core/services/presences-api.service';
 import { ElevesApiService, Eleve } from '../../core/services/eleves-api.service';
 import { TranslationService } from '../../core/services/translation.service';
+import { currentSchoolYear } from '../../shared/utils/school-year';
 
 @Component({
   selector: 'app-dashboard',
@@ -23,7 +24,7 @@ export class DashboardComponent implements OnInit {
   readonly ts   = inject(TranslationService);
 
   readonly ecoleId = this.auth.currentUser()?.ecoleId ?? '';
-  periode = signal('2025-2026');
+  periode = signal(currentSchoolYear());
 
   readonly today = new Date().toLocaleDateString('fr-FR', {
     weekday: 'long', day: 'numeric', month: 'long', year: 'numeric',

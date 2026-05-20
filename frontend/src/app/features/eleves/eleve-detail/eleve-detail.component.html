@@ -511,6 +511,23 @@
           }
         </select>
       </div>
+      <div class="form-group">
+        <label>Nationalité</label>
+        <select [value]="nationalite()" (change)="nationalite.set($any($event.target).value)">
+          @for (n of nationaliteOptions; track n.code) {
+            <option [value]="n.code">{{ n.label }}</option>
+          }
+        </select>
+        @if (nationalite() === 'OTHER') {
+          <input
+            type="text"
+            style="margin-top: 0.5rem"
+            [value]="nationaliteAutre()"
+            (input)="nationaliteAutre.set($any($event.target).value)"
+            placeholder="Précisez la nationalité"
+          />
+        }
+      </div>
       <div class="form-actions">
         <button class="btn-primary" (click)="saveEdit()" [disabled]="saving()">
           {{ saving() ? ts.t('eleves.enregistrement') : ts.t('eleves.sauvegarder') }}
