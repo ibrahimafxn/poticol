@@ -80,7 +80,7 @@
       @if (isSuperAdmin()) {
         <li>
           <a routerLink="/supervision" routerLinkActive="active">
-            <span class="nav-icon">🛰️</span> Console concepteur — Écoles
+            <span class="nav-icon">🛰️</span> Console institutionnelle — Écoles
           </a>
         </li>
         <li>
@@ -100,6 +100,11 @@
         </li>
       }
       @if (isSuperAdmin() || isMena()) {
+        <li>
+          <a routerLink="/alertes" routerLinkActive="active">
+            <span class="nav-icon">🚨</span> Centre de veille
+          </a>
+        </li>
         <li>
           <a routerLink="/connecteur-sige" routerLinkActive="active">
             <span class="nav-icon">🔄</span> Connecteur SIGE

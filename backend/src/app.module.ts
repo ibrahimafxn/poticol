@@ -52,6 +52,7 @@ import { PilotageTerritorialModule } from './pilotage-territorial/pilotage-terri
 import { PilotageNationalModule } from './pilotage-national/pilotage-national.module';
 import { ConnecteurSigeModule } from './connecteur-sige/connecteur-sige.module';
 import { ReferentielTerritorialModule } from './referentiel-territorial/referentiel-territorial.module';
+import { AlertingModule } from './alerting/alerting.module';
 import { PaiementsMobileModule } from './paiements-mobile/paiements-mobile.module';
 import { BullModule } from '@nestjs/bull';
 import { ScheduleModule } from '@nestjs/schedule';
@@ -131,6 +132,7 @@ import { ScheduleModule } from '@nestjs/schedule';
     PilotageNationalModule,
     ConnecteurSigeModule,
     ReferentielTerritorialModule,
+    AlertingModule,
     PaiementsMobileModule,
   ],
   controllers: [AppController],

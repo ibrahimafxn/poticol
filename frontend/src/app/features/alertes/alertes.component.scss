@@ -1,0 +1,186 @@
+.page.alertes {
+  padding: 1.5rem;
+  display: flex;
+  flex-direction: column;
+  gap: 1.1rem;
+  background: #f8f6ef;
+  min-height: 100vh;
+}
+
+.hero {
+  background: #fff;
+  border-radius: 12px;
+  border-left: 4px solid #c62828;
+  padding: 1.3rem 1.6rem;
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 1.5rem;
+  flex-wrap: wrap;
+
+  .eyebrow { font-size: 0.73rem; color: #5d4037; letter-spacing: 0.08em; font-weight: 700; }
+  h1 { margin: 0.3rem 0 0.5rem; color: #c62828; }
+  .sous-titre { margin: 0; color: #3e2723; line-height: 1.5; max-width: 64ch; }
+
+  .hero-controls {
+    display: flex;
+    gap: 0.6rem;
+    align-items: flex-end;
+    label {
+      display: flex; flex-direction: column;
+      font-size: 0.84rem; color: #5d4037; font-weight: 600;
+    }
+    input {
+      margin-top: 0.2rem;
+      padding: 0.45rem 0.7rem;
+      border: 1px solid #c8b97b;
+      border-radius: 6px;
+      width: 9rem;
+    }
+    button {
+      padding: 0.55rem 1.1rem;
+      background: #1b5e20;
+      color: #fff;
+      border: none;
+      border-radius: 6px;
+      cursor: pointer;
+      font-weight: 600;
+      &:disabled { opacity: 0.55; cursor: progress; }
+    }
+  }
+}
+
+.banner {
+  padding: 0.8rem 1.1rem;
+  border-radius: 8px;
+  font-weight: 600;
+  &-error { background: #ffebee; color: #c62828; border-left: 4px solid #c62828; }
+}
+
+.severite-grid {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 0.8rem;
+  @media (max-width: 720px) { grid-template-columns: repeat(2, 1fr); }
+
+  .sev-card {
+    background: #fff;
+    border: 1px solid #e3dcc6;
+    border-radius: 10px;
+    padding: 0.9rem 1rem;
+    display: flex;
+    flex-direction: column;
+    gap: 0.15rem;
+    cursor: pointer;
+    text-align: left;
+    transition: transform 0.1s, box-shadow 0.1s;
+
+    .sev-nb  { font-size: 1.9rem; font-weight: 800; }
+    .sev-lab { font-size: 0.8rem; color: #5d4037; font-weight: 700; }
+
+    &:hover { transform: translateY(-1px); box-shadow: 0 3px 10px rgba(0,0,0,0.1); }
+    &.actif { outline: 2px solid #1b5e20; }
+
+    &.sev-critique { border-left: 4px solid #c62828; .sev-nb { color: #c62828; } }
+    &.sev-avert    { border-left: 4px solid #ef6c00; .sev-nb { color: #ef6c00; } }
+    &.sev-info     { border-left: 4px solid #1565c0; .sev-nb { color: #1565c0; } }
+    &.sev-total    { border-left: 4px solid #1b5e20; cursor: default;
+                     .sev-nb { color: #1b5e20; }
+                     &:hover { transform: none; box-shadow: none; } }
+  }
+}
+
+.cat-filtres {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+
+  button {
+    padding: 0.45rem 0.9rem;
+    background: #fff;
+    border: 1px solid #e3dcc6;
+    border-radius: 999px;
+    cursor: pointer;
+    font-size: 0.85rem;
+    font-weight: 600;
+    color: #5d4037;
+    &:hover { background: #f0e9d6; }
+    &.actif { background: #1b5e20; color: #fff; border-color: #1b5e20; }
+  }
+}
+
+.anomalie-liste {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+.anomalie {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.8rem;
+  background: #fff;
+  border: 1px solid #e3dcc6;
+  border-radius: 10px;
+  padding: 0.85rem 1.1rem;
+
+  &.crit  { border-left: 4px solid #c62828; }
+  &.avert { border-left: 4px solid #ef6c00; }
+  &.info  { border-left: 4px solid #1565c0; }
+
+  .anomalie-icone { font-size: 1.1rem; flex-shrink: 0; }
+
+  .anomalie-corps { flex: 1; min-width: 0; }
+
+  .anomalie-tete {
+    display: flex;
+    align-items: baseline;
+    gap: 0.6rem;
+    flex-wrap: wrap;
+    strong { color: #3e2723; }
+    .anomalie-cat {
+      font-size: 0.74rem;
+      color: #5d4037;
+      background: #f0e9d6;
+      padding: 0.1rem 0.5rem;
+      border-radius: 999px;
+    }
+  }
+
+  .anomalie-desc { margin: 0.25rem 0; color: #3e2723; font-size: 0.9rem; line-height: 1.45; }
+
+  .anomalie-cible {
+    font-size: 0.8rem;
+    color: #5d4037;
+    font-weight: 600;
+  }
+
+  .anomalie-badge {
+    flex-shrink: 0;
+    font-size: 0.74rem;
+    font-weight: 700;
+    padding: 0.2rem 0.6rem;
+    border-radius: 999px;
+    background: #f8f6ef;
+    color: #5d4037;
+  }
+}
+
+.empty, .loading {
+  padding: 2rem;
+  text-align: center;
+  background: #fff;
+  border-radius: 10px;
+  color: #5d4037;
+  font-weight: 600;
+}
+
+.genere {
+  margin: 0;
+  font-size: 0.8rem;
+  color: #9e9e9e;
+  text-align: right;
+}
