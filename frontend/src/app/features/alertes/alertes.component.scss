@@ -90,6 +90,34 @@
   }
 }
 
+.statut-barre {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+
+  .statut-chip {
+    font-size: 0.8rem;
+    font-weight: 700;
+    padding: 0.25rem 0.7rem;
+    border-radius: 999px;
+    &.chip-active { background: #ffebee; color: #c62828; }
+    &.chip-acq    { background: #fff3e0; color: #ef6c00; }
+    &.chip-res    { background: #e8f5e9; color: #1b5e20; }
+    &.chip-ign    { background: #eceff1; color: #546e7a; }
+  }
+
+  .toggle-traitees {
+    margin-left: auto;
+    display: flex;
+    align-items: center;
+    gap: 0.4rem;
+    font-size: 0.84rem;
+    color: #5d4037;
+    cursor: pointer;
+  }
+}
+
 .cat-filtres {
   display: flex;
   flex-wrap: wrap;
@@ -130,6 +158,7 @@
   &.crit  { border-left: 4px solid #c62828; }
   &.avert { border-left: 4px solid #ef6c00; }
   &.info  { border-left: 4px solid #1565c0; }
+  &.traitee { opacity: 0.7; }
 
   .anomalie-icone { font-size: 1.1rem; flex-shrink: 0; }
 
@@ -147,6 +176,44 @@
       background: #f0e9d6;
       padding: 0.1rem 0.5rem;
       border-radius: 999px;
+    }
+    .statut-tag {
+      font-size: 0.72rem;
+      font-weight: 700;
+      padding: 0.1rem 0.55rem;
+      border-radius: 999px;
+      &.tag-acq { background: #fff3e0; color: #ef6c00; }
+      &.tag-res { background: #e8f5e9; color: #1b5e20; }
+      &.tag-ign { background: #eceff1; color: #546e7a; }
+    }
+  }
+
+  .anomalie-traitement {
+    margin: 0.35rem 0 0;
+    font-size: 0.8rem;
+    color: #5d4037;
+    font-style: italic;
+  }
+
+  .anomalie-actions {
+    display: flex;
+    gap: 0.4rem;
+    flex-wrap: wrap;
+    margin-top: 0.55rem;
+
+    .act {
+      padding: 0.3rem 0.75rem;
+      border-radius: 6px;
+      font-size: 0.8rem;
+      font-weight: 700;
+      cursor: pointer;
+      border: 1px solid transparent;
+      &:disabled { opacity: 0.5; cursor: progress; }
+
+      &.act-acq     { background: #fff3e0; color: #ef6c00; border-color: #ffe0b2; }
+      &.act-res     { background: #e8f5e9; color: #1b5e20; border-color: #c8e6c9; }
+      &.act-ign     { background: #eceff1; color: #546e7a; border-color: #cfd8dc; }
+      &.act-rouvrir { background: #fff; color: #5d4037; border-color: #c8b97b; }
     }
   }
 

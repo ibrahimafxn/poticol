@@ -54,6 +54,20 @@
       </div>
     </div>
 
+    <!-- Suivi du traitement -->
+    <div class="statut-barre">
+      <span class="statut-chip chip-active">{{ r.parStatut.actives }} active(s)</span>
+      <span class="statut-chip chip-acq">{{ r.parStatut.acquittees }} acquittée(s)</span>
+      <span class="statut-chip chip-res">{{ r.parStatut.resolues }} résolue(s)</span>
+      <span class="statut-chip chip-ign">{{ r.parStatut.ignorees }} ignorée(s)</span>
+      <label class="toggle-traitees">
+        <input type="checkbox"
+               [checked]="masquerTraitees()"
+               (change)="masquerTraitees.set(!masquerTraitees())" />
+        Masquer les résolues / ignorées
+      </label>
+    </div>
+
     <!-- Filtre par catégorie -->
     <nav class="cat-filtres">
       <button [class.actif]="filtreCategorie() === 'tous'" (click)="filtreCategorie.set('tous')">
@@ -79,18 +93,57 @@
         @for (a of anomaliesFiltrees(); track a.id) {
           <li class="anomalie" [class.crit]="a.severite === 'critique'"
               [class.avert]="a.severite === 'avertissement'"
-              [class.info]="a.severite === 'info'">
+              [class.info]="a.severite === 'info'"
+              [class.traitee]="a.traitement && a.traitement.statut !== 'acquittee'">
             <span class="anomalie-icone">{{ severiteIcone(a.severite) }}</span>
             <div class="anomalie-corps">
               <div class="anomalie-tete">
                 <strong>{{ a.titre }}</strong>
                 <span class="anomalie-cat">{{ categorieLabel[a.categorie] }}</span>
+                @if (a.traitement) {
+                  <span class="statut-tag"
+                        [class.tag-acq]="a.traitement.statut === 'acquittee'"
+                        [class.tag-res]="a.traitement.statut === 'resolue'"
+                        [class.tag-ign]="a.traitement.statut === 'ignoree'">
+                    {{ statutLabel(a.traitement.statut) }}
+                  </span>
+                }
               </div>
               <p class="anomalie-desc">{{ a.description }}</p>
               <span class="anomalie-cible">
                 {{ a.cible.type === 'drena' ? 'DRENA' : a.cible.type === 'ecole' ? 'Établissement' : 'Système' }}
                 : {{ a.cible.libelle }}
               </span>
+
+              @if (a.traitement; as t) {
+                <p class="anomalie-traitement">
+                  {{ statutLabel(t.statut) }} par {{ t.acteurEmail }}
+                  le {{ formatDateCourte(t.traiteLe) }}@if (t.note) { — « {{ t.note }} »}
+                </p>
+              }
+
+              <div class="anomalie-actions">
+                @if (!a.traitement) {
+                  <button class="act act-acq" (click)="traiter(a, 'acquittee')" [disabled]="busyId() === a.id">
+                    Acquitter
+                  </button>
+                  <button class="act act-res" (click)="traiter(a, 'resolue')" [disabled]="busyId() === a.id">
+                    Résoudre
+                  </button>
+                  <button class="act act-ign" (click)="traiter(a, 'ignoree')" [disabled]="busyId() === a.id">
+                    Ignorer
+                  </button>
+                } @else {
+                  @if (a.traitement.statut === 'acquittee') {
+                    <button class="act act-res" (click)="traiter(a, 'resolue')" [disabled]="busyId() === a.id">
+                      Marquer résolue
+                    </button>
+                  }
+                  <button class="act act-rouvrir" (click)="reouvrir(a)" [disabled]="busyId() === a.id">
+                    Rouvrir
+                  </button>
+                }
+              </div>
             </div>
             <span class="anomalie-badge">{{ severiteLabel(a.severite) }}</span>
           </li>
