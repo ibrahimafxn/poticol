@@ -34,7 +34,7 @@ export class NouvelleEcoleComponent {
     nom:               ['', [Validators.required, Validators.maxLength(160)]],
     ville:             ['', [Validators.required, Validators.maxLength(80)]],
     pays:              ['CI'],
-    typeEtablissement: ['maternelle', Validators.required],
+    typeEtablissement: ['prescolaire', Validators.required],
     typeGestion:       ['prive_laic'],
 
     // Administrateur initial
@@ -69,14 +69,18 @@ export class NouvelleEcoleComponent {
     pwd?.updateValueAndValidity();
   }
 
-  /** Catalogue MENA-CI — listes déroulantes du formulaire. */
+  /**
+   * Catalogue MENA-CI — système éducatif ivoirien :
+   * préscolaire → primaire → secondaire (1er cycle = collège,
+   * 2nd cycle = lycée), plus les CAFOP (formation des instituteurs).
+   */
   readonly typeEtablissementOptions = [
-    { value: 'prescolaire', label: 'Préscolaire (crèche / garderie)' },
-    { value: 'maternelle',  label: 'Maternelle (TPS · PS · MS · GS)' },
+    { value: 'prescolaire', label: 'Préscolaire (TPS · PS · MS · GS)' },
     { value: 'primaire',    label: 'Primaire (CP1 → CM2)' },
-    { value: 'college',     label: 'Collège (6ᵉ → 3ᵉ)' },
-    { value: 'lycee',       label: 'Lycée (2ⁿᵈᵉ → Terminale)' },
-    { value: 'mixte',       label: 'Mixte (plusieurs cycles)' },
+    { value: 'college',     label: 'Secondaire 1er cycle — Collège (6ᵉ → 3ᵉ)' },
+    { value: 'lycee',       label: 'Secondaire 2nd cycle — Lycée (2ⁿᵈᵉ → Tle)' },
+    { value: 'cafop',       label: 'CAFOP (formation des instituteurs)' },
+    { value: 'mixte',       label: 'Mixte (plusieurs niveaux)' },
   ];
 
   readonly typeGestionOptions = [
