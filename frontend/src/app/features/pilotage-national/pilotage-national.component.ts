@@ -9,6 +9,7 @@ import {
 } from '../../core/services/pilotage-national-api.service';
 import { currentSchoolYear } from '../../shared/utils/school-year';
 import { CarteScolaireComponent } from './carte-scolaire/carte-scolaire.component';
+import { InclusionNationalComponent } from './inclusion-national/inclusion-national.component';
 
 // Les Records sont typés `string | undefined` parce que les clés (mode de
 // paiement, type d'établissement, etc.) viennent de données dynamiques :
@@ -51,7 +52,7 @@ const TYPE_LABEL: Record<string, string | undefined> = {
 @Component({
   selector: 'app-pilotage-national',
   standalone: true,
-  imports: [CommonModule, FormsModule, CarteScolaireComponent],
+  imports: [CommonModule, FormsModule, CarteScolaireComponent, InclusionNationalComponent],
   templateUrl: './pilotage-national.component.html',
   styleUrls: ['./pilotage-national.component.scss'],
 })

@@ -2,7 +2,7 @@ import { Component, inject, signal, computed, OnInit, Input } from '@angular/cor
 import { CommonModule } from '@angular/common';
 import { Router, RouterLink } from '@angular/router';
 import { finalize } from 'rxjs';
-import { ElevesApiService, Eleve, Genre, PersonneAutorisee, AddPersonneDto } from '../../../core/services/eleves-api.service';
+import { ElevesApiService, Eleve, Genre, PersonneAutorisee, AddPersonneDto, Vulnerabilite } from '../../../core/services/eleves-api.service';
 import { FamilleApiService, ParentCompte, ResponsableLegal, TypeResponsable } from '../../../core/services/famille-api.service';
 import { AuthService } from '../../../core/auth/auth.service';
 import { ConfirmService } from '../../../core/services/confirm.service';
@@ -502,6 +502,66 @@ export class EleveDetailComponent implements OnInit {
         next: (updated) => this.eleve.set(updated),
         error: () => this.error.set('Impossible de modifier le statut cantine.'),
       });
+  }
+
+  // ── Inclusion / vulnérabilité ──────────────────────────────────────────────
+  vulnSaving = signal(false);
+  vulnEdit   = signal<Vulnerabilite | null>(null);
+
+  startVulnEdit(): void {
+    const v = this.eleve()?.vulnerabilite;
+    this.vulnEdit.set({
+      situationHandicap:    v?.situationHandicap    ?? false,
+      typeHandicap:         v?.typeHandicap         ?? null,
+      amenagementRequis:    v?.amenagementRequis    ?? false,
+      orphelin:             v?.orphelin             ?? 'non',
+      deplaceInterne:       v?.deplaceInterne       ?? false,
+      enfantRefugie:        v?.enfantRefugie        ?? false,
+      risqueDecrochage:     v?.risqueDecrochage     ?? 'aucun',
+      priseEnChargeSociale: v?.priseEnChargeSociale ?? false,
+      observations:         v?.observations         ?? null,
+      miseAJour:            v?.miseAJour            ?? null,
+    });
+  }
+
+  cancelVulnEdit(): void { this.vulnEdit.set(null); }
+
+  majVuln<K extends keyof Vulnerabilite>(cle: K, valeur: Vulnerabilite[K]): void {
+    const cur = this.vulnEdit();
+    if (cur) this.vulnEdit.set({ ...cur, [cle]: valeur });
+  }
+
+  saveVulnerabilite(): void {
+    const patch = this.vulnEdit();
+    if (!patch) return;
+    // Si pas de handicap, on neutralise le type pour rester cohérent.
+    const payload: Partial<Vulnerabilite> = { ...patch };
+    if (!payload.situationHandicap) payload.typeHandicap = null;
+    this.vulnSaving.set(true);
+    this.elevesApi.updateVulnerabilite(this.id, payload)
+      .pipe(finalize(() => this.vulnSaving.set(false)))
+      .subscribe({
+        next: (res) => {
+          const e = this.eleve();
+          if (e) this.eleve.set({ ...e, vulnerabilite: res.vulnerabilite });
+          this.vulnEdit.set(null);
+        },
+        error: () => this.error.set('Impossible d\'enregistrer les marqueurs de vulnérabilité.'),
+      });
+  }
+
+  /** Nombre de marqueurs de vulnérabilité actifs (pour le badge récap). */
+  nbMarqueursVuln(): number {
+    const v = this.eleve()?.vulnerabilite;
+    if (!v) return 0;
+    let n = 0;
+    if (v.situationHandicap)               n++;
+    if (v.orphelin === 'partiel' || v.orphelin === 'total') n++;
+    if (v.deplaceInterne)                  n++;
+    if (v.enfantRefugie)                   n++;
+    if (v.risqueDecrochage !== 'aucun')    n++;
+    if (v.priseEnChargeSociale)            n++;
+    return n;
   }
 
   startEdit() {

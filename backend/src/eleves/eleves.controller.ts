@@ -22,6 +22,7 @@ import { FileInterceptor } from '@nestjs/platform-express';
 import { ElevesService } from './eleves.service';
 import { ElevesImportService } from './eleves-import.service';
 import { CreateEleveDto } from './dto/create-eleve.dto';
+import { UpdateVulnerabiliteDto } from './dto/update-vulnerabilite.dto';
 import { UpdateEleveDto } from './dto/update-eleve.dto';
 import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
 import { RolesGuard } from '../auth/guards/roles.guard';
@@ -103,6 +104,17 @@ export class ElevesController {
   @Roles(Role.ENSEIGNANT, Role.DIRECTEUR, Role.ADMIN)
   setCantine(@Param('id') id: string, @Body('inscrit') inscrit: boolean, @CurrentEcole() ecoleId: string) {
     return this.elevesService.setCantine(id, inscrit, ecoleId);
+  }
+
+  /** PATCH /:id/vulnerabilite — marqueurs d'inclusion / vulnérabilité. */
+  @Patch(':id/vulnerabilite')
+  @Roles(Role.ENSEIGNANT, Role.DIRECTEUR, Role.ADMIN)
+  updateVulnerabilite(
+    @Param('id') id: string,
+    @Body() dto: UpdateVulnerabiliteDto,
+    @CurrentEcole() ecoleId: string,
+  ) {
+    return this.elevesService.updateVulnerabilite(id, { ...dto }, ecoleId);
   }
 
   @Delete(':id')

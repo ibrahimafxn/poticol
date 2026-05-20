@@ -393,6 +393,90 @@ export class PilotageNationalService {
     };
   }
 
+  // ── 7. INCLUSION & VULNÉRABILITÉ ───────────────────────────────────────────
+  /**
+   * Tableau de bord national de l'inclusion (engagements CI / UNESCO).
+   * Comptages agrégés et anonymes — aucune donnée nominative.
+   */
+  async getInclusion() {
+    const totalEleves = await this.eleveModel.countDocuments({ actif: true });
+
+    const [
+      handicap, parTypeHandicap, amenagement, orphelins,
+      deplaces, refugies, risque, priseEnCharge, parRegion,
+    ] = await Promise.all([
+      this.eleveModel.countDocuments({ actif: true, 'vulnerabilite.situationHandicap': true }),
+      this.eleveModel.aggregate<{ _id: string | null; count: number }>([
+        { $match: { actif: true, 'vulnerabilite.situationHandicap': true } },
+        { $group: { _id: '$vulnerabilite.typeHandicap', count: { $sum: 1 } } },
+        { $sort: { count: -1 } },
+      ]),
+      this.eleveModel.countDocuments({ actif: true, 'vulnerabilite.amenagementRequis': true }),
+      this.eleveModel.aggregate<{ _id: string; count: number }>([
+        { $match: { actif: true, 'vulnerabilite.orphelin': { $in: ['partiel', 'total'] } } },
+        { $group: { _id: '$vulnerabilite.orphelin', count: { $sum: 1 } } },
+      ]),
+      this.eleveModel.countDocuments({ actif: true, 'vulnerabilite.deplaceInterne': true }),
+      this.eleveModel.countDocuments({ actif: true, 'vulnerabilite.enfantRefugie': true }),
+      this.eleveModel.aggregate<{ _id: string; count: number }>([
+        { $match: { actif: true, 'vulnerabilite.risqueDecrochage': { $in: ['surveille', 'eleve'] } } },
+        { $group: { _id: '$vulnerabilite.risqueDecrochage', count: { $sum: 1 } } },
+      ]),
+      this.eleveModel.countDocuments({ actif: true, 'vulnerabilite.priseEnChargeSociale': true }),
+      // Répartition des élèves vulnérables (≥ 1 marqueur) par DRENA.
+      this.eleveModel.aggregate<{ _id: string | null; count: number }>([
+        { $match: {
+            actif: true,
+            $or: [
+              { 'vulnerabilite.situationHandicap': true },
+              { 'vulnerabilite.orphelin': { $in: ['partiel', 'total'] } },
+              { 'vulnerabilite.deplaceInterne': true },
+              { 'vulnerabilite.enfantRefugie': true },
+              { 'vulnerabilite.risqueDecrochage': { $in: ['surveille', 'eleve'] } },
+            ],
+        } },
+        { $lookup: { from: 'schools', localField: 'ecoleId', foreignField: '_id', as: 'ec' } },
+        { $unwind: '$ec' },
+        { $group: { _id: '$ec.regionDrena', count: { $sum: 1 } } },
+        { $sort: { count: -1 } },
+      ]),
+    ]);
+
+    const orphelinPartiel = orphelins.find((o) => o._id === 'partiel')?.count ?? 0;
+    const orphelinTotal   = orphelins.find((o) => o._id === 'total')?.count   ?? 0;
+    const risqueSurveille = risque.find((r) => r._id === 'surveille')?.count ?? 0;
+    const risqueEleve     = risque.find((r) => r._id === 'eleve')?.count     ?? 0;
+
+    const pct = (n: number) => totalEleves > 0 ? Math.round((n / totalEleves) * 1000) / 10 : 0;
+
+    return {
+      totalEleves,
+      handicap: {
+        total:       handicap,
+        taux:        pct(handicap),
+        parType:     parTypeHandicap.map((t) => ({ type: t._id ?? 'non précisé', count: t.count })),
+        amenagementRequis: amenagement,
+      },
+      orphelins: {
+        partiel: orphelinPartiel,
+        total:   orphelinTotal,
+        taux:    pct(orphelinPartiel + orphelinTotal),
+      },
+      deplacement: {
+        deplacesInternes: deplaces,
+        refugies,
+        taux: pct(deplaces + refugies),
+      },
+      decrochage: {
+        surveille: risqueSurveille,
+        eleve:     risqueEleve,
+        taux:      pct(risqueSurveille + risqueEleve),
+      },
+      priseEnChargeSociale: priseEnCharge,
+      parRegion: parRegion.map((r) => ({ region: r._id ?? 'Non renseignée', count: r.count })),
+    };
+  }
+
   // ── 6. SYNTHÈSE — Toutes les sections d'un coup pour la home ──────────────
   async getSynthese(anneeScol: string) {
     const [couverture, demographie, resultats, financier] = await Promise.all([

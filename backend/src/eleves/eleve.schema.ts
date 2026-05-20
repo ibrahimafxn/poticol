@@ -72,6 +72,56 @@ export class ResponsableLegalSubdoc {
   autoriteParentale: boolean;
 }
 
+/**
+ * Marqueurs d'inclusion et de vulnérabilité — alimentent le tableau de
+ * bord national de l'inclusion (engagements CI / UNESCO). Volontairement
+ * catégoriels et NON chiffrés : seuls des comptages agrégés et anonymes
+ * sont exposés au niveau national. Le détail médical reste, lui, dans
+ * SanteSubdoc (chiffré AES-256).
+ */
+@Schema({ _id: false })
+export class VulnerabiliteSubdoc {
+  @Prop({ default: false })
+  situationHandicap: boolean;
+
+  @Prop({
+    type: String,
+    enum: ['moteur', 'visuel', 'auditif', 'intellectuel', 'langage', 'multiple', 'autre'],
+    default: null,
+  })
+  typeHandicap: string | null;
+
+  /** L'élève nécessite des aménagements pédagogiques particuliers (PAI). */
+  @Prop({ default: false })
+  amenagementRequis: boolean;
+
+  /** Orphelin : 'non', 'partiel' (un parent) ou 'total' (deux parents). */
+  @Prop({ type: String, enum: ['non', 'partiel', 'total'], default: 'non' })
+  orphelin: string;
+
+  /** Enfant déplacé interne (zones affectées par l'insécurité). */
+  @Prop({ default: false })
+  deplaceInterne: boolean;
+
+  /** Enfant réfugié. */
+  @Prop({ default: false })
+  enfantRefugie: boolean;
+
+  /** Niveau de risque de décrochage scolaire. */
+  @Prop({ type: String, enum: ['aucun', 'surveille', 'eleve'], default: 'aucun' })
+  risqueDecrochage: string;
+
+  /** Bénéficie d'une prise en charge sociale (bourse, cantine gratuite, kit). */
+  @Prop({ default: false })
+  priseEnChargeSociale: boolean;
+
+  @Prop({ type: String, default: null })
+  observations: string | null;
+
+  @Prop({ type: Date, default: null })
+  miseAJour: Date | null;
+}
+
 @Schema({ _id: false })
 class ConsentementImage {
   @Prop({ required: true })
@@ -136,6 +186,9 @@ export class Eleve {
 
   @Prop({ type: SanteSubdoc, default: null })
   sante: SanteSubdoc | null;
+
+  @Prop({ type: VulnerabiliteSubdoc, default: null })
+  vulnerabilite: VulnerabiliteSubdoc | null;
 
   @Prop({ type: ConsentementImage, default: null })
   consentementImage: ConsentementImage | null;
