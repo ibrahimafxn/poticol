@@ -1,4 +1,4 @@
-<!-- Bouton hamburger (mobile) -->
+<!-- Bouton hamburger (mobile + repli desktop) -->
 <button
   type="button"
   class="nav-hamburger"
@@ -19,353 +19,135 @@
      [class.nav--enseignant]="isEnseignant()"
      [class.nav--parent]="isParent()">
 
-  <!-- Logo + nom école / institution -->
-  <div class="nav-brand">
-    <img class="nav-logo" src="assets/icons/doniso-logo.jpg" alt="Doniso" />
-    <div class="nav-brand-text">
-      <span class="nav-school-name">Donisô</span>
-      @if (isMena()) {
-        <span class="nav-school-sub">🇨🇮 Cabinet Ministériel MENA-CI</span>
-      } @else if (isSuperviseur()) {
-        <span class="nav-school-sub">🛰️ Autorité de tutelle</span>
-      } @else {
-        <span class="nav-school-sub">Système éducatif ivoirien</span>
-      }
+  <!-- ═══════════ En-tête (épinglé) ═══════════ -->
+  <div class="nav-head">
+
+    <!-- Logo + nom école / institution -->
+    <div class="nav-brand">
+      <img class="nav-logo" src="assets/icons/doniso-logo.jpg" alt="Doniso" />
+      <div class="nav-brand-text">
+        <span class="nav-school-name">Donisô</span>
+        @if (isMena()) {
+          <span class="nav-school-sub">🇨🇮 Cabinet Ministériel MENA-CI</span>
+        } @else if (isSuperviseur()) {
+          <span class="nav-school-sub">🛰️ Autorité de tutelle</span>
+        } @else {
+          <span class="nav-school-sub">Système éducatif ivoirien</span>
+        }
+      </div>
     </div>
-  </div>
 
-  <!-- Utilisateur -->
-  <div class="nav-user">
-    <div class="nav-avatar" [style.background]="avatarColor">{{ initiales }}</div>
-    <div class="nav-user-info">
-      <span class="nav-user-email">{{ user?.email }}</span>
-      <span class="nav-user-role">{{ roleLabel }}</span>
+    <!-- Utilisateur -->
+    <div class="nav-user">
+      <div class="nav-avatar" [style.background]="avatarColor">{{ initiales }}</div>
+      <div class="nav-user-info">
+        <span class="nav-user-email">{{ user?.email }}</span>
+        <span class="nav-user-role">{{ roleLabel }}</span>
+      </div>
     </div>
+
+    <!-- Horloge -->
+    <div class="nav-clock">
+      <div class="nav-clock-time">{{ heureActuelle() }}</div>
+      <div class="nav-clock-date">{{ dateActuelle() }}</div>
+    </div>
+
+    <!-- Recherche rapide (uniquement utile aux utilisateurs école) -->
+    @if (!isTutelle()) {
+      <form class="nav-search" (submit)="goSearch($event)">
+        <span class="nav-search-icon" aria-hidden="true">🔍</span>
+        <input type="search" [placeholder]="ts.t('nav.recherche')" class="nav-search-input" />
+      </form>
+    }
   </div>
 
-  <!-- Horloge -->
-  <div class="nav-clock">
-    <div class="nav-clock-time">{{ heureActuelle() }}</div>
-    <div class="nav-clock-date">{{ dateActuelle() }}</div>
-  </div>
+  <!-- ═══════════ Zone défilante : menu ═══════════ -->
+  <div class="nav-scroll">
 
-  <div class="nav-divider"></div>
+    <!-- Liens directs (tableau de bord, pilotage, menu tutelle…) -->
+    @if (soloLinks().length) {
+      <ul class="nav-list nav-solo">
+        @for (link of soloLinks(); track link.route) {
+          <li>
+            <a [routerLink]="link.route" routerLinkActive="active" (click)="closeNav()">
+              <span class="nav-icon">{{ link.icon }}</span>
+              <span class="nav-label">{{ linkLabel(link) }}</span>
+              @if (badgeCount(link.badge) > 0) {
+                <span class="nav-badge">{{ badgeCount(link.badge) }}</span>
+              }
+            </a>
+          </li>
+        }
+      </ul>
+    }
 
-  <!-- Recherche rapide (uniquement utile aux utilisateurs école) -->
-  @if (!isTutelle()) {
-    <form class="nav-search" (submit)="goSearch($event)">
-      <input type="search" [placeholder]="'🔍 ' + ts.t('nav.recherche')" class="nav-search-input" />
-    </form>
-  }
+    <!-- Groupes repliables -->
+    @for (group of menuGroups(); track group.id) {
+      <div class="nav-group"
+           [class.is-open]="isGroupOpen(group)"
+           [class.is-active]="isGroupActive(group)">
 
-  <!-- ═══════════════════════════════════════════════════════════════════
-       Menu pour autorités de tutelle (MENA / DRENA / IEPP) — vue allégée
-       ═══════════════════════════════════════════════════════════════════ -->
-  @if (isTutelle()) {
-    <ul class="nav-list" (click)="closeNav()">
-      @if (isMena()) {
-        <li>
-          <a routerLink="/pilotage-national" routerLinkActive="active">
-            <span class="nav-icon">🇨🇮</span> Pilotage National MENA-CI
-          </a>
-        </li>
-      }
-      @if (isSuperviseur()) {
-        <li>
-          <a routerLink="/pilotage-territorial" routerLinkActive="active">
-            <span class="nav-icon">🗺️</span> Pilotage IEPP / DRENA
-          </a>
-        </li>
-      }
-      @if (isSuperAdmin()) {
-        <li>
-          <a routerLink="/supervision" routerLinkActive="active">
-            <span class="nav-icon">🛰️</span> Console institutionnelle — Écoles
-          </a>
-        </li>
-        <li>
-          <a routerLink="/pilotage-national" routerLinkActive="active">
-            <span class="nav-icon">🇨🇮</span> Pilotage National (lecture)
-          </a>
-        </li>
-        <li>
-          <a routerLink="/utilisateurs" routerLinkActive="active">
-            <span class="nav-icon">👥</span> Utilisateurs (transversal)
-          </a>
-        </li>
-        <li>
-          <a routerLink="/referentiel-territorial" routerLinkActive="active">
-            <span class="nav-icon">🗂️</span> Référentiel territorial
-          </a>
-        </li>
-      }
-      @if (isSuperAdmin() || isMena()) {
-        <li>
-          <a routerLink="/alertes" routerLinkActive="active">
-            <span class="nav-icon">🚨</span> Centre de veille
-          </a>
-        </li>
-        <li>
-          <a routerLink="/connecteur-sige" routerLinkActive="active">
-            <span class="nav-icon">🔄</span> Connecteur SIGE
-          </a>
-        </li>
-      }
-      <li>
-        <a routerLink="/notifications" routerLinkActive="active">
-          <span class="nav-icon">🔔</span> {{ ts.t('nav.notifications') }}
-          @if (notifCount() > 0) {
-            <span class="nav-badge">{{ notifCount() }}</span>
+        <button type="button"
+                class="nav-group-header"
+                (click)="toggleGroup(group)"
+                [attr.aria-expanded]="isGroupOpen(group)">
+          <span class="nav-group-icon" aria-hidden="true">{{ group.icon }}</span>
+          <span class="nav-group-label">{{ group.label }}</span>
+          @if (!isGroupOpen(group) && groupBadge(group) > 0) {
+            <span class="nav-badge nav-badge--group">{{ groupBadge(group) }}</span>
           }
-        </a>
-      </li>
-    </ul>
-  }
+          <span class="nav-group-chevron" aria-hidden="true">▾</span>
+        </button>
 
-  <!-- ═══════════════════════════════════════════════════════════════════
-       Menu pour utilisateurs école (PARENT / ENSEIGNANT / DIRECTEUR / ADMIN)
-       ═══════════════════════════════════════════════════════════════════ -->
-  @if (!isTutelle()) {
-  <ul class="nav-list" (click)="closeNav()">
-    @if (isParent()) {
-      <li>
-        <a routerLink="/parent/dashboard" routerLinkActive="active">
-          <span class="nav-icon">🏡</span> {{ ts.t('nav.monEspace') }}
-        </a>
-      </li>
+        <div class="nav-group-body">
+          <ul class="nav-list nav-group-links">
+            @for (link of group.links; track link.route) {
+              <li>
+                <a [routerLink]="link.route" routerLinkActive="active" (click)="closeNav()">
+                  <span class="nav-icon">{{ link.icon }}</span>
+                  <span class="nav-label">{{ linkLabel(link) }}</span>
+                  @if (badgeCount(link.badge) > 0) {
+                    <span class="nav-badge">{{ badgeCount(link.badge) }}</span>
+                  }
+                </a>
+              </li>
+            }
+          </ul>
+        </div>
+      </div>
     }
-    @if (isEnseignant()) {
-      <li>
-        <a routerLink="/tableau-de-bord-enseignant" routerLinkActive="active">
-          <span class="nav-icon">📊</span> {{ ts.t('nav.tableauDeBordEnseignant') }}
-        </a>
-      </li>
-    }
-    @if (isDirecteurOrAdmin()) {
-      <li>
-        <a routerLink="/dashboard" routerLinkActive="active">
-          <span class="nav-icon">📊</span> {{ ts.t('nav.dashboard') }}
-        </a>
-      </li>
-      <li>
-        <a routerLink="/pilotage" routerLinkActive="active">
-          <span class="nav-icon">🏫</span> Pilotage &amp; STATMEN
-        </a>
-      </li>
-    }
-    <li>
-      <a routerLink="/eleves" routerLinkActive="active">
-        <span class="nav-icon">👧</span> {{ ts.t('nav.eleves') }}
-      </a>
-    </li>
-    @if (isDirecteurOrAdmin()) {
-      <li>
-        <a routerLink="/sections" routerLinkActive="active">
-          <span class="nav-icon">🏛️</span> {{ ts.t('nav.sections') }}
-        </a>
-      </li>
-    }
-    @if (isStaff()) {
-      <li>
-        <a routerLink="/presences" routerLinkActive="active">
-          <span class="nav-icon">✅</span> {{ ts.t('nav.presences') }}
-        </a>
-      </li>
-    }
-    <li>
-      <a routerLink="/acquis" routerLinkActive="active">
-        <span class="nav-icon">🎯</span> {{ ts.t('nav.acquis') }}
-      </a>
-    </li>
-    @if (isEnseignant() || isDirecteurOrAdmin()) {
-      <li>
-        <a routerLink="/evaluations" routerLinkActive="active">
-          <span class="nav-icon">📝</span> Évaluations
-        </a>
-      </li>
-    }
-    <li>
-      <a routerLink="/bulletin-trimestre" routerLinkActive="active">
-        <span class="nav-icon">📄</span> Bulletin trimestriel
-      </a>
-    </li>
-    <!-- Portfolio temporairement masqué (S9-02) -->
-    <!-- <li><a routerLink="/portfolio" routerLinkActive="active"><span class="nav-icon">📁</span> {{ ts.t('nav.portfolio') }}</a></li> -->
-    <li>
-      <a routerLink="/messages" routerLinkActive="active">
-        <span class="nav-icon">✉️</span> {{ ts.t('nav.messages') }}
-        @if (unreadCount() > 0) {
-          <span class="nav-badge">{{ unreadCount() }}</span>
-        }
-      </a>
-    </li>
-    <li>
-      <a routerLink="/agenda" routerLinkActive="active">
-        <span class="nav-icon">📅</span> {{ ts.t('nav.agenda') }}
-        @if (isParent() && agendaBadgeCount() > 0) {
-          <span class="nav-badge">{{ agendaBadgeCount() }}</span>
-        }
-      </a>
-    </li>
-    @if (isEnseignant()) {
-      <li>
-        <a routerLink="/suivi-journalier" routerLinkActive="active">
-          <span class="nav-icon">📸</span> Suivi journalier
-        </a>
-      </li>
-      <li>
-        <a routerLink="/referentiel" routerLinkActive="active">
-          <span class="nav-icon">📚</span> {{ ts.t('nav.referentiel') }}
-        </a>
-      </li>
-    }
-    @if (isDirecteurOrAdmin()) {
-      <li>
-        <a routerLink="/pointage" routerLinkActive="active">
-          <span class="nav-icon">🕐</span> Pointage
-        </a>
-      </li>
-    }
-    @if (isDirecteurOrAdmin()) {
-      <li>
-        <a routerLink="/inscriptions" routerLinkActive="active">
-          <span class="nav-icon">📝</span> {{ ts.t('nav.inscriptions') }}
-        </a>
-      </li>
-      <li>
-        <a routerLink="/utilisateurs" routerLinkActive="active">
-          <span class="nav-icon">👥</span> {{ ts.t('nav.utilisateurs') }}
-        </a>
-      </li>
-      <li>
-        <a routerLink="/frais" routerLinkActive="active">
-          <span class="nav-icon">💰</span> Frais scolaires
-        </a>
-      </li>
-      <li>
-        <a routerLink="/sms-settings" routerLinkActive="active">
-          <span class="nav-icon">💬</span> Notifications SMS
-        </a>
-      </li>
-      <li>
-        <a routerLink="/referentiel" routerLinkActive="active">
-          <span class="nav-icon">📚</span> {{ ts.t('nav.referentiel') }}
-        </a>
-      </li>
-      <li>
-        <a routerLink="/config-ecole" routerLinkActive="active">
-          <span class="nav-icon">⚙️</span> Programmes &amp; cycles
-        </a>
-      </li>
-      <li>
-        <a routerLink="/parametres-ecole" routerLinkActive="active">
-          <span class="nav-icon">🏫</span> Paramètres établissement
-        </a>
-      </li>
-    }
-    @if (isAdmin()) {
-      <li>
-        <a routerLink="/pilotage-territorial" routerLinkActive="active">
-          <span class="nav-icon">🗺️</span> Pilotage IEPP / DRENA
-        </a>
-      </li>
-    }
-    @if (isParent()) {
-      <li>
-        <a routerLink="/mes-paiements" routerLinkActive="active">
-          <span class="nav-icon">💳</span> Mes paiements
-        </a>
-      </li>
-      <li>
-        <a routerLink="/bulletins" routerLinkActive="active">
-          <span class="nav-icon">📄</span> {{ ts.t('nav.bulletin') }}
-        </a>
-      </li>
-      <li>
-        <a routerLink="/journal-de-vie" routerLinkActive="active">
-          <span class="nav-icon">📖</span> {{ ts.t('nav.journalDeVie') }}
-        </a>
-      </li>
-      <li>
-        <a routerLink="/annee-en-chiffres" routerLinkActive="active">
-          <span class="nav-icon">🌟</span> {{ ts.t('nav.anneeEnChiffres') }}
-        </a>
-      </li>
-      <li>
-        <a routerLink="/consentements" routerLinkActive="active">
-          <span class="nav-icon">🔐</span> {{ ts.t('nav.consentements') }}
-        </a>
-      </li>
-    }
-    <li>
-      <a routerLink="/annuaire" routerLinkActive="active">
-        <span class="nav-icon">📖</span> {{ ts.t('nav.annuaire') }}
-      </a>
-    </li>
-    <li>
-      <a routerLink="/galerie" routerLinkActive="active">
-        <span class="nav-icon">🖼️</span> {{ ts.t('nav.galerie') }}
-      </a>
-    </li>
-    <li>
-      <a routerLink="/animations" routerLinkActive="active">
-        <span class="nav-icon">🎬</span> {{ ts.t('nav.animations') }}
-      </a>
-    </li>
-    @if (isDirecteurOrAdmin()) {
-      <li>
-        <a routerLink="/journal" routerLinkActive="active">
-          <span class="nav-icon">📋</span> {{ ts.t('nav.journal') }}
-        </a>
-      </li>
-    }
-    <li>
-      <a routerLink="/emploi-du-temps" routerLinkActive="active">
-        <span class="nav-icon">🗓️</span> {{ ts.t('nav.emploiDuTemps') }}
-      </a>
-    </li>
-    @if (isStaff()) {
-      <li>
-        <a routerLink="/sante" routerLinkActive="active">
-          <span class="nav-icon">🏥</span> {{ ts.t('nav.sante') }}
-        </a>
-      </li>
-    }
-    <li>
-      <a routerLink="/notifications" routerLinkActive="active">
-        <span class="nav-icon">🔔</span> {{ ts.t('nav.notifications') }}
-        @if (notifCount() > 0) {
-          <span class="nav-badge">{{ notifCount() }}</span>
-        }
-      </a>
-    </li>
-  </ul>
-  }
-  <!-- /menu école -->
+  </div>
 
-  <!-- Langue -->
-  <button type="button" class="nav-dark-toggle" (click)="toggleLang()">
-    🌐 {{ ts.langLabel() }}
-  </button>
+  <!-- ═══════════ Pied (épinglé) ═══════════ -->
+  <div class="nav-foot">
+    <div class="nav-tools">
+      <button type="button" class="nav-tool" (click)="toggleLang()"
+              [attr.aria-label]="ts.langLabel()" [attr.title]="ts.langLabel()">
+        <span class="nav-tool-icon">🌐</span>
+        <span class="nav-tool-label">{{ ts.langLabel() }}</span>
+      </button>
+      <button type="button" class="nav-tool" (click)="openPreferences()"
+              [attr.aria-label]="ts.t('nav.preferences')" [attr.title]="ts.t('nav.preferences')">
+        <span class="nav-tool-icon">⚙️</span>
+        <span class="nav-tool-label">{{ ts.t('nav.preferences') }}</span>
+      </button>
+      <button type="button" class="nav-tool" (click)="toggleDark()"
+              [attr.aria-label]="ts.t(darkMode() ? 'nav.modeClair' : 'nav.modeSombre')"
+              [attr.title]="ts.t(darkMode() ? 'nav.modeClair' : 'nav.modeSombre')">
+        <span class="nav-tool-icon">{{ darkMode() ? '☀️' : '🌙' }}</span>
+        <span class="nav-tool-label">{{ ts.t(darkMode() ? 'nav.modeClair' : 'nav.modeSombre') }}</span>
+      </button>
+    </div>
 
-  <!-- Préférences -->
-  <button type="button" class="nav-dark-toggle" (click)="openPreferences()">
-    ⚙️ {{ ts.t('nav.preferences') }}
-  </button>
+    <a routerLink="/profil" routerLinkActive="active" class="nav-profil" (click)="closeNav()">
+      <span class="nav-icon">👤</span>
+      <span class="nav-label">Mon profil</span>
+    </a>
 
-  <!-- Mode sombre -->
-  <button type="button" class="nav-dark-toggle" (click)="toggleDark()">
-    {{ darkMode() ? '☀️' : '🌙' }} {{ ts.t(darkMode() ? 'nav.modeClair' : 'nav.modeSombre') }}
-  </button>
-
-  <!-- Profil -->
-  <a routerLink="/profil" routerLinkActive="active" class="nav-profil">
-    <span>👤</span> Mon profil
-  </a>
-
-  <!-- Déconnexion -->
-  <button type="button" class="nav-logout" (click)="logout()">
-    <span>🚪</span> {{ ts.t('nav.deconnexion') }}
-  </button>
+    <button type="button" class="nav-logout" (click)="logout()">
+      <span class="nav-icon">🚪</span>
+      <span class="nav-label">{{ ts.t('nav.deconnexion') }}</span>
+    </button>
+  </div>
 
 </nav>

@@ -1,6 +1,8 @@
 import { Component, computed, inject, signal, OnInit, OnDestroy, ElementRef, HostListener } from '@angular/core';
-import { RouterLink, RouterLinkActive, Router } from '@angular/router';
+import { RouterLink, RouterLinkActive, Router, NavigationEnd } from '@angular/router';
 import { CommonModule } from '@angular/common';
+import { Subscription } from 'rxjs';
+import { filter } from 'rxjs/operators';
 import { AuthService } from '../../core/auth/auth.service';
 import { UnreadMessagesService } from '../../core/services/unread-messages.service';
 import { AgendaBadgeService } from '../../core/services/agenda-badge.service';
@@ -22,6 +24,26 @@ const ROLE_TUTELLE_LABELS: Record<string, string> = {
   SUPERVISEUR_IEPP:  'Inspection (IEPP)',
   SUPER_ADMIN:       'Administration plateforme Doniso',
 };
+
+/** Type de compteur affiché en pastille sur un lien. */
+type BadgeKind = 'messages' | 'agenda' | 'notifications';
+
+/** Une entrée de menu. `labelKey` (i18n) prioritaire sur `label` (littéral). */
+interface NavLink {
+  route:     string;
+  icon:      string;
+  labelKey?: string;
+  label?:    string;
+  badge?:    BadgeKind;
+}
+
+/** Un groupe repliable de liens. */
+interface NavGroup {
+  id:    string;
+  label: string;
+  icon:  string;
+  links: NavLink[];
+}
 
 @Component({
   selector: 'app-nav',
@@ -66,6 +88,7 @@ export class NavComponent implements OnInit, OnDestroy {
   dateActuelle   = signal('');
   private clockInterval?: ReturnType<typeof setInterval>;
   private unreadInterval?: ReturnType<typeof setInterval>;
+  private routerSub?: Subscription;
 
   readonly unreadCount = this.unreadMessages.count;
 
@@ -108,16 +131,243 @@ export class NavComponent implements OnInit, OnDestroy {
   /** Autorité de tutelle ou éditeur — pas attaché à une école. */
   isTutelle(): boolean          { return this.isMena() || this.isSuperviseur() || this.isSuperAdmin(); }
 
+  // ── Modèle de menu ─────────────────────────────────────────────────────
+  /**
+   * Liens directs affichés en tête, hors groupe (tableau de bord, pilotage,
+   * ou — pour les autorités de tutelle — l'intégralité de leur menu allégé).
+   */
+  readonly soloLinks = computed<NavLink[]>(() => {
+    const roles = this.auth.currentUser()?.roles ?? [];
+    const has = (r: string) => roles.includes(r as never);
+    const isAdmin   = has('ADMIN');
+    const isDir     = has('DIRECTEUR') || isAdmin;
+    const isTeacher = has('ENSEIGNANT') && !isDir;
+    const isTutelle = has('SUPER_ADMIN') || has('SUPERVISEUR_MENA')
+      || has('SUPERVISEUR_DRENA') || has('SUPERVISEUR_IEPP');
+
+    if (isTutelle) {
+      const links: NavLink[] = [];
+      if (has('SUPERVISEUR_MENA')) {
+        links.push({ route: '/pilotage-national', icon: '🇨🇮', label: 'Pilotage National MENA-CI' });
+      }
+      if (has('SUPERVISEUR_DRENA') || has('SUPERVISEUR_IEPP')) {
+        links.push({ route: '/pilotage-territorial', icon: '🗺️', label: 'Pilotage IEPP / DRENA' });
+      }
+      if (has('SUPER_ADMIN')) {
+        links.push({ route: '/supervision',             icon: '🛰️', label: 'Console institutionnelle' });
+        links.push({ route: '/pilotage-national',       icon: '🇨🇮', label: 'Pilotage National (lecture)' });
+        links.push({ route: '/utilisateurs',            icon: '👥', label: 'Utilisateurs (transversal)' });
+        links.push({ route: '/referentiel-territorial', icon: '🗂️', label: 'Référentiel territorial' });
+      }
+      if (has('SUPER_ADMIN') || has('SUPERVISEUR_MENA')) {
+        links.push({ route: '/alertes',         icon: '🚨', label: 'Centre de veille' });
+        links.push({ route: '/connecteur-sige', icon: '🔄', label: 'Connecteur SIGE' });
+      }
+      links.push({ route: '/notifications', icon: '🔔', labelKey: 'nav.notifications', badge: 'notifications' });
+      return links;
+    }
+
+    if (has('PARENT')) {
+      return [{ route: '/parent/dashboard', icon: '🏡', labelKey: 'nav.monEspace' }];
+    }
+    if (isTeacher) {
+      return [{ route: '/tableau-de-bord-enseignant', icon: '📊', labelKey: 'nav.tableauDeBordEnseignant' }];
+    }
+    return [
+      { route: '/dashboard', icon: '📊', labelKey: 'nav.dashboard' },
+      { route: '/pilotage',  icon: '🏫', label: 'Pilotage & STATMEN' },
+    ];
+  });
+
+  /** Groupes repliables — vide pour les autorités de tutelle. */
+  readonly menuGroups = computed<NavGroup[]>(() => {
+    const roles = this.auth.currentUser()?.roles ?? [];
+    const has = (r: string) => roles.includes(r as never);
+    const isAdmin   = has('ADMIN');
+    const isDir     = has('DIRECTEUR') || isAdmin;
+    const isTeacher = has('ENSEIGNANT') && !isDir;
+    const isParent  = has('PARENT');
+    const isTutelle = has('SUPER_ADMIN') || has('SUPERVISEUR_MENA')
+      || has('SUPERVISEUR_DRENA') || has('SUPERVISEUR_IEPP');
+
+    if (isTutelle) return [];
+
+    if (isParent) {
+      return [
+        {
+          id: 'scolarite', label: 'Scolarité', icon: '🎓',
+          links: [
+            { route: '/eleves',             icon: '👧', labelKey: 'nav.eleves' },
+            { route: '/acquis',             icon: '🎯', labelKey: 'nav.acquis' },
+            { route: '/bulletin-trimestre', icon: '📄', label: 'Bulletin trimestriel' },
+            { route: '/bulletins',          icon: '🗂️', labelKey: 'nav.bulletin' },
+            { route: '/journal-de-vie',     icon: '📖', labelKey: 'nav.journalDeVie' },
+            { route: '/annee-en-chiffres',  icon: '🌟', labelKey: 'nav.anneeEnChiffres' },
+            { route: '/emploi-du-temps',    icon: '🗓️', labelKey: 'nav.emploiDuTemps' },
+          ],
+        },
+        {
+          id: 'communication', label: 'Communication', icon: '✉️',
+          links: [
+            { route: '/messages',      icon: '✉️', labelKey: 'nav.messages',      badge: 'messages' },
+            { route: '/agenda',        icon: '📅', labelKey: 'nav.agenda',        badge: 'agenda' },
+            { route: '/notifications', icon: '🔔', labelKey: 'nav.notifications', badge: 'notifications' },
+            { route: '/annuaire',      icon: '📒', labelKey: 'nav.annuaire' },
+            { route: '/galerie',       icon: '🖼️', labelKey: 'nav.galerie' },
+            { route: '/animations',    icon: '🎬', labelKey: 'nav.animations' },
+          ],
+        },
+        {
+          id: 'demarches', label: 'Démarches', icon: '📋',
+          links: [
+            { route: '/mes-paiements', icon: '💳', label: 'Mes paiements' },
+            { route: '/consentements', icon: '🔐', labelKey: 'nav.consentements' },
+          ],
+        },
+      ];
+    }
+
+    if (isTeacher) {
+      return [
+        {
+          id: 'pedagogie', label: 'Pédagogie', icon: '🎓',
+          links: [
+            { route: '/eleves',             icon: '👧', labelKey: 'nav.eleves' },
+            { route: '/acquis',             icon: '🎯', labelKey: 'nav.acquis' },
+            { route: '/evaluations',        icon: '📝', label: 'Évaluations' },
+            { route: '/bulletin-trimestre', icon: '📄', label: 'Bulletin trimestriel' },
+            { route: '/suivi-journalier',   icon: '📸', label: 'Suivi journalier' },
+            { route: '/referentiel',        icon: '📚', labelKey: 'nav.referentiel' },
+          ],
+        },
+        {
+          id: 'vie-scolaire', label: 'Vie scolaire', icon: '🗓️',
+          links: [
+            { route: '/presences',       icon: '✅', labelKey: 'nav.presences' },
+            { route: '/emploi-du-temps', icon: '🗓️', labelKey: 'nav.emploiDuTemps' },
+            { route: '/sante',           icon: '🏥', labelKey: 'nav.sante' },
+          ],
+        },
+        {
+          id: 'communication', label: 'Communication', icon: '✉️',
+          links: [
+            { route: '/messages',      icon: '✉️', labelKey: 'nav.messages',      badge: 'messages' },
+            { route: '/agenda',        icon: '📅', labelKey: 'nav.agenda' },
+            { route: '/notifications', icon: '🔔', labelKey: 'nav.notifications', badge: 'notifications' },
+            { route: '/annuaire',      icon: '📒', labelKey: 'nav.annuaire' },
+            { route: '/galerie',       icon: '🖼️', labelKey: 'nav.galerie' },
+            { route: '/animations',    icon: '🎬', labelKey: 'nav.animations' },
+          ],
+        },
+      ];
+    }
+
+    // ── Directeur / Admin ──────────────────────────────────────────────
+    const administration: NavLink[] = [
+      { route: '/utilisateurs',     icon: '👥', labelKey: 'nav.utilisateurs' },
+      { route: '/frais',            icon: '💰', label: 'Frais scolaires' },
+      { route: '/sms-settings',     icon: '💬', label: 'Notifications SMS' },
+      { route: '/parametres-ecole', icon: '🏫', label: 'Paramètres établissement' },
+      { route: '/config-ecole',     icon: '🧩', label: 'Programmes & cycles' },
+      { route: '/journal',          icon: '📋', labelKey: 'nav.journal' },
+    ];
+    if (isAdmin) {
+      administration.push({ route: '/pilotage-territorial', icon: '🗺️', label: 'Pilotage IEPP / DRENA' });
+    }
+
+    return [
+      {
+        id: 'pedagogie', label: 'Pédagogie', icon: '🎓',
+        links: [
+          { route: '/eleves',             icon: '👧', labelKey: 'nav.eleves' },
+          { route: '/sections',           icon: '🏛️', labelKey: 'nav.sections' },
+          { route: '/acquis',             icon: '🎯', labelKey: 'nav.acquis' },
+          { route: '/evaluations',        icon: '📝', label: 'Évaluations' },
+          { route: '/bulletin-trimestre', icon: '📄', label: 'Bulletin trimestriel' },
+          { route: '/referentiel',        icon: '📚', labelKey: 'nav.referentiel' },
+        ],
+      },
+      {
+        id: 'vie-scolaire', label: 'Vie scolaire', icon: '🗓️',
+        links: [
+          { route: '/presences',       icon: '✅', labelKey: 'nav.presences' },
+          { route: '/pointage',        icon: '🕐', label: 'Pointage' },
+          { route: '/inscriptions',    icon: '📝', labelKey: 'nav.inscriptions' },
+          { route: '/emploi-du-temps', icon: '🗓️', labelKey: 'nav.emploiDuTemps' },
+          { route: '/sante',           icon: '🏥', labelKey: 'nav.sante' },
+        ],
+      },
+      {
+        id: 'communication', label: 'Communication', icon: '✉️',
+        links: [
+          { route: '/messages',      icon: '✉️', labelKey: 'nav.messages',      badge: 'messages' },
+          { route: '/agenda',        icon: '📅', labelKey: 'nav.agenda' },
+          { route: '/notifications', icon: '🔔', labelKey: 'nav.notifications', badge: 'notifications' },
+          { route: '/annuaire',      icon: '📒', labelKey: 'nav.annuaire' },
+          { route: '/galerie',       icon: '🖼️', labelKey: 'nav.galerie' },
+          { route: '/animations',    icon: '🎬', labelKey: 'nav.animations' },
+        ],
+      },
+      { id: 'administration', label: 'Administration', icon: '⚙️', links: administration },
+    ];
+  });
+
+  /** URL courante — sert à détecter le groupe actif. */
+  private currentUrl = signal('/');
+  /** Surcharges manuelles d'ouverture par id de groupe (clic utilisateur). */
+  private openOverrides = signal<Record<string, boolean>>({});
+
+  /** Libellé final d'un lien (i18n ou littéral). */
+  linkLabel(link: NavLink): string {
+    return link.labelKey ? this.ts.t(link.labelKey) : (link.label ?? '');
+  }
+
+  /** Compteur de pastille pour un type de badge donné. */
+  badgeCount(kind: BadgeKind | undefined): number {
+    if (kind === 'messages')      return this.unreadCount();
+    if (kind === 'notifications') return this.notifCount();
+    if (kind === 'agenda')        return this.isParent() ? this.agendaBadgeCount() : 0;
+    return 0;
+  }
+
+  /** Somme des pastilles d'un groupe — affichée quand il est replié. */
+  groupBadge(group: NavGroup): number {
+    return group.links.reduce((sum, l) => sum + this.badgeCount(l.badge), 0);
+  }
+
+  /** Vrai si la page courante appartient au groupe. */
+  isGroupActive(group: NavGroup): boolean {
+    const url = this.currentUrl();
+    return group.links.some(l => url === l.route || url.startsWith(l.route + '/'));
+  }
+
+  /** Un groupe est ouvert s'il a été déplié, ou (par défaut) s'il est actif. */
+  isGroupOpen(group: NavGroup): boolean {
+    const override = this.openOverrides()[group.id];
+    return override === undefined ? this.isGroupActive(group) : override;
+  }
+
+  toggleGroup(group: NavGroup): void {
+    const open = this.isGroupOpen(group);
+    this.openOverrides.update(m => ({ ...m, [group.id]: !open }));
+  }
+
   ngOnInit(): void {
     this.tickClock();
     this.clockInterval = setInterval(() => this.tickClock(), 1000);
     this.loadUnread();
     this.unreadInterval = setInterval(() => this.loadUnread(), 60_000);
+
+    this.currentUrl.set(this.router.url);
+    this.routerSub = this.router.events
+      .pipe(filter(e => e instanceof NavigationEnd))
+      .subscribe(e => this.currentUrl.set((e as NavigationEnd).urlAfterRedirects));
   }
 
   ngOnDestroy(): void {
     clearInterval(this.clockInterval);
     clearInterval(this.unreadInterval);
+    this.routerSub?.unsubscribe();
   }
 
   @HostListener('document:click', ['$event'])
