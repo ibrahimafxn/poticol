@@ -18,6 +18,7 @@ import { LogsModule } from '../logs/logs.module';
     LogsModule,
   ],
   providers: [FamilleService, EnseignantsImportService],
+  exports: [FamilleService],
   controllers: [FamilleController, AllParentsController, UsersListController],
 })
 export class FamilleModule {}

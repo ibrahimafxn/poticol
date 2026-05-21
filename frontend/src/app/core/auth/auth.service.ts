@@ -7,6 +7,7 @@ import { TokenStorageService } from './token-storage.service';
 import { User, TokenResponse } from './auth.models';
 import { jwtDecode } from 'jwt-decode';
 import { ChatSocketService } from '../services/chat-socket.service';
+import { NotificationsRealtimeService } from '../services/notifications-realtime.service';
 
 interface JwtPayload {
   sub: string;
@@ -34,6 +35,7 @@ export class AuthService {
     // Reconnexion WebSocket si déjà authentifié (refresh page)
     if (this._currentUser()) {
       this.connectChatSocketSafely();
+      this.connectNotificationsSocketSafely();
     }
   }
 
@@ -45,6 +47,7 @@ export class AuthService {
           this.tokenStorage.setTokens(tokens.access_token, tokens.refresh_token);
           this._currentUser.set(this.decodeUser(tokens.access_token));
           this.connectChatSocketSafely();
+          this.connectNotificationsSocketSafely();
         }),
       );
   }
@@ -61,6 +64,7 @@ export class AuthService {
         tap((tokens) => {
           this.tokenStorage.setTokens(tokens.access_token, tokens.refresh_token);
           this._currentUser.set(this.decodeUser(tokens.access_token));
+          this.connectNotificationsSocketSafely();
         }),
         catchError((err) => {
           this.logout();
@@ -77,6 +81,7 @@ export class AuthService {
         .subscribe({ error: () => {} });
     }
     this.disconnectChatSocketSafely();
+    this.disconnectNotificationsSocketSafely();
     this.tokenStorage.clearTokens();
     this._currentUser.set(null);
     void this.router.navigate(['/login']);
@@ -117,9 +122,25 @@ export class AuthService {
     }
   }
 
+  private connectNotificationsSocketSafely(): void {
+    try {
+      this.injector.get(NotificationsRealtimeService).connect();
+    } catch (error) {
+      console.warn('[AuthService] Notifications socket connection failed', error);
+    }
+  }
+
   private disconnectChatSocketSafely(): void {
     try {
       this.injector.get(ChatSocketService).disconnect();
+    } catch {
+      // Ignore logout cleanup failures.
+    }
+  }
+
+  private disconnectNotificationsSocketSafely(): void {
+    try {
+      this.injector.get(NotificationsRealtimeService).disconnect();
     } catch {
       // Ignore logout cleanup failures.
     }

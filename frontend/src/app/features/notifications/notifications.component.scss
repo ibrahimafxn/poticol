@@ -24,7 +24,15 @@
   h1 { font-size: 1.4rem; font-weight: 800; color: #111827; margin: 0; }
 }
 
+.header-actions {
+  display: flex;
+  align-items: center;
+  gap: .55rem;
+  flex-wrap: wrap;
+}
+
 .btn-secondary {
+  text-decoration: none;
   padding: .45rem 1rem;
   border: 1.5px solid var(--border);
   border-radius: 999px;
@@ -63,6 +71,8 @@
   &:hover { background: #fafafa; }
 
   &--unread { background: #faf8ff; }
+  &--important { border-left: 3px solid #f59e0b; }
+  &--urgent { border-left: 3px solid #dc2626; background: #fff7f7; }
 }
 
 .notif-icon { font-size: 1.4rem; flex-shrink: 0; margin-top: .05rem; }
@@ -77,6 +87,31 @@
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
+}
+
+.notif-title-row {
+  display: flex;
+  align-items: center;
+  gap: .5rem;
+  min-width: 0;
+}
+
+.priority-chip {
+  flex: 0 0 auto;
+  border: 1px solid #d1d5db;
+  border-radius: 999px;
+  padding: .12rem .42rem;
+  color: #4b5563;
+  font-size: .68rem;
+  font-weight: 700;
+  line-height: 1.2;
+  background: #fff;
+
+  &--urgent {
+    border-color: #fecaca;
+    color: #b91c1c;
+    background: #fef2f2;
+  }
 }
 
 .notif-corps {
@@ -160,6 +195,10 @@
 
   .notif-titre {
     white-space: normal;
+  }
+
+  .notif-title-row {
+    align-items: flex-start;
   }
 
   .pagination {

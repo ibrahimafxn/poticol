@@ -3,23 +3,41 @@ import { InjectModel } from '@nestjs/mongoose';
 import { Model, Types } from 'mongoose';
 import { Evenement, EvenementDocument } from './evenement.schema';
 import { CreateEvenementDto } from './dto/create-evenement.dto';
+import { SectionAccessService } from '../sections/section-access.service';
+import { Role } from '../common/enums/roles.enum';
+
+interface RequestUser {
+  userId: string;
+  roles: string[];
+}
+
+const STAFF_ROLES: string[] = [Role.ENSEIGNANT, Role.ATSEM, Role.DIRECTEUR, Role.ADMIN];
 
 @Injectable()
 export class AgendaService {
   constructor(
     @InjectModel(Evenement.name) private evenementModel: Model<EvenementDocument>,
+    private readonly sectionAccess: SectionAccessService,
   ) {}
 
   async findByEcole(
     ecoleId: string,
-    dateDebut?: string,
-    dateFin?: string,
-    includeStaffOnly = false,
+    dateDebut: string | undefined,
+    dateFin: string | undefined,
+    user: RequestUser,
   ) {
-    const filter: Record<string, unknown> = {
-      ecoleId: new Types.ObjectId(ecoleId),
-    };
-    if (!includeStaffOnly) filter.visibleParents = true;
+    const isStaff = user.roles.some((r) => STAFF_ROLES.includes(r));
+
+    const filter: Record<string, unknown> = { ecoleId: new Types.ObjectId(ecoleId) };
+    if (!isStaff) filter.visibleParents = true;
+
+    // ENSEIGNANT/ATSEM : événements de l'école entière (sectionId null) +
+    // événements rattachés à l'une de leurs sections.
+    const sectionIds = await this.sectionAccess.getSectionIdsForUser(user.userId, user.roles, ecoleId);
+    if (sectionIds !== null) {
+      const allowed = sectionIds.map((id) => new Types.ObjectId(id));
+      filter.$or = [{ sectionId: null }, { sectionId: { $in: allowed } }];
+    }
 
     if (dateDebut || dateFin) {
       const dateFilter: Record<string, Date> = {};
@@ -35,14 +53,26 @@ export class AgendaService {
       .exec();
   }
 
-  async findById(id: string, ecoleId: string) {
+  async findById(id: string, ecoleId: string, user: RequestUser) {
     const ev = await this.evenementModel.findById(id).lean().exec();
     if (!ev) throw new NotFoundException('Événement introuvable');
     if (ev.ecoleId.toString() !== ecoleId) throw new ForbiddenException('Accès refusé');
+
+    // ENSEIGNANT/ATSEM : un événement rattaché à une section doit être l'une des leurs.
+    const sectionIds = await this.sectionAccess.getSectionIdsForUser(user.userId, user.roles, ecoleId);
+    if (sectionIds !== null && ev.sectionId) {
+      if (!sectionIds.includes(ev.sectionId.toString())) {
+        throw new ForbiddenException('Accès refusé : événement hors de votre périmètre de section');
+      }
+    }
     return ev;
   }
 
-  async create(dto: CreateEvenementDto, creePar: string) {
+  async create(dto: CreateEvenementDto, user: RequestUser) {
+    // ENSEIGNANT/ATSEM : ne peut créer un événement de section que pour ses sections.
+    if (dto.sectionId) {
+      await this.sectionAccess.assertSectionAllowed(user.userId, user.roles, dto.ecoleId, dto.sectionId);
+    }
     return this.evenementModel.create({
       ecoleId:        new Types.ObjectId(dto.ecoleId),
       titre:          dto.titre,
@@ -52,7 +82,7 @@ export class AgendaService {
       type:           dto.type,
       destinataires:  dto.destinataires ?? 'ecole',
       sectionId:      dto.sectionId ? new Types.ObjectId(dto.sectionId) : null,
-      creePar:        new Types.ObjectId(creePar),
+      creePar:        new Types.ObjectId(user.userId),
       visibleParents: dto.visibleParents ?? true,
     });
   }

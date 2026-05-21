@@ -10,11 +10,21 @@ import { PaginationComponent } from '../../../shared/pagination/pagination.compo
 import { smartFilter, paginate } from '../../../shared/utils/smart-filter';
 import { exportCsv } from '../../../shared/utils/export-csv';
 import { TranslationService } from '../../../core/services/translation.service';
+import {
+  SectionAccordionBadge,
+  SectionAccordionComponent,
+  SectionAccordionGroup,
+} from '../../../shared/section-accordion/section-accordion.component';
+
+interface ElevesSectionGroup {
+  section: Section | null;
+  eleves: Eleve[];
+}
 
 @Component({
   selector: 'app-eleves-list',
   standalone: true,
-  imports: [CommonModule, RouterLink, PaginationComponent],
+  imports: [CommonModule, RouterLink, PaginationComponent, SectionAccordionComponent],
   templateUrl: './eleves-list.component.html',
   styleUrls: ['./eleves-list.component.scss'],
 })
@@ -75,7 +85,7 @@ export class ElevesListComponent implements OnInit {
   // Groupement par section (utilisé quand pas de recherche active)
   elevesParSection = computed(() => {
     const sectionMap = new Map(this.sections().map((s) => [s._id, s]));
-    const groups = new Map<string, { section: Section | null; eleves: Eleve[] }>();
+    const groups = new Map<string, ElevesSectionGroup>();
 
     for (const eleve of this.elevesActifs()) {
       const key    = eleve.sectionId ?? '__sans_section__';
@@ -88,10 +98,34 @@ export class ElevesListComponent implements OnInit {
     return [...groups.values()].sort((a, b) => {
       if (!a.section) return 1;
       if (!b.section) return -1;
-      const ordre = ['TPS', 'PS', 'MS', 'GS'];
+      const ordre = ['TPS', 'PS', 'MS', 'GS', 'CP1', 'CP2', 'CE1', 'CE2', 'CM1', 'CM2', '6e', '5e', '4e', '3e', '2nde', '1ere', 'Tle'];
       return ordre.indexOf(a.section.niveau) - ordre.indexOf(b.section.niveau);
     });
   });
+
+  sectionAccordionGroups = computed((): SectionAccordionGroup<ElevesSectionGroup>[] =>
+    this.elevesParSection().map((group) => {
+      const paiCount = group.eleves.filter((eleve) =>
+        eleve.vulnerabilite?.amenagementRequis || eleve.vulnerabilite?.situationHandicap
+      ).length;
+      const id = group.section?._id ?? '__sans_section__';
+      const title = group.section?.nom ?? this.ts.t('eleves.sansSection');
+      const badge = group.section?.niveau ?? '—';
+      const subtitle = group.section
+        ? `${group.section.capacite} places`
+        : 'Affectation à compléter';
+      const badges: SectionAccordionBadge[] = [
+        {
+          label: `${group.eleves.length} ${this.ts.t('eleves.eleveCount')}`,
+          tone: 'info',
+        },
+      ];
+      if (paiCount > 0) {
+        badges.push({ label: `${paiCount} PAI`, tone: 'warning' });
+      }
+      return { id, title, subtitle, badge, badges, data: group };
+    })
+  );
 
   filtered = computed(() => smartFilter(this.elevesActifs(), this.searchQuery(), ['prenom', 'nom']));
   paged    = computed(() => paginate(this.filtered(), this.page(), this.PAGE_SIZE));

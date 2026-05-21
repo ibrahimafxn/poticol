@@ -125,6 +125,162 @@
   100% { background-position: -200% 0; }
 }
 
+.p-summary-loading {
+  margin: -.25rem 0 .75rem;
+  color: var(--p-slate-400);
+  font-size: .76rem;
+  font-weight: 700;
+}
+
+// ── Infos critiques parent ───────────────────────────────────────────────────
+.p-critical {
+  margin-bottom: 1.25rem;
+}
+
+.p-alerts {
+  display: flex;
+  flex-direction: column;
+  gap: .45rem;
+  margin-bottom: .75rem;
+}
+
+.p-alert {
+  display: flex;
+  align-items: center;
+  gap: .55rem;
+  min-height: 42px;
+  padding: .65rem .8rem;
+  border-radius: 10px;
+  font-size: .82rem;
+  font-weight: 700;
+
+  &__dot {
+    width: 9px;
+    height: 9px;
+    border-radius: 50%;
+    flex: 0 0 auto;
+  }
+
+  &--normal {
+    background: #eff6ff;
+    color: #1d4ed8;
+    .p-alert__dot { background: #2563eb; }
+  }
+
+  &--important {
+    background: #fef3c7;
+    color: #92400e;
+    .p-alert__dot { background: #f59e0b; }
+  }
+
+  &--urgent {
+    background: #fee2e2;
+    color: #991b1b;
+    .p-alert__dot { background: #ef4444; }
+  }
+}
+
+.p-critical-grid {
+  display: grid;
+  grid-template-columns: 1.25fr 1.5fr .85fr;
+  gap: .65rem;
+  margin-bottom: .65rem;
+}
+
+.p-critical-card {
+  min-height: 92px;
+  padding: .85rem;
+  border-radius: 12px;
+  background: #fff;
+  box-shadow: var(--p-shadow);
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: .25rem;
+
+  &__label {
+    color: var(--p-slate-400);
+    font-size: .68rem;
+    font-weight: 800;
+    text-transform: uppercase;
+    letter-spacing: .05em;
+  }
+
+  strong {
+    color: var(--p-slate-900);
+    font-size: .92rem;
+    line-height: 1.2;
+  }
+
+  span:last-child {
+    color: var(--p-slate-600);
+    font-size: .76rem;
+  }
+
+  &--status {
+    border-left: 4px solid var(--p-emerald);
+  }
+}
+
+.p-parent-feed {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: .65rem;
+}
+
+.p-feed-card {
+  min-height: 122px;
+  padding: .85rem;
+  border-radius: 12px;
+  background: #fff;
+  box-shadow: var(--p-shadow);
+  color: inherit;
+  text-decoration: none;
+  overflow: hidden;
+
+  p {
+    margin: .45rem 0 0;
+    color: var(--p-slate-400);
+    font-size: .76rem;
+  }
+
+  &__head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: .5rem;
+    color: var(--p-slate-900);
+    font-size: .78rem;
+    font-weight: 800;
+
+    strong {
+      color: var(--p-violet);
+      font-size: .95rem;
+    }
+  }
+}
+
+.p-photo-strip {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: .3rem;
+  margin-top: .65rem;
+
+  img {
+    width: 100%;
+    aspect-ratio: 1;
+    border-radius: 8px;
+    object-fit: cover;
+    background: var(--p-slate-100);
+  }
+}
+
+.p-message-line {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
 // ── Carte enfant ──────────────────────────────────────────────────────────────
 .p-child-card {
   background: #fff;
@@ -686,6 +842,18 @@
 
   .p-skeleton {
     padding: 1rem;
+  }
+
+  .p-critical-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .p-critical-card {
+    min-height: 76px;
+  }
+
+  .p-parent-feed {
+    grid-template-columns: 1fr;
   }
 
   .p-sk--avatar {

@@ -4,11 +4,17 @@ import { rolesGuard } from './core/guards/roles.guard';
 import { schoolOnlyGuard } from './core/guards/school-only.guard';
 
 export const routes: Routes = [
-  { path: '', redirectTo: 'parent-dashboard', pathMatch: 'full' },
+  { path: '', redirectTo: 'parent/dashboard', pathMatch: 'full' },
   {
     path: 'login',
     loadComponent: () =>
       import('./features/auth/login/login.component').then((m) => m.LoginComponent),
+  },
+  {
+    path: 'parent/dashboard',
+    canActivate: [authGuard, schoolOnlyGuard],
+    loadComponent: () =>
+      import('./features/parent-dashboard/parent-dashboard.component').then((m) => m.ParentDashboardComponent),
   },
   {
     path: 'parent-dashboard',
@@ -64,6 +70,12 @@ export const routes: Routes = [
       import('./features/tableau-de-bord-enseignant/tableau-de-bord-enseignant.component').then(
         (m) => m.TableauDeBordEnseignantComponent,
       ),
+  },
+  {
+    path: 'notifications/preferences',
+    canActivate: [authGuard],
+    loadComponent: () =>
+      import('./features/notification-settings/notification-settings.component').then((m) => m.NotificationSettingsComponent),
   },
   {
     path: 'notifications',
@@ -369,5 +381,5 @@ export const routes: Routes = [
     loadComponent: () =>
       import('./features/abonnement-confirmation/abonnement-confirmation.component').then((m) => m.AbonnementConfirmationComponent),
   },
-  { path: '**', redirectTo: 'parent-dashboard' },
+  { path: '**', redirectTo: 'parent/dashboard' },
 ];

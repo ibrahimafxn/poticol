@@ -7,7 +7,7 @@ import { SendMessageDto } from './dto/send-message.dto';
 import { CryptoService } from '../crypto/crypto.service';
 import { MessagesGateway } from './messages.gateway';
 import { NotificationsService } from '../notifications/notifications.service';
-import { TypeNotification } from '../notifications/notification.schema';
+import { PrioriteNotification, TypeNotification } from '../notifications/notification.schema';
 
 const TTL_AN = 365 * 24 * 3600 * 1000; // 1 an en ms
 
@@ -98,9 +98,11 @@ export class MessagesService {
       ecoleId:        dto.ecoleId,
       destinataireId: dto.destinataireId,
       type:           TypeNotification.NOUVEAU_MESSAGE,
+      priorite:       PrioriteNotification.NORMALE,
       titre:          'Nouveau message',
       corps:          dto.sujet ?? 'Vous avez reçu un nouveau message.',
       ressourceId:    msg._id.toString(),
+      dedupeKey:      `message:${msg._id.toString()}`,
     }).catch(() => {});
     return decrypted;
   }

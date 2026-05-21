@@ -164,6 +164,32 @@ describe('SEC-07 — Isolation cross-tenant (matrice E2E)', () => {
   });
 
   // ─────────────────────────────────────────────────────────────────────────
+  //  PARENT SUMMARY
+  // ─────────────────────────────────────────────────────────────────────────
+  describe('Module Parent Summary', () => {
+    it('PARENT(A) peut charger le résumé de son enfant', async () => {
+      const t = tokenFor(['PARENT'], { userId: parentA.toHexString(), ecoleId: ecoleA.toHexString() });
+      await request(app.getHttpServer())
+        .get(`/api/v1/parent/summary/${eleveA.toHexString()}?annee=2026&mois=5`)
+        .set('Authorization', `Bearer ${t}`)
+        .expect(200)
+        .expect((res) => {
+          expect(res.body.eleve._id).toBe(eleveA.toHexString());
+          expect(res.body).toHaveProperty('todayPresence');
+          expect(res.body).toHaveProperty('notificationCount');
+        });
+    });
+
+    it('PARENT(A) ne peut PAS charger le résumé de l enfant B (403)', async () => {
+      const t = tokenFor(['PARENT'], { userId: parentA.toHexString(), ecoleId: ecoleA.toHexString() });
+      await request(app.getHttpServer())
+        .get(`/api/v1/parent/summary/${eleveB.toHexString()}?annee=2026&mois=5`)
+        .set('Authorization', `Bearer ${t}`)
+        .expect((res) => { expect([403, 404]).toContain(res.status); });
+    });
+  });
+
+  // ─────────────────────────────────────────────────────────────────────────
   //  ÉVALUATIONS / BULLETIN
   // ─────────────────────────────────────────────────────────────────────────
   describe('Module Évaluations', () => {

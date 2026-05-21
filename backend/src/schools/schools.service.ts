@@ -66,6 +66,8 @@ export class SchoolsService {
 
     const ecole = await this.schoolModel.create({
       ...ecoleFields,
+      typeEtablissement: ecoleFields.typeEtablissement ?? 'prescolaire',
+      typeGestion:       ecoleFields.typeGestion ?? 'prive_laic',
       adminEmail,
       statut: 'trial',
       adminCompteActif: !!adminPassword,
@@ -108,6 +110,7 @@ export class SchoolsService {
       ville:            dto.ville,
       pays:             dto.pays ?? 'CI',
       typeEtablissement: dto.typeEtablissement,
+      typeGestion:      dto.typeGestion ?? 'prive_laic',
       adminEmail:       email,
       telephone:        dto.telephone ?? null,
       adresse:          dto.adresse ?? null,

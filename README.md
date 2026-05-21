@@ -21,6 +21,15 @@ Positionnement à tenir : Doniso ne remplace pas le SIGE. Doniso fiabilise la do
 
 ---
 
+## Documentation utilisateur
+
+Documents destinés aux directeurs et administrateurs d'établissement :
+
+- [`docs/Guide_Initialisation_Ecole.md`](docs/Guide_Initialisation_Ecole.md) — fiche de mise en route : étapes successives pour configurer l'environnement complet d'un nouvel établissement (12 phases + checklist)
+- [`docs/Guide_Directeur_LadoniSo.md`](docs/Guide_Directeur_LadoniSo.md) — manuel d'utilisation au quotidien, rubrique par rubrique
+
+---
+
 ## Fonctionnalités principales
 
 ### Gestion scolaire

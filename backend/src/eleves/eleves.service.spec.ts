@@ -158,7 +158,10 @@ describe('ElevesService', () => {
         exec:   jest.fn().mockResolvedValue(mockEleve),
       });
       mockEleveModel.findByIdAndUpdate.mockReturnValue({ lean: () => ({ exec: () => updated }) });
-      const result = await service.update(mockEleveId, { prenom: 'Nouveau' }, mockEcoleId);
+      const result = await service.update(
+        mockEleveId, { prenom: 'Nouveau' }, mockEcoleId,
+        { userId: mockUserId, roles: [Role.DIRECTEUR] },
+      );
       expect(result.prenom).toBe('Nouveau');
     });
 
@@ -168,7 +171,9 @@ describe('ElevesService', () => {
         lean:   jest.fn().mockReturnThis(),
         exec:   jest.fn().mockResolvedValue(null),
       });
-      await expect(service.update(mockEleveId, {}, mockEcoleId)).rejects.toThrow(NotFoundException);
+      await expect(
+        service.update(mockEleveId, {}, mockEcoleId, { userId: mockUserId, roles: [Role.DIRECTEUR] }),
+      ).rejects.toThrow(NotFoundException);
     });
 
     it('lève ForbiddenException si ecoleId ne correspond pas', async () => {
@@ -178,7 +183,9 @@ describe('ElevesService', () => {
         lean:   jest.fn().mockReturnThis(),
         exec:   jest.fn().mockResolvedValue({ ...mockEleve, ecoleId: { toString: () => autreEcole } }),
       });
-      await expect(service.update(mockEleveId, {}, mockEcoleId)).rejects.toThrow(ForbiddenException);
+      await expect(
+        service.update(mockEleveId, {}, mockEcoleId, { userId: mockUserId, roles: [Role.DIRECTEUR] }),
+      ).rejects.toThrow(ForbiddenException);
     });
   });
 

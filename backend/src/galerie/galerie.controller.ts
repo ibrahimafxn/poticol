@@ -12,6 +12,7 @@ import { TenantGuard } from '../auth/guards/tenant.guard';
 import { Roles } from '../auth/decorators/roles.decorator';
 import { CurrentEcole } from '../auth/decorators/current-ecole.decorator';
 import { Role } from '../common/enums/roles.enum';
+import { ParseObjectIdPipe } from '../common/pipes/parse-object-id.pipe';
 import type { AuthRequest } from '../auth/interfaces/auth-request.interface';
 
 // ── Contrôleur public (pas de guard) ────────────────────────────────────────
@@ -66,7 +67,7 @@ export class GalerieController {
       body.ecoleId,
       body.album,
       file,
-      req.user.userId,
+      { userId: req.user.userId, roles: req.user.roles },
       body.sectionId,
       body.legende,
       body.eleveId,
@@ -84,7 +85,14 @@ export class GalerieController {
   @Delete(':id')
   @Roles(Role.ENSEIGNANT, Role.DIRECTEUR, Role.ADMIN)
   @HttpCode(HttpStatus.OK)
-  remove(@Param('id') id: string) {
-    return this.svc.remove(id);
+  remove(
+    @Param('id', ParseObjectIdPipe) id: string,
+    @CurrentEcole() ecoleId: string,
+    @Request() req: AuthRequest,
+  ) {
+    return this.svc.remove(id, ecoleId, {
+      userId: req.user.userId,
+      roles: req.user.roles,
+    });
   }
 }

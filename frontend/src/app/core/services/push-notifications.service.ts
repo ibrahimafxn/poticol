@@ -12,7 +12,11 @@ import { environment } from '../../../environments/environment';
 
 const NOTIFICATION_ROUTES: Record<string, string> = {
   NOUVEAU_MESSAGE:     '/messages',
+  PRESENCE_ENREGISTREE:'/presences',
   ABSENCE_ENREGISTREE: '/presences',
+  PHOTO_AJOUTEE:       '/journal-de-vie',
+  EVENEMENT_AJOUTE:    '/agenda',
+  DEVOIR_AJOUTE:       '/parent/dashboard',
   NOUVEAU_ACQUIS:      '/acquis',
   CONSENTEMENT_EXPIRE: '/consentements',
   EXPORT_DISPONIBLE:   '/profil',

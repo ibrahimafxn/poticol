@@ -48,11 +48,109 @@
         </div>
       }
 
-      @for (enfant of enfants(); track enfant._id) {
-        @let todayStatus = presenceStatusFor(enfant._id, weekDays[weekDays.length - 1].iso);
+      <app-child-switcher
+        [enfants]="enfants()"
+        [selectedChildId]="selectedChildId()"
+        [badges]="childBadges()"
+        (selectedChildIdChange)="selectChild($event)">
+      </app-child-switcher>
+
+      @if (selectedChild) {
+        @let enfant = selectedChild;
+        @let todayStatus = todayPresenceClass();
         @let tauxMois = tauxPresenceFor(enfant._id);
         @let nAcquis = acquisCount(enfant._id);
         @let badge = progressBadge(enfant._id);
+
+        @if (summaryLoading()) {
+          <div class="p-summary-loading">Actualisation des informations...</div>
+        }
+
+        @if (selectedChildSummary(); as summary) {
+          <section class="p-critical">
+            @if (summary.alerts.length > 0) {
+              <div class="p-alerts">
+                @for (alert of summary.alerts; track alert.type + alert.message) {
+                  <div class="p-alert p-alert--{{ alert.priority }}">
+                    <span class="p-alert__dot"></span>
+                    <span>{{ alert.message }}</span>
+                  </div>
+                }
+              </div>
+            }
+
+            <div class="p-critical-grid">
+              <article class="p-critical-card p-critical-card--status">
+                <span class="p-critical-card__label">Aujourd'hui</span>
+                <strong>{{ todayPresenceLabel() }}</strong>
+                <span>{{ summary.todayPresence.records.length }} pointage{{ summary.todayPresence.records.length > 1 ? 's' : '' }}</span>
+              </article>
+
+              <article class="p-critical-card">
+                <span class="p-critical-card__label">Prochain événement</span>
+                @if (summary.nextEvent) {
+                  <strong>{{ summary.nextEvent.titre }}</strong>
+                  <span>{{ formatDate(summary.nextEvent.dateDebut) }}</span>
+                } @else {
+                  <strong>Aucun événement</strong>
+                  <span>Rien à préparer</span>
+                }
+              </article>
+
+              <article class="p-critical-card">
+                <span class="p-critical-card__label">Messages</span>
+                <strong>{{ summary.unreadMessages }}</strong>
+                <span>non lu{{ summary.unreadMessages > 1 ? 's' : '' }}</span>
+              </article>
+            </div>
+
+            <div class="p-parent-feed">
+              <a routerLink="/galerie" class="p-feed-card">
+                <div class="p-feed-card__head">
+                  <span>Dernières photos</span>
+                  <strong>{{ summary.latestPhotos.length }}</strong>
+                </div>
+                @if (summary.latestPhotos.length > 0) {
+                  <div class="p-photo-strip">
+                    @for (photo of summary.latestPhotos; track photo._id) {
+                      <img [src]="photo.url" [alt]="photo.legende || 'Photo de classe'" loading="lazy" />
+                    }
+                  </div>
+                } @else {
+                  <p>Aucune photo récente</p>
+                }
+              </a>
+
+              <a routerLink="/messages" class="p-feed-card">
+                <div class="p-feed-card__head">
+                  <span>Derniers messages</span>
+                  <strong>{{ summary.latestMessages.length }}</strong>
+                </div>
+                @if (summary.latestMessages.length > 0) {
+                  @for (message of summary.latestMessages.slice(0, 2); track message._id) {
+                    <p class="p-message-line">{{ message.sujet }}</p>
+                  }
+                } @else {
+                  <p>Aucun message récent</p>
+                }
+              </a>
+
+              <a routerLink="/agenda" class="p-feed-card">
+                <div class="p-feed-card__head">
+                  <span>Activités du jour</span>
+                  <strong>{{ summary.todayActivities.length }}</strong>
+                </div>
+                @if (summary.todayActivities.length > 0) {
+                  @for (activity of summary.todayActivities; track activity._id) {
+                    <p class="p-message-line">{{ activity.titre }}</p>
+                  }
+                } @else {
+                  <p>Aucune activité publiée</p>
+                }
+              </a>
+            </div>
+          </section>
+        }
 
         <div class="p-child-card">
 
@@ -153,7 +251,7 @@
               [disabled]="exportingBulletinId() === enfant._id">
               {{ exportingBulletinId() === enfant._id ? '⏳ Export…' : '⬇️ Télécharger' }}
             </button>
-            @if ((allAcquisMap()[enfant._id]?.length ?? 0) > 0) {
+            @if (getAcquisFor(enfant._id).length > 0) {
               <button class="p-action-btn p-action-btn--radar" (click)="radarLightboxId.set(enfant._id)">
                 🕸️ Radar
               </button>
@@ -161,11 +259,11 @@
           </div>
 
           <!-- Radar compact (bandes de progression) -->
-          @if ((allAcquisMap()[enfant._id]?.length ?? 0) > 0) {
+          @if (getAcquisFor(enfant._id).length > 0) {
             <div class="p-radar-panel">
               <div style="font-size:.78rem;font-weight:700;color:#475569;margin-bottom:.5rem">Compétences par domaine</div>
               <div class="p-radar-panel__legend">
-                @for (d of radarDataFor(allAcquisMap()[enfant._id]); track d.key) {
+                @for (d of radarDataFor(getAcquisFor(enfant._id)); track d.key) {
                   @if (d.total > 0) {
                     <div class="p-radar-panel__leg-item">
                       <span style="font-size:.72rem;color:#64748b;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">{{ d.short }}</span>
@@ -180,6 +278,11 @@
             </div>
           }
 
+        </div>
+      }
+      @else {
+        <div class="p-section">
+          <p class="p-section__empty">Aucun enfant associé à votre compte.</p>
         </div>
       }
 
@@ -257,7 +360,7 @@
 <!-- ══ LIGHTBOX RADAR ══════════════════════════════════════════════════════════ -->
 @if (radarLightboxId()) {
   @let lbEnfant = enfants().find(e => e._id === radarLightboxId());
-  @if (lbEnfant && (allAcquisMap()[lbEnfant._id]?.length ?? 0) > 0) {
+  @if (lbEnfant && getAcquisFor(lbEnfant._id).length > 0) {
     <div class="p-lightbox" (click)="radarLightboxId.set(null)">
       <div class="p-lightbox-card" (click)="$event.stopPropagation()">
         <button class="p-lightbox-close" (click)="radarLightboxId.set(null)">✕</button>
@@ -267,13 +370,13 @@
           @for (level of GRID_LEVELS; track level) {
             <polygon [attr.points]="radarGrid(level)" class="radar-grid" />
           }
-          @for (d of radarDataFor(allAcquisMap()[lbEnfant._id]); track $index; let i = $index) {
+          @for (d of radarDataFor(getAcquisFor(lbEnfant._id)); track $index; let i = $index) {
             <line [attr.x1]="CX" [attr.y1]="CY"
                   [attr.x2]="radarAxisEnd(i).x" [attr.y2]="radarAxisEnd(i).y"
                   class="radar-axis" />
           }
-          <polygon [attr.points]="radarPolygonFor(allAcquisMap()[lbEnfant._id])" class="radar-data" />
-          @for (d of radarDataFor(allAcquisMap()[lbEnfant._id]); track $index; let i = $index) {
+          <polygon [attr.points]="radarPolygonFor(getAcquisFor(lbEnfant._id))" class="radar-data" />
+          @for (d of radarDataFor(getAcquisFor(lbEnfant._id)); track $index; let i = $index) {
             <text [attr.x]="radarLabel(i).x" [attr.y]="radarLabel(i).y"
                   class="radar-label" [attr.text-anchor]="radarLabel(i).anchor">{{ d.short }}</text>
             @if (d.total > 0) {
@@ -286,7 +389,7 @@
         </svg>
 
         <div class="p-radar-panel__legend" style="margin-top:.75rem">
-          @for (d of radarDataFor(allAcquisMap()[lbEnfant._id]); track d.key) {
+          @for (d of radarDataFor(getAcquisFor(lbEnfant._id)); track d.key) {
             @if (d.total > 0) {
               <div class="p-radar-panel__leg-item">
                 <span style="font-size:.72rem;color:#64748b">{{ d.short }}</span>

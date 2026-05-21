@@ -2,11 +2,14 @@
 
   <div class="page-header">
     <h1>🔔 {{ ts.t('notifications.title') }}</h1>
-    @if (notifications().length > 0) {
-      <button class="btn-secondary btn-sm" (click)="markAll()" [disabled]="marking()">
-        {{ marking() ? ts.t('common.loading') : ts.t('notifications.toutMarquerLu') }}
-      </button>
-    }
+    <div class="header-actions">
+      <a class="btn-secondary btn-sm" routerLink="/notifications/preferences">Préférences</a>
+      @if (notifications().length > 0) {
+        <button class="btn-secondary btn-sm" (click)="markAll()" [disabled]="marking()">
+          {{ marking() ? ts.t('common.loading') : ts.t('notifications.toutMarquerLu') }}
+        </button>
+      }
+    </div>
   </div>
 
   @if (loading()) { <p class="loading">{{ ts.t('common.loading') }}</p> }
@@ -20,10 +23,21 @@
 
   <ul class="notif-list">
     @for (n of notifications(); track n._id) {
-      <li class="notif-item" [class.notif-item--unread]="!n.lue" (click)="markRead(n)">
+      <li
+        class="notif-item"
+        [class.notif-item--unread]="!n.lue"
+        [class.notif-item--important]="n.priorite === 'IMPORTANTE'"
+        [class.notif-item--urgent]="n.priorite === 'URGENTE'"
+        (click)="markRead(n)"
+      >
         <span class="notif-icon">{{ icon(n.type) }}</span>
         <div class="notif-body">
-          <div class="notif-titre">{{ n.titre }}</div>
+          <div class="notif-title-row">
+            <div class="notif-titre">{{ n.titre }}</div>
+            <span class="priority-chip" [class.priority-chip--urgent]="n.priorite === 'URGENTE'">
+              {{ priorityLabel(n.priorite) }}
+            </span>
+          </div>
           <div class="notif-corps">{{ n.corps }}</div>
           <div class="notif-date">{{ formatDate(n.createdAt) }}</div>
         </div>

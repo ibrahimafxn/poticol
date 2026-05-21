@@ -11,6 +11,7 @@ import { TenantGuard } from '../auth/guards/tenant.guard';
 import { Roles } from '../auth/decorators/roles.decorator';
 import { CurrentEcole } from '../auth/decorators/current-ecole.decorator';
 import { Role } from '../common/enums/roles.enum';
+import { ParseObjectIdPipe } from '../common/pipes/parse-object-id.pipe';
 import type { AuthRequest } from '../auth/interfaces/auth-request.interface';
 
 @Controller('api/v1/agenda')
@@ -18,26 +19,34 @@ import type { AuthRequest } from '../auth/interfaces/auth-request.interface';
 export class AgendaController {
   constructor(private readonly agendaService: AgendaService) {}
 
-  /** GET / — liste événements (parents voient uniquement visibleParents=true) */
+  /** GET / — liste événements (parents voient uniquement visibleParents=true ;
+   *  enseignant : événements école + ceux de ses sections). */
   @Get()
   @Roles(Role.PARENT, Role.ENSEIGNANT, Role.ATSEM, Role.DIRECTEUR, Role.ADMIN)
   findByEcole(
     @CurrentEcole() ecoleId: string,
+    @Request() req: AuthRequest,
     @Query('dateDebut') dateDebut?: string,
     @Query('dateFin') dateFin?: string,
-    @Request() req?: AuthRequest,
   ) {
-    const isStaff = req?.user.roles?.some((r) =>
-      [Role.ENSEIGNANT, Role.ATSEM, Role.DIRECTEUR, Role.ADMIN].includes(r as Role),
-    ) ?? false;
-    return this.agendaService.findByEcole(ecoleId, dateDebut, dateFin, isStaff);
+    return this.agendaService.findByEcole(ecoleId, dateDebut, dateFin, {
+      userId: req.user.userId,
+      roles: req.user.roles,
+    });
   }
 
   /** GET /:id */
   @Get(':id')
   @Roles(Role.PARENT, Role.ENSEIGNANT, Role.ATSEM, Role.DIRECTEUR, Role.ADMIN)
-  findById(@Param('id') id: string, @CurrentEcole() ecoleId: string) {
-    return this.agendaService.findById(id, ecoleId);
+  findById(
+    @Param('id', ParseObjectIdPipe) id: string,
+    @CurrentEcole() ecoleId: string,
+    @Request() req: AuthRequest,
+  ) {
+    return this.agendaService.findById(id, ecoleId, {
+      userId: req.user.userId,
+      roles: req.user.roles,
+    });
   }
 
   /** POST — créer */
@@ -45,7 +54,10 @@ export class AgendaController {
   @Roles(Role.ENSEIGNANT, Role.DIRECTEUR, Role.ADMIN)
   @HttpCode(HttpStatus.CREATED)
   create(@Body() dto: CreateEvenementDto, @Request() req: AuthRequest) {
-    return this.agendaService.create(dto, req.user.userId);
+    return this.agendaService.create(dto, {
+      userId: req.user.userId,
+      roles: req.user.roles,
+    });
   }
 
   /** PUT /:id — modifier */
@@ -53,7 +65,7 @@ export class AgendaController {
   @Roles(Role.ENSEIGNANT, Role.DIRECTEUR, Role.ADMIN)
   @HttpCode(HttpStatus.OK)
   update(
-    @Param('id') id: string,
+    @Param('id', ParseObjectIdPipe) id: string,
     @Body() dto: Partial<CreateEvenementDto>,
     @Request() req: AuthRequest,
   ) {
@@ -65,7 +77,7 @@ export class AgendaController {
   @Delete(':id')
   @Roles(Role.ENSEIGNANT, Role.DIRECTEUR, Role.ADMIN)
   @HttpCode(HttpStatus.OK)
-  remove(@Param('id') id: string, @Request() req: AuthRequest) {
+  remove(@Param('id', ParseObjectIdPipe) id: string, @Request() req: AuthRequest) {
     const isDirecteur = req.user.roles?.includes(Role.DIRECTEUR) ?? false;
     return this.agendaService.remove(id, req.user.userId, isDirecteur);
   }

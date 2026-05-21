@@ -5,12 +5,19 @@ import { Section, SectionDocument } from './section.schema';
 import { Eleve, EleveDocument } from '../eleves/eleve.schema';
 import { CreateSectionDto } from './dto/create-section.dto';
 import { UpdateSectionDto } from './dto/update-section.dto';
+import { SectionAccessService } from './section-access.service';
+
+interface RequestUser {
+  userId: string;
+  roles: string[];
+}
 
 @Injectable()
 export class SectionsService {
   constructor(
     @InjectModel(Section.name) private sectionModel: Model<SectionDocument>,
     @InjectModel(Eleve.name)   private eleveModel: Model<EleveDocument>,
+    private sectionAccess: SectionAccessService,
   ) {}
 
   async findByEcole(ecoleId: string, anneeScol?: string, enseignantId?: string) {
@@ -20,10 +27,14 @@ export class SectionsService {
     return this.sectionModel.find(filter).sort({ niveau: 1, nom: 1 }).lean().exec();
   }
 
-  async findById(id: string, ecoleId?: string) {
+  async findById(id: string, ecoleId?: string, user?: RequestUser) {
     const section = await this.sectionModel.findById(id).lean().exec();
     if (!section) throw new NotFoundException('Section introuvable');
     if (ecoleId && section.ecoleId.toString() !== ecoleId) throw new ForbiddenException('Accès refusé');
+    // ENSEIGNANT/ATSEM : le détail n'est lisible que pour leurs propres sections.
+    if (user && ecoleId) {
+      await this.sectionAccess.assertSectionAllowed(user.userId, user.roles, ecoleId, id);
+    }
     return section;
   }
 
@@ -80,9 +91,13 @@ export class SectionsService {
     return { message: 'Section supprimée' };
   }
 
-  async findElevesBySection(id: string) {
+  async findElevesBySection(id: string, ecoleId: string, user: RequestUser) {
     const section = await this.sectionModel.findById(id).lean().exec();
     if (!section) throw new NotFoundException('Section introuvable');
+    if (section.ecoleId.toString() !== ecoleId) throw new ForbiddenException('Accès refusé');
+    // ENSEIGNANT/ATSEM : interdit de lister les élèves d'une section qui
+    // n'est pas la leur.
+    await this.sectionAccess.assertSectionAllowed(user.userId, user.roles, ecoleId, id);
     return this.eleveModel
       .find({ sectionId: new Types.ObjectId(id), actif: true })
       .lean()

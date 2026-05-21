@@ -1,0 +1,33 @@
+<div class="settings-page">
+  <header class="settings-header">
+    <a routerLink="/notifications" class="back-link">← Notifications</a>
+    <h1>Préférences de notifications</h1>
+  </header>
+
+  @if (loading()) {
+    <p class="state">Chargement...</p>
+  } @else {
+    <section class="prefs-list" aria-label="Préférences de notifications">
+      @for (item of items; track item.key) {
+        <label class="pref-row">
+          <span class="pref-copy">
+            <span class="pref-label">{{ item.label }}</span>
+            <span class="pref-detail">{{ item.detail }}</span>
+          </span>
+          <input
+            class="pref-input"
+            type="checkbox"
+            [checked]="settings()[item.key]"
+            [disabled]="savingKey() === item.key"
+            (change)="toggle(item.key, $event)"
+          />
+          <span class="pref-switch" aria-hidden="true"></span>
+        </label>
+      }
+    </section>
+  }
+
+  @if (error()) {
+    <p class="error">{{ error() }}</p>
+  }
+</div>

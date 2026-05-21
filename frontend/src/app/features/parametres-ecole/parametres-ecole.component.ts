@@ -28,6 +28,9 @@ const GESTIONS: Array<{ value: string; label: string }> = [
   { value: 'communautaire',      label: 'Communautaire' },
 ];
 
+const DEFAULT_TYPE_ETABLISSEMENT: TypeEtablissement = 'prescolaire';
+const DEFAULT_TYPE_GESTION = 'prive_laic';
+
 @Component({
   selector: 'app-parametres-ecole',
   standalone: true,
@@ -67,8 +70,8 @@ export class ParametresEcoleComponent implements OnInit {
             ville:             data.ville,
             telephone:         data.telephone ?? '',
             adresse:           data.adresse ?? '',
-            typeEtablissement: data.typeEtablissement,
-            typeGestion:       data.typeGestion ?? '',
+            typeEtablissement: data.typeEtablissement ?? DEFAULT_TYPE_ETABLISSEMENT,
+            typeGestion:       data.typeGestion ?? DEFAULT_TYPE_GESTION,
             numeroAgrement:    data.numeroAgrement ?? '',
             codeIepp:          data.codeIepp ?? '',
             regionDrena:       data.regionDrena ?? '',

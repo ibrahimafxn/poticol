@@ -2,6 +2,7 @@ import {
   Injectable,
   NotFoundException,
   ForbiddenException,
+  BadRequestException,
 } from '@nestjs/common';
 import { InjectModel } from '@nestjs/mongoose';
 import { Model, Types } from 'mongoose';
@@ -9,6 +10,8 @@ import { Evaluation, EvaluationDocument, Trimestre } from './evaluation.schema';
 import { Eleve, EleveDocument } from '../eleves/eleve.schema';
 import { CreateEvaluationDto } from './dto/create-evaluation.dto';
 import { UpdateEvaluationDto } from './dto/update-evaluation.dto';
+import { Role } from '../common/enums/roles.enum';
+import { SectionAccessService } from '../sections/section-access.service';
 
 export interface MoyenneMatiere {
   matiere: string;
@@ -27,46 +30,84 @@ export interface BulletinTrimestriel {
   effectifClasse:  number | null;
 }
 
+/** Identité minimale de l'appelant pour les contrôles d'accès. */
+export interface RequestUser {
+  userId: string;
+  roles: string[];
+}
+
 @Injectable()
 export class EvaluationsService {
   constructor(
     @InjectModel(Evaluation.name) private evalModel: Model<EvaluationDocument>,
     @InjectModel(Eleve.name)      private eleveModel: Model<EleveDocument>,
+    private sectionAccess: SectionAccessService,
   ) {}
 
   // ── CRUD ────────────────────────────────────────────────────────────────
 
-  async create(ecoleId: string, saisiPar: string, dto: CreateEvaluationDto) {
-    await this.assertEleveAppartientEcole(dto.eleveId, ecoleId);
-    if (dto.bareme !== undefined && dto.note > dto.bareme) {
-      throw new ForbiddenException('La note ne peut pas dépasser le barème');
+  async create(ecoleId: string, user: RequestUser, dto: CreateEvaluationDto) {
+    const eleve = await this.eleveModel
+      .findById(dto.eleveId)
+      .select('ecoleId sectionId')
+      .lean()
+      .exec();
+    if (!eleve) throw new NotFoundException('Élève introuvable');
+    if (eleve.ecoleId.toString() !== ecoleId) {
+      throw new ForbiddenException('Accès refusé : école non autorisée');
     }
+
+    // Intégrité : la note doit être rattachée à la section réelle de l'élève,
+    // sinon le calcul du classement / bulletin (basé sur evaluation.sectionId)
+    // serait faussé.
+    const sectionEleve = eleve.sectionId?.toString();
+    if (!sectionEleve) {
+      throw new BadRequestException("L'élève n'est affecté à aucune section");
+    }
+    if (dto.sectionId !== sectionEleve) {
+      throw new BadRequestException("La section indiquée ne correspond pas à celle de l'élève");
+    }
+
+    // ENSEIGNANT/ATSEM : la section doit être l'une des leurs.
+    await this.sectionAccess.assertSectionAllowed(user.userId, user.roles, ecoleId, sectionEleve);
+
+    const bareme = dto.bareme ?? 20;
+    if (dto.note > bareme) {
+      throw new BadRequestException('La note ne peut pas dépasser le barème');
+    }
+
     return this.evalModel.create({
       ecoleId:     new Types.ObjectId(ecoleId),
       eleveId:     new Types.ObjectId(dto.eleveId),
-      sectionId:   new Types.ObjectId(dto.sectionId),
+      sectionId:   new Types.ObjectId(sectionEleve),
       matiere:     dto.matiere,
       type:        dto.type,
       note:        dto.note,
-      bareme:      dto.bareme ?? 20,
+      bareme,
       coefficient: dto.coefficient ?? 1,
       trimestre:   dto.trimestre,
       anneeScol:   dto.anneeScol,
       dateEval:    dto.dateEval ? new Date(dto.dateEval) : new Date(),
       commentaire: dto.commentaire ?? null,
-      saisiPar:    new Types.ObjectId(saisiPar),
+      saisiPar:    new Types.ObjectId(user.userId),
     });
   }
 
-  async update(id: string, ecoleId: string, dto: UpdateEvaluationDto) {
-    const evalu = await this.evalModel.findById(id).select('ecoleId bareme').lean().exec();
+  async update(id: string, ecoleId: string, user: RequestUser, dto: UpdateEvaluationDto) {
+    const evalu = await this.evalModel.findById(id).select('ecoleId sectionId bareme').lean().exec();
     if (!evalu) throw new NotFoundException('Évaluation introuvable');
     if (evalu.ecoleId.toString() !== ecoleId) {
       throw new ForbiddenException('Accès refusé : école non autorisée');
     }
+
+    // ENSEIGNANT/ATSEM : ne peut corriger que les notes de ses sections.
+    await this.sectionAccess.assertSectionAllowed(
+      user.userId, user.roles, ecoleId, evalu.sectionId.toString(),
+    );
+
     const newBareme = dto.bareme ?? evalu.bareme;
     if (dto.note !== undefined && dto.note > newBareme) {
-      throw new ForbiddenException('La note ne peut pas dépasser le barème');
+      throw new BadRequestException('La note ne peut pas dépasser le barème');
     }
     return this.evalModel
       .findByIdAndUpdate(id, dto, { returnDocument: 'after' })
@@ -88,10 +129,10 @@ export class EvaluationsService {
     eleveId: string,
     ecoleId: string,
     anneeScol: string,
-    trimestre?: Trimestre,
-    parentId?: string,
+    trimestre: Trimestre | undefined,
+    user: RequestUser,
   ) {
-    await this.assertEleveAppartientEcole(eleveId, ecoleId, parentId);
+    await this.assertAccesEleve(eleveId, ecoleId, user);
     const filter: Record<string, unknown> = {
       ecoleId: new Types.ObjectId(ecoleId),
       eleveId: new Types.ObjectId(eleveId),
@@ -117,10 +158,10 @@ export class EvaluationsService {
     ecoleId: string,
     anneeScol: string,
     trimestre: Trimestre,
-    withRang = true,
-    parentId?: string,
+    withRang: boolean,
+    user: RequestUser,
   ): Promise<BulletinTrimestriel> {
-    await this.assertEleveAppartientEcole(eleveId, ecoleId, parentId);
+    await this.assertAccesEleve(eleveId, ecoleId, user);
     const evals = await this.evalModel
       .find({
         ecoleId:   new Types.ObjectId(ecoleId),
@@ -171,29 +212,45 @@ export class EvaluationsService {
     ecoleId: string,
     anneeScol: string,
     trimestre: Trimestre,
+    user: RequestUser,
   ) {
+    // ENSEIGNANT/ATSEM : seul le classement de leurs sections est consultable.
+    await this.sectionAccess.assertSectionAllowed(user.userId, user.roles, ecoleId, sectionId);
     return this.calculerRangSection(sectionId, ecoleId, anneeScol, trimestre);
   }
 
   // ── Helpers ─────────────────────────────────────────────────────────────
 
-  private async assertEleveAppartientEcole(
+  /**
+   * Vérifie que l'appelant peut accéder aux données pédagogiques d'un élève :
+   * bonne école, périmètre parent, périmètre section enseignant.
+   */
+  async assertAccesEleve(
     eleveId: string,
     ecoleId: string,
-    parentId?: string,
+    user: RequestUser,
   ): Promise<void> {
     const eleve = await this.eleveModel
       .findById(eleveId)
-      .select('ecoleId parentIds')
+      .select('ecoleId sectionId parentIds')
       .lean()
       .exec();
     if (!eleve) throw new NotFoundException('Élève introuvable');
     if (eleve.ecoleId.toString() !== ecoleId) {
       throw new ForbiddenException('Accès refusé : école non autorisée');
     }
-    if (parentId) {
-      const ok = eleve.parentIds.some((pid) => pid.toString() === parentId);
-      if (!ok) throw new ForbiddenException('Accès refusé : élève hors périmètre parent');
+    if (user.roles.includes(Role.PARENT)) {
+      const owned = (eleve.parentIds ?? []).some((pid) => pid.toString() === user.userId);
+      if (!owned) throw new ForbiddenException('Accès refusé : élève hors périmètre parent');
+    }
+    const sectionIds = await this.sectionAccess.getSectionIdsForUser(
+      user.userId, user.roles, ecoleId,
+    );
+    if (sectionIds !== null) {
+      const sid = eleve.sectionId?.toString();
+      if (!sid || !sectionIds.includes(sid)) {
+        throw new ForbiddenException('Accès refusé : élève hors de votre périmètre de section');
+      }
     }
   }
 
@@ -203,7 +260,7 @@ export class EvaluationsService {
     const groupes = new Map<string, Array<{ noteSur20: number; coef: number }>>();
 
     for (const e of evals) {
-      // Ramener systématiquement la note sur 20
+      // Ramener systématiquement la note sur 20 (barème garanti >= 1 par le schéma)
       const noteSur20 = (e.note / e.bareme) * 20;
       if (!groupes.has(e.matiere)) groupes.set(e.matiere, []);
       groupes.get(e.matiere)!.push({ noteSur20, coef: e.coefficient });

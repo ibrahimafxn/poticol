@@ -1,0 +1,121 @@
+import { ForbiddenException } from '@nestjs/common';
+import { ParentService } from './parent.service';
+
+const ELEVE_ID = '64a000000000000000000001';
+const PARENT_ID = '64a000000000000000000002';
+const ECOLE_ID = '64a000000000000000000003';
+
+function makeService(overrides: Partial<Record<string, unknown>> = {}) {
+  const elevesService = {
+    findOne: jest.fn().mockResolvedValue({
+      _id: ELEVE_ID,
+      prenom: 'Awa',
+      nom: 'Diallo',
+      sectionId: 'section-1',
+      vulnerabilite: null,
+    }),
+  };
+  const acquisService = {
+    findByEleve: jest.fn().mockResolvedValue([
+      { niveau: 'acquis', domaine: 'Langage' },
+      { niveau: 'en_cours', domaine: 'Mathématiques' },
+    ]),
+  };
+  const familleService = {
+    getFamille: jest.fn().mockResolvedValue([{ prenom: 'Mariam', nom: 'Diallo' }]),
+  };
+  const presencesService = {
+    findByEleveMonth: jest.fn().mockResolvedValue([
+      { date: new Date(), statut: 'present', session: 'matin' },
+      { date: new Date('2026-05-02'), statut: 'absent', session: 'matin' },
+    ]),
+  };
+  const agendaService = {
+    findByEcole: jest.fn().mockResolvedValue([
+      { _id: 'event-1', titre: 'Atelier lecture', type: 'ACTIVITE', sectionId: 'section-1', dateDebut: new Date() },
+      { _id: 'event-2', titre: 'Autre section', type: 'ACTIVITE', sectionId: 'section-2', dateDebut: new Date() },
+    ]),
+  };
+  const galerieService = {
+    findByEcole: jest.fn().mockResolvedValue([
+      { _id: 'photo-1', url: 'https://minio/photo-1.jpg' },
+      { _id: 'photo-2', url: 'https://minio/photo-2.jpg' },
+      { _id: 'photo-3', url: 'https://minio/photo-3.jpg' },
+      { _id: 'photo-4', url: 'https://minio/photo-4.jpg' },
+      { _id: 'photo-5', url: 'https://minio/photo-5.jpg' },
+    ]),
+  };
+  const messagesService = {
+    findInbox: jest.fn().mockResolvedValue({ items: [{ _id: 'message-1', sujet: 'Bonjour' }] }),
+    countUnread: jest.fn().mockResolvedValue({ nonLus: 1 }),
+  };
+  const notificationsService = {
+    countUnreadForResource: jest.fn().mockResolvedValue({ nonLues: 2 }),
+  };
+
+  const deps = {
+    elevesService,
+    acquisService,
+    familleService,
+    presencesService,
+    agendaService,
+    galerieService,
+    messagesService,
+    notificationsService,
+    ...overrides,
+  };
+
+  const service = new ParentService(
+    deps.elevesService as never,
+    deps.acquisService as never,
+    deps.familleService as never,
+    deps.presencesService as never,
+    deps.agendaService as never,
+    deps.galerieService as never,
+    deps.messagesService as never,
+    deps.notificationsService as never,
+  );
+
+  return { service, deps };
+}
+
+describe('ParentService', () => {
+  it('agrège le résumé parent en limitant les données critiques à l enfant demandé', async () => {
+    const { service, deps } = makeService();
+
+    const result = await service.getChildSummary(ELEVE_ID, PARENT_ID, ECOLE_ID, 2026, 5);
+
+    expect(deps.elevesService.findOne).toHaveBeenCalledWith(
+      ELEVE_ID,
+      { userId: PARENT_ID, roles: ['PARENT'] },
+      ECOLE_ID,
+    );
+    expect(deps.presencesService.findByEleveMonth).toHaveBeenCalledWith(ELEVE_ID, 2026, 5, PARENT_ID);
+    expect(deps.galerieService.findByEcole).toHaveBeenCalledWith(
+      ECOLE_ID,
+      undefined,
+      undefined,
+      ELEVE_ID,
+      PARENT_ID,
+      ['PARENT'],
+    );
+    expect(result.todayPresence.status).toBe('present');
+    expect(result.latestPhotos).toHaveLength(4);
+    expect(result.latestMessages).toHaveLength(1);
+    expect(result.nextEvent?.titre).toBe('Atelier lecture');
+    expect(result.todayActivities).toHaveLength(1);
+    expect(result.notificationCount).toBe(2);
+    expect(result.acquisSummary.acquis).toBe(1);
+  });
+
+  it('propage le refus si le parent demande un enfant non rattaché', async () => {
+    const { service } = makeService({
+      elevesService: {
+        findOne: jest.fn().mockRejectedValue(new ForbiddenException('Accès refusé')),
+      },
+    });
+
+    await expect(service.getChildSummary(ELEVE_ID, PARENT_ID, ECOLE_ID, 2026, 5))
+      .rejects.toThrow(ForbiddenException);
+  });
+});

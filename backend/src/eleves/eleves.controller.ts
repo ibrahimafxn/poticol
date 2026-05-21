@@ -31,6 +31,7 @@ import { TenantGuard } from '../auth/guards/tenant.guard';
 import { Roles } from '../auth/decorators/roles.decorator';
 import { CurrentEcole } from '../auth/decorators/current-ecole.decorator';
 import { Role } from '../common/enums/roles.enum';
+import { ParseObjectIdPipe } from '../common/pipes/parse-object-id.pipe';
 import type { AuthRequest } from '../auth/interfaces/auth-request.interface';
 
 @Controller('api/v1/eleves')
@@ -84,7 +85,11 @@ export class ElevesController {
 
   @Get(':id')
   @Roles(Role.PARENT, Role.ENSEIGNANT, Role.ATSEM, Role.DIRECTEUR, Role.ADMIN)
-  findOne(@Param('id') id: string, @Request() req: AuthRequest, @CurrentEcole() ecoleId: string) {
+  findOne(
+    @Param('id', ParseObjectIdPipe) id: string,
+    @Request() req: AuthRequest,
+    @CurrentEcole() ecoleId: string,
+  ) {
     return this.elevesService.findOne(id, req.user, ecoleId);
   }
 
@@ -96,31 +101,42 @@ export class ElevesController {
 
   @Put(':id')
   @Roles(Role.ENSEIGNANT, Role.DIRECTEUR, Role.ADMIN)
-  update(@Param('id') id: string, @Body() dto: UpdateEleveDto, @CurrentEcole() ecoleId: string) {
-    return this.elevesService.update(id, dto, ecoleId);
+  update(
+    @Param('id', ParseObjectIdPipe) id: string,
+    @Body() dto: UpdateEleveDto,
+    @CurrentEcole() ecoleId: string,
+    @Request() req: AuthRequest,
+  ) {
+    return this.elevesService.update(id, dto, ecoleId, req.user);
   }
 
   @Patch(':id/cantine')
   @Roles(Role.ENSEIGNANT, Role.DIRECTEUR, Role.ADMIN)
-  setCantine(@Param('id') id: string, @Body('inscrit') inscrit: boolean, @CurrentEcole() ecoleId: string) {
-    return this.elevesService.setCantine(id, inscrit, ecoleId);
+  setCantine(
+    @Param('id', ParseObjectIdPipe) id: string,
+    @Body('inscrit') inscrit: boolean,
+    @CurrentEcole() ecoleId: string,
+    @Request() req: AuthRequest,
+  ) {
+    return this.elevesService.setCantine(id, inscrit, ecoleId, req.user);
   }
 
   /** PATCH /:id/vulnerabilite — marqueurs d'inclusion / vulnérabilité. */
   @Patch(':id/vulnerabilite')
   @Roles(Role.ENSEIGNANT, Role.DIRECTEUR, Role.ADMIN)
   updateVulnerabilite(
-    @Param('id') id: string,
+    @Param('id', ParseObjectIdPipe) id: string,
     @Body() dto: UpdateVulnerabiliteDto,
     @CurrentEcole() ecoleId: string,
+    @Request() req: AuthRequest,
   ) {
-    return this.elevesService.updateVulnerabilite(id, { ...dto }, ecoleId);
+    return this.elevesService.updateVulnerabilite(id, { ...dto }, ecoleId, req.user);
   }
 
   @Delete(':id')
   @HttpCode(HttpStatus.NO_CONTENT)
   @Roles(Role.DIRECTEUR, Role.ADMIN)
-  archive(@Param('id') id: string, @CurrentEcole() ecoleId: string) {
+  archive(@Param('id', ParseObjectIdPipe) id: string, @CurrentEcole() ecoleId: string) {
     return this.elevesService.archive(id, ecoleId);
   }
 
@@ -128,8 +144,12 @@ export class ElevesController {
 
   @Get(':id/personnes-autorisees')
   @Roles(Role.PARENT, Role.ENSEIGNANT, Role.ATSEM, Role.DIRECTEUR, Role.ADMIN)
-  getPersonnesAutorisees(@Param('id') id: string, @CurrentEcole() ecoleId: string) {
-    return this.elevesService.getPersonnesAutorisees(id, ecoleId);
+  getPersonnesAutorisees(
+    @Param('id', ParseObjectIdPipe) id: string,
+    @CurrentEcole() ecoleId: string,
+    @Request() req: AuthRequest,
+  ) {
+    return this.elevesService.getPersonnesAutorisees(id, ecoleId, req.user);
   }
 
   @Post(':id/personnes-autorisees')
@@ -143,15 +163,16 @@ export class ElevesController {
   }))
   @HttpCode(HttpStatus.CREATED)
   addPersonneAutorisee(
-    @Param('id')       eleveId: string,
+    @Param('id', ParseObjectIdPipe) eleveId: string,
     @Body()            body: { prenom: string; nom: string; telephone?: string; lienAvecEnfant: string },
     @CurrentEcole()    ecoleId: string,
+    @Request()         req: AuthRequest,
     @UploadedFile()    file?: Express.Multer.File,
   ) {
     if (!body.prenom || !body.nom || !body.lienAvecEnfant) {
       throw new BadRequestException('prenom, nom et lienAvecEnfant sont requis');
     }
-    return this.elevesService.addPersonneAutorisee(eleveId, body, file, ecoleId);
+    return this.elevesService.addPersonneAutorisee(eleveId, body, file, ecoleId, req.user);
   }
 
   @Post(':id/personnes-autorisees/:personneId/photo')
@@ -164,23 +185,25 @@ export class ElevesController {
     },
   }))
   uploadPhotoPersonne(
-    @Param('id')          eleveId: string,
+    @Param('id', ParseObjectIdPipe) eleveId: string,
     @Param('personneId')  personneId: string,
     @CurrentEcole()       ecoleId: string,
+    @Request()            req: AuthRequest,
     @UploadedFile()       file: Express.Multer.File,
   ) {
     if (!file) throw new BadRequestException('Photo requise');
-    return this.elevesService.uploadPhotoPersonne(eleveId, personneId, file, ecoleId);
+    return this.elevesService.uploadPhotoPersonne(eleveId, personneId, file, ecoleId, req.user);
   }
 
   @Delete(':id/personnes-autorisees/:personneId')
   @Roles(Role.PARENT, Role.ENSEIGNANT, Role.DIRECTEUR, Role.ADMIN)
   @HttpCode(HttpStatus.OK)
   removePersonneAutorisee(
-    @Param('id')         eleveId: string,
+    @Param('id', ParseObjectIdPipe) eleveId: string,
     @Param('personneId') personneId: string,
     @CurrentEcole()      ecoleId: string,
+    @Request()           req: AuthRequest,
   ) {
-    return this.elevesService.removePersonneAutorisee(eleveId, personneId, ecoleId);
+    return this.elevesService.removePersonneAutorisee(eleveId, personneId, ecoleId, req.user);
   }
 }

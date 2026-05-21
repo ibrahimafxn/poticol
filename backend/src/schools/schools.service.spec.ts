@@ -106,6 +106,20 @@ describe('SchoolsService', () => {
       expect(result.message).toMatch(/email/i);
     });
 
+    it('applique le type de gestion par défaut à l’inscription publique', async () => {
+      schoolModel.findOne.mockResolvedValue(null);
+      schoolModel.create.mockResolvedValue(mockSchoolDoc());
+
+      await service.register(dto);
+
+      expect(schoolModel.create).toHaveBeenCalledWith(
+        expect.objectContaining({
+          typeEtablissement: 'maternelle',
+          typeGestion: 'prive_laic',
+        }),
+      );
+    });
+
     it("rejette si l'email admin est déjà pris", async () => {
       schoolModel.findOne.mockResolvedValue(mockSchoolDoc());
       await expect(service.register(dto)).rejects.toThrow(ConflictException);
@@ -262,6 +276,33 @@ describe('SchoolsService', () => {
       expect(Object.keys($set).length).toBe(9);
       expect($set.typeEtablissement).toBe('lycee');
       expect($set.regionDrena).toBe('Bouaké');
+    });
+  });
+
+  // ── create() ─────────────────────────────────────────────────────────────
+  describe('create()', () => {
+    it('persiste explicitement typeEtablissement et typeGestion', async () => {
+      schoolModel.findOne.mockResolvedValue(null);
+      userModel.findOne.mockResolvedValue(null);
+      schoolModel.create.mockResolvedValue(mockSchoolDoc());
+      userModel.create.mockResolvedValue({});
+
+      await service.create({
+        nom: 'École Pilote',
+        ville: 'Yamoussoukro',
+        pays: 'CI',
+        typeEtablissement: 'college',
+        typeGestion: 'public',
+        adminEmail: 'admin@pilote.ci',
+        adminPassword: 'motdepasse123',
+      });
+
+      expect(schoolModel.create).toHaveBeenCalledWith(
+        expect.objectContaining({
+          typeEtablissement: 'college',
+          typeGestion: 'public',
+        }),
+      );
     });
   });
 });
