@@ -1,12 +1,13 @@
 import { Component, inject, signal, computed, OnInit } from '@angular/core';
 import { CommonModule, DecimalPipe } from '@angular/common';
+import { RouterLink } from '@angular/router';
 import { catchError, finalize, forkJoin, map, of, switchMap } from 'rxjs';
 import { PaginationComponent } from '../../shared/pagination/pagination.component';
 import { smartFilter, paginate } from '../../shared/utils/smart-filter';
 import { AcquisApiService, Acquis, NiveauMaitrise, SyntheseSection, SyntheseEleveRow } from '../../core/services/acquis-api.service';
 import { ElevesApiService, Eleve } from '../../core/services/eleves-api.service';
 import { ReferentielApiService, NiveauSection, CompetenceRef } from '../../core/services/referentiel-api.service';
-import { SectionsApiService, Section } from '../../core/services/sections-api.service';
+import { NIVEAU_TO_CYCLE, SectionsApiService, Section } from '../../core/services/sections-api.service';
 import { AuthService } from '../../core/auth/auth.service';
 import { ConfirmService } from '../../core/services/confirm.service';
 import { TranslationService } from '../../core/services/translation.service';
@@ -25,7 +26,7 @@ export interface ChildCard {
 @Component({
   selector: 'app-acquis',
   standalone: true,
-  imports: [CommonModule, DecimalPipe, PaginationComponent],
+  imports: [CommonModule, DecimalPipe, RouterLink, PaginationComponent],
   templateUrl: './acquis.component.html',
   styleUrls: ['./acquis.component.scss'],
 })
@@ -64,6 +65,12 @@ export class AcquisComponent implements OnInit {
     if (referentiel.length === 0) return null;
     return this.computeStats(acquis, referentiel);
   });
+  selectedEleve = computed(() => this.eleves().find((e) => e._id === this.selectedEleveId()) ?? null);
+  selectedSection = computed(() => {
+    const eleve = this.selectedEleve();
+    return eleve?.sectionId ? (this.sections().find((s) => s._id === eleve.sectionId) ?? null) : null;
+  });
+  isSelectedSecondary = computed(() => this.isSecondarySection(this.selectedSection()));
 
   photoUrls    = signal<Record<string, string>>({});
   lightboxUrl  = signal<string | null>(null);
@@ -269,6 +276,21 @@ export class AcquisComponent implements OnInit {
     if (!eleve.sectionId) return '';
     const s = this.sections().find((sec) => sec._id === eleve.sectionId);
     return s ? s.nom : '';
+  }
+
+  cycleLabel(section: Section | null): string {
+    if (!section) return 'Cycle non défini';
+    const cycle = NIVEAU_TO_CYCLE[section.niveau];
+    if (cycle === 'lycee') return 'Lycée';
+    if (cycle === 'college') return 'Collège';
+    if (cycle === 'primaire') return 'Primaire';
+    return 'Maternelle';
+  }
+
+  isSecondarySection(section: Section | null): boolean {
+    if (!section) return false;
+    const cycle = NIVEAU_TO_CYCLE[section.niveau];
+    return cycle === 'college' || cycle === 'lycee';
   }
 
   loadAcquis(): void {

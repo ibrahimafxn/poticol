@@ -7,6 +7,8 @@ import { MessagesController } from './messages.controller';
 import { MessagesGateway } from './messages.gateway';
 import { Message, MessageSchema } from './message.schema';
 import { User, UserSchema } from '../auth/user.schema';
+import { Eleve, EleveSchema } from '../eleves/eleve.schema';
+import { Section, SectionSchema } from '../sections/section.schema';
 import { CryptoModule } from '../crypto/crypto.module';
 import { LogsModule } from '../logs/logs.module';
 import { NotificationsModule } from '../notifications/notifications.module';
@@ -16,6 +18,8 @@ import { NotificationsModule } from '../notifications/notifications.module';
     MongooseModule.forFeature([
       { name: Message.name, schema: MessageSchema },
       { name: User.name,    schema: UserSchema },
+      { name: Eleve.name,   schema: EleveSchema },
+      { name: Section.name, schema: SectionSchema },
     ]),
     JwtModule.registerAsync({
       imports: [ConfigModule],

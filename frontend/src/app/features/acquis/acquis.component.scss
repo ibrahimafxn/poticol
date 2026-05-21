@@ -252,6 +252,126 @@
 }
 .hint { font-size: .8rem; color: var(--aq-slate); margin: 0 0 .75rem; }
 
+// ── Collège / Lycée : acquis non prioritaires ────────────────────────────────
+
+.secondary-followup-card {
+  margin: 1rem 0 1.5rem;
+  padding: 1rem;
+  border: 1px solid #bfdbfe;
+  border-radius: 18px;
+  background:
+    radial-gradient(circle at top right, rgba(37,99,235,.12), transparent 42%),
+    linear-gradient(135deg, #eff6ff 0%, #fff 55%, #f8fafc 100%);
+  box-shadow: var(--aq-shadow);
+
+  h2 {
+    margin: .25rem 0 .45rem;
+    color: #0f172a;
+    font-size: 1.05rem;
+    font-weight: 900;
+    letter-spacing: -.02em;
+  }
+
+  p {
+    margin: 0;
+    color: #475569;
+    font-size: .86rem;
+    line-height: 1.5;
+  }
+}
+
+.secondary-followup-card--compact {
+  margin: 0;
+  border-radius: 0;
+  border-right: 0;
+  border-left: 0;
+  box-shadow: none;
+}
+
+.secondary-followup-eyebrow {
+  display: inline-flex;
+  width: fit-content;
+  padding: .22rem .6rem;
+  border-radius: 999px;
+  background: #dbeafe;
+  color: #1d4ed8;
+  font-size: .68rem;
+  font-weight: 900;
+  letter-spacing: .05em;
+  text-transform: uppercase;
+}
+
+.secondary-followup-steps {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: .65rem;
+  margin-top: .9rem;
+
+  div {
+    padding: .75rem;
+    border: 1px solid #e2e8f0;
+    border-radius: 12px;
+    background: rgba(255,255,255,.72);
+  }
+
+  strong,
+  span {
+    display: block;
+  }
+
+  strong {
+    color: #0f172a;
+    font-size: .82rem;
+    font-weight: 900;
+  }
+
+  span {
+    margin-top: .2rem;
+    color: #64748b;
+    font-size: .76rem;
+    line-height: 1.4;
+  }
+}
+
+.secondary-followup-actions {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: .5rem;
+  margin-top: .9rem;
+}
+
+.secondary-followup-link {
+  min-height: 44px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: .62rem .8rem;
+  border: 1.5px solid #bfdbfe;
+  border-radius: 12px;
+  background: #fff;
+  color: #1d4ed8;
+  font-size: .82rem;
+  font-weight: 900;
+  text-align: center;
+  text-decoration: none;
+
+  &:hover {
+    border-color: #2563eb;
+    background: #eff6ff;
+  }
+}
+
+.secondary-followup-link--primary {
+  border-color: #2563eb;
+  background: #2563eb;
+  color: #fff;
+
+  &:hover {
+    background: #1d4ed8;
+    color: #fff;
+  }
+}
+
 // ── Synthèse ──────────────────────────────────────────────────────────────────
 
 .synthese-filters {

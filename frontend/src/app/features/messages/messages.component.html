@@ -18,16 +18,23 @@
     <div class="compose-form">
       <h2>{{ ts.t('messages.composerTitre') }}</h2>
 
-      <!-- Sélection du groupe -->
-      <div class="form-group">
-        <label>{{ ts.t('messages.destinataire') }}</label>
-        <div class="dest-mode-tabs">
-          @for (opt of destModeOptions; track opt.value) {
-            <button class="tab-btn" [class.active]="destMode() === opt.value"
-              (click)="setDestMode(opt.value)">{{ opt.label }}</button>
-          }
+      @if (isParentOnly()) {
+        <div class="parent-compose-rules">
+          <strong>Destinataires autorisés</strong>
+          <span>Vous pouvez écrire à l’enseignant de votre enfant, à la direction, à l’administration ou à la vie scolaire.</span>
         </div>
-      </div>
+      } @else {
+        <!-- Sélection du groupe -->
+        <div class="form-group">
+          <label>{{ ts.t('messages.destinataire') }}</label>
+          <div class="dest-mode-tabs">
+            @for (opt of destModeOptions; track opt.value) {
+              <button class="tab-btn" [class.active]="destMode() === opt.value"
+                (click)="setDestMode(opt.value)">{{ opt.label }}</button>
+            }
+          </div>
+        </div>
+      }
 
       <!-- Recherche dans la liste -->
       <div class="form-group">
@@ -41,9 +48,16 @@
         <div class="parent-picker" style="max-height:180px">
           @for (u of filteredUsers(); track u._id) {
             <div class="parent-pick-item" [class.selected]="newDestinataire() === u._id"
-              (click)="newDestinataire.set(u._id)">
-              <span class="parent-name">{{ u.prenom }} {{ u.nom }}</span>
-              <span class="parent-email">{{ u.email }}</span>
+              [class.multi-selected]="newDestinataires().includes(u._id)"
+              (click)="toggleDestinataire(u._id)">
+              <span class="recipient-check">{{ newDestinataires().includes(u._id) ? '✓' : '+' }}</span>
+              <span class="recipient-main">
+                <span class="parent-name">{{ u.prenom }} {{ u.nom }}</span>
+                @if (u.reason) {
+                  <span class="parent-reason">{{ u.reason }}</span>
+                }
+                <span class="parent-email">{{ u.email }}</span>
+              </span>
             </div>
           } @empty {
             <div class="parent-pick-item" style="color:var(--color-text-light);cursor:default">{{ ts.t('messages.aucunUtilisateur') }}</div>
@@ -51,9 +65,10 @@
         </div>
       }
 
-      @if (selectedUser()) {
+      @if (selectedUsers().length > 0) {
         <p style="font-size:0.85rem;color:var(--color-secondary);margin-top:0.35rem">
-          {{ ts.t('messages.destinataireChoisi') }} <strong>{{ selectedUser()!.prenom }} {{ selectedUser()!.nom }}</strong> ({{ selectedUser()!.email }})
+          {{ selectedUsers().length }} destinataire(s) choisi(s) :
+          <strong>{{ selectedUsers().map(u => (u.prenom || '') + ' ' + (u.nom || '')).join(', ') }}</strong>
         </p>
       }
 
@@ -65,7 +80,7 @@
         <label>{{ ts.t('messages.messageLabel') }}</label>
         <textarea [value]="newCorps()" (input)="newCorps.set($any($event.target).value)" rows="5" [placeholder]="ts.t('messages.placeholderMessage')"></textarea>
       </div>
-      <button class="btn-primary" (click)="sendMessage()" [disabled]="loading() || !newDestinataire()">{{ ts.t('messages.envoyer') }}</button>
+      <button class="btn-primary" (click)="sendMessage()" [disabled]="loading() || newDestinataires().length === 0 || !newSujet() || !newCorps()">{{ ts.t('messages.envoyer') }}</button>
     </div>
   }
 

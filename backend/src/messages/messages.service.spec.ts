@@ -36,6 +36,26 @@ function makeUserModel() {
   };
 }
 
+function makeEleveModel() {
+  return {
+    find: jest.fn().mockReturnValue({
+      select: jest.fn().mockReturnThis(),
+      lean: jest.fn().mockReturnThis(),
+      exec: jest.fn().mockResolvedValue([]),
+    }),
+  };
+}
+
+function makeSectionModel() {
+  return {
+    find: jest.fn().mockReturnValue({
+      select: jest.fn().mockReturnThis(),
+      lean: jest.fn().mockReturnThis(),
+      exec: jest.fn().mockResolvedValue([]),
+    }),
+  };
+}
+
 function makeGateway() {
   return { notifyNewMessage: jest.fn(), notifyMessageRead: jest.fn() };
 }
@@ -69,7 +89,15 @@ function makeModel(overrides: Partial<Record<string, jest.Mock>> = {}) {
 }
 
 function makeService(model = makeModel(), crypto = makeCrypto()) {
-  return new MessagesService(model as never, makeUserModel() as never, crypto, makeGateway() as never, makeNotifService() as never);
+  return new MessagesService(
+    model as never,
+    makeUserModel() as never,
+    makeEleveModel() as never,
+    makeSectionModel() as never,
+    crypto,
+    makeGateway() as never,
+    makeNotifService() as never,
+  );
 }
 
 describe('MessagesService', () => {

@@ -4,8 +4,8 @@ import { ActivatedRoute } from '@angular/router';
 import { finalize, Subscription } from 'rxjs';
 import { PaginationComponent } from '../../shared/pagination/pagination.component';
 import { smartFilter, paginate } from '../../shared/utils/smart-filter';
-import { MessagesApiService, Message } from '../../core/services/messages-api.service';
-import { FamilleApiService, ParentCompte } from '../../core/services/famille-api.service';
+import { MessageRecipient, MessagesApiService, Message } from '../../core/services/messages-api.service';
+import { FamilleApiService } from '../../core/services/famille-api.service';
 import { AuthService } from '../../core/auth/auth.service';
 import { ConfirmService } from '../../core/services/confirm.service';
 import { UnreadMessagesService } from '../../core/services/unread-messages.service';
@@ -13,6 +13,16 @@ import { ChatSocketService, SocketNewMessage } from '../../core/services/chat-so
 import { TranslationService } from '../../core/services/translation.service';
 
 type DestMode = 'PARENT' | 'ENSEIGNANT' | 'tous';
+
+type RecipientOption = {
+  _id: string;
+  email: string;
+  nom: string | null;
+  prenom: string | null;
+  roles: string[];
+  reason?: string;
+  channel?: string;
+};
 
 @Component({
   selector: 'app-messages',
@@ -34,6 +44,13 @@ export class MessagesComponent implements OnInit, OnDestroy {
   private socketSubs: Subscription[] = [];
 
   readonly ecoleId = this.auth.currentUser()?.ecoleId ?? '';
+  readonly isParentOnly = computed(() =>
+    this.auth.hasRole('PARENT') &&
+    !this.auth.hasRole('ENSEIGNANT') &&
+    !this.auth.hasRole('DIRECTEUR') &&
+    !this.auth.hasRole('ADMIN') &&
+    !this.auth.hasRole('ATSEM')
+  );
 
   activeTab = signal<'inbox' | 'sent'>('inbox');
   inbox = signal<Message[]>([]);
@@ -44,11 +61,12 @@ export class MessagesComponent implements OnInit, OnDestroy {
   newSujet        = signal('');
   newCorps        = signal('');
   newDestinataire = signal('');   // userId sélectionné
+  newDestinataires = signal<string[]>([]);
 
   // Sélecteur de destinataire
   destMode    = signal<DestMode>('PARENT');
   destSearch  = signal('');
-  usersList   = signal<ParentCompte[]>([]);
+  usersList   = signal<RecipientOption[]>([]);
   usersLoading = signal(false);
 
   readonly destModeOptions: { value: DestMode; label: string }[] = [
@@ -72,6 +90,10 @@ export class MessagesComponent implements OnInit, OnDestroy {
   selectedUser = computed(() =>
     this.usersList().find((u) => u._id === this.newDestinataire()) ?? null,
   );
+  selectedUsers = computed(() => {
+    const ids = new Set(this.newDestinataires());
+    return this.usersList().filter((u) => ids.has(u._id));
+  });
 
   loading = signal(false);
   error   = signal<string | null>(null);
@@ -101,15 +123,26 @@ export class MessagesComponent implements OnInit, OnDestroy {
   private handleQueryParams(): void {
     const toId = this.route.snapshot.queryParamMap.get('to');
     if (!toId) return;
-    this.destMode.set('tous');
     this.showCompose.set(true);
-    this.usersLoading.set(true);
-    this.familleApi.listUsers(undefined).subscribe({
+    if (this.isParentOnly()) {
+      this.loadUsers(this.destMode(), toId);
+      return;
+    }
+    this.destMode.set('tous');
+    this.loadUsers('tous', toId);
+  }
+
+  private loadStaffUsers(mode: DestMode, selectUserId?: string): void {
+    const role = mode === 'tous' ? undefined : mode;
+    this.familleApi.listUsers(role).subscribe({
       next: (users) => {
         this.usersList.set(users);
         this.usersLoading.set(false);
-        const found = users.find(u => u._id === toId);
-        if (found) this.newDestinataire.set(found._id);
+        const found = users.find(u => u._id === selectUserId);
+        if (found) {
+          this.newDestinataire.set(found._id);
+          this.newDestinataires.set([found._id]);
+        }
       },
       error: () => this.usersLoading.set(false),
     });
@@ -154,6 +187,7 @@ export class MessagesComponent implements OnInit, OnDestroy {
       this.loadUsers(this.destMode());
     } else {
       this.newDestinataire.set('');
+      this.newDestinataires.set([]);
       this.newSujet.set('');
       this.newCorps.set('');
       this.destSearch.set('');
@@ -163,15 +197,37 @@ export class MessagesComponent implements OnInit, OnDestroy {
   setDestMode(mode: DestMode): void {
     this.destMode.set(mode);
     this.newDestinataire.set('');
+    this.newDestinataires.set([]);
     this.destSearch.set('');
     this.loadUsers(mode);
   }
 
-  loadUsers(mode: DestMode): void {
+  toggleDestinataire(id: string): void {
+    this.newDestinataires.update((ids) =>
+      ids.includes(id) ? ids.filter((current) => current !== id) : [...ids, id],
+    );
+    this.newDestinataire.set(id);
+  }
+
+  loadUsers(mode: DestMode, selectUserId?: string): void {
     this.usersLoading.set(true);
-    const role = mode === 'tous' ? undefined : mode;
-    this.familleApi.listUsers(role).subscribe({
-      next: (data) => { this.usersList.set(data); this.usersLoading.set(false); },
+    if (!this.isParentOnly()) {
+      this.loadStaffUsers(mode, selectUserId);
+      return;
+    }
+
+    this.messagesApi.getAllowedRecipients().subscribe({
+      next: (data) => {
+        this.usersList.set(data);
+        this.usersLoading.set(false);
+        const found = data.find(u => u._id === selectUserId);
+        if (found) {
+          this.newDestinataire.set(found._id);
+          this.newDestinataires.set([found._id]);
+        } else if (selectUserId) {
+          this.error.set("Ce destinataire n'est pas autorisé pour votre compte parent.");
+        }
+      },
       error: () => this.usersLoading.set(false),
     });
   }
@@ -216,10 +272,11 @@ export class MessagesComponent implements OnInit, OnDestroy {
   }
 
   async sendMessage(): Promise<void> {
-    if (!this.newDestinataire() || !this.newSujet() || !this.newCorps()) {
+    const destinataireIds = this.newDestinataires().length ? this.newDestinataires() : this.newDestinataire() ? [this.newDestinataire()] : [];
+    if (destinataireIds.length === 0 || !this.newSujet() || !this.newCorps()) {
       return;
     }
-    const ok = await this.confirmSvc.confirm({ title: 'Envoyer le message', message: `Envoyer "${this.newSujet()}" ?` });
+    const ok = await this.confirmSvc.confirm({ title: 'Envoyer le message', message: `Envoyer "${this.newSujet()}" à ${destinataireIds.length} destinataire(s) ?` });
     if (!ok) return;
 
     this.loading.set(true);
@@ -229,7 +286,7 @@ export class MessagesComponent implements OnInit, OnDestroy {
     this.messagesApi
       .send({
         ecoleId: this.ecoleId,
-        destinataireId: this.newDestinataire(),
+        destinataireIds,
         sujet: this.newSujet(),
         corps: this.newCorps(),
       })
@@ -241,6 +298,7 @@ export class MessagesComponent implements OnInit, OnDestroy {
           this.newSujet.set('');
           this.newCorps.set('');
           this.newDestinataire.set('');
+          this.newDestinataires.set([]);
           this.loadUnread();
         },
         error: () => this.error.set("Impossible d'envoyer le message."),

@@ -66,6 +66,28 @@
 
 .dest-mode-tabs { display: flex; gap: .4rem; flex-wrap: wrap; }
 
+.parent-compose-rules {
+  display: grid;
+  gap: .2rem;
+  margin-bottom: .9rem;
+  padding: .8rem .9rem;
+  border: 1px solid #bfdbfe;
+  border-radius: 12px;
+  background: linear-gradient(135deg, #eff6ff, #fff);
+
+  strong {
+    color: var(--mg-slate-900);
+    font-size: .86rem;
+    font-weight: 900;
+  }
+
+  span {
+    color: var(--mg-slate-600);
+    font-size: .78rem;
+    line-height: 1.45;
+  }
+}
+
 // ── Onglets inbox / envoyés ───────────────────────────────────────────────────
 
 .tabs { display: flex; gap: .4rem; margin-bottom: 1.1rem; border-bottom: 2px solid var(--mg-slate-100); padding-bottom: .65rem; }
@@ -103,16 +125,46 @@
 }
 
 .parent-pick-item {
-  display: flex; align-items: center; justify-content: space-between;
+  display: grid;
+  grid-template-columns: 1.35rem minmax(0, 1fr);
+  align-items: flex-start;
+  gap: .65rem;
   padding: .55rem .85rem; cursor: pointer; transition: background .1s;
   border-bottom: 1px solid var(--mg-slate-100);
   &:last-child { border-bottom: none; }
   &:hover    { background: var(--mg-slate-50); }
   &.selected { background: #f0fdfa; border-left: 3px solid var(--mg-teal); }
+  &.multi-selected { background: #f0fdfa; border-left: 3px solid var(--mg-teal); }
+}
+
+.recipient-check {
+  width: 1.1rem;
+  height: 1.1rem;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 999px;
+  background: var(--mg-slate-100);
+  color: var(--mg-slate-600);
+  font-size: .7rem;
+  font-weight: 900;
+}
+
+.recipient-main {
+  min-width: 0;
+  display: grid;
+  gap: .12rem;
+}
+
+.parent-pick-item.multi-selected .recipient-check {
+  background: var(--mg-teal);
+  color: #fff;
 }
 
 .parent-name  { font-size: .85rem; font-weight: 700; color: var(--mg-slate-900); }
+.parent-reason { font-size: .74rem; color: #1d4ed8; font-weight: 800; }
 .parent-email { font-size: .75rem; color: var(--mg-slate-400); }
+.selected-recipient-reason { color: #1d4ed8; font-weight: 800; }
 
 // ── Liste des messages ────────────────────────────────────────────────────────
 

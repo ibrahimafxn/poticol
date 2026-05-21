@@ -38,51 +38,67 @@
             <div class="child-card-toggle">{{ card.expanded ? '▲' : '▼' }}</div>
           </div>
 
-          <!-- KPIs -->
-          <div class="child-kpis">
-            <div class="child-kpi child-kpi--acquis">
-              <span class="child-kpi-val">{{ stats.acquis }}</span>
-              <span class="child-kpi-lbl">{{ ts.t('acquis.acquis') }}</span>
-            </div>
-            <div class="child-kpi child-kpi--encours">
-              <span class="child-kpi-val">{{ stats.enCours }}</span>
-              <span class="child-kpi-lbl">{{ ts.t('acquis.enCours') }}</span>
-            </div>
-            <div class="child-kpi child-kpi--non">
-              <span class="child-kpi-val">{{ stats.nonEvalue }}</span>
-              <span class="child-kpi-lbl">{{ ts.t('acquis.nonEvalue') }}</span>
-            </div>
-            <div class="child-kpi child-kpi--total">
-              <span class="child-kpi-val">{{ stats.total }}</span>
-              <span class="child-kpi-lbl">{{ ts.t('acquis.competences') }}</span>
-            </div>
-          </div>
-
-          <!-- Barre de progression -->
-          @if (stats.total > 0) {
-            <div class="child-progress-wrap">
-              <div class="child-progress-label">
-                {{ ts.t('acquis.progressionLabel') }} <strong>{{ stats.pct }} %</strong>
-                <span style="color:var(--color-text-light);font-size:0.8rem"> ({{ stats.acquis }}/{{ stats.total }})</span>
-              </div>
-              <div class="child-progress-bar">
-                <div class="child-progress-fill" [style.width.%]="stats.pct"></div>
+          @if (isSecondarySection(card.section)) {
+            <div class="secondary-followup-card secondary-followup-card--compact">
+              <span class="secondary-followup-eyebrow">{{ cycleLabel(card.section) }} · suivi par notes</span>
+              <h2>Suivi scolaire par évaluations et bulletins</h2>
+              <p>
+                Pour cette classe, les acquis ne sont pas l'indicateur principal. Consultez plutôt les notes,
+                moyennes, bulletins et messages de l'équipe éducative.
+              </p>
+              <div class="secondary-followup-actions">
+                <a routerLink="/bulletins" class="secondary-followup-link secondary-followup-link--primary">Voir les bulletins</a>
+                <a routerLink="/emploi-du-temps" class="secondary-followup-link">Emploi du temps</a>
+                <a routerLink="/messages" class="secondary-followup-link">Messages</a>
               </div>
             </div>
-          }
-
-          <!-- Export PDF (vue parent) -->
-          @if (card.expanded) {
-            <div class="child-card-export">
-              <button class="btn-secondary btn-sm" (click)="exportAcquisPdfParent(card.eleve._id, card.eleve.prenom, card.eleve.nom)"
-                      [disabled]="exportingPdfId() === card.eleve._id">
-                📄 {{ exportingPdfId() === card.eleve._id ? ts.t('common.loading') : ts.t('acquis.exportPdf') }}
-              </button>
+          } @else {
+            <!-- KPIs -->
+            <div class="child-kpis">
+              <div class="child-kpi child-kpi--acquis">
+                <span class="child-kpi-val">{{ stats.acquis }}</span>
+                <span class="child-kpi-lbl">{{ ts.t('acquis.acquis') }}</span>
+              </div>
+              <div class="child-kpi child-kpi--encours">
+                <span class="child-kpi-val">{{ stats.enCours }}</span>
+                <span class="child-kpi-lbl">{{ ts.t('acquis.enCours') }}</span>
+              </div>
+              <div class="child-kpi child-kpi--non">
+                <span class="child-kpi-val">{{ stats.nonEvalue }}</span>
+                <span class="child-kpi-lbl">{{ ts.t('acquis.nonEvalue') }}</span>
+              </div>
+              <div class="child-kpi child-kpi--total">
+                <span class="child-kpi-val">{{ stats.total }}</span>
+                <span class="child-kpi-lbl">{{ ts.t('acquis.competences') }}</span>
+              </div>
             </div>
+
+            <!-- Barre de progression -->
+            @if (stats.total > 0) {
+              <div class="child-progress-wrap">
+                <div class="child-progress-label">
+                  {{ ts.t('acquis.progressionLabel') }} <strong>{{ stats.pct }} %</strong>
+                  <span style="color:var(--color-text-light);font-size:0.8rem"> ({{ stats.acquis }}/{{ stats.total }})</span>
+                </div>
+                <div class="child-progress-bar">
+                  <div class="child-progress-fill" [style.width.%]="stats.pct"></div>
+                </div>
+              </div>
+            }
+
+            <!-- Export PDF (vue parent) -->
+            @if (card.expanded) {
+              <div class="child-card-export">
+                <button class="btn-secondary btn-sm" (click)="exportAcquisPdfParent(card.eleve._id, card.eleve.prenom, card.eleve.nom)"
+                        [disabled]="exportingPdfId() === card.eleve._id">
+                  📄 {{ exportingPdfId() === card.eleve._id ? ts.t('common.loading') : ts.t('acquis.exportPdf') }}
+                </button>
+              </div>
+            }
           }
 
           <!-- Détail des acquis (expandable) -->
-          @if (card.expanded) {
+          @if (card.expanded && !isSecondarySection(card.section)) {
             <div class="child-acquis-list">
               @for (acquis of card.acquisList; track acquis._id) {
                 @let cardPhotos = competencePhotos(card.allCompetences, acquis.competence, card.photoMap);
@@ -144,6 +160,41 @@
     </div>
 
     @if (selectedEleveId()) {
+
+      @if (isSelectedSecondary()) {
+        <div class="secondary-followup-card secondary-followup-card--staff">
+          <span class="secondary-followup-eyebrow">
+            {{ cycleLabel(selectedSection()) }}
+            @if (selectedSection(); as section) {
+              · {{ section.nom }} · {{ section.niveau }}@if (section.serie) { {{ ' ' + section.serie }} }
+            }
+          </span>
+          <h2>Pour le collège et le lycée, le suivi principal passe par les évaluations.</h2>
+          <p>
+            Les acquis restent utiles pour des compétences transversales ou un plan de remédiation, mais ils ne doivent
+            pas remplacer les notes, moyennes, bulletins trimestriels et appréciations par matière.
+          </p>
+          <div class="secondary-followup-steps">
+            <div>
+              <strong>1. Saisir les notes</strong>
+              <span>Ajoutez devoirs, compositions et coefficients par matière.</span>
+            </div>
+            <div>
+              <strong>2. Contrôler le bulletin</strong>
+              <span>Vérifiez moyennes, rangs, appréciations et décision du conseil.</span>
+            </div>
+            <div>
+              <strong>3. Garder les acquis en option</strong>
+              <span>Utilisez-les seulement pour l'autonomie, la méthode, l'oral ou la remédiation.</span>
+            </div>
+          </div>
+          <div class="secondary-followup-actions">
+            <a routerLink="/evaluations" class="secondary-followup-link secondary-followup-link--primary">Ouvrir les évaluations</a>
+            <a routerLink="/bulletin-trimestre" class="secondary-followup-link">Bulletin trimestriel</a>
+            <a routerLink="/emploi-du-temps" class="secondary-followup-link">Emploi du temps</a>
+          </div>
+        </div>
+      } @else {
 
       @if (statsSection(); as s) {
         <div class="acquis-stats-section">
@@ -254,6 +305,8 @@
           @if (applyLoading()) { {{ ts.t('acquis.applicationEnCours') }} } @else { {{ ts.t('acquis.appliquer') }} }
         </button>
       </div>
+
+      }
 
     } <!-- fin @if selectedEleveId -->
     } <!-- fin @else sections affectées -->
