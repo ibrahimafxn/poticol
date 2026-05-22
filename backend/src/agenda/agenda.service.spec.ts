@@ -21,6 +21,7 @@ const baseEv = {
   dateFin:         new Date('2026-04-01T19:00:00Z'),
   type:            TypeEvenement.REUNION,
   sectionId:       null,
+  coverMinioPath:  null,
   creePar:         USER_A,
   visibleParents:  true,
 };
@@ -31,6 +32,10 @@ function makeSectionAccess() {
     getSectionIdsForUser: jest.fn().mockResolvedValue(null),
     assertSectionAllowed: jest.fn().mockResolvedValue(undefined),
   };
+}
+
+function makeUploadService() {
+  return { getSignedUrl: jest.fn().mockResolvedValue(null) };
 }
 
 function makeModel(overrides: Partial<Record<string, jest.Mock>> = {}) {
@@ -45,7 +50,7 @@ function makeModel(overrides: Partial<Record<string, jest.Mock>> = {}) {
 }
 
 function makeService(overrides: Partial<Record<string, jest.Mock>> = {}) {
-  return new AgendaService(makeModel(overrides) as never, makeSectionAccess() as never);
+  return new AgendaService(makeModel(overrides) as never, makeSectionAccess() as never, makeUploadService() as never);
 }
 
 describe('AgendaService', () => {
@@ -58,7 +63,7 @@ describe('AgendaService', () => {
 
     it('filtre visibleParents si pas staff', async () => {
       const model = makeModel();
-      const service = new AgendaService(model as never, makeSectionAccess() as never);
+      const service = new AgendaService(model as never, makeSectionAccess() as never, makeUploadService() as never);
       await service.findByEcole(ECOLE_ID.toHexString(), undefined, undefined, PARENT_USER);
       const filter = model.find.mock.calls[0][0] as { visibleParents: boolean };
       expect(filter.visibleParents).toBe(true);
@@ -66,7 +71,7 @@ describe('AgendaService', () => {
 
     it('inclut les événements staff pour le personnel école', async () => {
       const model = makeModel();
-      const service = new AgendaService(model as never, makeSectionAccess() as never);
+      const service = new AgendaService(model as never, makeSectionAccess() as never, makeUploadService() as never);
       await service.findByEcole(ECOLE_ID.toHexString(), undefined, undefined, STAFF);
       const filter = model.find.mock.calls[0][0] as Record<string, unknown>;
       expect(filter.visibleParents).toBeUndefined();
@@ -74,7 +79,7 @@ describe('AgendaService', () => {
 
     it('applique le filtre de dates si fourni', async () => {
       const model = makeModel();
-      const service = new AgendaService(model as never, makeSectionAccess() as never);
+      const service = new AgendaService(model as never, makeSectionAccess() as never, makeUploadService() as never);
       await service.findByEcole(ECOLE_ID.toHexString(), '2026-04-01', '2026-04-30', STAFF);
       const filter = model.find.mock.calls[0][0] as { dateDebut: Record<string, Date> };
       expect(filter.dateDebut.$gte).toBeInstanceOf(Date);
@@ -100,7 +105,7 @@ describe('AgendaService', () => {
   describe('create', () => {
     it('crée l\'événement avec les bons champs', async () => {
       const model = makeModel();
-      const service = new AgendaService(model as never, makeSectionAccess() as never);
+      const service = new AgendaService(model as never, makeSectionAccess() as never, makeUploadService() as never);
       await service.create({
         ecoleId: ECOLE_ID.toHexString(), titre: 'Sortie zoo',
         dateDebut: '2026-05-10T08:00:00Z', dateFin: '2026-05-10T16:00:00Z',
@@ -154,7 +159,7 @@ describe('AgendaService', () => {
         findById:          jest.fn().mockReturnValue({ lean: jest.fn().mockReturnThis(), exec: jest.fn().mockResolvedValue(baseEv) }),
         findByIdAndDelete: jest.fn().mockReturnValue({ exec: jest.fn().mockResolvedValue(baseEv) }),
       });
-      const service = new AgendaService(model as never, makeSectionAccess() as never);
+      const service = new AgendaService(model as never, makeSectionAccess() as never, makeUploadService() as never);
       const result = await service.remove(EV_ID.toHexString(), USER_A.toHexString(), false);
       expect(model.findByIdAndDelete).toHaveBeenCalled();
       expect(result.message).toBe('Événement supprimé');

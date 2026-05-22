@@ -31,6 +31,10 @@ export class CreateEvenementDto {
   sectionId?: string;
 
   @IsOptional()
+  @IsString()
+  coverMinioPath?: string;
+
+  @IsOptional()
   @IsBoolean()
   visibleParents?: boolean;
 }
