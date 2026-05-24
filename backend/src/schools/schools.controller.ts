@@ -9,8 +9,13 @@ import {
   HttpCode,
   HttpStatus,
   Req,
+  UseInterceptors,
+  UploadedFile,
+  BadRequestException,
+  Header,
 } from '@nestjs/common';
 import type { Request } from 'express';
+import { FileInterceptor } from '@nestjs/platform-express';
 import { SchoolsService } from './schools.service';
 import { CreateSchoolDto } from './dto/create-school.dto';
 import { RegisterSchoolDto } from './dto/register-school.dto';
@@ -24,6 +29,13 @@ import { CurrentEcole } from '../auth/decorators/current-ecole.decorator';
 import { Role } from '../common/enums/roles.enum';
 import { AdminAuditService } from '../admin/admin-audit.service';
 import { auditContext } from '../admin/audit-context';
+
+const SCHOOL_BRANDING_FILTER = (_: unknown, file: { mimetype: string }, cb: (e: Error | null, ok: boolean) => void) => {
+  if (!file.mimetype.match(/^image\/(jpeg|png|webp)$/)) {
+    return cb(new BadRequestException('Format accepté : JPEG, PNG, WebP'), false);
+  }
+  cb(null, true);
+};
 
 // ── Routes publiques (aucun guard) ──────────────────────────────────────────
 @Controller('api/v1/schools')
@@ -57,6 +69,23 @@ export class SchoolsPublicController {
   @HttpCode(HttpStatus.OK)
   resendSetup(@Body('adminEmail') adminEmail: string) {
     return this.schoolsService.resendSetupEmail(adminEmail);
+  }
+
+  @Get('public/:id/login-branding')
+  getPublicLoginBranding(@Param('id') id: string) {
+    return this.schoolsService.getPublicLoginBranding(id);
+  }
+
+  @Get('public/:id/manifest.webmanifest')
+  @Header('Content-Type', 'application/manifest+json')
+  getPublicManifest(@Param('id') id: string) {
+    return this.schoolsService.getPublicManifest(id);
+  }
+
+  @Get('public/directory')
+  searchPublicDirectory(@Req() req: Request) {
+    const query = typeof req.query['q'] === 'string' ? req.query['q'] : '';
+    return this.schoolsService.searchPublicDirectory(query);
   }
 }
 
@@ -127,6 +156,66 @@ export class SchoolsController {
     return this.schoolsService.updateMonEcole(ecoleId, dto);
   }
 
+  @Post('mon-ecole/logo')
+  @Roles(Role.DIRECTEUR, Role.ADMIN)
+  @UseInterceptors(FileInterceptor('photo', {
+    limits: { fileSize: 5 * 1024 * 1024 },
+    fileFilter: SCHOOL_BRANDING_FILTER,
+  }))
+  @HttpCode(HttpStatus.CREATED)
+  uploadMonEcoleLogo(
+    @CurrentEcole() ecoleId: string,
+    @UploadedFile() file: Express.Multer.File,
+  ) {
+    if (!file) throw new BadRequestException('Aucune image fournie');
+    return this.schoolsService.uploadBrandingAsset(ecoleId, 'logo', file);
+  }
+
+  @Post('mon-ecole/login-visual')
+  @Roles(Role.DIRECTEUR, Role.ADMIN)
+  @UseInterceptors(FileInterceptor('photo', {
+    limits: { fileSize: 10 * 1024 * 1024 },
+    fileFilter: SCHOOL_BRANDING_FILTER,
+  }))
+  @HttpCode(HttpStatus.CREATED)
+  uploadMonEcoleLoginVisual(
+    @CurrentEcole() ecoleId: string,
+    @UploadedFile() file: Express.Multer.File,
+  ) {
+    if (!file) throw new BadRequestException('Aucune image fournie');
+    return this.schoolsService.uploadBrandingAsset(ecoleId, 'login-marketing', file);
+  }
+
+  @Post(':id/logo')
+  @Roles(Role.SUPER_ADMIN)
+  @UseInterceptors(FileInterceptor('photo', {
+    limits: { fileSize: 5 * 1024 * 1024 },
+    fileFilter: SCHOOL_BRANDING_FILTER,
+  }))
+  @HttpCode(HttpStatus.CREATED)
+  uploadSchoolLogo(
+    @Param('id') id: string,
+    @UploadedFile() file: Express.Multer.File,
+  ) {
+    if (!file) throw new BadRequestException('Aucune image fournie');
+    return this.schoolsService.uploadBrandingAsset(id, 'logo', file);
+  }
+
+  @Post(':id/login-visual')
+  @Roles(Role.SUPER_ADMIN)
+  @UseInterceptors(FileInterceptor('photo', {
+    limits: { fileSize: 10 * 1024 * 1024 },
+    fileFilter: SCHOOL_BRANDING_FILTER,
+  }))
+  @HttpCode(HttpStatus.CREATED)
+  uploadSchoolLoginVisual(
+    @Param('id') id: string,
+    @UploadedFile() file: Express.Multer.File,
+  ) {
+    if (!file) throw new BadRequestException('Aucune image fournie');
+    return this.schoolsService.uploadBrandingAsset(id, 'login-marketing', file);
+  }
+
   /**
    * GET /:id — détail d'un établissement (lui-même ou n'importe lequel
    * pour le SUPER_ADMIN). Pour DIRECTEUR/ADMIN, le TenantGuard veillera
@@ -136,6 +225,30 @@ export class SchoolsController {
   @Roles(Role.DIRECTEUR, Role.ADMIN, Role.SUPER_ADMIN)
   findById(@Param('id') id: string) {
     return this.schoolsService.findById(id);
+  }
+
+  /**
+   * PATCH /:id — mise à jour d'un établissement par le SUPER_ADMIN.
+   */
+  @Patch(':id')
+  @Roles(Role.SUPER_ADMIN)
+  @HttpCode(HttpStatus.OK)
+  async updateById(
+    @Param('id') id: string,
+    @Body() dto: UpdateMonEcoleDto,
+    @Req() req: Request,
+  ) {
+    const ecole = await this.schoolsService.updateById(id, dto);
+    await this.audit.log({
+      ...auditContext(req),
+      action:      'SCHOOL.UPDATE',
+      targetId:    id,
+      targetLabel: (ecole as { nom?: string })?.nom ?? null,
+      metadata:    {
+        updatedFields: Object.keys(dto).filter((key) => (dto as Record<string, unknown>)[key] !== undefined),
+      },
+    });
+    return ecole;
   }
 
   /** PATCH /:id/activer — réactivation d'un établissement (SUPER_ADMIN). */

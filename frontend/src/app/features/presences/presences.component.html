@@ -1,19 +1,16 @@
 <div class="pr-page"
      [class.pr-page--matin]="selectedSession() === 'matin'"
-     [class.pr-page--apres-midi]="selectedSession() === 'apres_midi'"
-     [class.pr-page--swipe-next]="sessionSwipePreview() === 1"
-     [class.pr-page--swipe-prev]="sessionSwipePreview() === -1"
-     [class.pr-page--transition-next]="sessionTransitionDirection() === 1"
-     [class.pr-page--transition-prev]="sessionTransitionDirection() === -1"
-     (pointerdown)="onSessionPointerDown($event)"
-     (pointermove)="onSessionPointerMove($event)"
-     (pointerup)="onSessionPointerUp($event)"
-     (pointercancel)="onSessionPointerCancel()"
-     (pointerleave)="onSessionPointerCancel()">
+     [class.pr-page--apres-midi]="selectedSession() === 'apres_midi'">
+  <header class="np-appbar">
+    <div class="np-appbar__row">
+      <a routerLink="/tableau-de-bord-enseignant" class="np-appbar__back">Retour</a>
+      <h1 class="np-appbar__title">Présences</h1>
+      <span class="np-appbar__spacer" aria-hidden="true"></span>
+    </div>
+  </header>
 
   <!-- ══ HERO ══════════════════════════════════════════════════════════════════ -->
   <header class="pr-hero">
-    <a routerLink="/tableau-de-bord-enseignant" class="pr-hero__back">← Tableau de bord</a>
     <div class="pr-hero__row pr-session-animated">
       <div class="pr-hero__heading">
         <h1 class="pr-hero__title">✅ Gestion des présences</h1>
@@ -248,7 +245,6 @@
             <span class="pr-session-banner__stat pr-session-banner__stat--alert">{{ draftStats().absent + draftStats().justifie }} à vérifier</span>
             <span class="pr-session-banner__stat">{{ draftStats().cantine }} cantine</span>
           </div>
-          <p class="pr-session-banner__gesture-hint">Tap carte: statut suivant. Swipe carte ↔: changer vite. Swipe page ↔: matin / après-midi.</p>
         </div>
         <div class="pr-session-banner__meta">
           <span class="pr-session-banner__date">{{ selectedDate() | date:'EEEE d MMMM y':'':'fr' }}</span>
@@ -293,34 +289,33 @@
           <button class="pr-bulk-btn pr-bulk-btn--cantine" (click)="setAllStatut('cantine')">🍽️ Cantine</button>
         </div>
 
-        <!-- Par section -->
-        @for (groupe of elevesParSection(); track groupe.label) {
-          <div class="pr-group pr-session-animated">
+        <app-section-accordion
+          class="pr-session-animated"
+          [groups]="presenceAccordionGroups()"
+          storageKey="presences.saisie.sections.open"
+          controlsLabel="Sections à pointer"
+          [contentTemplate]="presenceSectionTpl"
+        />
+
+        <ng-template #presenceSectionTpl let-sectionGroup>
+          <div class="pr-group">
             <div class="pr-group__header">
-              <span class="pr-group__label">{{ groupe.label }}</span>
+              <span class="pr-group__label">{{ sectionGroup.data.eleves.length }} élève(s) à pointer</span>
               <div class="pr-group__bulk">
-                <button class="pr-group__bulk-sm" (click)="setAllStatut('present', groupe.eleves.map(e => e._id))">✅ Tous</button>
-                <button class="pr-group__bulk-sm" (click)="setAllStatut('absent', groupe.eleves.map(e => e._id))">❌ Absents</button>
+                <button class="pr-group__bulk-sm" (click)="setAllStatut('present', sectionGroup.data.eleves.map(e => e._id))">✅ Tous</button>
+                <button class="pr-group__bulk-sm" (click)="setAllStatut('absent', sectionGroup.data.eleves.map(e => e._id))">❌ Absents</button>
               </div>
             </div>
 
-            @for (eleve of groupe.eleves; track eleve._id) {
-              <div class="pr-eleve-card pr-eleve-card--{{ presences()[eleve._id] }}"
-                   (click)="handleCardTap(eleve._id, $event)"
-                   (pointerdown)="onCardPointerDown($event, eleve._id)"
-                   (pointerup)="onCardPointerUp($event, eleve._id)"
-                   (pointercancel)="onCardPointerCancel(eleve._id)"
-                   (pointerleave)="onCardPointerCancel(eleve._id)">
+            @for (eleve of sectionGroup.data.eleves; track eleve._id) {
+              <div class="pr-eleve-card pr-eleve-card--{{ presences()[eleve._id] }}">
                 <div class="pr-eleve-avatar pr-eleve-avatar--{{ eleve.genre === 'Fille' ? 'fille' : 'garcon' }}">
                   {{ eleve.prenom[0] }}{{ eleve.nom[0] }}
                 </div>
                 <div class="pr-eleve-identite">
                   <span class="pr-eleve-name">{{ eleve.prenom }} {{ eleve.nom }}</span>
                   <span class="pr-eleve-session-chip">{{ sessionMeta().icon }} {{ sessionMeta().label }}</span>
-                  <div class="pr-eleve-gesture">
-                    <span class="pr-eleve-gesture__status">{{ statutLabel(presences()[eleve._id]) }}</span>
-                    <span class="pr-eleve-gesture__hint">Tap • Swipe ↔</span>
-                  </div>
+                  <span class="pr-eleve-current-status">{{ statutLabel(presences()[eleve._id]) }}</span>
                 </div>
                 <div class="pr-statut-btns">
                   @for (statut of statutOptions; track statut) {
@@ -341,7 +336,7 @@
               </div>
             }
           </div>
-        }
+        </ng-template>
 
         <div class="pr-action-bar pr-session-animated">
           <div class="pr-action-bar__summary">

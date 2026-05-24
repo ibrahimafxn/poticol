@@ -18,11 +18,18 @@ export class VieQuotidienneController {
     private readonly sectionAccess: SectionAccessService,
   ) {}
 
-  /** POST — saisie/maj compte rendu (ENSEIGNANT, DIRECTEUR, ADMIN) */
+  /**
+   * POST — saisie/maj compte rendu (ENSEIGNANT, ATSEM, DIRECTEUR, ADMIN).
+   * Cloisonné : un enseignant ne peut saisir que pour les élèves de ses sections.
+   */
   @Post()
   @Roles(Role.ENSEIGNANT, Role.DIRECTEUR, Role.ADMIN, Role.ATSEM)
-  upsert(@Body() dto: UpsertVqDto, @Request() req: AuthRequest) {
-    return this.service.upsert(dto, req.user.userId);
+  upsert(
+    @Body() dto: UpsertVqDto,
+    @CurrentEcole() ecoleId: string,
+    @Request() req: AuthRequest,
+  ) {
+    return this.service.upsert(dto, ecoleId, req.user);
   }
 
   /** GET /ecole?ecoleId=&date= — toute l'école pour une date (STAFF).
@@ -34,10 +41,10 @@ export class VieQuotidienneController {
     @Query('date')   date: string,
     @Request()       req: AuthRequest,
   ) {
-    const sectionId = await this.sectionAccess.resolveAllowed(
+    const allowedSectionIds = await this.sectionAccess.resolveAllowedSections(
       req.user.userId, req.user.roles, ecoleId,
     );
-    return this.service.getByEcoleDate(ecoleId, date, sectionId);
+    return this.service.getByEcoleDate(ecoleId, date, allowedSectionIds);
   }
 
   /** GET /historique — historique complet par période, restreint à la section de l'enseignant si besoin. */
@@ -64,14 +71,26 @@ export class VieQuotidienneController {
     });
   }
 
-  /** GET /:eleveId?date= — pour un élève à une date (tous) */
+  /**
+   * GET /:eleveId?date= — vie quotidienne d'un élève.
+   * Cloisonné : PARENT → ses enfants ; ENSEIGNANT/ATSEM → élèves de leurs sections.
+   */
   @Get(':eleveId')
   @Roles(Role.PARENT, Role.ENSEIGNANT, Role.DIRECTEUR, Role.ADMIN, Role.ATSEM)
   getByEleveDate(
     @Param('eleveId') eleveId: string,
+    @CurrentEcole()   ecoleId: string,
+    @Request()        req: AuthRequest,
     @Query('date')    date?: string,
+    @Query('dateDebut') dateDebut?: string,
+    @Query('dateFin') dateFin?: string,
+    @Query('limit') limit?: string,
   ) {
-    if (date) return this.service.getByEleveDate(eleveId, date);
-    return this.service.getByEleve(eleveId);
+    if (date) return this.service.getByEleveDate(eleveId, date, ecoleId, req.user);
+    return this.service.getByEleve(eleveId, ecoleId, req.user, {
+      dateDebut,
+      dateFin,
+      limit: limit ? Number(limit) : undefined,
+    });
   }
 }

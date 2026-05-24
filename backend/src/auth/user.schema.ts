@@ -41,6 +41,10 @@ export class User {
   @Prop({ type: String, default: null })
   telephone: string | null;
 
+  /** Chemin MinIO de la photo de profil (ex. `users/<ecoleId>/<userId>/photo.jpg`). */
+  @Prop({ type: String, default: null })
+  photoMinioPath: string | null;
+
   @Prop({ default: true })
   smsOptIn: boolean;
 

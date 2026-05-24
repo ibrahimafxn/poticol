@@ -20,6 +20,7 @@ import { TenantGuard } from '../auth/guards/tenant.guard';
 import { Roles } from '../auth/decorators/roles.decorator';
 import { CurrentEcole } from '../auth/decorators/current-ecole.decorator';
 import { Role } from '../common/enums/roles.enum';
+import { ParseObjectIdPipe } from '../common/pipes/parse-object-id.pipe';
 import type { AuthRequest } from '../auth/interfaces/auth-request.interface';
 
 @Controller('api/v1/presences')
@@ -60,10 +61,14 @@ export class PresencesController {
   @Roles(Role.ENSEIGNANT, Role.ATSEM, Role.DIRECTEUR, Role.ADMIN)
   getAlertes(
     @CurrentEcole() ecoleId: string,
+    @Request() req: AuthRequest,
     @Query('seuil') seuil = 3,
     @Query('jours') jours = 14,
   ) {
-    return this.presencesService.getAlertes(ecoleId, +seuil, +jours);
+    return this.presencesService.getAlertes(ecoleId, +seuil, +jours, {
+      userId: req.user.userId,
+      roles: req.user.roles,
+    });
   }
 
   /**
@@ -119,10 +124,14 @@ export class PresencesController {
     @CurrentEcole() ecoleId: string,
     @Query('dateDebut') dateDebut: string,
     @Query('dateFin') dateFin: string,
+    @Request() req: AuthRequest,
     @Query('eleveIds') eleveIds?: string,
   ) {
     const ids = eleveIds !== undefined ? eleveIds.split(',').filter(Boolean) : undefined;
-    return this.presencesService.getStats(ecoleId, dateDebut, dateFin, ids);
+    return this.presencesService.getStats(ecoleId, dateDebut, dateFin, ids, {
+      userId: req.user.userId,
+      roles: req.user.roles,
+    });
   }
 
   /**
@@ -132,7 +141,15 @@ export class PresencesController {
   @Put(':id')
   @Roles(Role.ENSEIGNANT, Role.DIRECTEUR, Role.ADMIN)
   @HttpCode(HttpStatus.OK)
-  update(@Param('id') id: string, @Body() dto: UpdatePresenceDto, @CurrentEcole() ecoleId: string) {
-    return this.presencesService.update(id, dto, ecoleId);
+  update(
+    @Param('id', ParseObjectIdPipe) id: string,
+    @Body() dto: UpdatePresenceDto,
+    @CurrentEcole() ecoleId: string,
+    @Request() req: AuthRequest,
+  ) {
+    return this.presencesService.update(id, dto, ecoleId, {
+      userId: req.user.userId,
+      roles: req.user.roles,
+    });
   }
 }

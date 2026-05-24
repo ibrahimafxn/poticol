@@ -2,11 +2,12 @@ import { Injectable, Logger, OnModuleInit } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import * as admin from 'firebase-admin';
 import { DevicesService } from './devices.service';
-import { TypeNotification } from '../notifications/notification.schema';
+import { PrioriteNotification, TypeNotification } from '../notifications/notification.schema';
 
 export interface PushPayload {
   destinataireId: string;
   type: TypeNotification;
+  priorite?: PrioriteNotification;
   titre: string;
   corps: string;
   ressourceId?: string | null;
@@ -49,6 +50,7 @@ export class FcmService implements OnModuleInit {
     if (!tokens.length) return;
 
     const data: Record<string, string> = { type: payload.type };
+    if (payload.priorite) data['priorite'] = payload.priorite;
     if (payload.ressourceId) data['ressourceId'] = payload.ressourceId;
 
     const message: admin.messaging.MulticastMessage = {

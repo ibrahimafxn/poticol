@@ -55,13 +55,15 @@ export class AnimationsController {
   @HttpCode(HttpStatus.CREATED)
   create(
     @UploadedFiles() files: Express.Multer.File[],
-    @Body() body: { ecoleId: string; titre: string; description?: string; sectionId?: string; eleveId?: string },
+    @Body() body: { titre: string; description?: string; sectionId?: string; eleveId?: string },
+    @CurrentEcole() ecoleId: string,
     @Request() req: AuthRequest,
   ) {
     if (!files?.length) throw new BadRequestException('Au moins un fichier est requis');
     if (!body.titre?.trim()) throw new BadRequestException('Le titre est requis');
+    if (!ecoleId) throw new BadRequestException('Aucune école associée à ce compte');
     return this.svc.create(
-      body.ecoleId,
+      ecoleId,
       body.titre.trim(),
       req.user.userId,
       files,

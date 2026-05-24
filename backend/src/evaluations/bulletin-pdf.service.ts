@@ -7,6 +7,7 @@ import { Eleve, EleveDocument } from '../eleves/eleve.schema';
 import { Section, SectionDocument } from '../sections/section.schema';
 import { School, SchoolDocument } from '../schools/school.schema';
 import { EvaluationsService } from './evaluations.service';
+import type { RequestUser } from './evaluations.service';
 import { Trimestre } from './evaluation.schema';
 
 const COULEUR_ORANGE_CI = '#ff8400';
@@ -44,11 +45,11 @@ export class BulletinPdfService {
     ecoleId: string,
     anneeScol: string,
     trimestre: Trimestre,
-    parentId?: string,
+    user: RequestUser,
   ): Promise<Buffer> {
     // Données métier (autorisations gérées dans getBulletinTrimestre)
     const bulletin = await this.evalService.getBulletinTrimestre(
-      eleveId, ecoleId, anneeScol, trimestre, true, parentId,
+      eleveId, ecoleId, anneeScol, trimestre, true, user,
     );
 
     const [eleve, ecole] = await Promise.all([

@@ -141,6 +141,11 @@ export class EleveDetailComponent implements OnInit {
   showConsentForm     = signal(false);
   consentAccord       = signal(true);
   consentFichierUrl   = signal('');
+  photoFile           = signal<File | null>(null);
+  photoPreviewUrl     = signal<string | null>(null);
+  photoUploading      = signal(false);
+  photoError          = signal<string | null>(null);
+  photoSuccess        = signal<string | null>(null);
 
   readonly canManageConsent = computed(() =>
     this.auth.hasRole('ENSEIGNANT') || this.auth.hasRole('DIRECTEUR') || this.auth.hasRole('ADMIN')
@@ -148,6 +153,28 @@ export class EleveDetailComponent implements OnInit {
   readonly canRevokeConsent = computed(() =>
     this.auth.hasRole('DIRECTEUR') || this.auth.hasRole('ADMIN')
   );
+  readonly canUploadPhoto = computed(() => {
+    const consent = this.consentement();
+    return this.canManageConsent() && !!consent?.accord && !consent.dateRetrait;
+  });
+  readonly photoBlockedReason = computed(() => {
+    if (!this.canManageConsent()) return null;
+    const consent = this.consentement();
+    if (consent === undefined) return 'Chargement du consentement image…';
+    if (!consent) return 'Enregistrez le droit à l’image avant d’ajouter une photo.';
+    if (consent.dateRetrait) return 'Consentement révoqué : aucune photo ne peut être affichée.';
+    if (!consent.accord) return 'Consentement refusé : aucune photo ne peut être affichée.';
+    return null;
+  });
+  readonly photoConsentCtaLabel = computed(() => {
+    const consent = this.consentement();
+    if (consent === undefined) return 'Chargement…';
+    if (!consent) return 'Enregistrer droit image';
+    if (consent.dateRetrait) return 'Réactiver droit image';
+    if (!consent.accord) return 'Changer décision';
+    return 'Droit image requis';
+  });
+  readonly displayedPhotoUrl = computed(() => this.photoPreviewUrl() ?? this.eleve()?.photoUrl ?? null);
 
   loadConsentement(): void {
     this.consentsApi.getByEleve(this.id).subscribe({
@@ -197,10 +224,99 @@ export class EleveDetailComponent implements OnInit {
       .subscribe({
         next: () => {
           this.consentement.set(null);
+          const current = this.eleve();
+          if (current) this.eleve.set({ ...current, photoUrl: null });
+          this.clearElevePhotoSelection();
           this.consentSuccess.set('Consentement révoqué.');
           setTimeout(() => this.consentSuccess.set(null), 3000);
         },
         error: () => this.consentError.set('Erreur lors de la révocation.'),
+      });
+  }
+
+  clearElevePhotoSelection(): void {
+    this.photoFile.set(null);
+    this.photoPreviewUrl.set(null);
+  }
+
+  openConsentFromPhoto(): void {
+    if (!this.canManageConsent() || this.consentement() === undefined) return;
+    this.consentAccord.set(true);
+    this.showConsentForm.set(true);
+    this.photoError.set(null);
+    this.photoSuccess.set(null);
+    setTimeout(() => {
+      document.getElementById('consentement-image-section')?.scrollIntoView({
+        behavior: 'smooth',
+        block:    'start',
+      });
+    });
+  }
+
+  onElevePhotoChange(event: Event): void {
+    const input = event.target as HTMLInputElement;
+    const file = input.files?.[0] ?? null;
+    this.photoError.set(null);
+    this.photoSuccess.set(null);
+
+    if (!file) {
+      this.clearElevePhotoSelection();
+      return;
+    }
+
+    if (!this.canUploadPhoto()) {
+      this.photoError.set(this.photoBlockedReason() ?? 'Photo non autorisée.');
+      input.value = '';
+      this.clearElevePhotoSelection();
+      return;
+    }
+
+    if (!/^image\/(jpeg|png|webp)$/.test(file.type)) {
+      this.photoError.set('Formats acceptés : JPEG, PNG ou WebP.');
+      input.value = '';
+      this.clearElevePhotoSelection();
+      return;
+    }
+
+    if (file.size > 5 * 1024 * 1024) {
+      this.photoError.set('Photo trop lourde : 5 Mo maximum.');
+      input.value = '';
+      this.clearElevePhotoSelection();
+      return;
+    }
+
+    this.photoFile.set(file);
+    const reader = new FileReader();
+    reader.onload = (e) => this.photoPreviewUrl.set(e.target?.result as string);
+    reader.readAsDataURL(file);
+  }
+
+  async uploadElevePhoto(): Promise<void> {
+    const file = this.photoFile();
+    const eleve = this.eleve();
+    if (!file || !eleve || !this.canUploadPhoto()) return;
+
+    const ok = await this.confirmSvc.confirm({
+      title: eleve.photoUrl ? 'Changer la photo élève' : 'Ajouter la photo élève',
+      message: `Enregistrer cette photo comme photo de profil de ${eleve.prenom} ${eleve.nom} ?`,
+    });
+    if (!ok) return;
+
+    this.photoUploading.set(true);
+    this.photoError.set(null);
+    this.elevesApi.uploadPhoto(this.id, file)
+      .pipe(finalize(() => this.photoUploading.set(false)))
+      .subscribe({
+        next: (updated) => {
+          this.eleve.set(updated);
+          this.clearElevePhotoSelection();
+          this.photoSuccess.set('Photo de profil enregistrée.');
+          setTimeout(() => this.photoSuccess.set(null), 3000);
+        },
+        error: (err: unknown) => {
+          const message = (err as { error?: { message?: string | string[] } }).error?.message;
+          this.photoError.set(Array.isArray(message) ? message.join(', ') : message ?? 'Impossible d’enregistrer la photo.');
+        },
       });
   }
 

@@ -38,10 +38,10 @@ export class PointageController {
     @Query('sectionId') sectionId: string | undefined,
     @Request() req: AuthRequest,
   ) {
-    const allowedSectionId = await this.sectionAccess.resolveAllowed(
+    const allowedSectionIds = await this.sectionAccess.resolveAllowedSections(
       req.user.userId, req.user.roles, ecoleId, sectionId,
     );
-    return this.pointageService.getHistorique(ecoleId, dateDebut, dateFin, allowedSectionId);
+    return this.pointageService.getHistorique(ecoleId, dateDebut, dateFin, allowedSectionIds);
   }
 
   @Get()
@@ -52,10 +52,10 @@ export class PointageController {
     @Query('date') date: string,
     @Request() req: AuthRequest,
   ) {
-    const allowedSectionId = await this.sectionAccess.resolveAllowed(
+    await this.sectionAccess.assertSectionAllowed(
       req.user.userId, req.user.roles, ecoleId, sectionId,
     );
-    return this.pointageService.getBySection(ecoleId, allowedSectionId, date);
+    return this.pointageService.getBySection(ecoleId, sectionId, date);
   }
 
   @Patch(':eleveId/arrivee')

@@ -7,7 +7,16 @@ import { SectionsApiService } from '../../../core/services/sections-api.service'
 import { AuthService } from '../../../core/auth/auth.service';
 
 const ELEVES: Eleve[] = [
-  { _id: '1', ecoleId: 'e1', prenom: 'Awa', nom: 'Diallo', dateNaissance: '2020-01-01', actif: true },
+  {
+    _id: '1',
+    ecoleId: 'e1',
+    prenom: 'Awa',
+    nom: 'Diallo',
+    dateNaissance: '2020-01-01',
+    genre: 'Fille',
+    actif: true,
+    photoUrl: 'https://cdn.example.test/awa.png',
+  },
   { _id: '2', ecoleId: 'e1', prenom: 'Moussa', nom: 'Keita', dateNaissance: '2021-03-15', actif: false },
 ];
 
@@ -56,6 +65,28 @@ describe('ElevesListComponent', () => {
 
     expect(fixture.componentInstance.elevesActifs()).toHaveLength(1);
     expect(fixture.componentInstance.elevesActifs()[0].prenom).toBe('Awa');
+  });
+
+  it('affiche la photo de profil quand photoUrl est présent', () => {
+    elevesApi.getEleves.mockReturnValue(of(ELEVES));
+    const fixture = TestBed.createComponent(ElevesListComponent);
+    fixture.detectChanges();
+
+    const img = fixture.nativeElement.querySelector('img.ec-photo') as HTMLImageElement | null;
+    expect(img).toBeTruthy();
+    expect(img?.getAttribute('src')).toBe('https://cdn.example.test/awa.png');
+  });
+
+  it('retombe sur les initiales si la photo ne charge pas', () => {
+    elevesApi.getEleves.mockReturnValue(of(ELEVES));
+    const fixture = TestBed.createComponent(ElevesListComponent);
+    fixture.detectChanges();
+
+    fixture.componentInstance.markPhotoError(ELEVES[0]);
+    fixture.detectChanges();
+
+    expect(fixture.nativeElement.querySelector('img.ec-photo')).toBeNull();
+    expect(fixture.nativeElement.querySelector('.ec-initiales')?.textContent.trim()).toBe('AD');
   });
 
   it('affiche une erreur si le chargement échoue', () => {

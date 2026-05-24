@@ -1,45 +1,96 @@
 import { Injectable } from '@nestjs/common';
 import { InjectModel } from '@nestjs/mongoose';
 import { Model, Types } from 'mongoose';
-import { Notification, NotificationDocument, TypeNotification } from './notification.schema';
+import {
+  Notification,
+  NotificationDocument,
+  PrioriteNotification,
+  TypeNotification,
+} from './notification.schema';
+import {
+  NotificationSettingKey,
+  NotificationSettings,
+  NotificationSettingsDocument,
+  NOTIFICATION_SETTING_KEYS,
+} from './notification-settings.schema';
+import { NotificationsGateway } from './notifications.gateway';
 import { FcmService } from '../devices/fcm.service';
 
 const TTL_90J = 90 * 24 * 3600 * 1000;
+const DEFAULT_SETTINGS: NotificationSettingsResponse = {
+  presence:  true,
+  absence:   true,
+  photo:     true,
+  message:   true,
+  evenement: true,
+  devoir:    true,
+};
 
 export interface CreateNotifDto {
   ecoleId: string;
   destinataireId: string;
   type: TypeNotification;
+  priorite?: PrioriteNotification;
   titre: string;
   corps: string;
   ressourceId?: string;
+  dedupeKey?: string;
 }
+
+export type NotificationSettingsResponse = Record<NotificationSettingKey, boolean>;
+export type UpdateNotificationSettingsDto = Partial<NotificationSettingsResponse>;
+
+type NotificationSettingsLean = Partial<Record<NotificationSettingKey, boolean>>;
 
 @Injectable()
 export class NotificationsService {
   constructor(
     @InjectModel(Notification.name) private notifModel: Model<NotificationDocument>,
+    @InjectModel(NotificationSettings.name) private settingsModel: Model<NotificationSettingsDocument>,
     private fcm: FcmService,
+    private gateway: NotificationsGateway,
   ) {}
 
   async create(dto: CreateNotifDto) {
+    const settingKey = this.settingKeyForType(dto.type);
+    if (settingKey) {
+      const settings = await this.getSettings(dto.ecoleId, dto.destinataireId);
+      if (!settings[settingKey]) return null;
+    }
+
+    if (dto.dedupeKey) {
+      const existing = await this.notifModel
+        .findOne({
+          ecoleId:        new Types.ObjectId(dto.ecoleId),
+          destinataireId: new Types.ObjectId(dto.destinataireId),
+          dedupeKey:      dto.dedupeKey,
+        })
+        .lean()
+        .exec();
+      if (existing) return existing;
+    }
+
     const notif = await this.notifModel.create({
       ecoleId:        new Types.ObjectId(dto.ecoleId),
       destinataireId: new Types.ObjectId(dto.destinataireId),
       type:           dto.type,
+      priorite:       dto.priorite ?? PrioriteNotification.NORMALE,
       titre:          dto.titre,
       corps:          dto.corps,
       ressourceId:    dto.ressourceId ? new Types.ObjectId(dto.ressourceId) : null,
+      dedupeKey:      dto.dedupeKey ?? null,
       lue:            false,
       expireAt:       new Date(Date.now() + TTL_90J),
     });
     this.fcm.send({
       destinataireId: dto.destinataireId,
       type:           dto.type,
+      priorite:       dto.priorite ?? PrioriteNotification.NORMALE,
       titre:          dto.titre,
       corps:          dto.corps,
       ressourceId:    dto.ressourceId ?? null,
     });
+    this.gateway.notifyNewNotification(dto.destinataireId, this.serializeNotification(notif));
     return notif;
   }
 
@@ -65,14 +116,23 @@ export class NotificationsService {
     return { nonLues: count };
   }
 
-  async markAsRead(id: string, userId: string) {
-    const notif = await this.notifModel.findOne({
-      _id: new Types.ObjectId(id),
+  async countUnreadForResource(ecoleId: string, userId: string, resourceId: string) {
+    const count = await this.notifModel.countDocuments({
+      ecoleId:        new Types.ObjectId(ecoleId),
       destinataireId: new Types.ObjectId(userId),
-    }).select('_id').lean().exec();
+      ressourceId:    new Types.ObjectId(resourceId),
+      lue:            false,
+    }).exec();
+    return { nonLues: count };
+  }
+
+  async markAsRead(id: string, userId: string) {
+    const notif = await this.notifModel.findOneAndUpdate({
+      _id:            new Types.ObjectId(id),
+      destinataireId: new Types.ObjectId(userId),
+    }, { lue: true }, { new: true }).lean().exec();
     if (!notif) return { message: 'Notification introuvable ou accès refusé' };
-    await this.notifModel.findByIdAndUpdate(id, { lue: true }).exec();
-    return { message: 'Notification marquée comme lue' };
+    return notif;
   }
 
   async markAllAsRead(ecoleId: string, userId: string) {
@@ -85,5 +145,94 @@ export class NotificationsService {
       { lue: true },
     );
     return { updated: result.modifiedCount };
+  }
+
+  async getSettings(ecoleId: string, userId: string): Promise<NotificationSettingsResponse> {
+    const settings = await this.settingsModel
+      .findOne({
+        ecoleId: new Types.ObjectId(ecoleId),
+        userId:  new Types.ObjectId(userId),
+      })
+      .lean()
+      .exec();
+    return this.normalizeSettings(settings ?? {});
+  }
+
+  async updateSettings(
+    ecoleId: string,
+    userId: string,
+    patch: UpdateNotificationSettingsDto,
+  ): Promise<NotificationSettingsResponse> {
+    const $set: UpdateNotificationSettingsDto = {};
+    for (const key of NOTIFICATION_SETTING_KEYS) {
+      if (typeof patch[key] === 'boolean') $set[key] = patch[key];
+    }
+
+    const updated = await this.settingsModel
+      .findOneAndUpdate(
+        {
+          ecoleId: new Types.ObjectId(ecoleId),
+          userId:  new Types.ObjectId(userId),
+        },
+        {
+          $setOnInsert: {
+            ecoleId: new Types.ObjectId(ecoleId),
+            userId:  new Types.ObjectId(userId),
+          },
+          $set,
+        },
+        { upsert: true, new: true },
+      )
+      .lean()
+      .exec();
+    const settings = this.normalizeSettings(updated ?? {});
+    this.gateway.notifySettingsUpdated(userId, settings);
+    return settings;
+  }
+
+  private settingKeyForType(type: TypeNotification): NotificationSettingKey | null {
+    switch (type) {
+      case TypeNotification.PRESENCE_ENREGISTREE:
+        return 'presence';
+      case TypeNotification.ABSENCE_ENREGISTREE:
+        return 'absence';
+      case TypeNotification.PHOTO_AJOUTEE:
+        return 'photo';
+      case TypeNotification.NOUVEAU_MESSAGE:
+        return 'message';
+      case TypeNotification.EVENEMENT_AJOUTE:
+        return 'evenement';
+      case TypeNotification.DEVOIR_AJOUTE:
+        return 'devoir';
+      default:
+        return null;
+    }
+  }
+
+  private normalizeSettings(settings: NotificationSettingsLean): NotificationSettingsResponse {
+    const normalized = { ...DEFAULT_SETTINGS };
+    for (const key of NOTIFICATION_SETTING_KEYS) {
+      if (typeof settings[key] === 'boolean') normalized[key] = settings[key];
+    }
+    return normalized;
+  }
+
+  private serializeNotification(notif: NotificationDocument): Record<string, unknown> {
+    const raw = typeof notif.toObject === 'function'
+      ? notif.toObject() as unknown as Record<string, unknown>
+      : notif as unknown as Record<string, unknown>;
+    return {
+      ...raw,
+      _id:             this.toStringIfPossible(raw['_id']),
+      ecoleId:         this.toStringIfPossible(raw['ecoleId']),
+      destinataireId:  this.toStringIfPossible(raw['destinataireId']),
+      ressourceId:     raw['ressourceId'] ? this.toStringIfPossible(raw['ressourceId']) : null,
+    };
+  }
+
+  private toStringIfPossible(value: unknown): unknown {
+    if (!value) return value;
+    const candidate = value as { toString?: () => string };
+    return typeof candidate.toString === 'function' ? candidate.toString() : value;
   }
 }

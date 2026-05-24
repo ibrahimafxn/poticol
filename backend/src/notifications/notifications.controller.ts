@@ -1,8 +1,9 @@
 import {
-  Controller, Get, Patch, Param, Query,
+  Controller, Get, Patch, Param, Query, Body,
   UseGuards, Request, HttpCode, HttpStatus,
 } from '@nestjs/common';
 import { NotificationsService } from './notifications.service';
+import type { UpdateNotificationSettingsDto } from './notifications.service';
 import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
 import { RolesGuard } from '../auth/guards/roles.guard';
 import { TenantGuard } from '../auth/guards/tenant.guard';
@@ -36,6 +37,28 @@ export class NotificationsController {
     @Request() req: AuthRequest,
   ) {
     return this.notificationsService.countUnread(ecoleId, req.user.userId);
+  }
+
+  /** GET /settings — préférences de notifications */
+  @Get('settings')
+  @Roles(Role.PARENT, Role.ENSEIGNANT, Role.ATSEM, Role.DIRECTEUR, Role.ADMIN)
+  getSettings(
+    @CurrentEcole() ecoleId: string,
+    @Request() req: AuthRequest,
+  ) {
+    return this.notificationsService.getSettings(ecoleId, req.user.userId);
+  }
+
+  /** PATCH /settings — mise à jour immédiate des préférences */
+  @Patch('settings')
+  @Roles(Role.PARENT, Role.ENSEIGNANT, Role.ATSEM, Role.DIRECTEUR, Role.ADMIN)
+  @HttpCode(HttpStatus.OK)
+  updateSettings(
+    @CurrentEcole() ecoleId: string,
+    @Request() req: AuthRequest,
+    @Body() body: UpdateNotificationSettingsDto,
+  ) {
+    return this.notificationsService.updateSettings(ecoleId, req.user.userId, body);
   }
 
   /** PATCH /:id/lue — marquer une notification comme lue (vérification ownership) */

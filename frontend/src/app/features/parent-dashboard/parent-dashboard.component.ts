@@ -1,24 +1,31 @@
-import { Component, inject, signal, computed, OnInit } from '@angular/core';
+import { Component, inject, signal, OnInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { Router, RouterLink } from '@angular/router';
-import { forkJoin, Observable } from 'rxjs';
-import { finalize } from 'rxjs';
+import { catchError, finalize, forkJoin, of } from 'rxjs';
 import { currentSchoolYear } from '../../shared/utils/school-year';
 import { AuthService } from '../../core/auth/auth.service';
 import { TranslationService } from '../../core/services/translation.service';
 import { ElevesApiService, Eleve } from '../../core/services/eleves-api.service';
 import { AgendaApiService, Evenement } from '../../core/services/agenda-api.service';
 import { MessagesApiService } from '../../core/services/messages-api.service';
-import { AcquisApiService, Acquis } from '../../core/services/acquis-api.service';
-import { PresencesApiService, PresenceRecord } from '../../core/services/presences-api.service';
-import { FamilleApiService, ResponsableLegal } from '../../core/services/famille-api.service';
+import { Acquis } from '../../core/services/acquis-api.service';
+import { PresenceRecord } from '../../core/services/presences-api.service';
+import { ResponsableLegal } from '../../core/services/famille-api.service';
+import {
+  CantineHistoryItem,
+  ParentApiService,
+  ParentSummary,
+  TodayPresenceStatus,
+} from '../../core/services/parent-api.service';
 import { NotificationsApiService } from '../../core/services/notifications-api.service';
 import { AnimationsApiService, Animation } from '../../core/services/animations-api.service';
+import { SectionsApiService, Section, NIVEAU_TO_CYCLE } from '../../core/services/sections-api.service';
+import { ChildSwitcherComponent } from './child-switcher.component';
 
 @Component({
   selector: 'app-parent-dashboard',
   standalone: true,
-  imports: [CommonModule, RouterLink],
+  imports: [CommonModule, RouterLink, ChildSwitcherComponent],
   templateUrl: './parent-dashboard.component.html',
   styleUrls: ['./parent-dashboard.component.scss'],
 })
@@ -28,12 +35,11 @@ export class ParentDashboardComponent implements OnInit {
   private router          = inject(Router);
   private elevesApi       = inject(ElevesApiService);
   private agendaApi       = inject(AgendaApiService);
+  private sectionsApi     = inject(SectionsApiService);
   private messagesApi     = inject(MessagesApiService);
-  private acquisApi       = inject(AcquisApiService);
-  private presencesApi    = inject(PresencesApiService);
-  private familleApi      = inject(FamilleApiService);
-  private notifApi         = inject(NotificationsApiService);
-  private animApi          = inject(AnimationsApiService);
+  private parentApi       = inject(ParentApiService);
+  private notifApi        = inject(NotificationsApiService);
+  private animApi         = inject(AnimationsApiService);
 
   readonly ecoleId = this.auth.currentUser()?.ecoleId ?? '';
   readonly periode = currentSchoolYear();
@@ -48,19 +54,22 @@ export class ParentDashboardComponent implements OnInit {
   ];
   readonly CX = 170; readonly CY = 160; readonly R = 120; readonly N = 6;
 
-  enfants             = signal<Eleve[]>([]);
-  evenements          = signal<Evenement[]>([]);
-  messagesNonLus      = signal(0);
-  notifsNonLues       = this.notifApi.unreadCount;
-  acquisEnfant        = signal<Acquis[]>([]);
-  allAcquisMap        = signal<Record<string, Acquis[]>>({});
-  presencesParEnfant  = signal<Record<string, PresenceRecord[]>>({});
-  loading             = signal(true);
-  exportingBulletinId = signal<string | null>(null);
+  enfants              = signal<Eleve[]>([]);
+  selectedChildId      = signal<string | null>(null);
+  selectedChildSummary = signal<ParentSummary | null>(null);
+  sections             = signal<Section[]>([]);
+  childBadges          = signal<Record<string, number>>({});
+  summaryLoading       = signal(false);
+  evenements           = signal<Evenement[]>([]);
+  messagesNonLus       = signal(0);
+  notifsNonLues        = this.notifApi.unreadCount;
+  loading              = signal(true);
+  exportingBulletinId  = signal<string | null>(null);
 
-  responsablesParEnfant  = signal<Record<string, ResponsableLegal[]>>({});
-  radarLightboxId        = signal<string | null>(null);
-  dernieresAnimations    = signal<Animation[]>([]);
+  radarLightboxId       = signal<string | null>(null);
+  dernieresAnimations   = signal<Animation[]>([]);
+  private readonly summaryCachePrefix = 'parent-summary';
+  private readonly summaryCacheTtl = 5 * 60 * 1000;
 
   readonly moisActuel   = new Date().getMonth() + 1;
   readonly anneeActuelle = new Date().getFullYear();
@@ -85,50 +94,22 @@ export class ParentDashboardComponent implements OnInit {
     const today = new Date().toISOString().slice(0, 10);
     const in30  = new Date(Date.now() + 30 * 86400_000).toISOString().slice(0, 10);
 
-    this.elevesApi.getEleves(this.ecoleId).subscribe({
-      next: (enfants) => {
+    forkJoin({
+      enfants: this.elevesApi.getEleves(this.ecoleId),
+      sections: this.sectionsApi.getByEcole(this.ecoleId).pipe(catchError(() => of<Section[]>([]))),
+    }).subscribe({
+      next: ({ enfants, sections }) => {
         this.enfants.set(enfants);
-
+        this.sections.set(sections);
         if (enfants.length > 0) {
-          type EnfantData = {
-            acquis: Acquis[];
-            responsables: ResponsableLegal[];
-            presences: PresenceRecord[];
-          };
-          const queries: Record<string, Observable<EnfantData>> = {};
-          for (const e of enfants) {
-            queries[e._id] = forkJoin({
-              acquis:       this.acquisApi.getByEleve(e._id),
-              responsables: this.familleApi.getResponsables(e._id),
-              presences:    this.presencesApi.getByEleveMonth(e._id, this.anneeActuelle, this.moisActuel),
-            });
-          }
-
-          forkJoin(queries).subscribe({
-            next: (results) => {
-              const resp:    Record<string, ResponsableLegal[]> = {};
-              const acqMap:  Record<string, Acquis[]>           = {};
-              const presMap: Record<string, PresenceRecord[]>   = {};
-
-              for (const id of Object.keys(results)) {
-                resp[id]    = results[id].responsables;
-                acqMap[id]  = results[id].acquis;
-                presMap[id] = results[id].presences;
-              }
-
-              this.responsablesParEnfant.set(resp);
-              this.allAcquisMap.set(acqMap);
-              this.presencesParEnfant.set(presMap);
-
-              const premierAvecAcquis = enfants.find(e => acqMap[e._id]?.length > 0);
-              if (premierAvecAcquis) {
-                this.acquisEnfant.set(
-                  acqMap[premierAvecAcquis._id].filter(a => a.niveau === 'acquis').slice(0, 5)
-                );
-              }
-            },
-            error: () => {},
-          });
+          const firstChildId = this.restoreSelectedChildId(enfants) ?? enfants[0]._id;
+          this.selectedChildId.set(firstChildId);
+          this.saveSelectedChildId(firstChildId);
+          this.loadChildSummary(firstChildId);
+          this.prefetchOtherSummaries(enfants, firstChildId);
+        } else {
+          this.selectedChildId.set(null);
+          this.selectedChildSummary.set(null);
         }
         this.loading.set(false);
       },
@@ -150,6 +131,171 @@ export class ParentDashboardComponent implements OnInit {
     this.notifApi.refresh(this.ecoleId);
   }
 
+  selectChild(childId: string): void {
+    if (this.selectedChildId() === childId) return;
+    this.selectedChildId.set(childId);
+    this.saveSelectedChildId(childId);
+    this.loadChildSummary(childId);
+  }
+
+  private loadChildSummary(childId: string, refreshInBackground = true): void {
+    const cached = this.loadSummaryFromCache(childId);
+    if (cached) {
+      this.selectedChildSummary.set(cached);
+      this.messagesNonLus.set(cached.unreadMessages);
+      this.updateChildBadge(childId, cached.notificationCount);
+      if (refreshInBackground) {
+        this.fetchChildSummary(childId, false);
+      }
+      return;
+    }
+
+    this.fetchChildSummary(childId, true);
+  }
+
+  private fetchChildSummary(childId: string, showLoading: boolean): void {
+    if (showLoading) this.summaryLoading.set(true);
+
+    this.parentApi.getSummary(childId, this.anneeActuelle, this.moisActuel)
+      .pipe(finalize(() => {
+        if (showLoading) this.summaryLoading.set(false);
+      }))
+      .subscribe({
+        next: (summary) => {
+          if (this.selectedChildId() === childId) {
+            this.selectedChildSummary.set(summary);
+            this.messagesNonLus.set(summary.unreadMessages);
+          }
+          this.updateChildBadge(childId, summary.notificationCount);
+          this.saveSummaryToCache(childId, summary);
+        },
+        error: () => {
+          if (this.selectedChildId() === childId && showLoading) {
+            this.selectedChildSummary.set(null);
+          }
+        },
+      });
+  }
+
+  private getSummaryCacheKey(childId: string) {
+    const user = this.auth.currentUser();
+    return `${this.summaryCachePrefix}:${user?.ecoleId ?? 'no-school'}:${user?.userId ?? 'anonymous'}:${childId}`;
+  }
+
+  private getSelectedChildStorageKey(): string {
+    const user = this.auth.currentUser();
+    return `parent-selected-child:${user?.ecoleId ?? 'no-school'}:${user?.userId ?? 'anonymous'}`;
+  }
+
+  private loadSummaryFromCache(childId: string): ParentSummary | null {
+    try {
+      const raw = localStorage.getItem(this.getSummaryCacheKey(childId));
+      if (!raw) return null;
+      const parsed = JSON.parse(raw) as { summary: ParentSummary; timestamp: number };
+      if (Date.now() - parsed.timestamp > this.summaryCacheTtl) {
+        localStorage.removeItem(this.getSummaryCacheKey(childId));
+        return null;
+      }
+      return parsed.summary;
+    } catch {
+      localStorage.removeItem(this.getSummaryCacheKey(childId));
+      return null;
+    }
+  }
+
+  private saveSummaryToCache(childId: string, summary: ParentSummary): void {
+    try {
+      localStorage.setItem(this.getSummaryCacheKey(childId), JSON.stringify({ summary, timestamp: Date.now() }));
+    } catch {
+      // ignore storage failures
+    }
+  }
+
+  private restoreSelectedChildId(enfants: Eleve[]): string | null {
+    try {
+      const stored = localStorage.getItem(this.getSelectedChildStorageKey());
+      return stored && enfants.some((e) => e._id === stored) ? stored : null;
+    } catch {
+      return null;
+    }
+  }
+
+  private saveSelectedChildId(childId: string): void {
+    try {
+      localStorage.setItem(this.getSelectedChildStorageKey(), childId);
+    } catch {
+      // ignore storage failures
+    }
+  }
+
+  private prefetchOtherSummaries(enfants: Eleve[], selectedChildId: string): void {
+    for (const enfant of enfants) {
+      if (enfant._id === selectedChildId) continue;
+      const cached = this.loadSummaryFromCache(enfant._id);
+      if (cached) {
+        this.updateChildBadge(enfant._id, cached.notificationCount);
+        continue;
+      }
+      this.parentApi.getSummary(enfant._id, this.anneeActuelle, this.moisActuel).subscribe({
+        next: (summary) => {
+          this.saveSummaryToCache(enfant._id, summary);
+          this.updateChildBadge(enfant._id, summary.notificationCount);
+        },
+        error: () => {},
+      });
+    }
+  }
+
+  private updateChildBadge(childId: string, count: number): void {
+    this.childBadges.update((badges) => ({ ...badges, [childId]: count }));
+  }
+
+  get selectedChild(): Eleve | undefined {
+    return this.enfants().find((e) => e._id === this.selectedChildId());
+  }
+
+  sectionFor(enfantId: string): Section | null {
+    const enfant = this.enfants().find((e) => e._id === enfantId);
+    if (!enfant?.sectionId) return null;
+    return this.sections().find((s) => s._id === enfant.sectionId) ?? null;
+  }
+
+  sectionBadgeLabel(section: Section | null): string {
+    if (!section) return '';
+    return `${section.niveau}${section.serie ? ` · ${section.serie}` : ''}`;
+  }
+
+  isSecondaryChild(enfantId: string): boolean {
+    const section = this.sectionFor(enfantId);
+    if (!section) return false;
+    const cycle = NIVEAU_TO_CYCLE[section.niveau];
+    return cycle === 'college' || cycle === 'lycee';
+  }
+
+  getAcquisFor(enfantId: string): Acquis[] {
+    if (this.isSecondaryChild(enfantId)) {
+      return [];
+    }
+    if (this.selectedChildId() === enfantId) {
+      return this.selectedChildSummary()?.acquis ?? [];
+    }
+    return [];
+  }
+
+  getPresencesFor(enfantId: string): PresenceRecord[] {
+    if (this.selectedChildId() === enfantId) {
+      return this.selectedChildSummary()?.presences ?? [];
+    }
+    return [];
+  }
+
+  getResponsablesFor(enfantId: string): ResponsableLegal[] {
+    if (this.selectedChildId() === enfantId) {
+      return this.selectedChildSummary()?.responsables ?? [];
+    }
+    return [];
+  }
+
   animCover(anim: Animation): string {
     const photo = anim.medias.find((m) => m.type === 'photo');
     return photo?.url ?? '';
@@ -157,19 +303,19 @@ export class ParentDashboardComponent implements OnInit {
 
   // ── KPI par enfant ────────────────────────────────────────────────
   acquisCount(enfantId: string): number {
-    return (this.allAcquisMap()[enfantId] ?? []).filter(a => a.niveau === 'acquis').length;
+    return this.getAcquisFor(enfantId).filter(a => a.niveau === 'acquis').length;
   }
 
   presentsCountFor(enfantId: string): number {
-    return (this.presencesParEnfant()[enfantId] ?? []).filter(p => p.statut === 'present').length;
+    return this.getPresencesFor(enfantId).filter(p => p.statut === 'present').length;
   }
 
   absentsCountFor(enfantId: string): number {
-    return (this.presencesParEnfant()[enfantId] ?? []).filter(p => p.statut === 'absent').length;
+    return this.getPresencesFor(enfantId).filter(p => p.statut === 'absent').length;
   }
 
   tauxPresenceFor(enfantId: string): number {
-    const list = this.presencesParEnfant()[enfantId] ?? [];
+    const list = this.getPresencesFor(enfantId);
     return list.length > 0 ? Math.round((this.presentsCountFor(enfantId) / list.length) * 100) : 0;
   }
 
@@ -201,24 +347,78 @@ export class ParentDashboardComponent implements OnInit {
   })();
 
   presenceStatusFor(enfantId: string, dateIso: string): 'present' | 'absent' | 'justifie' | 'none' {
-    const record = (this.presencesParEnfant()[enfantId] ?? []).find(p => p.date.slice(0, 10) === dateIso);
+    const record = this.getPresencesFor(enfantId).find(p => p.date.slice(0, 10) === dateIso);
     if (!record) return 'none';
     if (record.statut === 'absent') return 'absent';
     if (record.statut === 'justifie') return 'justifie';
     return 'present';
   }
 
+  todayPresenceStatus(): TodayPresenceStatus {
+    return this.selectedChildSummary()?.todayPresence?.status ?? 'unknown';
+  }
+
+  todayPresenceClass(): 'present' | 'absent' | 'justifie' | 'none' {
+    const status = this.todayPresenceStatus();
+    if (status === 'present' || status === 'absent' || status === 'justifie') return status;
+    return 'none';
+  }
+
+  todayPresenceLabel(): string {
+    const map: Record<TodayPresenceStatus, string> = {
+      present: 'Présent(e) aujourd\'hui',
+      absent: 'Absent(e) aujourd\'hui',
+      justifie: 'Absence justifiée',
+      cantine: 'Présence cantine enregistrée',
+      unknown: 'Pas encore pointé(e)',
+    };
+    return map[this.todayPresenceStatus()];
+  }
+
+  cantineHistory(): CantineHistoryItem[] {
+    return this.selectedChildSummary()?.cantineHistory ?? [];
+  }
+
+  repasLabel(value: CantineHistoryItem['repas']): string {
+    const map: Record<NonNullable<CantineHistoryItem['repas']>, string> = {
+      rien: 'N’a pas mangé',
+      peu: 'A peu mangé',
+      bien: 'A bien mangé',
+      tout: 'A tout mangé',
+    };
+    return value ? map[value] : 'Repas non renseigné';
+  }
+
+  menuLabel(item: CantineHistoryItem): string {
+    const menuCantine = this.normalizeMenuCantine(item.menuCantine);
+    if (menuCantine.length > 0) return menuCantine.join(' · ');
+    return [item.platPrincipal, item.accompagnement, item.dessert, item.boisson]
+      .filter(Boolean)
+      .join(' · ') || 'Menu non renseigné';
+  }
+
+  private normalizeMenuCantine(value: CantineHistoryItem['menuCantine']): string[] {
+    if (Array.isArray(value)) return value.filter(Boolean);
+    if (typeof value === 'string') {
+      return value
+        .split(/\s*(?:[·|,-]| - )\s*/g)
+        .map((part) => part.trim())
+        .filter(Boolean);
+    }
+    return [];
+  }
+
   // ── Getters globaux (widget présences) ───────────────────────────
   get presentsCount(): number {
-    return Object.values(this.presencesParEnfant()).flat().filter(p => p.statut === 'present').length;
+    return this.getPresencesFor(this.selectedChildId() ?? '').filter(p => p.statut === 'present').length;
   }
 
   get absentsCount(): number {
-    return Object.values(this.presencesParEnfant()).flat().filter(p => p.statut === 'absent').length;
+    return this.getPresencesFor(this.selectedChildId() ?? '').filter(p => p.statut === 'absent').length;
   }
 
   get tauxPresence(): number {
-    const all = Object.values(this.presencesParEnfant()).flat();
+    const all = this.getPresencesFor(this.selectedChildId() ?? '');
     return all.length > 0 ? Math.round((this.presentsCount / all.length) * 100) : 0;
   }
 

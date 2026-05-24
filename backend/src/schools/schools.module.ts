@@ -7,6 +7,7 @@ import { User, UserSchema } from '../auth/user.schema';
 import { MailModule } from '../mail/mail.module';
 import { AdminModule } from '../admin/admin.module';
 import { ReferentielTerritorialModule } from '../referentiel-territorial/referentiel-territorial.module';
+import { UploadModule } from '../upload/upload.module';
 
 @Module({
   imports: [
@@ -17,6 +18,7 @@ import { ReferentielTerritorialModule } from '../referentiel-territorial/referen
     MailModule,
     AdminModule,
     ReferentielTerritorialModule,
+    UploadModule,
   ],
   controllers: [SchoolsPublicController, SchoolsController],
   providers:   [SchoolsService],

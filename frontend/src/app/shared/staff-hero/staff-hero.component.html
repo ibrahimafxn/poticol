@@ -34,6 +34,10 @@
       <!-- Badge rôle -->
       <div class="sh-badge">{{ tag }}</div>
 
+      @if (isCoccinelleSchool()) {
+        <img class="sh-school-icon" src="assets/images/login-school-marketing.jpg" alt="" aria-hidden="true" />
+      }
+
       <h2 class="sh-title">
         @if (prenom) {
           <span class="sh-hello">{{ ts.t('hero.bonjour') }},&nbsp;</span><span class="sh-name">{{ prenom }}&nbsp;!</span>

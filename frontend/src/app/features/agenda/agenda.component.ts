@@ -13,6 +13,20 @@ import { ConfirmService } from '../../core/services/confirm.service';
 import { AgendaBadgeService } from '../../core/services/agenda-badge.service';
 import { TranslationService } from '../../core/services/translation.service';
 
+type SmartSnippet = {
+  label: string;
+  value: string;
+};
+
+type AgendaTemplate = {
+  id: string;
+  label: string;
+  emoji: string;
+  type: TypeEvenement;
+  title: string;
+  body: string;
+};
+
 @Component({
   selector: 'app-agenda',
   standalone: true,
@@ -43,6 +57,9 @@ export class AgendaComponent implements OnInit {
   destinataires  = signal<Destinataires>('ecole');
   sectionId      = signal('');
   visibleParents = signal(true);
+  coverMinioPath = signal<string | undefined>(undefined);
+  coverPreviewUrl = signal<string | null>(null);
+  coverUploading = signal(false);
 
   loading = signal(false);
   error   = signal<string | null>(null);
@@ -57,6 +74,66 @@ export class AgendaComponent implements OnInit {
   readonly destOptions: Destinataires[] = ['ecole', 'section', 'familles'];
   readonly typeLabels  = TYPE_LABELS;
   readonly destLabels  = DESTINATAIRES_LABELS;
+  readonly typeEmojis: Record<TypeEvenement, string> = {
+    ACTIVITE: '🎉',
+    SORTIE: '🚌',
+    REUNION: '🤝',
+    RAPPEL: '📌',
+    CONGE: '🌴',
+    INTERVENANT: '🎙️',
+    RYTHME: '⏰',
+    AUTRE: '✨',
+  };
+  readonly smartSnippets: SmartSnippet[] = [
+    { label: 'Date', value: '📅 ' },
+    { label: 'Lieu', value: '📍 ' },
+    { label: 'Programme', value: '🎯 Au programme :\n' },
+    { label: 'Récompenses', value: '🏆 Récompenses : ' },
+    { label: 'Contact', value: '📞 ' },
+    { label: 'Ambiance', value: 'Et surtout… une excellente ambiance !' },
+  ];
+  readonly agendaTemplates: AgendaTemplate[] = [
+    {
+      id: 'sport',
+      label: 'Fête du sport',
+      emoji: '🏅',
+      type: 'ACTIVITE',
+      title: 'Bientôt notre fête du sport',
+      body:
+        '📅 Jeudi 21 mai 2026\n' +
+        'Les élèves vont vivre une magnifique matinée placée sous le signe du sport, du dépassement de soi et de la cohésion.\n\n' +
+        '🎯 Au programme :\n' +
+        'Basket - Foot - Natation - Danse - Karaté\n\n' +
+        '🏆 Récompenses : Médailles - Coupes\n' +
+        'Et surtout… une excellente ambiance !',
+    },
+    {
+      id: 'sortie',
+      label: 'Sortie scolaire',
+      emoji: '🚌',
+      type: 'SORTIE',
+      title: 'Sortie pédagogique à venir',
+      body:
+        '📅 Date à confirmer\n' +
+        'Une sortie pensée pour apprendre autrement, observer, expérimenter et partager un moment fort ensemble.\n\n' +
+        '🎒 À prévoir : tenue adaptée, gourde, carnet de suivi.\n' +
+        '📍 Départ depuis l’école.\n' +
+        '📞 Les détails pratiques seront partagés aux familles.',
+    },
+    {
+      id: 'reunion',
+      label: 'Réunion familles',
+      emoji: '🤝',
+      type: 'REUNION',
+      title: 'Réunion d’information familles',
+      body:
+        '📅 Date à confirmer\n' +
+        'Nous vous invitons à un temps d’échange pour partager les informations utiles et répondre à vos questions.\n\n' +
+        '🎯 Points abordés : organisation, suivi des élèves, calendrier, recommandations.\n' +
+        '📍 À l’école\n' +
+        '📞 Merci de confirmer votre présence.',
+    },
+  ];
 
   get agendaTotal(): number {
     return (this.searchQuery() || this.filterType()) ? this.evenementsFiltres().length : this.evenements().length;
@@ -90,6 +167,29 @@ export class AgendaComponent implements OnInit {
     return [...groups.entries()]
       .sort(([a], [b]) => a.localeCompare(b))
       .map(([, v]) => v);
+  });
+  previewLines = computed(() =>
+    (this.description() || '')
+      .split('\n')
+      .map((line) => line.trim())
+      .filter(Boolean),
+  );
+  previewTitle = computed(() => {
+    const title = this.titre().trim();
+    return title || 'Titre de votre publication';
+  });
+  previewEmoji = computed(() => this.typeEmojis[this.type()]);
+  previewAudience = computed(() => this.destLabels[this.destinataires()]);
+  previewSection = computed(() => this.sectionNom(this.sectionId()) || null);
+  previewDateLabel = computed(() => {
+    if (!this.dateDebut()) return 'Date à confirmer';
+    return new Date(this.dateDebut()).toLocaleString('fr-FR', {
+      weekday: 'long',
+      day: 'numeric',
+      month: 'long',
+      hour: '2-digit',
+      minute: '2-digit',
+    });
   });
 
   ngOnInit(): void {
@@ -130,6 +230,8 @@ export class AgendaComponent implements OnInit {
     this.destinataires.set(ev.destinataires ?? 'ecole');
     this.sectionId.set(ev.sectionId ?? '');
     this.visibleParents.set(ev.visibleParents);
+    this.coverMinioPath.set(ev.coverMinioPath ?? undefined);
+    this.coverPreviewUrl.set(ev.coverUrl ?? null);
     this.showForm.set(true);
   }
 
@@ -142,6 +244,8 @@ export class AgendaComponent implements OnInit {
     this.destinataires.set('ecole');
     this.sectionId.set('');
     this.visibleParents.set(true);
+    this.coverMinioPath.set(undefined);
+    this.coverPreviewUrl.set(null);
   }
 
   buildDto(): CreateEvenementDto {
@@ -155,7 +259,86 @@ export class AgendaComponent implements OnInit {
       destinataires: this.destinataires(),
       sectionId:     this.sectionId() || undefined,
       visibleParents: this.visibleParents(),
+      coverMinioPath: this.coverMinioPath(),
     };
+  }
+
+  applyTemplate(template: AgendaTemplate): void {
+    this.type.set(template.type);
+    this.titre.set(template.title);
+    this.description.set(template.body);
+    if (this.destinataires() === 'section' && !this.sectionId() && this.sections().length === 1) {
+      this.sectionId.set(this.sections()[0]._id);
+    }
+  }
+
+  insertSnippet(snippet: SmartSnippet): void {
+    const current = this.description();
+    const spacer = current && !current.endsWith('\n') ? '\n' : '';
+    this.description.set(`${current}${spacer}${snippet.value}`.trimStart());
+  }
+
+  smartDescriptionHtml(description: string | null | undefined): string {
+    if (!description) return '';
+    return description
+      .split('\n')
+      .map((line) => {
+        const safe = this.escapeHtml(line);
+        if (/^[📅📍🎯🏆📞]/.test(line.trim())) {
+          return `<p class="ev-post-line ev-post-line--lead">${safe}</p>`;
+        }
+        return `<p class="ev-post-line">${safe}</p>`;
+      })
+      .join('');
+  }
+
+  onCoverSelected(event: Event): void {
+    const input = event.target as HTMLInputElement | null;
+    const file = input?.files?.[0];
+    if (!file) return;
+    if (!file.type.match(/^image\/(jpeg|png|webp)$/)) {
+      this.error.set('Format accepté : JPEG, PNG, WebP.');
+      return;
+    }
+    if (file.size > 10 * 1024 * 1024) {
+      this.error.set('Image trop volumineuse. Maximum 10 Mo.');
+      return;
+    }
+
+    this.coverUploading.set(true);
+    this.error.set(null);
+    this.coverPreviewUrl.set(URL.createObjectURL(file));
+
+    this.agendaApi.uploadCover(file)
+      .pipe(finalize(() => {
+        this.coverUploading.set(false);
+        if (input) input.value = '';
+      }))
+      .subscribe({
+        next: (result) => {
+          this.coverMinioPath.set(result.coverMinioPath);
+          this.coverPreviewUrl.set(result.coverUrl ?? this.coverPreviewUrl());
+        },
+        error: () => {
+          this.coverPreviewUrl.set(null);
+          this.coverMinioPath.set(undefined);
+          this.error.set("Impossible d'envoyer l'image de couverture.");
+        },
+      });
+  }
+
+  removeCover(): void {
+    this.coverMinioPath.set(undefined);
+    this.coverPreviewUrl.set(null);
+  }
+
+  private escapeHtml(value: string): string {
+    return value
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;')
+      .replace(/'/g, '&#39;');
   }
 
   async saveEvenement(): Promise<void> {

@@ -23,6 +23,7 @@ export class PilotageComponent implements OnInit {
   readonly statmen = signal<StatmenPreview | null>(null);
   readonly loading = signal(false);
   readonly exporting = signal(false);
+  readonly exportingSigeLocaux = signal(false);
   readonly error = signal<string | null>(null);
   readonly exportError = signal<string | null>(null);
   readonly exportSuccess = signal<string | null>(null);
@@ -123,10 +124,32 @@ export class PilotageComponent implements OnInit {
       });
   }
 
+  exportSigeLocaux(): void {
+    this.exportingSigeLocaux.set(true);
+    this.exportError.set(null);
+    this.exportSuccess.set(null);
+
+    this.statmenApi.exportSigeLocaux(this.anneeScol())
+      .pipe(finalize(() => this.exportingSigeLocaux.set(false)))
+      .subscribe({
+        next: (blob) => {
+          const url = URL.createObjectURL(blob);
+          const a = document.createElement('a');
+          a.href = url;
+          a.download = `SIGE_Locaux_Infrastructures_${this.anneeScol()}.xlsx`;
+          a.click();
+          URL.revokeObjectURL(url);
+          this.exportSuccess.set('Export SIGE Locaux & Infrastructures généré.');
+        },
+        error: () => this.exportError.set("Impossible d'exporter le fichier SIGE Locaux & Infrastructures."),
+      });
+  }
+
   schoolTypeLabel(type?: TypeEtablissement | string): string {
     const labels: Record<string, string> = {
       prescolaire: 'Préscolaire',
       maternelle: 'Maternelle',
+      maternelle_primaire: 'Maternelle + primaire',
       primaire: 'Primaire',
       college: 'Collège',
       lycee: 'Lycée',

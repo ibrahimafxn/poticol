@@ -182,6 +182,7 @@
     "progressionLabel": "Progression :",
     "aucunAcquisEnfant": "Aucun acquis enregistré pour l'instant.",
     "aucunEnfant": "Aucun enfant associé à votre compte.",
+    "uniquementMaternelle": "Les acquis ne concernent que la maternelle (TPS → GS). Pour les autres niveaux, consultez les bulletins trimestriels.",
     "supprimerTitre": "Supprimer la compétence",
     "supprime": "Compétence supprimée.",
     "erreurSuppression": "Erreur lors de la suppression.",
@@ -333,7 +334,10 @@
     "aucunResultatTitre": "Aucun résultat",
     "aucunResultatSub": "Modifiez vos critères de recherche.",
     "dossier": "Dossier",
-    "ecrireA": "Écrire à"
+    "ecrireA": "Écrire à",
+    "changerPhoto": "Changer la photo",
+    "photoTropGrande": "Image trop grande (5 Mo max)",
+    "photoErreur": "Échec du téléversement de la photo"
   },
   "dashboard": {
     "title": "Tableau de bord",
@@ -369,6 +373,11 @@
     "vendredi": "Vendredi",
     "addCreneau": "Ajouter un créneau",
     "matiere": "Matière",
+    "enseignant": "Enseignant",
+    "enseignantOpt": "Enseignant (optionnel)",
+    "aucunEnseignant": "Non assigné",
+    "classe": "Classe",
+    "profPrincipal": "Professeur principal",
     "heureDebut": "Heure début",
     "heureFin": "Heure fin",
     "description": "Description",
@@ -384,7 +393,18 @@
     "aucunCreneau": "Aucun créneau pour cette classe. Cliquez sur + pour commencer.",
     "supprimerCreneau": "Supprimer le créneau",
     "erreurChargement": "Impossible de charger l'emploi du temps.",
-    "erreurSauvegarde": "Erreur lors de la sauvegarde."
+    "erreurSauvegarde": "Erreur lors de la sauvegarde.",
+    "conformiteTitle": "Conformité pédagogique",
+    "conformiteSubtitle": "Vérifie la répartition MENA 45/35/20 et la présence de dictée / animation lecture.",
+    "conforme": "Conforme",
+    "nonConforme": "À corriger",
+    "objectif": "Objectif",
+    "dictee": "Dictée classique",
+    "requise": "Requise",
+    "nonRequise": "Non requise",
+    "presenceOk": "Présence confirmée",
+    "presenceMissing": "Pas encore programmée",
+    "animationLecture": "Animation lecture"
   },
   "eleves": {
     "title": "Liste des élèves",

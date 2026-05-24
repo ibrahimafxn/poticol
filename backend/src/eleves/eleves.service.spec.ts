@@ -1,6 +1,6 @@
 import { Test, TestingModule } from '@nestjs/testing';
 import { getModelToken } from '@nestjs/mongoose';
-import { NotFoundException, ForbiddenException } from '@nestjs/common';
+import { BadRequestException, NotFoundException, ForbiddenException } from '@nestjs/common';
 import { Types } from 'mongoose';
 import { ElevesService } from './eleves.service';
 import { Eleve } from './eleve.schema';
@@ -25,6 +25,8 @@ const mockEleve = {
 
 const mockUploadService = {
   getSignedUrl: jest.fn().mockResolvedValue('https://minio/signed-url'),
+  uploadFile:   jest.fn().mockResolvedValue(undefined),
+  deletePhoto:  jest.fn().mockResolvedValue(undefined),
 };
 
 const mockSectionAccess = {
@@ -158,7 +160,10 @@ describe('ElevesService', () => {
         exec:   jest.fn().mockResolvedValue(mockEleve),
       });
       mockEleveModel.findByIdAndUpdate.mockReturnValue({ lean: () => ({ exec: () => updated }) });
-      const result = await service.update(mockEleveId, { prenom: 'Nouveau' }, mockEcoleId);
+      const result = await service.update(
+        mockEleveId, { prenom: 'Nouveau' }, mockEcoleId,
+        { userId: mockUserId, roles: [Role.DIRECTEUR] },
+      );
       expect(result.prenom).toBe('Nouveau');
     });
 
@@ -168,7 +173,9 @@ describe('ElevesService', () => {
         lean:   jest.fn().mockReturnThis(),
         exec:   jest.fn().mockResolvedValue(null),
       });
-      await expect(service.update(mockEleveId, {}, mockEcoleId)).rejects.toThrow(NotFoundException);
+      await expect(
+        service.update(mockEleveId, {}, mockEcoleId, { userId: mockUserId, roles: [Role.DIRECTEUR] }),
+      ).rejects.toThrow(NotFoundException);
     });
 
     it('lève ForbiddenException si ecoleId ne correspond pas', async () => {
@@ -178,7 +185,9 @@ describe('ElevesService', () => {
         lean:   jest.fn().mockReturnThis(),
         exec:   jest.fn().mockResolvedValue({ ...mockEleve, ecoleId: { toString: () => autreEcole } }),
       });
-      await expect(service.update(mockEleveId, {}, mockEcoleId)).rejects.toThrow(ForbiddenException);
+      await expect(
+        service.update(mockEleveId, {}, mockEcoleId, { userId: mockUserId, roles: [Role.DIRECTEUR] }),
+      ).rejects.toThrow(ForbiddenException);
     });
   });
 
@@ -204,6 +213,60 @@ describe('ElevesService', () => {
         exec:   jest.fn().mockResolvedValue(null),
       });
       await expect(service.archive(mockEleveId, mockEcoleId)).rejects.toThrow(NotFoundException);
+    });
+  });
+
+  // ── uploadPhotoEleve ─────────────────────────────────────────────────────
+
+  describe('uploadPhotoEleve', () => {
+    const photoFile = {
+      buffer:   Buffer.from('photo'),
+      mimetype: 'image/jpeg',
+    } as Express.Multer.File;
+
+    it('remplace la photo si le consentement image est actif', async () => {
+      const doc = {
+        ...mockEleve,
+        consentementImage: { accord: true, dateRetrait: null },
+        photoMinioPath:    'old/photo.jpeg',
+        save:              jest.fn().mockResolvedValue(undefined),
+        toObject:          jest.fn(function (this: Record<string, unknown>) { return { ...this }; }),
+      };
+      mockEleveModel.findById.mockReturnValue({ exec: () => doc });
+
+      const result = await service.uploadPhotoEleve(
+        mockEleveId,
+        photoFile,
+        mockEcoleId,
+        { userId: mockUserId, roles: [Role.DIRECTEUR] },
+      );
+
+      expect(mockUploadService.deletePhoto).toHaveBeenCalledWith('old/photo.jpeg');
+      expect(mockUploadService.uploadFile).toHaveBeenCalledWith(
+        expect.stringMatching(new RegExp(`${mockEcoleId}/eleves/${mockEleveId}/profil-\\d+\\.jpeg`)),
+        photoFile.buffer,
+        'image/jpeg',
+      );
+      expect(doc.save).toHaveBeenCalled();
+      expect(result.photoUrl).toBe('https://minio/signed-url');
+    });
+
+    it('refuse la photo sans consentement image actif', async () => {
+      const doc = {
+        ...mockEleve,
+        consentementImage: null,
+        save:              jest.fn(),
+      };
+      mockEleveModel.findById.mockReturnValue({ exec: () => doc });
+
+      await expect(service.uploadPhotoEleve(
+        mockEleveId,
+        photoFile,
+        mockEcoleId,
+        { userId: mockUserId, roles: [Role.DIRECTEUR] },
+      )).rejects.toThrow(BadRequestException);
+
+      expect(mockUploadService.uploadFile).not.toHaveBeenCalled();
     });
   });
 });

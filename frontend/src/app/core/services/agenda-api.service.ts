@@ -32,6 +32,8 @@ export interface Evenement {
   type: TypeEvenement;
   destinataires: Destinataires;
   sectionId?: string | null;
+  coverMinioPath?: string | null;
+  coverUrl?: string | null;
   creePar: string;
   visibleParents: boolean;
 }
@@ -46,6 +48,12 @@ export interface CreateEvenementDto {
   destinataires: Destinataires;
   sectionId?: string;
   visibleParents: boolean;
+  coverMinioPath?: string;
+}
+
+export interface AgendaCoverUpload {
+  coverMinioPath: string;
+  coverUrl: string | null;
 }
 
 @Injectable({ providedIn: 'root' })
@@ -62,6 +70,12 @@ export class AgendaApiService {
 
   create(dto: CreateEvenementDto) {
     return this.http.post<Evenement>(this.base, dto);
+  }
+
+  uploadCover(photo: File) {
+    const formData = new FormData();
+    formData.append('photo', photo);
+    return this.http.post<AgendaCoverUpload>(`${this.base}/cover`, formData);
   }
 
   update(id: string, dto: Partial<CreateEvenementDto>) {

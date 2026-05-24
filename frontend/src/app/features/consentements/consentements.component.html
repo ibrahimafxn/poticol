@@ -1,76 +1,103 @@
-<div class="consentements-page">
+<div class="page-container np-page consentements-page">
+  <header class="np-appbar">
+    <div class="np-appbar__row">
+      <button type="button" class="np-appbar__back" (click)="goBack()">Retour</button>
+      <h1 class="np-appbar__title">Consentements</h1>
+      <span class="np-appbar__action"></span>
+    </div>
+  </header>
 
-  <div class="cs-header">
-    <a routerLink="/parent-dashboard" class="back-link">← {{ ts.t('nav.monEspace') }}</a>
-    <h1>🔐 {{ ts.t('nav.consentements') }}</h1>
-    <p class="cs-subtitle">{{ ts.t('consentements.subtitle') }}</p>
+  <div class="np-large-title">
+    <h1>{{ ts.t('nav.consentements') }}</h1>
+    <p>{{ ts.t('consentements.subtitle') }}</p>
   </div>
 
-  @if (loading()) { <p class="loading">{{ ts.t('common.loading') }}</p> }
+  @if (loading()) { <p class="np-loading">{{ ts.t('common.loading') }}</p> }
 
   @if (exportMsg()) {
-    <div class="cs-msg">{{ exportMsg() }}</div>
+    <div class="np-section">
+      <div class="np-card cs-msg">{{ exportMsg() }}</div>
+    </div>
   }
 
   @for (row of rows(); track row.enfant._id) {
-    <div class="cs-card">
 
-      <!-- En-tête enfant -->
-      <div class="cs-card-header">
-        <div class="cs-avatar">
-          {{ row.enfant.prenom[0] }}{{ row.enfant.nom[0] }}
-        </div>
-        <div>
-          <strong class="cs-name">{{ row.enfant.prenom }} {{ row.enfant.nom }}</strong>
-          <span class="cs-genre">{{ row.enfant.genre === 'Fille' ? '👧' : '👦' }}</span>
+    <!-- Identité enfant -->
+    <section class="np-section">
+      <div class="np-list">
+        <div class="np-row">
+          <span class="cs-avatar">{{ row.enfant.prenom[0] }}{{ row.enfant.nom[0] }}</span>
+          <div class="np-row__body">
+            <span class="np-row__title">{{ row.enfant.prenom }} {{ row.enfant.nom }}</span>
+            <span class="np-row__subtitle">{{ row.enfant.genre === 'Fille' ? 'Fille' : 'Garçon' }}</span>
+          </div>
         </div>
       </div>
+    </section>
 
-      <!-- Consentement image -->
-      <div class="cs-section">
-        <h3 class="cs-section-title">📸 {{ ts.t('consentements.droit') }}</h3>
-        @if (row.consent === null) {
-          <div class="cs-status cs-status--none">
-            <span>⚪ {{ ts.t('consentements.aucun') }}</span>
-            <p class="cs-note">{{ ts.t('consentements.contactEcole') }}</p>
-          </div>
-        } @else {
-          <div class="cs-status" [class.cs-status--ok]="row.consent.accord && !row.consent.dateRetrait"
-                                  [class.cs-status--refuse]="!row.consent.accord || !!row.consent.dateRetrait">
-            @if (row.consent.accord && !row.consent.dateRetrait) {
-              <span>✅ {{ ts.t('consentements.accorde') }}</span>
-            } @else if (row.consent.dateRetrait) {
-              <span>🚫 {{ ts.t('consentements.retire') }} {{ formatDate(row.consent.dateRetrait) }}</span>
-            } @else {
-              <span>❌ {{ ts.t('consentements.refuse') }}</span>
-            }
-            @if (row.consent.dateSignature) {
-              <p class="cs-note">{{ ts.t('consentements.signe') }} {{ formatDate(row.consent.dateSignature) }}</p>
-            }
-          </div>
-          <p class="cs-info">{{ ts.t('consentements.modifierInfo') }}</p>
-        }
+    <!-- Droit à l'image -->
+    <section class="np-section">
+      <div class="np-section__header">{{ ts.t('consentements.droit') }}</div>
+      <div class="np-list">
+        <div class="np-row">
+          @if (row.consent === null) {
+            <span class="np-row__icon np-row__icon--gray">○</span>
+            <div class="np-row__body">
+              <span class="np-row__title">{{ ts.t('consentements.aucun') }}</span>
+              <span class="np-row__subtitle">{{ ts.t('consentements.contactEcole') }}</span>
+            </div>
+          } @else if (row.consent.accord && !row.consent.dateRetrait) {
+            <span class="np-row__icon np-row__icon--green">✓</span>
+            <div class="np-row__body">
+              <span class="np-row__title">{{ ts.t('consentements.accorde') }}</span>
+              @if (row.consent.dateSignature) {
+                <span class="np-row__subtitle">{{ ts.t('consentements.signe') }} {{ formatDate(row.consent.dateSignature) }}</span>
+              }
+            </div>
+          } @else if (row.consent.dateRetrait) {
+            <span class="np-row__icon np-row__icon--orange">⏸</span>
+            <div class="np-row__body">
+              <span class="np-row__title">{{ ts.t('consentements.retire') }}</span>
+              <span class="np-row__subtitle">{{ formatDate(row.consent.dateRetrait) }}</span>
+            </div>
+          } @else {
+            <span class="np-row__icon np-row__icon--red">✕</span>
+            <div class="np-row__body">
+              <span class="np-row__title">{{ ts.t('consentements.refuse') }}</span>
+            </div>
+          }
+        </div>
       </div>
+      @if (row.consent !== null) {
+        <div class="np-section__footer">{{ ts.t('consentements.modifierInfo') }}</div>
+      }
+    </section>
 
-      <!-- Export RGPD -->
-      <div class="cs-section">
-        <h3 class="cs-section-title">📤 {{ ts.t('consentements.exportRGPD') }}</h3>
-        <p class="cs-info">{{ ts.t('consentements.exportInfo') }} {{ row.enfant.prenom }} {{ ts.t('consentements.exportInfoSuffix') }}</p>
-        <button class="cs-btn cs-btn--pdf" (click)="exportRGPDPdf(row.enfant._id, row.enfant.prenom)"
+    <!-- Export RGPD -->
+    <section class="np-section">
+      <div class="np-section__header">{{ ts.t('consentements.exportRGPD') }}</div>
+      <div class="np-list">
+        <button class="np-row np-row--centered"
+                (click)="exportRGPDPdf(row.enfant._id, row.enfant.prenom)"
                 [disabled]="exportingPdf() === row.enfant._id">
           @if (exportingPdf() === row.enfant._id) {
             {{ ts.t('common.generationEnCours') }}
           } @else {
-            📄 PDF — {{ row.enfant.prenom }}
+            Exporter PDF — {{ row.enfant.prenom }}
           }
         </button>
       </div>
+      <div class="np-section__footer">
+        {{ ts.t('consentements.exportInfo') }} {{ row.enfant.prenom }} {{ ts.t('consentements.exportInfoSuffix') }}
+      </div>
+    </section>
 
-    </div>
   }
 
   @if (!loading() && rows().length === 0) {
-    <p class="pd-empty">{{ ts.t('consentements.aucunEnfant') }}</p>
+    <div class="np-empty">
+      <div class="np-empty__icon">👤</div>
+      <p>{{ ts.t('consentements.aucunEnfant') }}</p>
+    </div>
   }
-
 </div>

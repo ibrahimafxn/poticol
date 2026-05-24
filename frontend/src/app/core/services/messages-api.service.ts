@@ -21,9 +21,20 @@ export interface Message {
 
 export interface SendMessageDto {
   ecoleId: string;
-  destinataireId: string;
+  destinataireId?: string;
+  destinataireIds?: string[];
   sujet: string;
   corps: string;
+}
+
+export interface MessageRecipient {
+  _id: string;
+  email: string;
+  nom: string | null;
+  prenom: string | null;
+  roles: string[];
+  reason: string;
+  channel: 'enseignant' | 'direction' | 'vie_scolaire' | 'general' | string;
 }
 
 @Injectable({ providedIn: 'root' })
@@ -44,6 +55,10 @@ export class MessagesApiService {
   countUnread(ecoleId: string) {
     const params = new HttpParams().set('ecoleId', ecoleId);
     return this.http.get<{ nonLus: number }>(`${this.base}/non-lus`, { params });
+  }
+
+  getAllowedRecipients() {
+    return this.http.get<MessageRecipient[]>(`${this.base}/destinataires`);
   }
 
   send(dto: SendMessageDto) {

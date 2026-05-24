@@ -1,5 +1,5 @@
 import { Component, OnInit, computed, inject, signal } from '@angular/core';
-import { CommonModule } from '@angular/common';
+import { CommonModule, Location } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { finalize, forkJoin } from 'rxjs';
 import { FraisApiService, Frais } from '../../core/services/frais-api.service';
@@ -28,6 +28,9 @@ export class MesPaiementsComponent implements OnInit {
   private elevesApi = inject(ElevesApiService);
   private paiementsMobile = inject(PaiementsMobileApiService);
   private auth      = inject(AuthService);
+  private location  = inject(Location);
+
+  goBack(): void { this.location.back(); }
   private confirm   = inject(ConfirmService);
 
   readonly statutLabel = STATUT_LABEL;
@@ -150,9 +153,9 @@ export class MesPaiementsComponent implements OnInit {
   }
 
   statutBadge(s: string): string {
-    return s === 'success' ? 'badge-success'
-         : s === 'pending' ? 'badge-pending'
-         : 'badge-danger';
+    return s === 'success' ? 'np-badge--green'
+         : s === 'pending' ? 'np-badge--orange'
+         : 'np-badge--red';
   }
 
   eleveLabel(eleveId: string): string {

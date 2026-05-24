@@ -3,8 +3,11 @@ import { HttpErrorResponse } from '@angular/common/http';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { FormsModule } from '@angular/forms';
 import { CommonModule } from '@angular/common';
+import { finalize } from 'rxjs';
 import { AuthService } from '../../../core/auth/auth.service';
 import { TranslationService } from '../../../core/services/translation.service';
+import { SchoolLoginBranding, SchoolsApiService } from '../../../core/services/schools-api.service';
+import { PwaBrandingService } from '../../../core/services/pwa-branding.service';
 
 @Component({
   selector: 'app-login',
@@ -17,6 +20,8 @@ export class LoginComponent {
   private auth = inject(AuthService);
   private router = inject(Router);
   private route = inject(ActivatedRoute);
+  private schoolsApi = inject(SchoolsApiService);
+  private pwaBranding = inject(PwaBrandingService);
   readonly ts    = inject(TranslationService);
 
   email = signal('');
@@ -25,7 +30,17 @@ export class LoginComponent {
   error = signal<string | null>(null);
   showPassword = signal(false);
   audience = signal<'institution' | 'family'>(this.readAudienceFromRoute());
+  schoolBranding = signal<SchoolLoginBranding | null>(null);
+  brandingLoading = signal(false);
   readonly audienceIsFamily = computed(() => this.audience() === 'family');
+  readonly schoolId = this.route.snapshot.paramMap.get('schoolId');
+  readonly isSchoolLogin = computed(() => !!this.schoolBranding() || !!this.schoolId);
+  readonly isMinistryLogin = computed(() => !this.isSchoolLogin());
+  readonly loginPageClass = computed(() => this.isSchoolLogin() ? 'school' : 'platform');
+
+  constructor() {
+    this.loadSchoolBranding();
+  }
 
   setAudience(audience: 'institution' | 'family'): void {
     this.audience.set(audience);
@@ -41,13 +56,57 @@ export class LoginComponent {
     return this.audienceIsFamily() ? `login.family.${key}` : `login.${key}`;
   }
 
+  displayName(): string {
+    if (this.schoolBranding()?.nom) return this.schoolBranding()!.nom;
+    return this.isSchoolLogin() ? 'Portail école' : this.ts.t('login.schoolName');
+  }
+
+  displayKicker(): string {
+    return this.isSchoolLogin()
+      ? 'Portail école'
+      : 'Portail ministère / supervision';
+  }
+
+  displaySubtext(): string {
+    if (this.isSchoolLogin()) {
+      const branding = this.schoolBranding();
+      return branding?.ville ? branding.ville : 'Connexion dédiée établissement';
+    }
+    return 'Accès réservé aux comptes plateforme, inspection, DRENA, IEPP et pilotage national.';
+  }
+
+  formTitle(): string {
+    if (!this.isSchoolLogin()) return this.ts.t('login.titre');
+    return this.audienceIsFamily() ? 'Connexion famille' : 'Connexion équipe école';
+  }
+
+  formNote(): string {
+    if (!this.isSchoolLogin()) return this.ts.t(this.contentKey('formNote'));
+    return this.audienceIsFamily()
+      ? 'Accédez aux informations et échanges liés à votre enfant.'
+      : 'Connectez-vous avec votre compte direction, administration ou enseignant.';
+  }
+
+  visualImageUrl(): string {
+    return this.schoolBranding()?.loginMarketingUrl ?? 'assets/images/login-school-marketing.jpg';
+  }
+
+  logoUrl(): string {
+    return this.schoolBranding()?.logoUrl ?? 'assets/icons/doniso-symbol.svg';
+  }
+
+  schoolLogoBackground(): string {
+    const logo = this.schoolBranding()?.logoUrl;
+    return logo ? `url("${logo}")` : 'none';
+  }
+
   onSubmit() {
     if (!this.email() || !this.password()) return;
 
     this.loading.set(true);
     this.error.set(null);
 
-    this.auth.login(this.email(), this.password()).subscribe({
+    this.auth.login(this.email(), this.password(), this.loginContext()).subscribe({
       next: () => void this.router.navigate([this.landingRouteForUser()]),
       error: (err: unknown) => {
         this.error.set(this.getErrorMessage(err));
@@ -57,18 +116,26 @@ export class LoginComponent {
   }
 
   /**
-   * Choisit la route de destination après login en fonction du rôle :
-   *  - SUPER_ADMIN       → console concepteur (multi-tenant)
-   *  - SUPERVISEUR_MENA  → espace ministère (Pilotage National)
-   *  - SUPERVISEUR_IEPP/DRENA → espace pilotage territorial
-   *  - Autres → /eleves (espace école standard)
+   * Choisit la route de destination après login en fonction du rôle.
+   * Aligné sur `landingRouteForCurrentUser` du rolesGuard : un PARENT
+   * arrive sur son tableau de bord familial, pas sur le listing
+   * administratif /eleves (qui renvoie 403 à l'API pour ce rôle).
    */
   private landingRouteForUser(): string {
     if (this.auth.hasRole('SUPER_ADMIN'))       return '/supervision';
     if (this.auth.hasRole('SUPERVISEUR_MENA'))  return '/pilotage-national';
     if (this.auth.hasRole('SUPERVISEUR_IEPP'))  return '/pilotage-territorial';
     if (this.auth.hasRole('SUPERVISEUR_DRENA')) return '/pilotage-territorial';
+    if (this.auth.hasRole('DIRECTEUR') || this.auth.hasRole('ADMIN')) return '/eleves';
+    if (this.auth.hasRole('ENSEIGNANT') || this.auth.hasRole('ATSEM')) return '/tableau-de-bord-enseignant';
+    if (this.auth.hasRole('PARENT'))            return '/parent/dashboard';
     return '/eleves';
+  }
+
+  private loginContext(): { portal: 'ministere' | 'ecole'; schoolId?: string; audience?: 'institution' | 'family' } {
+    return this.schoolId
+      ? { portal: 'ecole', schoolId: this.schoolId, audience: this.audience() }
+      : { portal: 'ministere' };
   }
 
   private getErrorMessage(err: unknown): string {
@@ -170,5 +237,19 @@ export class LoginComponent {
       return 'family';
     }
     return 'institution';
+  }
+
+  private loadSchoolBranding(): void {
+    if (!this.schoolId) return;
+    this.brandingLoading.set(true);
+    this.schoolsApi.getPublicLoginBranding(this.schoolId)
+      .pipe(finalize(() => this.brandingLoading.set(false)))
+      .subscribe({
+        next: (branding) => {
+          this.schoolBranding.set(branding);
+          this.pwaBranding.applySchoolBranding(this.schoolId!, branding);
+        },
+        error: () => this.schoolBranding.set(null),
+      });
   }
 }

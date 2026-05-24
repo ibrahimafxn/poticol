@@ -6,6 +6,13 @@ import { Eleve, EleveDocument } from '../eleves/eleve.schema';
 import { UpsertAcquisDto } from './dto/upsert-acquis.dto';
 import { NotificationsService } from '../notifications/notifications.service';
 import { TypeNotification } from '../notifications/notification.schema';
+import { SectionAccessService } from '../sections/section-access.service';
+import { Role } from '../common/enums/roles.enum';
+
+interface RequestUser {
+  userId: string;
+  roles: string[];
+}
 
 @Injectable()
 export class AcquisService {
@@ -13,49 +20,74 @@ export class AcquisService {
     @InjectModel(Acquis.name) private acquisModel: Model<AcquisDocument>,
     @InjectModel(Eleve.name)  private eleveModel:  Model<EleveDocument>,
     private notifService: NotificationsService,
+    private sectionAccess: SectionAccessService,
   ) {}
 
-  async remove(id: string, ecoleId?: string) {
-    if (ecoleId) {
-      const acquis = await this.acquisModel.findById(id).select('ecoleId').lean().exec();
-      if (!acquis) throw new NotFoundException('Acquis introuvable');
-      if (acquis.ecoleId.toString() !== ecoleId) {
-        throw new ForbiddenException('Accès refusé : école non autorisée');
+  /**
+   * Vérifie que l'appelant peut accéder aux acquis d'un élève :
+   * bonne école, périmètre parent, périmètre section enseignant.
+   */
+  private async assertAccesEleve(
+    eleveId: string,
+    ecoleId: string,
+    user: RequestUser,
+  ): Promise<void> {
+    const eleve = await this.eleveModel
+      .findById(eleveId)
+      .select('ecoleId sectionId parentIds')
+      .lean()
+      .exec();
+    if (!eleve) throw new NotFoundException('Élève introuvable');
+    if (eleve.ecoleId.toString() !== ecoleId) {
+      throw new ForbiddenException('Accès refusé : école non autorisée');
+    }
+    if (user.roles.includes(Role.PARENT)) {
+      const owned = (eleve.parentIds ?? []).some((p) => p.toString() === user.userId);
+      if (!owned) throw new ForbiddenException('Accès refusé : élève hors périmètre parent');
+    }
+    const sectionIds = await this.sectionAccess.getSectionIdsForUser(
+      user.userId, user.roles, ecoleId,
+    );
+    if (sectionIds !== null) {
+      const sid = eleve.sectionId?.toString();
+      if (!sid || !sectionIds.includes(sid)) {
+        throw new ForbiddenException('Accès refusé : élève hors de votre périmètre de section');
       }
     }
+  }
+
+  async remove(id: string, ecoleId: string, user: RequestUser) {
+    const acquis = await this.acquisModel.findById(id).select('ecoleId eleveId').lean().exec();
+    if (!acquis) throw new NotFoundException('Acquis introuvable');
+    if (acquis.ecoleId.toString() !== ecoleId) {
+      throw new ForbiddenException('Accès refusé : école non autorisée');
+    }
+    await this.assertAccesEleve(acquis.eleveId.toString(), ecoleId, user);
     await this.acquisModel.findByIdAndDelete(id).exec();
     return { deleted: true };
   }
 
-  async findByEleve(eleveId: string, periode?: string, parentId?: string, ecoleId?: string) {
-    // Vérification école : l'élève doit appartenir à l'école du token
-    if (ecoleId) {
-      const eleve = await this.eleveModel
-        .findById(eleveId).select('ecoleId').lean().exec();
-      if (!eleve) throw new NotFoundException('Élève introuvable');
-      if (eleve.ecoleId.toString() !== ecoleId) {
-        throw new ForbiddenException('Accès refusé : école non autorisée');
-      }
-    }
-    if (parentId) {
-      const eleve = await this.eleveModel
-        .findOne({ _id: new Types.ObjectId(eleveId), parentIds: new Types.ObjectId(parentId) })
-        .select('_id').lean().exec();
-      if (!eleve) throw new ForbiddenException('Accès refusé à cet élève');
-    }
-    const filter: Record<string, unknown> = { eleveId: new Types.ObjectId(eleveId) };
+  async findByEleve(eleveId: string, ecoleId: string, user: RequestUser, periode?: string) {
+    await this.assertAccesEleve(eleveId, ecoleId, user);
+    const filter: Record<string, unknown> = {
+      ecoleId: new Types.ObjectId(ecoleId),
+      eleveId: new Types.ObjectId(eleveId),
+    };
     if (periode) filter.periode = periode;
     return this.acquisModel.find(filter).sort({ domaine: 1, competence: 1 }).lean().exec();
   }
 
-  async upsert(dto: UpsertAcquisDto, saisiPar: string) {
+  async upsert(dto: UpsertAcquisDto, user: RequestUser) {
+    // L'élève doit appartenir à l'école et au périmètre section de l'enseignant.
+    await this.assertAccesEleve(dto.eleveId, dto.ecoleId, user);
+
     const setFields: Record<string, unknown> = {
       ecoleId:     new Types.ObjectId(dto.ecoleId),
       eleveId:     new Types.ObjectId(dto.eleveId),
       competence:  dto.competence,
       niveau:      dto.niveau,
       commentaire: dto.commentaire ?? null,
-      saisiPar,
+      saisiPar:    user.userId,
       periode:     dto.periode,
     };
     // Ne mettre à jour le domaine que s'il est explicitement fourni,
@@ -64,6 +96,7 @@ export class AcquisService {
 
     const result = await this.acquisModel.findOneAndUpdate(
       {
+        ecoleId:     new Types.ObjectId(dto.ecoleId),
         eleveId:    new Types.ObjectId(dto.eleveId),
         competence: dto.competence,
         periode:    dto.periode,
@@ -102,6 +135,7 @@ export class AcquisService {
     const ops = entries.map((e) => ({
       updateOne: {
         filter: {
+          ecoleId: new Types.ObjectId(ecoleId),
           eleveId: new Types.ObjectId(eleveId),
           competence: e.libelle,
           periode,
@@ -145,14 +179,29 @@ export class AcquisService {
     return { fixed: ops.length };
   }
 
-  async getSyntheseSection(ecoleId: string, periode: string, sectionId?: string) {
+  async getSyntheseSection(
+    ecoleId: string,
+    periode: string,
+    user: RequestUser,
+    sectionId?: string,
+  ) {
     const ecoleObjId = new Types.ObjectId(ecoleId);
+    const emptyResult = { eleves: [], totaux: { acquis: 0, enCours: 0, nonEvalue: 0, total: 0 } };
 
-    // 1. Elèves actifs (filtrés par section si fournie)
+    // ENSEIGNANT/ATSEM : restreint à leurs sections ; une section demandée
+    // doit leur appartenir (sinon ForbiddenException).
+    const allowedSectionIds = await this.sectionAccess.resolveAllowedSections(
+      user.userId, user.roles, ecoleId, sectionId,
+    );
+
+    // 1. Elèves actifs (filtrés par section selon le périmètre)
     const eleveFilter: Record<string, unknown> = { ecoleId: ecoleObjId, actif: true };
-    if (sectionId) eleveFilter.sectionId = new Types.ObjectId(sectionId);
+    if (allowedSectionIds !== null) {
+      if (allowedSectionIds.length === 0) return emptyResult;
+      eleveFilter.sectionId = { $in: allowedSectionIds.map((id) => new Types.ObjectId(id)) };
+    }
     const eleves = await this.eleveModel.find(eleveFilter).select('_id prenom nom sectionId').lean().exec();
-    if (eleves.length === 0) return { eleves: [], totaux: { acquis: 0, enCours: 0, nonEvalue: 0, total: 0 } };
+    if (eleves.length === 0) return emptyResult;
 
     const eleveIds = eleves.map((e) => e._id);
 
@@ -206,15 +255,8 @@ export class AcquisService {
     }).exec();
   }
 
-  async getSynthese(eleveId: string, periode: string, ecoleId?: string) {
-    if (ecoleId) {
-      const eleve = await this.eleveModel
-        .findById(eleveId).select('ecoleId').lean().exec();
-      if (!eleve) throw new NotFoundException('Élève introuvable');
-      if (eleve.ecoleId.toString() !== ecoleId) {
-        throw new ForbiddenException('Accès refusé : école non autorisée');
-      }
-    }
+  async getSynthese(eleveId: string, periode: string, ecoleId: string, user: RequestUser) {
+    await this.assertAccesEleve(eleveId, ecoleId, user);
     const items = await this.acquisModel
       .find({ eleveId: new Types.ObjectId(eleveId), periode })
       .lean()

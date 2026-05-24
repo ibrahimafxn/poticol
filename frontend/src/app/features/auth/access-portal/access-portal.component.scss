@@ -1,0 +1,453 @@
+:host {
+  display: block;
+  min-height: 100vh;
+  background: #f7f8fa;
+  /* Garde-fou anti-débordement horizontal en webview Capacitor */
+  width: 100%;
+  max-width: 100vw;
+  overflow-x: hidden;
+}
+
+.access-portal {
+  min-height: 100vh;
+  width: 100%;
+  max-width: 100%;
+  margin: 0 auto;
+  padding: calc(1.25rem + env(safe-area-inset-top)) .9rem calc(2rem + env(safe-area-inset-bottom));
+  display: grid;
+  gap: 1.25rem;
+  align-content: start;
+  box-sizing: border-box;
+}
+
+/* ── En-tête ─────────────────────────────── */
+.access-head {
+  text-align: center;
+  display: grid;
+  justify-items: center;
+  gap: .5rem;
+}
+
+.access-head__logo {
+  width: 56px;
+  height: 56px;
+  border-radius: 14px;
+  background: #fff;
+  border: 1px solid #e5e7eb;
+  padding: 8px;
+  margin-bottom: .25rem;
+}
+
+.access-head h1 {
+  margin: 0;
+  font-size: 1.4rem;
+  font-weight: 800;
+  color: #102542;
+  line-height: 1.2;
+  max-width: 100%;
+  overflow-wrap: anywhere;
+}
+
+.access-head p {
+  margin: 0;
+  color: #5f6e80;
+  font-size: .92rem;
+  line-height: 1.45;
+  max-width: 28rem;
+  overflow-wrap: anywhere;
+}
+
+/* ── Choix ───────────────────────────────── */
+.access-choices {
+  display: grid;
+  gap: .85rem;
+}
+
+.access-choice {
+  width: 100%;
+  max-width: 100%;
+  min-width: 0;
+  box-sizing: border-box;
+  display: flex;
+  align-items: flex-start;
+  gap: .8rem;
+  padding: .85rem;
+  border: 1px solid #e5e7eb;
+  border-radius: 14px;
+  background: #fff;
+  text-align: left;
+  -webkit-tap-highlight-color: transparent;
+  transition: border-color .15s, box-shadow .15s, transform .12s;
+}
+
+button.access-choice {
+  cursor: pointer;
+
+  &:hover {
+    border-color: #1d4ed8;
+    box-shadow: 0 4px 14px rgba(29, 78, 216, .08);
+  }
+
+  &:active {
+    transform: scale(.98);
+  }
+}
+
+.access-choice__icon {
+  flex-shrink: 0;
+  width: 44px;
+  height: 44px;
+  border-radius: 12px;
+  background: #f3f4f6;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 1.4rem;
+}
+
+.access-choice--ministry .access-choice__icon {
+  background: #dbeafe;
+}
+
+.access-choice--school .access-choice__icon {
+  background: #ede9fe;
+}
+
+/* ─────────────────────────────────────────────
+ * MINISTÈRE — variante institutionnelle
+ *   • Bandeau drapeau Côte d'Ivoire en accent gauche
+ *   • Sceau Doniso/MENA dans un médaillon rond
+ *   • Chips d'audiences (MENA/DRENA/IEPP/SaaS)
+ *   • CTA explicite « Ouvrir le portail » au lieu d'un simple chevron
+ * ─────────────────────────────────────────── */
+.access-choice--ministry {
+  position: relative;
+  padding: 1rem 1rem 1rem 1.15rem;
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  width: 100%;
+  max-width: 100%;
+  min-width: 0;
+  box-sizing: border-box;
+  background: linear-gradient(180deg, #ffffff 0%, #f7faff 100%);
+  border-color: #d6e4ff;
+  overflow: hidden;
+
+  &:hover {
+    border-color: #1d4ed8;
+    box-shadow: 0 6px 18px rgba(29, 78, 216, .1);
+  }
+}
+
+/* Bandeau drapeau vertical à gauche */
+.access-choice__flag {
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: 5px;
+  display: grid;
+  grid-template-rows: 1fr 1fr 1fr;
+
+  span {
+    display: block;
+
+    &:nth-child(1) { background: #f58220; } /* orange */
+    &:nth-child(2) { background: #ffffff; }
+    &:nth-child(3) { background: #0c7a43; } /* vert */
+  }
+}
+
+.access-choice__main {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: .65rem;
+  width: 100%;
+  min-width: 0;
+  max-width: 100%;
+}
+
+.access-choice__main > * {
+  min-width: 0;
+  max-width: 100%;
+}
+
+.access-choice__head {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: center;
+  gap: .65rem;
+  min-width: 0;
+  width: 100%;
+}
+
+.access-choice__crest {
+  flex: 0 0 auto;
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  background: #fff;
+  border: 2px solid #0c7a43;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: .35rem;
+  box-shadow: 0 4px 10px rgba(12, 122, 67, .15);
+
+  img {
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+  }
+}
+
+.access-choice__heading {
+  display: grid;
+  gap: .12rem;
+  min-width: 0;
+}
+
+.access-choice__kicker {
+  font-size: .65rem;
+  font-weight: 900;
+  letter-spacing: .08em;
+  text-transform: uppercase;
+  color: #f58220;
+}
+
+.access-choice__heading strong {
+  display: block;
+  font-size: 1.02rem;
+  font-weight: 800;
+  color: #102542;
+  line-height: 1.2;
+  overflow-wrap: anywhere;
+}
+
+.access-choice__desc {
+  display: block;
+  color: #475569;
+  font-size: .82rem;
+  line-height: 1.45;
+  overflow-wrap: anywhere;
+}
+
+.access-choice__tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: .3rem;
+}
+
+.access-tag {
+  display: inline-flex;
+  align-items: center;
+  min-height: 22px;
+  padding: 0 .55rem;
+  border-radius: 999px;
+  font-size: .68rem;
+  font-weight: 800;
+  letter-spacing: .03em;
+  background: #f1f5f9;
+  color: #475569;
+  white-space: nowrap;
+
+  &--green  { background: #dcfce7; color: #166534; }
+  &--orange { background: #ffedd5; color: #9a3412; }
+  &--blue   { background: #dbeafe; color: #1d4ed8; }
+  &--dark   { background: #102542; color: #fff; }
+}
+
+.access-choice__cta {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: .45rem;
+  min-height: 42px;
+  margin-top: .25rem;
+  padding: 0 1rem;
+  border-radius: 10px;
+  background: #102542;
+  color: #fff;
+  font-size: .9rem;
+  font-weight: 700;
+  letter-spacing: .01em;
+  transition: background .15s, transform .12s;
+
+  span {
+    transition: transform .2s ease;
+  }
+}
+
+.access-choice--ministry:hover .access-choice__cta {
+  background: #0c7a43;
+
+  span { transform: translateX(3px); }
+}
+
+.access-choice--ministry:active .access-choice__cta {
+  transform: scale(.99);
+}
+
+.access-choice__body {
+  flex: 1 1 0;
+  min-width: 0;
+  max-width: 100%;
+  display: grid;
+  gap: .3rem;
+}
+
+.access-choice__body strong {
+  display: block;
+  min-width: 0;
+  font-size: 1rem;
+  font-weight: 800;
+  color: #102542;
+  line-height: 1.2;
+  overflow-wrap: anywhere;
+  word-break: normal;
+}
+
+.access-choice__body small {
+  display: block;
+  min-width: 0;
+  color: #5f6e80;
+  font-size: .82rem;
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+  word-break: normal;
+}
+
+.access-choice__arrow {
+  flex-shrink: 0;
+  align-self: center;
+  font-size: 1.5rem;
+  color: #94a3b8;
+  font-weight: 700;
+}
+
+/* ── Recherche école ─────────────────────── */
+.access-search {
+  display: block;
+  margin-top: .35rem;
+}
+
+.access-search input {
+  width: 100%;
+  min-height: 44px;
+  border: 1px solid #d6dbe2;
+  border-radius: 10px;
+  padding: 0 .85rem;
+  font-size: 16px;
+  background: #fff;
+  color: #102542;
+  outline: none;
+  transition: border-color .15s, box-shadow .15s;
+
+  &:focus {
+    border-color: #6d28d9;
+    box-shadow: 0 0 0 3px rgba(109, 40, 217, .12);
+  }
+}
+
+.access-feedback {
+  margin-top: .5rem;
+  padding: .65rem .8rem;
+  border-radius: 10px;
+  background: #f8fafc;
+  border: 1px dashed #cbd5e1;
+  color: #475569;
+  font-size: .85rem;
+}
+
+.access-feedback--error {
+  background: #fef2f2;
+  border-style: solid;
+  border-color: #fecaca;
+  color: #b91c1c;
+}
+
+.access-results {
+  margin-top: .65rem;
+  display: grid;
+  gap: .55rem;
+}
+
+.access-result {
+  width: 100%;
+  padding: .65rem .75rem;
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  align-items: center;
+  gap: .65rem;
+  border: 1px solid #e5e7eb;
+  border-radius: 12px;
+  background: #fff;
+  text-align: left;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+  transition: border-color .15s, transform .12s;
+
+  &:hover {
+    border-color: #6d28d9;
+  }
+
+  &:active {
+    transform: scale(.98);
+  }
+}
+
+.access-result__logo {
+  width: 36px;
+  height: 36px;
+  border-radius: 8px;
+  object-fit: cover;
+  background: #fff;
+  border: 1px solid #e5e7eb;
+}
+
+.access-result__content {
+  min-width: 0;
+}
+
+.access-result__content strong,
+.access-result__content span {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.access-result__content strong {
+  font-size: .95rem;
+  font-weight: 700;
+  color: #102542;
+}
+
+.access-result__content span {
+  font-size: .8rem;
+  color: #64748b;
+  margin-top: .15rem;
+}
+
+.access-result__cta {
+  color: #6d28d9;
+  font-size: 1.4rem;
+  font-weight: 700;
+}
+
+/* ── Tablette / Desktop ≥ 720 px ─────────── */
+@media (min-width: 720px) {
+  .access-portal {
+    max-width: 36rem;
+    padding: 3rem 1.5rem;
+    gap: 1.75rem;
+  }
+
+  .access-head__logo {
+    width: 64px;
+    height: 64px;
+  }
+
+  .access-head h1 {
+    font-size: 1.65rem;
+  }
+}

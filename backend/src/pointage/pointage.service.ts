@@ -63,14 +63,22 @@ export class PointageService {
     ).exec();
   }
 
-  async getHistorique(ecoleId: string, dateDebut: string, dateFin: string, sectionId?: string) {
-    if (sectionId === 'NO_SECTION') return [];
-
+  async getHistorique(
+    ecoleId: string,
+    dateDebut: string,
+    dateFin: string,
+    sectionIds?: string[] | null,
+  ) {
     const filter: Record<string, unknown> = {
       ecoleId: new Types.ObjectId(ecoleId),
       date: { $gte: dateDebut, $lte: dateFin },
     };
-    if (sectionId) filter.sectionId = new Types.ObjectId(sectionId);
+    // sectionIds === null/undefined → aucune restriction (staff non-enseignant)
+    // sectionIds === []            → enseignant sans section → aucun résultat
+    if (sectionIds !== undefined && sectionIds !== null) {
+      if (sectionIds.length === 0) return [];
+      filter.sectionId = { $in: sectionIds.map((id) => new Types.ObjectId(id)) };
+    }
 
     const pointages = await this.pointageModel
       .find(filter)

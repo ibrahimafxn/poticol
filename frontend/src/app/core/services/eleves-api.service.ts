@@ -85,6 +85,12 @@ export class ElevesApiService {
     return this.http.patch<Eleve>(`${this.base}/${id}/cantine`, { inscrit });
   }
 
+  uploadPhoto(id: string, photo: File) {
+    const formData = new FormData();
+    formData.append('photo', photo);
+    return this.http.post<Eleve>(`${this.base}/${id}/photo`, formData);
+  }
+
   updateVulnerabilite(id: string, patch: Partial<Vulnerabilite>) {
     return this.http.patch<{ vulnerabilite: Vulnerabilite }>(
       `${this.base}/${id}/vulnerabilite`, patch,

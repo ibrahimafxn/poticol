@@ -1,7 +1,7 @@
 import { Injectable, NotFoundException } from '@nestjs/common';
 import { InjectModel } from '@nestjs/mongoose';
 import { Model, Types } from 'mongoose';
-import { Facility, FacilityDocument } from './facility.schema';
+import { Facility, FacilityDocument, TypeLocal, UsageLocal } from './facility.schema';
 import { CreateFacilityDto } from './dto/create-facility.dto';
 
 @Injectable()
@@ -12,11 +12,14 @@ export class FacilityService {
   ) {}
 
   async create(ecoleId: string, dto: CreateFacilityDto): Promise<FacilityDocument> {
+    const equipementsDetails = dto.equipementsDetails ?? this.detailsFromLegacyEquipment(dto.equipements);
     return this.facilityModel.create({
       ...dto,
       ecoleId:     new Types.ObjectId(ecoleId),
       etat:        dto.etat ?? 'bon',
-      equipements: dto.equipements ?? [],
+      usage:       dto.usage ?? this.inferUsage(dto.type),
+      equipements: dto.equipements ?? equipementsDetails.map((item) => item.nom),
+      equipementsDetails,
     });
   }
 
@@ -28,9 +31,25 @@ export class FacilityService {
   }
 
   async update(ecoleId: string, id: string, dto: Partial<CreateFacilityDto>): Promise<FacilityDocument> {
+    const equipementsDetails = dto.equipementsDetails ?? (dto.equipements ? this.detailsFromLegacyEquipment(dto.equipements) : undefined);
+    const patch = {
+      ...dto,
+      ...(dto.equipementsDetails
+        ? {
+            equipementsDetails,
+            equipements: equipementsDetails?.map((item) => item.nom),
+          }
+        : dto.equipements
+          ? {
+              equipementsDetails,
+              equipements: dto.equipements,
+            }
+          : {}),
+    };
+
     const doc = await this.facilityModel.findOneAndUpdate(
       { _id: new Types.ObjectId(id), ecoleId: new Types.ObjectId(ecoleId) },
-      { $set: dto },
+      { $set: patch },
       { returnDocument: 'after', new: true },
     );
     if (!doc) throw new NotFoundException('Local introuvable');
@@ -50,5 +69,24 @@ export class FacilityService {
       .find({ ecoleId: new Types.ObjectId(ecoleId), actif: true })
       .lean()
       .exec() as unknown as FacilityDocument[];
+  }
+
+  private inferUsage(type: TypeLocal): UsageLocal {
+    if (type === TypeLocal.SALLE_CLASSE || type === TypeLocal.BIBLIOTHEQUE || type === TypeLocal.SALLE_SPORT) {
+      return UsageLocal.PEDAGOGIQUE;
+    }
+    if (type === TypeLocal.BUREAU) {
+      return UsageLocal.ADMINISTRATIF;
+    }
+    if (type === TypeLocal.BLOC_SANITAIRE) {
+      return UsageLocal.SANITAIRE;
+    }
+    return UsageLocal.AUTRE;
+  }
+
+  private detailsFromLegacyEquipment(equipements?: string[]) {
+    return (equipements ?? [])
+      .filter((nom) => nom.trim().length > 0)
+      .map((nom) => ({ nom, quantite: 1, etat: 'bon' }));
   }
 }

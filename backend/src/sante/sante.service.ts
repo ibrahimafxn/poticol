@@ -4,19 +4,37 @@ import { Model } from 'mongoose';
 import { Eleve, EleveDocument } from '../eleves/eleve.schema';
 import { CryptoService } from '../crypto/crypto.service';
 import { UpdateSanteDto } from './dto/update-sante.dto';
+import { SectionAccessService } from '../sections/section-access.service';
 
 @Injectable()
 export class SanteService {
   constructor(
     @InjectModel(Eleve.name) private eleveModel: Model<EleveDocument>,
     private crypto: CryptoService,
+    private sectionAccess: SectionAccessService,
   ) {}
 
-  async getSante(eleveId: string, ecoleId?: string) {
+  async getSante(
+    eleveId: string,
+    ecoleId: string,
+    user: { userId: string; roles: string[] },
+  ) {
     const eleve = await this.eleveModel.findById(eleveId).lean().exec();
     if (!eleve) throw new NotFoundException('Élève introuvable');
-    if (ecoleId && eleve.ecoleId.toString() !== ecoleId) {
+    if (eleve.ecoleId.toString() !== ecoleId) {
       throw new ForbiddenException('Accès refusé : école non autorisée');
+    }
+
+    // ENSEIGNANT/ATSEM : la fiche santé n'est lisible que pour les élèves
+    // de leurs propres sections.
+    const sectionIds = await this.sectionAccess.getSectionIdsForUser(
+      user.userId, user.roles, ecoleId,
+    );
+    if (sectionIds !== null) {
+      const sid = eleve.sectionId?.toString();
+      if (!sid || !sectionIds.includes(sid)) {
+        throw new ForbiddenException('Accès refusé : élève hors de votre périmètre de section');
+      }
     }
 
     if (!eleve.sante) return null;

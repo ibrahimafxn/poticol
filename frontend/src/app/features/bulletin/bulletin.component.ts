@@ -1,7 +1,7 @@
 import { Component, inject, signal, computed, OnInit } from '@angular/core';
-import { CommonModule } from '@angular/common';
+import { CommonModule, Location } from '@angular/common';
 import { FormsModule } from '@angular/forms';
-import { ActivatedRoute, RouterLink } from '@angular/router';
+import { ActivatedRoute } from '@angular/router';
 import { forkJoin } from 'rxjs';
 import { finalize } from 'rxjs/operators';
 import { ElevesApiService, Eleve } from '../../core/services/eleves-api.service';
@@ -24,7 +24,7 @@ interface DomaineBlock {
 @Component({
   selector: 'app-bulletin',
   standalone: true,
-  imports: [CommonModule, RouterLink, FormsModule],
+  imports: [CommonModule, FormsModule],
   templateUrl: './bulletin.component.html',
   styleUrls: ['./bulletin.component.scss'],
 })
@@ -37,6 +37,9 @@ export class BulletinComponent implements OnInit {
   private appreciationsApi = inject(AppreciationsApiService);
   readonly auth           = inject(AuthService);
   readonly ts             = inject(TranslationService);
+  private location        = inject(Location);
+
+  goBack(): void { this.location.back(); }
 
   readonly ecoleId = this.auth.currentUser()?.ecoleId ?? '';
   readonly today   = new Date().toLocaleDateString('fr-FR', { day: 'numeric', month: 'long', year: 'numeric' });

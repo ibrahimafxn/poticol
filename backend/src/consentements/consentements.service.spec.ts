@@ -1,6 +1,14 @@
 import { NotFoundException, BadRequestException } from '@nestjs/common';
 import { ConsentsService } from './consentements.service';
 
+const ECOLE = 'ecole1';
+const USER = { userId: 'u1', roles: ['DIRECTEUR'] };
+
+/** SectionAccess factice — `null` = aucune restriction de section. */
+function makeSectionAccess() {
+  return { getSectionIdsForUser: jest.fn().mockResolvedValue(null) };
+}
+
 function makeUpload(deleteShouldFail = false) {
   return {
     deletePhoto: deleteShouldFail
@@ -9,12 +17,14 @@ function makeUpload(deleteShouldFail = false) {
   };
 }
 
+/** Mock supportant `findById().select().lean().exec()` ET `findById().exec()`. */
 function makeModel(doc: unknown) {
   const save = jest.fn().mockResolvedValue(undefined);
   const leanExec = jest.fn().mockResolvedValue(doc);
   const exec = jest.fn().mockResolvedValue(doc ? { ...(doc as object), save } : null);
   return {
     findById: jest.fn().mockReturnValue({
+      select: () => ({ lean: () => ({ exec: leanExec }) }),
       lean: () => ({ exec: leanExec }),
       exec,
     }),
@@ -23,6 +33,9 @@ function makeModel(doc: unknown) {
 
 const eleveBase = {
   _id: '1',
+  ecoleId: ECOLE,
+  sectionId: undefined as unknown,
+  parentIds: [] as unknown[],
   photoMinioPath: 'ecole1/eleve1/photo.jpg',
   consentementImage: null as unknown,
 };
@@ -30,19 +43,27 @@ const eleveBase = {
 describe('ConsentsService', () => {
   describe('getConsentement', () => {
     it('lève NotFoundException si élève inexistant', async () => {
-      const service = new ConsentsService(makeModel(null) as never, makeUpload() as never);
-      await expect(service.getConsentement('x')).rejects.toThrow(NotFoundException);
+      const service = new ConsentsService(makeModel(null) as never, makeUpload() as never, makeSectionAccess() as never);
+      await expect(service.getConsentement('x', ECOLE, USER)).rejects.toThrow(NotFoundException);
     });
 
     it('retourne null si aucun consentement', async () => {
-      const service = new ConsentsService(makeModel({ ...eleveBase, consentementImage: null }) as never, makeUpload() as never);
-      await expect(service.getConsentement('1')).resolves.toBeNull();
+      const service = new ConsentsService(
+        makeModel({ ...eleveBase, consentementImage: null }) as never,
+        makeUpload() as never,
+        makeSectionAccess() as never,
+      );
+      await expect(service.getConsentement('1', ECOLE, USER)).resolves.toBeNull();
     });
 
     it('retourne le consentement existant', async () => {
       const consentement = { accord: true, dateSignature: new Date(), dateRetrait: null };
-      const service = new ConsentsService(makeModel({ ...eleveBase, consentementImage: consentement }) as never, makeUpload() as never);
-      const result = await service.getConsentement('1');
+      const service = new ConsentsService(
+        makeModel({ ...eleveBase, consentementImage: consentement }) as never,
+        makeUpload() as never,
+        makeSectionAccess() as never,
+      );
+      const result = await service.getConsentement('1', ECOLE, USER);
       expect(result?.accord).toBe(true);
     });
   });
@@ -50,24 +71,30 @@ describe('ConsentsService', () => {
   describe('createConsentement', () => {
     it('lève NotFoundException si élève inexistant', async () => {
       const model = { findById: jest.fn().mockReturnValue({ exec: jest.fn().mockResolvedValue(null) }) };
-      const service = new ConsentsService(model as never, makeUpload() as never);
-      await expect(service.createConsentement({ eleveId: 'x', accord: true })).rejects.toThrow(NotFoundException);
+      const service = new ConsentsService(model as never, makeUpload() as never, makeSectionAccess() as never);
+      await expect(
+        service.createConsentement({ eleveId: 'x', accord: true }, ECOLE, USER),
+      ).rejects.toThrow(NotFoundException);
     });
 
     it('lève BadRequestException si consentement actif existe déjà', async () => {
       const save = jest.fn();
       const doc = { ...eleveBase, consentementImage: { accord: true, dateRetrait: null }, save };
       const model = { findById: jest.fn().mockReturnValue({ exec: jest.fn().mockResolvedValue(doc) }) };
-      const service = new ConsentsService(model as never, makeUpload() as never);
-      await expect(service.createConsentement({ eleveId: '1', accord: true })).rejects.toThrow(BadRequestException);
+      const service = new ConsentsService(model as never, makeUpload() as never, makeSectionAccess() as never);
+      await expect(
+        service.createConsentement({ eleveId: '1', accord: true }, ECOLE, USER),
+      ).rejects.toThrow(BadRequestException);
     });
 
     it('crée le consentement avec dateSignature', async () => {
       const save = jest.fn().mockResolvedValue(undefined);
       const doc = { ...eleveBase, consentementImage: null as unknown, save };
       const model = { findById: jest.fn().mockReturnValue({ exec: jest.fn().mockResolvedValue(doc) }) };
-      const service = new ConsentsService(model as never, makeUpload() as never);
-      await service.createConsentement({ eleveId: '1', accord: true, fichierSigneUrl: 'https://example.com/doc.pdf' });
+      const service = new ConsentsService(model as never, makeUpload() as never, makeSectionAccess() as never);
+      await service.createConsentement(
+        { eleveId: '1', accord: true, fichierSigneUrl: 'https://example.com/doc.pdf' }, ECOLE, USER,
+      );
       expect(save).toHaveBeenCalled();
       const c = doc.consentementImage as { accord: boolean; fichierSigneUrl: string };
       expect(c.accord).toBe(true);
@@ -78,24 +105,24 @@ describe('ConsentsService', () => {
   describe('revoquerConsentement', () => {
     it('lève NotFoundException si élève inexistant', async () => {
       const model = { findById: jest.fn().mockReturnValue({ exec: jest.fn().mockResolvedValue(null) }) };
-      const service = new ConsentsService(model as never, makeUpload() as never);
-      await expect(service.revoquerConsentement('x')).rejects.toThrow(NotFoundException);
+      const service = new ConsentsService(model as never, makeUpload() as never, makeSectionAccess() as never);
+      await expect(service.revoquerConsentement('x', ECOLE, USER)).rejects.toThrow(NotFoundException);
     });
 
     it('lève BadRequestException si aucun consentement actif', async () => {
       const save = jest.fn();
       const doc = { ...eleveBase, consentementImage: null, save };
       const model = { findById: jest.fn().mockReturnValue({ exec: jest.fn().mockResolvedValue(doc) }) };
-      const service = new ConsentsService(model as never, makeUpload() as never);
-      await expect(service.revoquerConsentement('1')).rejects.toThrow(BadRequestException);
+      const service = new ConsentsService(model as never, makeUpload() as never, makeSectionAccess() as never);
+      await expect(service.revoquerConsentement('1', ECOLE, USER)).rejects.toThrow(BadRequestException);
     });
 
     it('lève BadRequestException si consentement déjà révoqué', async () => {
       const save = jest.fn();
       const doc = { ...eleveBase, consentementImage: { accord: true, dateRetrait: new Date() }, save };
       const model = { findById: jest.fn().mockReturnValue({ exec: jest.fn().mockResolvedValue(doc) }) };
-      const service = new ConsentsService(model as never, makeUpload() as never);
-      await expect(service.revoquerConsentement('1')).rejects.toThrow(BadRequestException);
+      const service = new ConsentsService(model as never, makeUpload() as never, makeSectionAccess() as never);
+      await expect(service.revoquerConsentement('1', ECOLE, USER)).rejects.toThrow(BadRequestException);
     });
 
     it('supprime la photo MinIO et révoque le consentement', async () => {
@@ -108,9 +135,9 @@ describe('ConsentsService', () => {
         save,
       };
       const model = { findById: jest.fn().mockReturnValue({ exec: jest.fn().mockResolvedValue(doc) }) };
-      const service = new ConsentsService(model as never, upload as never);
+      const service = new ConsentsService(model as never, upload as never, makeSectionAccess() as never);
 
-      const result = await service.revoquerConsentement('1');
+      const result = await service.revoquerConsentement('1', ECOLE, USER);
 
       expect(upload.deletePhoto).toHaveBeenCalledWith('ecole1/eleve1/photo.jpg');
       expect(doc.photoMinioPath).toBeNull();
@@ -129,9 +156,9 @@ describe('ConsentsService', () => {
         save,
       };
       const model = { findById: jest.fn().mockReturnValue({ exec: jest.fn().mockResolvedValue(doc) }) };
-      const service = new ConsentsService(model as never, upload as never);
+      const service = new ConsentsService(model as never, upload as never, makeSectionAccess() as never);
 
-      await expect(service.revoquerConsentement('1')).resolves.toBeDefined();
+      await expect(service.revoquerConsentement('1', ECOLE, USER)).resolves.toBeDefined();
       expect(save).toHaveBeenCalled();
     });
 
@@ -145,9 +172,9 @@ describe('ConsentsService', () => {
         save,
       };
       const model = { findById: jest.fn().mockReturnValue({ exec: jest.fn().mockResolvedValue(doc) }) };
-      const service = new ConsentsService(model as never, upload as never);
+      const service = new ConsentsService(model as never, upload as never, makeSectionAccess() as never);
 
-      await service.revoquerConsentement('1');
+      await service.revoquerConsentement('1', ECOLE, USER);
       expect(upload.deletePhoto).not.toHaveBeenCalled();
     });
   });

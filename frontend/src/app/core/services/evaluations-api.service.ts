@@ -71,6 +71,8 @@ export interface BulletinTrimestriel {
 export interface ClassementRow {
   eleveId: string;
   moyenne: number;
+  /** Nombre d'évaluations agrégées : 0 = élève non encore noté. */
+  nbNotes: number;
   rang: number;
 }
 

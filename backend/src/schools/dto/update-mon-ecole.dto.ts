@@ -22,7 +22,7 @@ export class UpdateMonEcoleDto {
   @IsOptional() @IsString() @MaxLength(300)
   adresse?: string;
 
-  @IsOptional() @IsEnum(['prescolaire', 'maternelle', 'primaire', 'college', 'lycee', 'mixte'])
+  @IsOptional() @IsEnum(['prescolaire', 'maternelle', 'maternelle_primaire', 'primaire', 'college', 'lycee', 'mixte'])
   typeEtablissement?: TypeEtablissement;
 
   @IsOptional() @IsEnum(['prive_laic', 'prive_catholique', 'prive_protestant', 'prive_musulman', 'public', 'communautaire'])
@@ -36,4 +36,10 @@ export class UpdateMonEcoleDto {
 
   @IsOptional() @IsString() @MaxLength(80)
   regionDrena?: string;
+
+  @IsOptional() @IsString() @MaxLength(500)
+  logoMinioPath?: string;
+
+  @IsOptional() @IsString() @MaxLength(500)
+  loginMarketingMinioPath?: string;
 }

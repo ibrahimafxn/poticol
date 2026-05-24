@@ -1,46 +1,69 @@
-<div class="page bulletin-trimestre">
-  <header class="page-header no-print">
-    <h1>📄 Bulletin Trimestriel</h1>
-    <p class="hint">Système éducatif ivoirien — notes /20 par trimestre.</p>
+<div class="page-container np-page bulletin-trimestre">
+  <header class="np-appbar no-print">
+    <div class="np-appbar__row">
+      <button type="button" class="np-appbar__back" (click)="goBack()">Retour</button>
+      <h1 class="np-appbar__title">Bulletin trimestriel</h1>
+      <span class="np-appbar__action"></span>
+    </div>
   </header>
 
+  <div class="np-large-title no-print">
+    <h1>Bulletin trimestriel</h1>
+    <p>Système éducatif ivoirien — notes /20 par trimestre</p>
+  </div>
+
   @if (error()) {
-    <div class="alert alert-error no-print">{{ error() }}</div>
+    <section class="np-section no-print">
+      <div class="np-card bt-error">{{ error() }}</div>
+    </section>
   }
 
-  <!-- Sélecteurs (cachés à l'impression) -->
-  <section class="filters card no-print">
-    <label>
-      Élève
-      <select [value]="selectedEleve()" (change)="selectEleve($any($event.target).value)">
-        <option value="">— choisir —</option>
-        @for (e of eleves(); track e._id) {
-          <option [value]="e._id">{{ e.prenom }} {{ e.nom }}</option>
-        }
-      </select>
-    </label>
+  <!-- Sélecteurs -->
+  <section class="np-section no-print">
+    <div class="np-section__header">Sélection</div>
+    <div class="np-list">
+      <label class="np-field">
+        <span class="np-field__label">Classe</span>
+        <select [value]="selectedSection()" (change)="onSectionChange($any($event.target).value)">
+          <option value="">— choisir —</option>
+          @for (s of visibleSections(); track s._id) {
+            <option [value]="s._id">{{ s.nom }} ({{ s.niveau }})</option>
+          }
+        </select>
+      </label>
 
-    <label>
-      Trimestre
-      <select [value]="selectedTrimestre()" (change)="onTrimestreChange($any($event.target).value)">
-        @for (t of trimestres; track t) {
-          <option [value]="t">{{ trimestreLabels[t] }}</option>
-        }
-      </select>
-    </label>
+      <label class="np-field">
+        <span class="np-field__label">Élève</span>
+        <select [value]="selectedEleve()" (change)="selectEleve($any($event.target).value)">
+          <option value="">— choisir —</option>
+          @for (e of elevesSection(); track e._id) {
+            <option [value]="e._id">{{ e.prenom }} {{ e.nom }} — {{ sectionLabel(e._id) }}</option>
+          }
+        </select>
+      </label>
 
-    <label>
-      Année scolaire
-      <input type="text" [value]="anneeScol()" (change)="anneeScol.set($any($event.target).value)" placeholder="2025-2026" />
-    </label>
+      <label class="np-field">
+        <span class="np-field__label">Trimestre</span>
+        <select [value]="selectedTrimestre()" (change)="onTrimestreChange($any($event.target).value)">
+          @for (t of trimestres; track t) {
+            <option [value]="t">{{ trimestreLabels[t] }}</option>
+          }
+        </select>
+      </label>
 
-    <button
-      class="btn btn-primary"
-      [disabled]="!selectedEleve() || loading()"
-      (click)="loadBulletin()"
-    >
-      Charger le bulletin
-    </button>
+      <label class="np-field">
+        <span class="np-field__label">Année</span>
+        <input type="text" [value]="anneeScol()" (change)="anneeScol.set($any($event.target).value)" placeholder="2025-2026" />
+      </label>
+    </div>
+
+    <div class="np-body">
+      <button class="np-btn np-btn--primary"
+              [disabled]="!selectedEleve() || loading()"
+              (click)="loadBulletin()">
+        {{ loading() ? 'Chargement…' : 'Charger le bulletin' }}
+      </button>
+    </div>
   </section>
 
   @if (loading()) {
@@ -129,12 +152,12 @@
         </footer>
       }
 
-      <!-- Boutons d'export (cachés à l'impression) -->
-      <div class="actions no-print">
-        <button class="btn btn-primary" [disabled]="loading()" (click)="telechargerPdf()">
+      <!-- Boutons d'export -->
+      <div class="bt-actions no-print">
+        <button class="np-btn np-btn--primary" [disabled]="loading()" (click)="telechargerPdf()">
           📥 Télécharger PDF officiel
         </button>
-        <button class="btn" (click)="imprimer()">🖨 Imprimer</button>
+        <button class="np-btn np-btn--ghost" (click)="imprimer()">🖨 Imprimer</button>
       </div>
     </article>
   }

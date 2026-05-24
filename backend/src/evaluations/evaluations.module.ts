@@ -6,6 +6,7 @@ import { Evaluation, EvaluationSchema } from './evaluation.schema';
 import { Eleve, EleveSchema } from '../eleves/eleve.schema';
 import { Section, SectionSchema } from '../sections/section.schema';
 import { School, SchoolSchema } from '../schools/school.schema';
+import { SectionsModule } from '../sections/sections.module';
 import { BulletinPdfService } from './bulletin-pdf.service';
 
 @Module({
@@ -16,6 +17,7 @@ import { BulletinPdfService } from './bulletin-pdf.service';
       { name: Section.name,    schema: SectionSchema },
       { name: School.name,     schema: SchoolSchema },
     ]),
+    SectionsModule,
   ],
   providers:   [EvaluationsService, BulletinPdfService],
   controllers: [EvaluationsController],

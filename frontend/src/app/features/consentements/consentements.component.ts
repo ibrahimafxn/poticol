@@ -1,6 +1,5 @@
 import { Component, inject, signal, OnInit } from '@angular/core';
-import { CommonModule } from '@angular/common';
-import { RouterLink } from '@angular/router';
+import { CommonModule, Location } from '@angular/common';
 import { AuthService } from '../../core/auth/auth.service';
 import { TranslationService } from '../../core/services/translation.service';
 import { ElevesApiService, Eleve } from '../../core/services/eleves-api.service';
@@ -12,7 +11,7 @@ interface EnfantConsent { enfant: Eleve; consent: Consentement | null; }
 @Component({
   selector: 'app-consentements',
   standalone: true,
-  imports: [CommonModule, RouterLink],
+  imports: [CommonModule],
   templateUrl: './consentements.component.html',
   styleUrl: './consentements.component.scss',
 })
@@ -22,6 +21,9 @@ export class ConsentsComponent implements OnInit {
   private elevesApi     = inject(ElevesApiService);
   private consentsApi   = inject(ConsentsApiService);
   private rgpdApi       = inject(RgpdApiService);
+  private location      = inject(Location);
+
+  goBack(): void { this.location.back(); }
 
   readonly ecoleId = this.auth.currentUser()?.ecoleId ?? '';
 

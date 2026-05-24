@@ -1,5 +1,5 @@
 import { Component, computed, inject, OnInit, signal } from '@angular/core';
-import { CommonModule, DecimalPipe } from '@angular/common';
+import { CommonModule, DecimalPipe, Location } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { catchError, finalize, forkJoin, of } from 'rxjs';
 import {
@@ -10,7 +10,7 @@ import {
   mention,
 } from '../../core/services/evaluations-api.service';
 import { ElevesApiService, Eleve } from '../../core/services/eleves-api.service';
-import { SectionsApiService, Section } from '../../core/services/sections-api.service';
+import { SectionsApiService, Section, NIVEAU_TO_CYCLE } from '../../core/services/sections-api.service';
 import { AuthService } from '../../core/auth/auth.service';
 import { currentSchoolYear } from '../../shared/utils/school-year';
 
@@ -30,6 +30,9 @@ export class BulletinTrimestreComponent implements OnInit {
   private elevesApi   = inject(ElevesApiService);
   private sectionsApi = inject(SectionsApiService);
   readonly auth       = inject(AuthService);
+  private location    = inject(Location);
+
+  goBack(): void { this.location.back(); }
 
   readonly ecoleId = this.auth.currentUser()?.ecoleId ?? '';
 
@@ -38,6 +41,7 @@ export class BulletinTrimestreComponent implements OnInit {
   sections = signal<Section[]>([]);
 
   // Sélection
+  selectedSection   = signal('');
   selectedEleve     = signal('');
   selectedTrimestre = signal<Trimestre>('T1');
   anneeScol         = signal(currentSchoolYear());
@@ -54,6 +58,30 @@ export class BulletinTrimestreComponent implements OnInit {
   readonly isParent = computed(() =>
     this.auth.hasRole('PARENT') && !this.auth.hasRole('ENSEIGNANT') && !this.auth.hasRole('DIRECTEUR'),
   );
+
+  visibleSections = computed(() => {
+    const all = this.sections();
+    const scoped = this.auth.hasRole('DIRECTEUR') || this.auth.hasRole('ADMIN')
+      ? all
+      : all.filter((s) => s.enseignantId === this.auth.currentUser()?.userId);
+    const sectionIdsAutorises = new Set(
+      this.eleves()
+        .map((e) => e.sectionId)
+        .filter((id): id is string => Boolean(id)),
+    );
+    const borned = this.isParent()
+      ? scoped.filter((s) => sectionIdsAutorises.has(s._id))
+      : scoped;
+    return borned.filter((s) => this.isBulletinSection(s));
+  });
+
+  elevesSection = computed(() => {
+    const sid = this.selectedSection();
+    if (!sid) return [];
+    return this.eleves()
+      .filter((e) => e.sectionId === sid)
+      .sort((a, b) => `${a.prenom} ${a.nom}`.localeCompare(`${b.prenom} ${b.nom}`));
+  });
 
   /** Mention pédagogique selon la moyenne. */
   mentionLabel = computed(() => {
@@ -83,13 +111,29 @@ export class BulletinTrimestreComponent implements OnInit {
         next: ({ eleves, sections }) => {
           this.eleves.set(eleves);
           this.sections.set(sections);
-          if (eleves.length === 1) {
-            this.selectedEleve.set(eleves[0]._id);
-            this.loadBulletin();
+          const firstSection = this.visibleSections()[0];
+          if (firstSection) {
+            this.selectedSection.set(firstSection._id);
+            const firstEleve = this.elevesSection()[0];
+            if (firstEleve) {
+              this.selectedEleve.set(firstEleve._id);
+              this.loadBulletin();
+            }
           }
         },
         error: () => this.error.set('Impossible de charger les références.'),
       });
+  }
+
+  onSectionChange(sectionId: string): void {
+    this.selectedSection.set(sectionId);
+    this.selectedEleve.set('');
+    this.bulletin.set(null);
+    const firstEleve = this.elevesSection()[0];
+    if (firstEleve) {
+      this.selectedEleve.set(firstEleve._id);
+      this.loadBulletin();
+    }
   }
 
   selectEleve(eleveId: string): void {
@@ -126,6 +170,11 @@ export class BulletinTrimestreComponent implements OnInit {
     if (!e?.sectionId) return '—';
     const s = this.sections().find((sec) => sec._id === e.sectionId);
     return s ? `${s.nom} (${s.niveau})` : '—';
+  }
+
+  private isBulletinSection(section: Section): boolean {
+    const cycle = NIVEAU_TO_CYCLE[section.niveau];
+    return cycle === 'primaire' || cycle === 'college' || cycle === 'lycee';
   }
 
   /** Lance l'impression navigateur (raccourci rapide). */

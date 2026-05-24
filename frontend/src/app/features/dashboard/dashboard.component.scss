@@ -78,19 +78,49 @@
   }
 
   &__stats {
-    display: flex;
-    gap: 2.5rem;
-    flex-wrap: wrap;
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: .75rem;
     position: relative;
   }
 
   &__stat {
+    min-width: 0;
+    min-height: 8.25rem;
+    padding: 1rem;
+    border-radius: 16px;
+    background: rgba(255,255,255,.08);
+    border: 1px solid rgba(255,255,255,.12);
+    color: #fff;
     display: flex;
     flex-direction: column;
+    justify-content: space-between;
+    text-decoration: none;
+    backdrop-filter: blur(10px);
+    transition: transform .16s ease, background .16s ease, border-color .16s ease;
+
+    &:hover {
+      transform: translateY(-2px);
+      background: rgba(255,255,255,.12);
+      border-color: rgba(255,255,255,.2);
+    }
+  }
+
+  &__stat-icon {
+    width: 2rem;
+    height: 2rem;
+    border-radius: 999px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    background: rgba(255,255,255,.12);
+    color: rgba(255,255,255,.86);
+    font-size: .92rem;
+    font-weight: 900;
   }
 
   &__stat-value {
-    font-size: 3rem;
+    font-size: clamp(2rem, 4vw, 3rem);
     font-weight: 900;
     line-height: 1;
     letter-spacing: -.04em;
@@ -108,10 +138,16 @@
     letter-spacing: .02em;
   }
 
+  &__stat-sub {
+    min-height: 1rem;
+    color: rgba(255,255,255,.48);
+    font-size: .7rem;
+    line-height: 1.25;
+    margin-top: .25rem;
+  }
+
   &__stat-divider {
-    width: 1px;
-    background: rgba(255,255,255,.15);
-    align-self: stretch;
+    display: none;
   }
 }
 
@@ -121,6 +157,123 @@
   margin: -1.5rem auto 0;
   padding: 0 1.5rem;
   position: relative;
+}
+
+@media (max-width: 720px) {
+  .d-page {
+    background: #f8fafc;
+  }
+
+  .d-hero {
+    margin: 0 .9rem;
+    padding: 1.25rem 1rem 1.1rem;
+    border-radius: 18px;
+
+    &__top {
+      display: grid;
+      gap: .75rem;
+      margin-bottom: 1rem;
+    }
+
+    &__greeting {
+      margin: 0 0 .15rem;
+      font-size: .78rem;
+    }
+
+    &__title {
+      font-size: 1.45rem;
+      line-height: 1.18;
+      max-width: 12rem;
+    }
+
+    &__date {
+      width: fit-content;
+      font-size: .74rem;
+      padding: .32rem .65rem;
+    }
+
+    &__stats {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: .65rem;
+    }
+
+    &__stat {
+      min-height: 7.2rem;
+      padding: .78rem;
+      border-radius: 14px;
+    }
+
+    &__stat-icon {
+      width: 1.7rem;
+      height: 1.7rem;
+      font-size: .8rem;
+    }
+
+    &__stat-value {
+      font-size: 2.05rem;
+      letter-spacing: -.03em;
+    }
+
+    &__stat-label {
+      font-size: .72rem;
+      margin-top: .2rem;
+    }
+
+    &__stat-sub {
+      display: block;
+      font-size: .64rem;
+    }
+  }
+
+  .d-body {
+    margin-top: .85rem;
+    padding: 0 .9rem;
+  }
+
+  .d-kpi {
+    min-height: 6.4rem;
+    padding: .85rem;
+    align-items: flex-start;
+    flex-direction: column;
+    gap: .55rem;
+
+    &__icon {
+      width: 2.25rem;
+      height: 2.25rem;
+      border-radius: 10px;
+      font-size: 1rem;
+    }
+
+    &__value {
+      font-size: 1.45rem;
+    }
+
+    &__label {
+      font-size: .7rem;
+    }
+  }
+}
+
+@media (max-width: 360px) {
+  .d-hero {
+    margin-inline: .65rem;
+
+    &__stats {
+      grid-template-columns: 1fr;
+    }
+
+    &__stat {
+      min-height: 5.8rem;
+    }
+  }
+
+  .d-body {
+    padding-inline: .65rem;
+  }
+
+  .d-kpi-row {
+    grid-template-columns: 1fr;
+  }
 }
 
 // ── Alertes critiques ─────────────────────────────────────────────────────────
@@ -164,7 +317,7 @@
   margin-bottom: 1.25rem;
 
   @media (max-width: 900px) { grid-template-columns: repeat(2, 1fr); }
-  @media (max-width: 540px) { grid-template-columns: 1fr; }
+  @media (max-width: 540px) { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .75rem; }
 }
 
 .d-kpi {
@@ -208,9 +361,7 @@
     font-size: .75rem;
     color: var(--d-slate-400);
     margin-top: .2rem;
-    white-space: nowrap;
-    overflow: hidden;
-    text-overflow: ellipsis;
+    line-height: 1.25;
   }
 
   &--pulse .d-kpi__value { animation: kpi-pulse 2s ease-in-out infinite; }

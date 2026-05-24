@@ -70,10 +70,11 @@ describe('ElevesController', () => {
   });
 
   describe('update', () => {
-    it('appelle elevesService.update avec ecoleId', async () => {
+    it('appelle elevesService.update avec ecoleId et user', async () => {
       mockElevesService.update.mockResolvedValueOnce({ _id: 'id1' });
-      await controller.update('id1', { prenom: 'Nouveau' }, 'ecole-id');
-      expect(mockElevesService.update).toHaveBeenCalledWith('id1', { prenom: 'Nouveau' }, 'ecole-id');
+      const req = { user: mockUser };
+      await controller.update('id1', { prenom: 'Nouveau' }, 'ecole-id', req);
+      expect(mockElevesService.update).toHaveBeenCalledWith('id1', { prenom: 'Nouveau' }, 'ecole-id', mockUser);
     });
   });
 

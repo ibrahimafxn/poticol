@@ -21,6 +21,22 @@ export class VieQuotidienne {
   @Prop({ type: String, enum: Repas, default: null })
   repas: Repas | null;
 
+  /** Détail cantine visible par les parents dans l'historique repas. */
+  @Prop({ type: [String], default: [] })
+  menuCantine: string[];
+
+  @Prop({ type: String, default: null })
+  platPrincipal: string | null;
+
+  @Prop({ type: String, default: null })
+  accompagnement: string | null;
+
+  @Prop({ type: String, default: null })
+  dessert: string | null;
+
+  @Prop({ type: String, default: null })
+  boisson: string | null;
+
   @Prop({ type: String, enum: Sieste, default: null })
   sieste: Sieste | null;
 

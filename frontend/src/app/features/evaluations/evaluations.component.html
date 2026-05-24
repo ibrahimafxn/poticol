@@ -43,16 +43,38 @@
 
   <!-- Liste élèves -->
   @if (selectedSection() && elevesSection().length > 0) {
-    <section class="card">
-      <h2>Élèves de la classe ({{ elevesSection().length }})</h2>
+    <section class="card eleves-card">
+      <div class="eleves-card__header">
+        <div>
+          <span class="eyebrow">Classe sélectionnée</span>
+          <h2>Élèves de la classe ({{ elevesSection().length }})</h2>
+        </div>
+        <div class="genre-legend" aria-label="Légende genre">
+          <span><i class="dot dot--fille"></i> Fille</span>
+          <span><i class="dot dot--garcon"></i> Garçon</span>
+        </div>
+      </div>
       <div class="eleve-grid">
         @for (e of elevesSection(); track e._id) {
           <button
             class="eleve-chip"
+            [class.eleve-chip--fille]="genreClasse(e) === 'fille'"
+            [class.eleve-chip--garcon]="genreClasse(e) === 'garcon'"
             [class.selected]="selectedEleve() === e._id"
+            [attr.aria-pressed]="selectedEleve() === e._id"
             (click)="selectEleve(e._id)"
           >
-            <span class="eleve-name">{{ e.prenom }} {{ e.nom }}</span>
+            <span class="eleve-avatar" aria-hidden="true">{{ eleveInitiales(e) }}</span>
+            <span class="eleve-copy">
+              <span class="eleve-name">{{ e.prenom }} {{ e.nom }}</span>
+              <span class="eleve-meta">{{ e.genre }}</span>
+              @if (isHomonyme(e)) {
+                <span class="homonyme-line">
+                  <span class="homonyme-badge">Homonyme</span>
+                  <span>{{ homonymeDetail(e) }}</span>
+                </span>
+              }
+            </span>
           </button>
         }
       </div>
@@ -81,36 +103,47 @@
           @for (group of parMatiere(); track group.matiere) {
             <article class="matiere-block">
               <h3>{{ group.matiere }}</h3>
-              <table class="notes-table">
-                <thead>
-                  <tr>
-                    <th>Date</th>
-                    <th>Type</th>
-                    <th>Note</th>
-                    <th>Barème</th>
-                    <th>Coef.</th>
-                    <th>/20</th>
-                    @if (canEdit()) { <th></th> }
-                  </tr>
-                </thead>
-                <tbody>
-                  @for (ev of group.evals; track ev._id) {
+              <div class="notes-table-wrap">
+                <table class="notes-table">
+                  <colgroup>
+                    <col class="col-date" />
+                    <col class="col-type" />
+                    <col class="col-note" />
+                    <col class="col-bareme" />
+                    <col class="col-coef" />
+                    <col class="col-score" />
+                    @if (canEdit()) { <col class="col-action" /> }
+                  </colgroup>
+                  <thead>
                     <tr>
-                      <td>{{ ev.dateEval | date:'shortDate' }}</td>
-                      <td>{{ typeLabels[ev.type] }}</td>
-                      <td class="num"><strong>{{ ev.note | number:'1.0-2' }}</strong></td>
-                      <td class="num">{{ ev.bareme }}</td>
-                      <td class="num">{{ ev.coefficient }}</td>
-                      <td class="num">{{ noteSur20(ev) | number:'1.0-2' }}</td>
-                      @if (canEdit()) {
-                        <td>
-                          <button class="btn btn-danger btn-sm" (click)="deleteEvaluation(ev)" title="Supprimer">🗑</button>
-                        </td>
-                      }
+                      <th>Date</th>
+                      <th>Type</th>
+                      <th class="num">Note</th>
+                      <th class="num">Barème</th>
+                      <th class="num">Coef.</th>
+                      <th class="num">/20</th>
+                      @if (canEdit()) { <th class="action-col"><span class="sr-only">Actions</span></th> }
                     </tr>
-                  }
-                </tbody>
-              </table>
+                  </thead>
+                  <tbody>
+                    @for (ev of group.evals; track ev._id) {
+                      <tr>
+                        <td class="date-cell">{{ ev.dateEval | date:'shortDate' }}</td>
+                        <td><span class="type-badge">{{ typeLabels[ev.type] }}</span></td>
+                        <td class="num"><strong class="note-value">{{ ev.note | number:'1.0-2' }}</strong></td>
+                        <td class="num">{{ ev.bareme }}</td>
+                        <td class="num">{{ ev.coefficient }}</td>
+                        <td class="num"><span class="score-pill">{{ noteSur20(ev) | number:'1.0-2' }}</span></td>
+                        @if (canEdit()) {
+                          <td class="action-col">
+                            <button class="btn btn-danger btn-sm icon-btn" (click)="deleteEvaluation(ev)" title="Supprimer" aria-label="Supprimer la note">🗑</button>
+                          </td>
+                        }
+                      </tr>
+                    }
+                  </tbody>
+                </table>
+              </div>
             </article>
           }
         </div>

@@ -1,4 +1,4 @@
-import { Injectable, NotFoundException, UnauthorizedException } from '@nestjs/common';
+import { Injectable, NotFoundException, UnauthorizedException, ForbiddenException } from '@nestjs/common';
 import { InjectModel } from '@nestjs/mongoose';
 import { Model, Types } from 'mongoose';
 import { v4 as uuidv4 } from 'uuid';
@@ -72,11 +72,16 @@ export class GalerieService {
     ecoleId: string,
     album: string,
     file: Express.Multer.File,
-    uploadedBy: string,
+    user: { userId: string; roles: string[] },
     sectionId?: string,
     legende?: string,
     eleveId?: string,
   ) {
+    // ENSEIGNANT/ATSEM : ne peut publier dans une section que si c'est l'une des leurs.
+    if (sectionId) {
+      await this.sectionAccess.assertSectionAllowed(user.userId, user.roles, ecoleId, sectionId);
+    }
+
     const ext = file.mimetype.split('/')[1] ?? 'jpg';
     const objectPath = `${ecoleId}/galerie/${album}/${uuidv4()}.${ext}`;
     await this.uploadService.uploadFile(objectPath, file.buffer, file.mimetype);
@@ -88,7 +93,7 @@ export class GalerieService {
       album,
       minioPath:  objectPath,
       legende:    legende ?? null,
-      uploadedBy,
+      uploadedBy: user.userId,
     });
 
     const url = await this.uploadService.getSignedUrl(objectPath);
@@ -117,9 +122,24 @@ export class GalerieService {
     return this.findByEcole(payload.sub, undefined, payload.album);
   }
 
-  async remove(id: string) {
+  async remove(id: string, ecoleId: string, user: { userId: string; roles: string[] }) {
     const photo = await this.model.findById(id).lean().exec();
     if (!photo) throw new NotFoundException('Photo introuvable');
+    if (photo.ecoleId.toString() !== ecoleId) {
+      throw new ForbiddenException('Accès refusé : école non autorisée');
+    }
+
+    // ENSEIGNANT/ATSEM : ne peut supprimer qu'une photo de ses sections
+    // ou une photo qu'il a lui-même téléversée.
+    const sectionIds = await this.sectionAccess.getSectionIdsForUser(user.userId, user.roles, ecoleId);
+    if (sectionIds !== null) {
+      const sid = photo.sectionId?.toString();
+      const ownUpload = photo.uploadedBy === user.userId;
+      if (!ownUpload && (!sid || !sectionIds.includes(sid))) {
+        throw new ForbiddenException('Accès refusé : photo hors de votre périmètre');
+      }
+    }
+
     try {
       await this.uploadService.deletePhoto(photo.minioPath);
     } catch { /* MinIO peut être indisponible */ }

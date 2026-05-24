@@ -1,0 +1,52 @@
+<section class="section-accordion">
+  <div class="accordion-toolbar" aria-label="Contrôles des sections">
+    <span class="toolbar-label">{{ controlsLabel }}</span>
+    <div class="toolbar-actions">
+      <button type="button" class="toolbar-btn" (click)="expandAll()">Tout déplier</button>
+      <button type="button" class="toolbar-btn" (click)="collapseAll()">Tout plier</button>
+    </div>
+  </div>
+
+  <div class="accordion-list">
+    @for (group of groups; track group.id) {
+      <article class="accordion-card" [class.is-open]="isOpen(group.id)">
+        <button
+          type="button"
+          class="accordion-header"
+          [attr.aria-expanded]="isOpen(group.id)"
+          [attr.aria-controls]="'accordion-panel-' + group.id"
+          (click)="toggle(group.id)"
+        >
+          <span class="chevron" aria-hidden="true">›</span>
+          <span class="section-main">
+            <span class="section-title-row">
+              @if (group.badge) {
+                <span class="section-badge">{{ group.badge }}</span>
+              }
+              <span class="section-title">{{ group.title }}</span>
+            </span>
+            @if (group.subtitle) {
+              <span class="section-subtitle">{{ group.subtitle }}</span>
+            }
+          </span>
+          @if (group.badges?.length) {
+            <span class="metric-badges">
+              @for (badge of group.badges; track badge.label) {
+                <span class="metric-badge" [class]="'tone-' + (badge.tone ?? 'neutral')">{{ badge.label }}</span>
+              }
+            </span>
+          }
+        </button>
+
+        @if (isOpen(group.id)) {
+          <div class="accordion-panel" [id]="'accordion-panel-' + group.id">
+            <ng-container
+              [ngTemplateOutlet]="contentTemplate"
+              [ngTemplateOutletContext]="{ $implicit: group }"
+            />
+          </div>
+        }
+      </article>
+    }
+  </div>
+</section>

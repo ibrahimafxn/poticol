@@ -46,6 +46,9 @@ export class Evenement {
   @Prop({ type: Types.ObjectId, default: null })
   sectionId: Types.ObjectId | null;
 
+  @Prop({ type: String, default: null })
+  coverMinioPath: string | null;
+
   @Prop({ type: Types.ObjectId, required: true })
   creePar: Types.ObjectId;
 

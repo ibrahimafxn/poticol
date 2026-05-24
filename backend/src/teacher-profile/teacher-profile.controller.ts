@@ -1,13 +1,15 @@
 import {
   Controller, Get, Put, Delete, Body, Param, Request,
-  UseGuards, HttpCode, HttpStatus,
+  UseGuards, HttpCode, HttpStatus, ForbiddenException,
 } from '@nestjs/common';
 import { TeacherProfileService } from './teacher-profile.service';
 import { UpsertTeacherProfileDto } from './dto/upsert-teacher-profile.dto';
 import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
+import { MfaGuard } from '../auth/guards/mfa.guard';
 import { RolesGuard } from '../auth/guards/roles.guard';
 import { Roles } from '../auth/decorators/roles.decorator';
 import { Role } from '../common/enums/roles.enum';
+import { ParseObjectIdPipe } from '../common/pipes/parse-object-id.pipe';
 
 interface AuthRequest {
   user: {
@@ -17,12 +19,16 @@ interface AuthRequest {
 }
 
 @Controller('api/v1/teacher-profiles')
-@UseGuards(JwtAuthGuard, RolesGuard)
+@UseGuards(JwtAuthGuard, MfaGuard, RolesGuard)
 export class TeacherProfileController {
   constructor(private readonly service: TeacherProfileService) {}
 
   private getEcoleId(req: AuthRequest): string {
-    return req.user.ecoleId ?? req.user.ecole_id ?? '';
+    const ecoleId = req.user.ecoleId ?? req.user.ecole_id;
+    if (!ecoleId) {
+      throw new ForbiddenException('Aucune école associée à ce compte');
+    }
+    return ecoleId;
   }
 
   @Put()
@@ -44,7 +50,7 @@ export class TeacherProfileController {
   @Get(':enseignantId')
   @Roles(Role.DIRECTEUR, Role.ADMIN)
   findOne(
-    @Param('enseignantId') enseignantId: string,
+    @Param('enseignantId', ParseObjectIdPipe) enseignantId: string,
     @Request() req: AuthRequest,
   ) {
     return this.service.findByEnseignant(this.getEcoleId(req), enseignantId);
@@ -54,7 +60,7 @@ export class TeacherProfileController {
   @Roles(Role.DIRECTEUR, Role.ADMIN)
   @HttpCode(HttpStatus.NO_CONTENT)
   remove(
-    @Param('enseignantId') enseignantId: string,
+    @Param('enseignantId', ParseObjectIdPipe) enseignantId: string,
     @Request() req: AuthRequest,
   ) {
     return this.service.delete(this.getEcoleId(req), enseignantId);

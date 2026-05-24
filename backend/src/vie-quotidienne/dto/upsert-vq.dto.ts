@@ -5,6 +5,11 @@ export class UpsertVqDto {
   eleveId: string;
   date: string;
   repas?: Repas | null;
+  menuCantine?: string[];
+  platPrincipal?: string | null;
+  accompagnement?: string | null;
+  dessert?: string | null;
+  boisson?: string | null;
   sieste?: Sieste | null;
   humeur?: Humeur | null;
   activites?: string[];

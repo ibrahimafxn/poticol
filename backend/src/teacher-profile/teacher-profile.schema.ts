@@ -24,6 +24,24 @@ export enum NiveauDiplome {
   CAP          = 'CAP',
 }
 
+/**
+ * Rang académique indicatif des diplômes, utilisé pour dériver
+ * `diplomePrincipal` (le plus élevé). Ordre ajustable selon le référentiel
+ * MENA-CI ; sert uniquement à la comparaison, pas à un affichage.
+ */
+export const DIPLOME_RANG: Record<NiveauDiplome, number> = {
+  [NiveauDiplome.SANS_DIPLOME]: 0,
+  [NiveauDiplome.BEPC]:         1,
+  [NiveauDiplome.CAP]:          1,
+  [NiveauDiplome.CEAP]:         2,
+  [NiveauDiplome.BAC]:          3,
+  [NiveauDiplome.BTS]:          4,
+  [NiveauDiplome.CAFPE]:        4,
+  [NiveauDiplome.LICENCE]:      5,
+  [NiveauDiplome.MASTER]:       6,
+  [NiveauDiplome.DOCTORAT]:     7,
+};
+
 @Schema({ _id: false })
 class Diplome {
   @Prop({ required: true, enum: NiveauDiplome })
@@ -44,8 +62,9 @@ export class TeacherProfile {
   @Prop({ type: Types.ObjectId, required: true })
   ecoleId: Types.ObjectId;
 
-  // Référence vers User (rôle ENSEIGNANT)
-  @Prop({ type: Types.ObjectId, required: true, unique: true })
+  // Référence vers User (rôle ENSEIGNANT). Unicité garantie par l'index
+  // composé { ecoleId, enseignantId } défini plus bas.
+  @Prop({ type: Types.ObjectId, required: true })
   enseignantId: Types.ObjectId;
 
   @Prop({ required: true, enum: StatutEmploi, default: StatutEmploi.CDI })
@@ -70,3 +89,5 @@ export class TeacherProfile {
 
 export const TeacherProfileSchema = SchemaFactory.createForClass(TeacherProfile);
 TeacherProfileSchema.index({ ecoleId: 1 });
+// Un seul profil par enseignant et par école — cohérent avec le filtre d'upsert.
+TeacherProfileSchema.index({ ecoleId: 1, enseignantId: 1 }, { unique: true });

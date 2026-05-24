@@ -275,6 +275,73 @@
   }
 }
 
+.login-branding-cell {
+  min-width: 10.5rem;
+  display: grid;
+  grid-template-columns: 2.4rem 1fr 1fr;
+  gap: .35rem;
+  align-items: center;
+
+  img,
+  .logo-empty {
+    width: 2.4rem;
+    height: 2.4rem;
+    grid-row: span 2;
+    border-radius: 8px;
+    border: 1px solid #dbe3ef;
+    object-fit: cover;
+    background: #fff;
+  }
+
+  .logo-empty {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    color: #7a8797;
+    font-size: .66rem;
+    font-weight: 800;
+  }
+}
+
+.school-login-link,
+.school-detail-link,
+.mini-upload {
+  min-height: 1.85rem;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 8px;
+  border: 1px solid #dbe3ef;
+  background: #f8fafc;
+  color: #0d47a1;
+  font-size: .72rem;
+  font-weight: 800;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.school-login-link {
+  grid-column: span 2;
+}
+
+.school-detail-link {
+  min-height: 1.85rem;
+  padding: 0 .75rem;
+  border-radius: 8px;
+  border: 1px solid #cfe0f5;
+  background: #eef6ff;
+  color: #103c67;
+  font-size: .72rem;
+  font-weight: 800;
+  text-decoration: none;
+  width: fit-content;
+  margin-bottom: .3rem;
+}
+
+.mini-upload input {
+  display: none;
+}
+
 .mini-btn {
   border: 0;
   border-radius: 999px;
@@ -300,6 +367,10 @@
     background: #fff0f0;
     color: var(--sv-red);
   }
+}
+
+.actions-cell {
+  white-space: nowrap;
 }
 
 .zone-list {

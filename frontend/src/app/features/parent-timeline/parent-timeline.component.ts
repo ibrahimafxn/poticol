@@ -1,6 +1,5 @@
 import { Component, inject, signal, computed, OnInit } from '@angular/core';
-import { CommonModule } from '@angular/common';
-import { RouterLink } from '@angular/router';
+import { CommonModule, Location } from '@angular/common';
 import { forkJoin, map } from 'rxjs';
 import { AuthService } from '../../core/auth/auth.service';
 import { ElevesApiService, Eleve } from '../../core/services/eleves-api.service';
@@ -43,7 +42,7 @@ const HUMEUR_ICON: Record<string, string> = { heureux: '😊', excite: '🤩', n
 @Component({
   selector: 'app-parent-timeline',
   standalone: true,
-  imports: [CommonModule, RouterLink],
+  imports: [CommonModule],
   templateUrl: './parent-timeline.component.html',
   styleUrls: ['./parent-timeline.component.scss'],
 })
@@ -56,6 +55,9 @@ export class ParentTimelineComponent implements OnInit {
   private referentielApi   = inject(ReferentielApiService);
   private vqApi            = inject(VieQuotidienneApiService);
   private postsApi         = inject(PostsDuJourApiService);
+  private location         = inject(Location);
+
+  goBack(): void { this.location.back(); }
 
   readonly ecoleId = this.auth.currentUser()?.ecoleId ?? '';
   readonly periode = currentSchoolYear();

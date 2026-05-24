@@ -52,8 +52,10 @@ import { PilotageTerritorialModule } from './pilotage-territorial/pilotage-terri
 import { PilotageNationalModule } from './pilotage-national/pilotage-national.module';
 import { ConnecteurSigeModule } from './connecteur-sige/connecteur-sige.module';
 import { ReferentielTerritorialModule } from './referentiel-territorial/referentiel-territorial.module';
+import { ParentModule } from './parent/parent.module';
 import { AlertingModule } from './alerting/alerting.module';
 import { PaiementsMobileModule } from './paiements-mobile/paiements-mobile.module';
+import { CantineModule } from './cantine/cantine.module';
 import { BullModule } from '@nestjs/bull';
 import { ScheduleModule } from '@nestjs/schedule';
 
@@ -79,12 +81,21 @@ import { ScheduleModule } from '@nestjs/schedule';
         uri: config.getOrThrow<string>('MONGO_URI'),
       }),
     }),
-    // Rate-limit multi-niveaux : throttler global (default) + throttler dédié
-    // « login » beaucoup plus strict pour bloquer le brute-force sur /auth/login,
-    // /auth/refresh et /auth/mfa-verify. Cf. SEC-10.
+    // Rate-limit multi-niveaux : throttler global (default) + throttler dédié.
+    // Le throttler « login » est strict, mais doit s’appliquer uniquement aux
+    // routes d’authentification sensibles, pas à toutes les requêtes de l’API.
     ThrottlerModule.forRoot([
-      { name: 'default', ttl: 60_000, limit: 100 }, // 100 req/min global
-      { name: 'login',   ttl: 60_000, limit: 5   }, // 5 tentatives login/min/IP
+      { name: 'default', ttl: 60_000, limit: 600 }, // SPA authentifiée : 600 req/min/IP
+      {
+        name: 'login',
+        ttl: 60_000,
+        limit: 5,
+        skipIf: (context) => {
+          const req = context.switchToHttp().getRequest();
+          const path = req.path ?? req.url ?? '';
+          return path !== '/api/v1/auth/login' && path !== '/api/v1/auth/mfa/verify';
+        },
+      },
     ]),
     AuthModule,
     AcquisModule,
@@ -132,8 +143,10 @@ import { ScheduleModule } from '@nestjs/schedule';
     PilotageNationalModule,
     ConnecteurSigeModule,
     ReferentielTerritorialModule,
+    ParentModule,
     AlertingModule,
     PaiementsMobileModule,
+    CantineModule,
   ],
   controllers: [AppController],
   providers: [

@@ -23,6 +23,7 @@ export class SmsService {
   private readonly logger = new Logger(SmsService.name);
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   private readonly atSms: any = null;
+  private readonly smsEnabled: boolean;
 
   constructor(
     private config: ConfigService,
@@ -31,9 +32,13 @@ export class SmsService {
     @InjectModel(User.name)        private userModel:     Model<UserDocument>,
     @InjectQueue(SMS_QUEUE)        private smsQueue:      Queue<SendSmsJobData>,
   ) {
-    const apiKey   = this.config.get<string>('AT_API_KEY');
-    const username = this.config.get<string>('AT_USERNAME');
-    if (apiKey && username) {
+    const apiKey = this.config.get<string>('AT_API_KEY')?.trim();
+    const username = this.config.get<string>('AT_USERNAME')?.trim();
+    this.smsEnabled = this.config.get<string>('SMS_ENABLED', 'true') !== 'false';
+
+    if (!this.smsEnabled) {
+      this.logger.warn('SMS désactivé par configuration (SMS_ENABLED=false)');
+    } else if (apiKey && username) {
       // eslint-disable-next-line @typescript-eslint/no-require-imports
       const AfricasTalking = require('africastalking');
       const at = AfricasTalking({ apiKey, username });
@@ -87,6 +92,14 @@ export class SmsService {
       expireAt:       ttl90j,
     });
 
+    if (!this.smsEnabled) {
+      await this.logModel.findByIdAndUpdate(log._id, {
+        status: 'failed',
+        errorMessage: 'SMS désactivé par configuration',
+      });
+      return;
+    }
+
     if (!this.atSms) {
       await this.logModel.findByIdAndUpdate(log._id, { status: 'failed', errorMessage: 'Provider non configuré' });
       return;
@@ -94,7 +107,8 @@ export class SmsService {
 
     try {
       const senderId = settings?.senderId ?? 'Doniso';
-      const res = await this.atSms.send({ to: [data.telephone], message: data.message, from: senderId });
+      const telephone = this.normalizePhone(data.telephone);
+      const res = await this.atSms.send({ to: [telephone], message: data.message, from: senderId });
       const recipient = res?.SMSMessageData?.Recipients?.[0];
       const ok = recipient?.status === 'Success';
       await this.logModel.findByIdAndUpdate(log._id, {
@@ -104,6 +118,14 @@ export class SmsService {
       });
     } catch (err: unknown) {
       const msg = err instanceof Error ? err.message : String(err);
+      const statusCode = this.extractHttpStatus(err);
+      if (statusCode === 401 || statusCode === 403) {
+        const errorMessage = `Authentification SMS refusée par Africa's Talking (${statusCode}). Vérifiez AT_USERNAME et AT_API_KEY.`;
+        this.logger.error(`SMS auth failed → ${this.maskPhone(data.telephone)}: ${errorMessage}`);
+        await this.logModel.findByIdAndUpdate(log._id, { status: 'failed', errorMessage });
+        return;
+      }
+
       this.logger.error(`SMS failed → ${data.telephone}: ${msg}`);
       await this.logModel.findByIdAndUpdate(log._id, { status: 'failed', errorMessage: msg });
       throw err;
@@ -152,5 +174,21 @@ export class SmsService {
       backoff: { type: 'exponential', delay: 60_000 },
       removeOnComplete: true,
     });
+  }
+
+  private normalizePhone(phone: string): string {
+    return phone.replace(/[\s.-]/g, '');
+  }
+
+  private maskPhone(phone: string): string {
+    const normalized = this.normalizePhone(phone);
+    if (normalized.length <= 6) return normalized;
+    return `${normalized.slice(0, 4)}****${normalized.slice(-3)}`;
+  }
+
+  private extractHttpStatus(err: unknown): number | null {
+    if (!err || typeof err !== 'object') return null;
+    const maybeResponse = (err as { response?: { status?: unknown } }).response;
+    return typeof maybeResponse?.status === 'number' ? maybeResponse.status : null;
   }
 }

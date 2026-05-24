@@ -7,12 +7,26 @@ import { UpdateCompetenceRefDto } from './dto/update-competence-ref.dto';
 import { AcquisService } from '../acquis/acquis.service';
 import { ApplyReferentielDto } from './dto/apply-referentiel.dto';
 import { UploadService } from '../upload/upload.service';
+import { School, SchoolDocument, TypeEtablissement } from '../schools/school.schema';
 import { v4 as uuidv4 } from 'uuid';
+
+type Cycle = 'maternelle' | 'primaire' | 'college' | 'lycee';
+
+const CYCLES_PAR_TYPE: Record<TypeEtablissement, Cycle[]> = {
+  prescolaire:          ['maternelle'],
+  maternelle:           ['maternelle'],
+  maternelle_primaire:  ['maternelle', 'primaire'],
+  primaire:             ['primaire'],
+  college:              ['college'],
+  lycee:                ['lycee'],
+  mixte:                ['maternelle', 'primaire', 'college', 'lycee'],
+};
 
 @Injectable()
 export class ReferentielService {
   constructor(
     @InjectModel(CompetenceRef.name) private model: Model<CompetenceRefDocument>,
+    @InjectModel(School.name) private schoolModel: Model<SchoolDocument>,
     private acquisService: AcquisService,
     private uploadService: UploadService,
   ) {}
@@ -63,16 +77,25 @@ export class ReferentielService {
   async seed(ecoleId: string) {
     const existing = await this.model.countDocuments({ ecoleId: new Types.ObjectId(ecoleId) });
     if (existing > 0) return { skipped: true, count: existing };
-    return this._insertMenaCI(ecoleId);
+    const cycles = await this._cyclesForEcole(ecoleId);
+    return this._insertMenaCI(ecoleId, cycles);
   }
 
   /** Réinitialise et réinsère le référentiel officiel MENA CI (ADMIN seulement) */
   async resetAndSeedMenaCI(ecoleId: string) {
     await this.model.deleteMany({ ecoleId: new Types.ObjectId(ecoleId) });
-    return this._insertMenaCI(ecoleId);
+    const cycles = await this._cyclesForEcole(ecoleId);
+    return this._insertMenaCI(ecoleId, cycles);
   }
 
-  private async _insertMenaCI(ecoleId: string) {
+  /** Cycles pertinents selon le typeEtablissement de l'école. */
+  private async _cyclesForEcole(ecoleId: string): Promise<Cycle[]> {
+    const school = await this.schoolModel.findById(ecoleId).lean().exec();
+    if (!school) throw new NotFoundException('Établissement introuvable');
+    return CYCLES_PAR_TYPE[school.typeEtablissement] ?? ['maternelle'];
+  }
+
+  private async _insertMenaCI(ecoleId: string, cycles: Cycle[]) {
     const oid = new Types.ObjectId(ecoleId);
     const D = {
       social:     'Développement personnel et social',
@@ -83,7 +106,7 @@ export class ReferentielService {
       artistique: 'Expression et création artistiques',
     };
 
-    const competences = [
+    const maternelleCompetences = [
       // ════════════════════════════════════════════════════════════
       // TPS — Toute Petite Section (2–3 ans)
       // ════════════════════════════════════════════════════════════
@@ -228,8 +251,188 @@ export class ReferentielService {
       { ecoleId: oid, niveau: 'GS', domaine: D.artistique, libelle: "Reproduit des motifs artistiques traditionnels (pagnes, masques, poterie)", ordre: 4 },
     ];
 
+    const primaireCompetences   = cycles.includes('primaire') ? this._buildPrimaireCompetences(oid) : [];
+    const collegeCompetences    = cycles.includes('college')  ? this._buildCollegeCompetences(oid)  : [];
+    const lyceeCompetences      = cycles.includes('lycee')    ? this._buildLyceeCompetences(oid)    : [];
+
+    const competences = [
+      ...(cycles.includes('maternelle') ? maternelleCompetences : []),
+      ...primaireCompetences,
+      ...collegeCompetences,
+      ...lyceeCompetences,
+    ];
+
+    if (competences.length === 0) {
+      return { inserted: 0, source: 'MENA-CI', cycles };
+    }
+
     const result = await this.model.insertMany(competences, { ordered: false });
-    return { inserted: result.length, source: 'MENA-CI' };
+    return { inserted: result.length, source: 'MENA-CI', cycles };
+  }
+
+  /** Compétences baseline pour le primaire (CP1 → CM2), MENA CI. */
+  private _buildPrimaireCompetences(oid: Types.ObjectId) {
+    const niveaux: Array<'CP1' | 'CP2' | 'CE1' | 'CE2' | 'CM1' | 'CM2'> = ['CP1','CP2','CE1','CE2','CM1','CM2'];
+    const matieres: Array<{ domaine: string; libs: string[] }> = [
+      { domaine: 'Français', libs: [
+        "Lit avec aisance un texte adapté à son niveau",
+        "Écrit lisiblement et orthographie les mots courants",
+        "Rédige une phrase simple, puis un court texte cohérent",
+        "Comprend un texte lu et répond à des questions",
+        "S'exprime à l'oral devant la classe (présentation, récit)",
+      ]},
+      { domaine: 'Mathématiques', libs: [
+        "Maîtrise les nombres et la numération de son niveau",
+        "Effectue les quatre opérations (selon le niveau)",
+        "Résout un problème en plusieurs étapes",
+        "Reconnaît et trace les figures géométriques de base",
+        "Utilise les unités de mesure (longueur, masse, temps, monnaie)",
+      ]},
+      { domaine: 'Histoire et géographie', libs: [
+        "Situe les grands repères du temps et de l'espace ivoiriens",
+        "Décrit la géographie de la Côte d'Ivoire (relief, climat, peuples)",
+        "Identifie les symboles de la République de Côte d'Ivoire",
+      ]},
+      { domaine: 'Sciences et technologie', libs: [
+        "Observe et décrit un phénomène naturel ou technique",
+        "Classe les êtres vivants et les objets selon des critères",
+        "Adopte des gestes d'hygiène et de sécurité au quotidien",
+      ]},
+      { domaine: 'Éducation aux droits de l\'Homme et à la citoyenneté (EDHC)', libs: [
+        "Connaît les droits et devoirs de l'enfant",
+        "Respecte les règles de vie commune et la diversité",
+      ]},
+      { domaine: 'Activités d\'expression et de création (AEC)', libs: [
+        "Réalise une production artistique (dessin, chant, danse)",
+        "Présente une œuvre devant un public",
+      ]},
+      { domaine: 'Éducation physique et sportive (EPS)', libs: [
+        "Participe activement aux activités physiques collectives",
+        "Coordonne ses gestes (courir, sauter, lancer, attraper)",
+      ]},
+      { domaine: 'Anglais', libs: [
+        "Comprend et utilise des expressions courantes en anglais",
+      ]},
+    ];
+
+    const out: Array<{ ecoleId: Types.ObjectId; niveau: string; domaine: string; libelle: string; ordre: number }> = [];
+    for (const niveau of niveaux) {
+      for (const m of matieres) {
+        m.libs.forEach((libelle, i) => {
+          out.push({ ecoleId: oid, niveau, domaine: m.domaine, libelle, ordre: i + 1 });
+        });
+      }
+    }
+    return out;
+  }
+
+  /** Compétences baseline pour le collège (6e → 3e), MENA CI. */
+  private _buildCollegeCompetences(oid: Types.ObjectId) {
+    const niveaux: Array<'6e' | '5e' | '4e' | '3e'> = ['6e','5e','4e','3e'];
+    const matieres: Array<{ domaine: string; libs: string[] }> = [
+      { domaine: 'Français', libs: [
+        "Lit et comprend un texte littéraire ou documentaire",
+        "Rédige un texte structuré (récit, description, argumentation)",
+        "Maîtrise la grammaire, la conjugaison et l'orthographe du niveau",
+        "S'exprime à l'oral de façon claire et argumentée",
+      ]},
+      { domaine: 'Mathématiques', libs: [
+        "Maîtrise les nombres, le calcul et la proportionnalité",
+        "Résout des problèmes algébriques et géométriques",
+        "Utilise un raisonnement logique et démontre une propriété",
+      ]},
+      { domaine: 'Anglais (LV1)', libs: [
+        "Communique oralement dans des situations courantes",
+        "Comprend un texte écrit en anglais et y répond",
+      ]},
+      { domaine: 'Histoire-Géographie', libs: [
+        "Maîtrise les grandes périodes historiques et les repères géographiques",
+        "Analyse une source historique ou un document cartographique",
+      ]},
+      { domaine: 'Sciences de la vie et de la Terre (SVT)', libs: [
+        "Explique le fonctionnement du corps humain et du vivant",
+        "Conduit une démarche d'investigation scientifique",
+      ]},
+      { domaine: 'Physique-Chimie', libs: [
+        "Décrit et analyse un phénomène physique ou chimique",
+        "Réalise une expérience et interprète les résultats",
+      ]},
+      { domaine: 'EDHC', libs: [
+        "Connaît la Constitution ivoirienne et les institutions",
+        "Agit en citoyen responsable au sein de son établissement",
+      ]},
+      { domaine: 'Éducation physique et sportive', libs: [
+        "Pratique différents sports collectifs et individuels",
+        "Respecte les règles, l'arbitrage et le fair-play",
+      ]},
+    ];
+
+    const lv2Niveaux: Array<'4e' | '3e'> = ['4e','3e'];
+
+    const out: Array<{ ecoleId: Types.ObjectId; niveau: string; domaine: string; libelle: string; ordre: number }> = [];
+    for (const niveau of niveaux) {
+      for (const m of matieres) {
+        m.libs.forEach((libelle, i) => {
+          out.push({ ecoleId: oid, niveau, domaine: m.domaine, libelle, ordre: i + 1 });
+        });
+      }
+    }
+    // LV2 introduite en 4e
+    for (const niveau of lv2Niveaux) {
+      out.push({ ecoleId: oid, niveau, domaine: 'Langue Vivante 2 (Espagnol / Allemand)', libelle: "Communique oralement dans des situations courantes", ordre: 1 });
+      out.push({ ecoleId: oid, niveau, domaine: 'Langue Vivante 2 (Espagnol / Allemand)', libelle: "Comprend un texte écrit simple en LV2", ordre: 2 });
+    }
+    return out;
+  }
+
+  /** Compétences baseline pour le lycée (2nde → Tle, tronc commun), MENA CI. */
+  private _buildLyceeCompetences(oid: Types.ObjectId) {
+    const niveaux: Array<'2nde' | '1ere' | 'Tle'> = ['2nde','1ere','Tle'];
+    const matieres: Array<{ domaine: string; libs: string[] }> = [
+      { domaine: 'Français / Philosophie', libs: [
+        "Analyse un texte littéraire ou philosophique",
+        "Construit une dissertation argumentée et structurée",
+        "Maîtrise l'expression écrite et orale en contexte formel",
+      ]},
+      { domaine: 'Mathématiques', libs: [
+        "Maîtrise les fonctions, l'algèbre et la géométrie analytique",
+        "Mobilise les outils statistiques et probabilistes",
+        "Démontre rigoureusement un résultat mathématique",
+      ]},
+      { domaine: 'Anglais (LV1)', libs: [
+        "Communique avec aisance à l'oral et à l'écrit",
+        "Comprend un document complexe et l'analyse",
+      ]},
+      { domaine: 'Histoire-Géographie', libs: [
+        "Analyse les grands enjeux du monde contemporain",
+        "Utilise des documents historiques et cartographiques variés",
+      ]},
+      { domaine: 'Sciences de la vie et de la Terre (SVT)', libs: [
+        "Explique les mécanismes biologiques et géologiques avancés",
+        "Mène une démarche scientifique expérimentale",
+      ]},
+      { domaine: 'Physique-Chimie', libs: [
+        "Modélise un phénomène physique ou chimique",
+        "Conduit une démarche expérimentale rigoureuse",
+      ]},
+      { domaine: 'EDHC', libs: [
+        "Maîtrise les principes de la République et de la démocratie",
+        "S'engage de manière responsable dans la cité",
+      ]},
+      { domaine: 'Éducation physique et sportive', libs: [
+        "Pratique des activités sportives variées avec progrès",
+      ]},
+    ];
+
+    const out: Array<{ ecoleId: Types.ObjectId; niveau: string; domaine: string; libelle: string; ordre: number }> = [];
+    for (const niveau of niveaux) {
+      for (const m of matieres) {
+        m.libs.forEach((libelle, i) => {
+          out.push({ ecoleId: oid, niveau, domaine: m.domaine, libelle, ordre: i + 1 });
+        });
+      }
+    }
+    return out;
   }
 
   /** Répare les acquis à domaine null en les reliant aux domaines du référentiel */

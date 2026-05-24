@@ -12,6 +12,11 @@ export interface VieQuotidienne {
   ecoleId: string;
   date: string;
   repas:                Repas  | null;
+  menuCantine:          string[] | string | null;
+  platPrincipal:        string | null;
+  accompagnement:       string | null;
+  dessert:              string | null;
+  boisson:              string | null;
   sieste:               Sieste | null;
   humeur:               Humeur | null;
   activites:            string[];
@@ -32,6 +37,11 @@ export interface UpsertVqDto {
   eleveId:              string;
   date:                 string;
   repas?:               Repas  | null;
+  menuCantine?:         string[];
+  platPrincipal?:       string | null;
+  accompagnement?:      string | null;
+  dessert?:             string | null;
+  boisson?:             string | null;
   sieste?:              Sieste | null;
   humeur?:              Humeur | null;
   activites?:           string[];
@@ -50,8 +60,12 @@ export class VieQuotidienneApiService {
     return this.http.get<VieQuotidienne | null>(`${this.base}/${eleveId}`, { params });
   }
 
-  getByEleve(eleveId: string) {
-    return this.http.get<VieQuotidienne[]>(`${this.base}/${eleveId}`);
+  getByEleve(eleveId: string, opts?: { dateDebut?: string; dateFin?: string; limit?: number }) {
+    let params = new HttpParams();
+    if (opts?.dateDebut) params = params.set('dateDebut', opts.dateDebut);
+    if (opts?.dateFin)   params = params.set('dateFin', opts.dateFin);
+    if (opts?.limit)     params = params.set('limit', opts.limit);
+    return this.http.get<VieQuotidienne[]>(`${this.base}/${eleveId}`, { params });
   }
 
   getByEcoleDate(ecoleId: string, date: string) {

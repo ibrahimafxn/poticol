@@ -9,7 +9,7 @@ import { ElevesApiService, Eleve } from '../../core/services/eleves-api.service'
 import { AuthService } from '../../core/auth/auth.service';
 import { ToastService } from '../../core/services/toast.service';
 import { ConfirmService } from '../../core/services/confirm.service';
-import { schoolYearOptions } from '../../shared/utils/school-year';
+import { schoolYearOptions, currentSchoolYear } from '../../shared/utils/school-year';
 
 type Tab = 'dashboard' | 'frais' | 'impayes';
 
@@ -44,7 +44,9 @@ export class FraisComponent implements OnInit {
   ];
 
   activeTab   = signal<Tab>('dashboard');
-  anneeScol   = signal(this.ANNEES[0]);
+  /* Année par défaut : l'année scolaire COURANTE, pas la précédente.
+     `schoolYearOptions()` retourne [prev, current, next] dans cet ordre. */
+  anneeScol   = signal(currentSchoolYear());
   filterStatut = signal('');
 
   dashboard   = signal<DashboardFrais | null>(null);

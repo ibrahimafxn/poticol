@@ -6,6 +6,7 @@ import { Trimestre } from './evaluation.schema';
 const ECOLE_ID   = new Types.ObjectId();
 const ELEVE_ID   = new Types.ObjectId();
 const SECTION_ID = new Types.ObjectId();
+const USER = { userId: new Types.ObjectId().toString(), roles: ['DIRECTEUR'] };
 
 function makeEvalService(bulletinOverride: Record<string, unknown> = {}): EvaluationsService {
   return {
@@ -86,6 +87,7 @@ describe('BulletinPdfService', () => {
       ECOLE_ID.toString(),
       '2025-2026',
       'T2',
+      USER,
     );
 
     expect(Buffer.isBuffer(pdf)).toBe(true);
@@ -107,6 +109,7 @@ describe('BulletinPdfService', () => {
       ECOLE_ID.toString(),
       '2025-2026',
       'T1',
+      USER,
     );
 
     expect(Buffer.isBuffer(pdf)).toBe(true);
@@ -128,7 +131,7 @@ describe('BulletinPdfService', () => {
     );
 
     await expect(
-      service.generateBulletinPdf(ELEVE_ID.toString(), ECOLE_ID.toString(), '2025-2026', 'T1'),
+      service.generateBulletinPdf(ELEVE_ID.toString(), ECOLE_ID.toString(), '2025-2026', 'T1', USER),
     ).rejects.toThrow('Élève introuvable');
   });
 });

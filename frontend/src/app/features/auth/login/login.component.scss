@@ -3,316 +3,427 @@
   min-height: 100vh;
 }
 
-.auth-page {
+.school-login-page {
   min-height: 100vh;
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) 29rem;
   background:
-    linear-gradient(180deg, rgba(247, 244, 236, 0.94), rgba(247, 244, 236, 0.96)),
-    linear-gradient(135deg, #f58220 0%, #f7f4ec 38%, #0c7a43 100%);
-  color: #231f20;
+    linear-gradient(90deg, rgba(19, 44, 34, .035) 1px, transparent 1px),
+    linear-gradient(rgba(19, 44, 34, .035) 1px, transparent 1px),
+    #f7faf8;
+  background-size: 3rem 3rem, 3rem 3rem, auto;
+  color: #132c22;
 }
 
-.auth-visual {
+.school-login-shell {
+  width: min(100%, 31rem);
   min-height: 100vh;
-  padding: 3rem;
+  margin: 0 auto;
+  padding: 1rem;
   display: grid;
-  grid-template-rows: 1fr auto auto;
-  gap: 1.5rem;
+  align-content: start;
+  gap: .8rem;
+}
+
+.school-login-nav {
+  display: flex;
+  justify-content: flex-start;
+
+  a {
+    min-height: 2.35rem;
+    padding: .48rem .82rem;
+    display: inline-flex;
+    align-items: center;
+    border-radius: 8px;
+    border: 1px solid #d5e2dc;
+    background: #fff;
+    color: #0b6b4b;
+    text-decoration: none;
+    font-size: .82rem;
+    font-weight: 800;
+  }
+}
+
+.school-login-card {
+  --school-logo-bg: none;
+  width: 100%;
+  padding: 1rem;
+  border: 1px solid #dbe8e2;
+  border-radius: 8px;
+  background: rgba(255, 255, 255, .96);
+  box-shadow: 0 1rem 2.4rem rgba(19, 44, 34, .1);
   position: relative;
   overflow: hidden;
-  background:
-    linear-gradient(180deg, rgba(255, 255, 255, 0.56), rgba(255, 255, 255, 0.18)),
-    linear-gradient(135deg, #f7f4ec 0%, #eef1ec 46%, #e9efe9 100%);
 }
 
-.auth-visual::before {
+.school-login-card::before {
   content: '';
   position: absolute;
   inset: 0;
-  background:
-    linear-gradient(90deg, rgba(19, 44, 34, 0.055) 1px, transparent 1px),
-    linear-gradient(rgba(19, 44, 34, 0.055) 1px, transparent 1px);
-  background-size: 3rem 3rem;
+  background-image: var(--school-logo-bg);
+  background-repeat: no-repeat;
+  background-position: center 7.8rem;
+  background-size: min(20rem, 72%);
+  opacity: .055;
   pointer-events: none;
+  filter: saturate(.5);
 }
 
-.auth-identity,
-.auth-map-panel,
-.auth-trust-row {
+.school-login-card > * {
   position: relative;
   z-index: 1;
 }
 
-.auth-identity {
-  max-width: 43rem;
-  align-self: center;
+.school-login-profile {
+  display: grid;
+  justify-items: center;
+  text-align: center;
+  padding: 1.15rem 0 1rem;
+
+  .school-login-logo {
+    width: 8rem;
+    height: 8rem;
+    margin-bottom: 1rem;
+    border-radius: 14px;
+    object-fit: contain;
+    border: 1px solid #dbe8e2;
+    background: #fff;
+    padding: .35rem;
+    box-shadow: 0 1rem 2.4rem rgba(19, 44, 34, .16);
+  }
+
+  .school-login-kicker {
+    margin: 0;
+    color: #0b6b4b;
+    font-size: .72rem;
+    font-weight: 900;
+    text-transform: uppercase;
+  }
+
+  h1 {
+    max-width: 24rem;
+    margin: .24rem 0 0;
+    color: #132c22;
+    font-size: 1.5rem;
+    line-height: 1.12;
+  }
+
+  span {
+    margin-top: .32rem;
+    color: #617169;
+    font-size: .9rem;
+    font-weight: 700;
+  }
 }
 
-.auth-logo-lockup {
+.school-login-audience {
+  display: grid;
+  /* minmax(0, 1fr) empêche la colonne d'être pilotée par la largeur
+     intrinsèque du contenu — sans cela, un libellé long faisait
+     déborder le bouton actif hors de la carte sur mobile. */
+  grid-template-columns: minmax(0, 1fr);
+  gap: .55rem;
+  margin-bottom: 1rem;
+
+  button {
+    display: block;
+    width: 100%;
+    box-sizing: border-box;
+    min-width: 0;
+    min-height: 3.25rem;
+    padding: .65rem .8rem;
+    text-align: left;
+    border: 1.5px solid #d9ddd2;
+    border-radius: 12px;
+    background: #fffdf9;
+    color: #2e2926;
+    cursor: pointer;
+    -webkit-tap-highlight-color: transparent;
+    transition: border-color .15s ease, background .15s ease, transform .12s ease;
+
+    &:active { transform: scale(.98); }
+
+    strong,
+    span {
+      display: block;
+      white-space: normal;
+      overflow-wrap: anywhere;
+      word-break: normal;
+    }
+
+    strong {
+      font-size: .9rem;
+      line-height: 1.2;
+      font-weight: 800;
+    }
+
+    span {
+      margin-top: .15rem;
+      color: #64736c;
+      font-size: .74rem;
+      line-height: 1.35;
+    }
+
+    &.active {
+      border-color: #0b6b4b;
+      background: #edf8f2;
+      box-shadow: inset 0 0 0 1px rgba(11, 107, 75, .16);
+    }
+  }
+}
+
+.school-login-form-head {
+  margin-bottom: 1rem;
+
+  h2 {
+    margin: 0;
+    color: #132c22;
+    font-size: 1.35rem;
+    line-height: 1.18;
+  }
+
+  p {
+    margin: .34rem 0 0;
+    color: #5f6e67;
+    font-size: .9rem;
+    line-height: 1.5;
+  }
+}
+
+.school-login-footer {
+  margin-top: 1.1rem;
+  padding-top: .9rem;
+  border-top: 1px solid #e5ebe8;
   display: flex;
-  align-items: center;
-  gap: 1rem;
-  margin-bottom: 2.3rem;
+  justify-content: space-between;
+  gap: .8rem;
+  color: #708078;
+  font-size: .76rem;
+
+  a {
+    color: #0b6b4b;
+    font-weight: 800;
+    text-decoration: none;
+  }
 }
 
-.auth-logo {
-  width: 4.5rem;
-  height: 4.5rem;
-  border-radius: 8px;
-  object-fit: cover;
-  border: 1px solid rgba(35, 31, 32, 0.12);
-  box-shadow: 0 1rem 2rem rgba(19, 44, 34, 0.14);
+.school-login-page--family {
+  background-color: #f7fbff;
+
+  .school-login-nav a,
+  .school-login-kicker,
+  .school-login-footer a {
+    color: #0c4f7d;
+  }
+
+  .school-login-audience button.active {
+    border-color: #0c4f7d;
+    background: #eef6fb;
+    box-shadow: inset 0 0 0 1px rgba(12, 79, 125, .14);
+  }
+
+  .auth-submit {
+    background: #0c4f7d;
+
+    &:hover:not(:disabled) {
+      background: #126899;
+      box-shadow: 0 1rem 2rem rgba(12, 79, 125, .2);
+    }
+  }
 }
 
-.auth-kicker,
-.auth-form-kicker {
-  margin: 0;
-  color: #8a4a13;
-  font-size: 0.78rem;
-  font-weight: 800;
-  text-transform: uppercase;
+/* ─────────────────────────────────────────────
+ * Portail ministère — République de Côte d'Ivoire
+ * ─────────────────────────────────────────────── */
+.ministry-page {
+  min-height: 100vh;
+  background: #f6f7f4;
+  color: #1a1f2c;
+  display: grid;
+  grid-template-rows: auto auto 1fr auto;
 }
 
-.auth-logo-lockup h1 {
-  margin: 0.15rem 0 0;
-  color: #132c22;
-  font-size: 2rem;
-  font-weight: 800;
-  line-height: 1.05;
-}
-
-.auth-headline {
-  max-width: 38rem;
-  margin: 0;
-  color: #132c22;
-  font-size: 2.65rem;
-  font-weight: 800;
-  line-height: 1.08;
-}
-
-.auth-copy {
-  max-width: 36rem;
-  margin: 1.15rem 0 0;
-  color: #463c34;
-  font-size: 1rem;
-  line-height: 1.7;
-}
-
-.auth-map-panel {
-  width: min(35rem, 100%);
-  align-self: end;
-  border: 1px solid rgba(35, 31, 32, 0.12);
-  border-radius: 8px;
-  background: rgba(255, 255, 255, 0.72);
-  box-shadow: 0 1.4rem 3.2rem rgba(19, 44, 34, 0.12);
-  overflow: hidden;
-}
-
-.auth-map-header {
+.ministry-flag-bar {
   display: grid;
   grid-template-columns: 1fr 1fr 1fr;
-  height: 0.5rem;
+  height: .35rem;
 
   span:nth-child(1) { background: #f58220; }
   span:nth-child(2) { background: #ffffff; }
   span:nth-child(3) { background: #0c7a43; }
 }
 
-.auth-map-body {
-  min-height: 11rem;
-  display: grid;
-  grid-template-columns: 9.5rem 1fr;
-  gap: 1.2rem;
-  padding: 1.15rem;
-  position: relative;
-}
+.ministry-republic {
+  text-align: center;
+  padding: .65rem 1rem .5rem;
+  background: #fff;
+  border-bottom: 1px solid #e5e7eb;
 
-.auth-map-stat {
-  align-self: stretch;
-  display: flex;
-  flex-direction: column;
-  justify-content: center;
-  border-radius: 8px;
-  background: #132c22;
-  color: #fff;
-  padding: 1rem;
+  &__title {
+    margin: 0;
+    font-size: .8rem;
+    font-weight: 900;
+    letter-spacing: .04em;
+    text-transform: uppercase;
+    color: #0c7a43;
+  }
 
-  span {
-    font-size: 0.78rem;
-    color: rgba(255, 255, 255, 0.68);
+  &__motto {
+    margin: .15rem 0 0;
+    font-size: .72rem;
+    color: #6b7280;
+    letter-spacing: .04em;
     font-weight: 700;
   }
-
-  strong {
-    margin-top: 0.25rem;
-    font-size: 1.45rem;
-    line-height: 1.15;
-  }
 }
 
-.auth-map-lines {
+.ministry-shell {
+  width: min(100%, 32rem);
+  margin: 0 auto;
+  padding: 1.5rem 1rem 2rem;
   display: grid;
-  align-content: center;
-  gap: 0.7rem;
-
-  i {
-    display: block;
-    height: 0.78rem;
-    border-radius: 999px;
-    background: #e5ded0;
-  }
-
-  i:nth-child(1) { width: 92%; background: #0c7a43; }
-  i:nth-child(2) { width: 72%; }
-  i:nth-child(3) { width: 84%; background: #f58220; }
-  i:nth-child(4) { width: 58%; }
+  gap: 1.5rem;
+  align-content: start;
 }
 
-.auth-map-dots {
-  position: absolute;
-  right: 1.15rem;
-  bottom: 1rem;
-  display: flex;
-  gap: 0.35rem;
-
-  span {
-    width: 0.55rem;
-    height: 0.55rem;
-    border-radius: 999px;
-    background: #0c7a43;
-  }
-
-  span:nth-child(2) { background: #f58220; }
-  span:nth-child(3) { background: #2563eb; }
-  span:nth-child(4) { background: #132c22; }
-}
-
-.auth-trust-row {
+/* Bloc identité ministère */
+.ministry-identity {
+  text-align: center;
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 0.75rem;
-  max-width: 44rem;
-
-  div {
-    border: 1px solid rgba(35, 31, 32, 0.12);
-    border-radius: 8px;
-    background: rgba(255, 255, 255, 0.62);
-    padding: 0.9rem 1rem;
-  }
-
-  span {
-    display: block;
-    color: #6f6259;
-    font-size: 0.78rem;
-    font-weight: 700;
-  }
-
-  strong {
-    display: block;
-    margin-top: 0.15rem;
-    color: #132c22;
-    font-size: 0.95rem;
-  }
+  justify-items: center;
+  gap: .35rem;
 }
 
-.auth-access {
-  min-height: 100vh;
-  display: flex;
+.ministry-arms {
+  width: 5rem;
+  height: 5rem;
+  border-radius: 50%;
+  background: #fff;
+  border: 2px solid #0c7a43;
+  display: inline-flex;
   align-items: center;
   justify-content: center;
-  padding: 2rem;
-  background: #ffffff;
-  border-left: 1px solid rgba(35, 31, 32, 0.1);
+  padding: .65rem;
+  margin-bottom: .5rem;
+  box-shadow: 0 .5rem 1.2rem rgba(12, 122, 67, .12);
 }
 
-.auth-card {
+.ministry-arms__img {
   width: 100%;
-  max-width: 24.5rem;
+  height: 100%;
+  object-fit: contain;
 }
 
-.auth-card-head {
+.ministry-kicker {
+  margin: 0;
+  font-size: .72rem;
+  font-weight: 900;
+  color: #f58220;
+  text-transform: uppercase;
+  letter-spacing: .08em;
+}
+
+.ministry-identity h1 {
+  margin: 0;
+  font-size: 1.45rem;
+  font-weight: 800;
+  color: #102542;
+  line-height: 1.2;
+  letter-spacing: -.01em;
+}
+
+.ministry-subtitle {
+  margin: .35rem 0 0;
+  color: #4b5563;
+  font-size: .88rem;
+  line-height: 1.45;
+  max-width: 22rem;
+}
+
+/* Carte de connexion */
+.ministry-card {
+  background: #fff;
+  border: 1px solid #e5e7eb;
+  border-radius: 12px;
+  padding: 1.25rem 1rem;
+  box-shadow: 0 .75rem 2rem rgba(16, 37, 66, .07);
+  display: grid;
+  gap: 1rem;
+}
+
+.ministry-back {
+  a {
+    display: inline-flex;
+    align-items: center;
+    min-height: 36px;
+    padding: .35rem 0;
+    color: #0c7a43;
+    text-decoration: none;
+    font-size: .82rem;
+    font-weight: 700;
+    -webkit-tap-highlight-color: transparent;
+
+    &:hover { text-decoration: underline; }
+  }
+}
+
+.ministry-card-head {
+  h2 {
+    margin: 0;
+    font-size: 1.15rem;
+    font-weight: 800;
+    color: #102542;
+    line-height: 1.2;
+  }
+
+  p {
+    margin: .35rem 0 0;
+    color: #5f6e80;
+    font-size: .85rem;
+    line-height: 1.5;
+  }
+}
+
+.ministry-submit {
+  background: #0c7a43;
+
+  &:hover:not(:disabled) {
+    background: #095e34;
+    box-shadow: 0 .75rem 1.5rem rgba(12, 122, 67, .22);
+  }
+}
+
+.ministry-card-footer {
+  margin-top: .25rem;
+  padding-top: .85rem;
+  border-top: 1px solid #eef0f3;
   display: flex;
   justify-content: space-between;
-  align-items: flex-start;
-  gap: 1rem;
-  margin-bottom: 0.85rem;
+  align-items: center;
+  gap: .8rem;
+  color: #6b7280;
+  font-size: .76rem;
+  flex-wrap: wrap;
 
-  h2 {
-    margin: 0.2rem 0 0;
-    color: #132c22;
-    font-size: 1.75rem;
-    line-height: 1.1;
-  }
-}
-
-.auth-flag {
-  width: 4.5rem;
-  height: 0.5rem;
-  display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  border-radius: 999px;
-  overflow: hidden;
-  margin-top: 0.28rem;
-
-  span:nth-child(1) { background: #f58220; }
-  span:nth-child(2) { background: #f2f2f2; }
-  span:nth-child(3) { background: #0c7a43; }
-}
-
-.auth-form-copy {
-  margin: 0 0 1.2rem;
-  color: #5f5650;
-  font-size: 0.9rem;
-  line-height: 1.6;
-}
-
-.auth-audience {
-  display: grid;
-  gap: 0.55rem;
-  margin-bottom: 1.2rem;
-}
-
-.auth-audience-btn {
-  min-height: 4.2rem;
-  display: block;
-  width: 100%;
-  text-align: left;
-  padding: 0.8rem 0.9rem;
-  border: 1px solid #ded7ca;
-  border-radius: 8px;
-  background: #fbfaf6;
-  color: #2e2926;
-  cursor: pointer;
-  transition: border-color 0.16s ease, background 0.16s ease, box-shadow 0.16s ease;
-
-  span,
-  small {
-    display: block;
-  }
-
-  span {
+  a {
+    color: #0c4f7d;
     font-weight: 800;
-    font-size: 0.9rem;
-  }
+    text-decoration: none;
+    -webkit-tap-highlight-color: transparent;
 
-  small {
-    margin-top: 0.18rem;
-    color: #6f6259;
-    font-size: 0.78rem;
-    line-height: 1.45;
-  }
-
-  &:hover {
-    border-color: #b9aa94;
-    background: #ffffff;
+    &:hover { text-decoration: underline; }
   }
 }
 
-.auth-audience-btn--active {
-  border-color: #0c7a43;
-  background: #eef8f2;
-  box-shadow: inset 0 0 0 1px rgba(12, 122, 67, 0.18);
+.ministry-page-footer {
+  text-align: center;
+  padding: 1rem 1rem calc(1rem + env(safe-area-inset-bottom));
+  background: #102542;
+  color: rgba(255, 255, 255, .85);
+
+  p {
+    margin: 0;
+    font-size: .76rem;
+    letter-spacing: .02em;
+  }
 }
 
 .auth-error {
@@ -445,116 +556,125 @@
   }
 }
 
-.auth-page--family {
-  background:
-    linear-gradient(180deg, rgba(246, 249, 252, 0.94), rgba(246, 249, 252, 0.96)),
-    linear-gradient(135deg, #0c4f7d 0%, #f7f4ec 52%, #f58220 100%);
-
-  .auth-visual {
-    background:
-      linear-gradient(180deg, rgba(255, 255, 255, 0.62), rgba(255, 255, 255, 0.22)),
-      linear-gradient(135deg, #f6f9fc 0%, #edf4f8 48%, #f6f2e8 100%);
-  }
-
-  .auth-kicker,
-  .auth-form-kicker {
-    color: #0c4f7d;
-  }
-
-  .auth-map-stat,
-  .auth-submit {
-    background: #0c4f7d;
-  }
-
-  .auth-audience-btn--active {
-    border-color: #0c4f7d;
-    background: #eef6fb;
-    box-shadow: inset 0 0 0 1px rgba(12, 79, 125, 0.16);
-  }
-
-  .auth-field input:focus {
-    border-color: #0c4f7d;
-    box-shadow: 0 0 0 3px rgba(12, 79, 125, 0.12);
-  }
-
-  .auth-submit:hover:not(:disabled) {
-    background: #126899;
-    box-shadow: 0 1rem 2rem rgba(12, 79, 125, 0.2);
-  }
-}
-
-@media (max-width: 1040px) {
-  .auth-page {
-    grid-template-columns: 1fr;
-  }
-
-  .auth-visual {
-    min-height: auto;
-    padding: 2rem;
-    grid-template-rows: auto auto auto;
-  }
-
-  .auth-identity {
-    align-self: start;
-  }
-
-  .auth-headline {
-    font-size: 2rem;
-  }
-
-  .auth-access {
-    min-height: auto;
-    border-left: none;
-    border-top: 1px solid rgba(35, 31, 32, 0.1);
-    padding: 2rem;
-  }
-}
-
 @media (max-width: 720px) {
-  .auth-visual {
-    padding: 1.25rem;
+  .school-login-shell {
+    padding: .65rem .7rem;
+    gap: .6rem;
   }
 
-  .auth-logo-lockup {
-    margin-bottom: 1.5rem;
+  .school-login-nav a {
+    min-height: 2.2rem;
+    padding: .42rem .72rem;
+    font-size: .78rem;
+    border-radius: 999px;
   }
 
-  .auth-logo {
-    width: 3.75rem;
-    height: 3.75rem;
+  .school-login-card {
+    padding: .85rem;
+    border-radius: 16px;
   }
 
-  .auth-logo-lockup h1 {
-    font-size: 1.65rem;
+  /* Filigrane plus discret sur mobile : sinon il pollue la lecture */
+  .school-login-card::before {
+    opacity: .04;
+    background-position: center 8.5rem;
+    background-size: min(15rem, 78%);
   }
 
-  .auth-headline {
-    font-size: 1.55rem;
+  .school-login-profile {
+    padding: .6rem 0 .75rem;
+
+    .school-login-logo {
+      width: 5.6rem;
+      height: 5.6rem;
+      border-radius: 16px;
+      margin-bottom: .65rem;
+      padding: .25rem;
+    }
+
+    h1 {
+      font-size: 1.12rem;
+      line-height: 1.2;
+      margin-top: .2rem;
+    }
+
+    .school-login-kicker { font-size: .65rem; }
+    span                  { font-size: .8rem; margin-top: .22rem; }
   }
 
-  .auth-copy {
-    font-size: 0.92rem;
+  /* Form-head — titre « Connexion équipe école » + sous-texte */
+  .school-login-form-head {
+    margin-bottom: .85rem;
+
+    h2 { font-size: 1.08rem; line-height: 1.22; }
+    p  { font-size: .82rem; line-height: 1.45; margin-top: .25rem; }
   }
 
-  .auth-map-body {
-    grid-template-columns: 1fr;
-    min-height: auto;
+  /* Inputs : 16px anti-zoom iOS + hauteur tap-friendly */
+  .auth-field {
+    span { font-size: .78rem; }
+
+    input {
+      height: 2.85rem;
+      font-size: 16px;
+      padding: 0 .85rem;
+      border-radius: 10px;
+    }
   }
 
-  .auth-trust-row {
-    grid-template-columns: 1fr;
-  }
-
-  .auth-access {
-    padding: 1.25rem;
-  }
-
-  .auth-card-head {
-    align-items: flex-start;
+  .auth-submit {
+    height: 2.95rem;
+    border-radius: 12px;
+    font-size: .98rem;
+    box-shadow: 0 .7rem 1.4rem rgba(19, 44, 34, .16);
   }
 
   .auth-footer {
     align-items: flex-start;
     flex-direction: column;
+    margin-top: 1rem;
+    padding-top: .8rem;
+    gap: .35rem;
+    font-size: .72rem;
+  }
+}
+
+/* Très petits écrans : densifier encore */
+@media (max-width: 380px) {
+  .school-login-audience button {
+    min-height: 3rem;
+    padding: .55rem .7rem;
+
+    strong { font-size: .85rem; }
+    span   { font-size: .7rem; }
+  }
+
+  .school-login-profile {
+    .school-login-logo { width: 5rem; height: 5rem; }
+    h1                 { font-size: 1.02rem; }
+  }
+}
+
+@media (min-width: 720px) {
+  .ministry-shell {
+    padding: 2.5rem 1.5rem;
+    gap: 2rem;
+  }
+
+  .ministry-identity h1 {
+    font-size: 1.75rem;
+  }
+
+  .ministry-arms {
+    width: 5.5rem;
+    height: 5.5rem;
+  }
+
+  .ministry-card {
+    padding: 1.75rem 1.5rem;
+  }
+
+  .ministry-card-head h2 {
+    font-size: 1.35rem;
   }
 }

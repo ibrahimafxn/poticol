@@ -35,6 +35,7 @@ export class MailService {
     const typeLabel = ({
       prescolaire: 'préscolaire',
       maternelle:  'maternelle',
+      maternelle_primaire: 'maternelle et primaire',
       primaire:    'primaire',
       college:     'collège',
       lycee:       'lycée',

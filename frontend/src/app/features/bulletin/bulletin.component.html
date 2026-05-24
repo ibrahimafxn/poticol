@@ -1,35 +1,50 @@
-<div class="bulletin-toolbar no-print">
-  <a [routerLink]="['/eleves', eleveId()]" class="btn-secondary btn-sm">{{ ts.t('bulletin.retour') }}</a>
-  <select [value]="periode()" (change)="periode.set($any($event.target).value); load()" style="margin-left:auto">
-    <option value="2024-2025">2024-2025</option>
-    <option value="2025-2026">2025-2026</option>
-    <option value="2026-2027">2026-2027</option>
-  </select>
-  <button class="btn-secondary btn-sm" (click)="print()" [disabled]="loading() || printingPdf()">
-    {{ printingPdf() ? '⏳' : '🖨' }} {{ ts.t('bulletin.imprimer') }}
-  </button>
-  @if (canEdit) {
-    <button class="btn-primary" (click)="openExportModal()" [disabled]="loading()">{{ ts.t('bulletin.exportPdf') }}</button>
-  }
-</div>
+<header class="np-appbar no-print">
+  <div class="np-appbar__row">
+    <button type="button" class="np-appbar__back" (click)="goBack()">Retour</button>
+    <h1 class="np-appbar__title">{{ ts.t('bulletin.title') }}</h1>
+    <button type="button" class="np-appbar__action np-appbar__action--bold"
+            (click)="canEdit ? openExportModal() : print()"
+            [disabled]="loading() || printingPdf()">
+      {{ printingPdf() ? '⏳' : (canEdit ? 'PDF' : '🖨') }}
+    </button>
+  </div>
+</header>
 
-<!-- Modal appréciation avant export PDF -->
+<section class="np-section no-print bulletin-toolbar-native">
+  <div class="np-section__header">Année scolaire</div>
+  <div class="np-list">
+    <label class="np-field">
+      <span class="np-field__label">Période</span>
+      <select [value]="periode()" (change)="periode.set($any($event.target).value); load()">
+        <option value="2024-2025">2024-2025</option>
+        <option value="2025-2026">2025-2026</option>
+        <option value="2026-2027">2026-2027</option>
+      </select>
+    </label>
+    <button class="np-row np-row--centered" type="button" (click)="print()" [disabled]="loading() || printingPdf()">
+      {{ printingPdf() ? '⏳ Préparation…' : '🖨 ' + ts.t('bulletin.imprimer') }}
+    </button>
+  </div>
+</section>
+
+<!-- Bottom sheet : appréciation avant export PDF -->
 @if (showExportModal()) {
-  <div class="bltn-modal-overlay no-print" (click)="showExportModal.set(false)">
-    <div class="bltn-modal" (click)="$event.stopPropagation()">
-      <h3 class="bltn-modal-title">{{ ts.t('bulletin.modalTitreAppreciation') }}</h3>
-      <p class="bltn-modal-hint">{{ ts.t('bulletin.modalHintAppreciation') }}</p>
-      <textarea class="bulletin-apprec-textarea" rows="4"
-                [placeholder]="ts.t('bulletin.placeholderAppreciationModal')"
-                [ngModel]="modalApprec()"
-                (ngModelChange)="modalApprec.set($event)">
-      </textarea>
-      <div class="bltn-modal-actions">
-        <button class="btn-secondary btn-sm" (click)="showExportModal.set(false)">{{ ts.t('common.cancel') }}</button>
-        <button class="btn-primary" (click)="confirmExportPdf()" [disabled]="exportingPdf()">
-          {{ exportingPdf() ? ts.t('bulletin.generationEnCours') : ts.t('bulletin.genererPdf') }}
-        </button>
-      </div>
+  <div class="np-sheet-backdrop no-print" (click)="showExportModal.set(false)"></div>
+  <div class="np-sheet no-print" (click)="$event.stopPropagation()">
+    <div class="np-sheet__grabber"></div>
+    <h3 class="np-sheet__title">{{ ts.t('bulletin.modalTitreAppreciation') }}</h3>
+    <p class="bulletin-sheet-hint">{{ ts.t('bulletin.modalHintAppreciation') }}</p>
+    <textarea class="bulletin-sheet-textarea"
+              rows="5"
+              [placeholder]="ts.t('bulletin.placeholderAppreciationModal')"
+              [ngModel]="modalApprec()"
+              (ngModelChange)="modalApprec.set($event)">
+    </textarea>
+    <div class="bulletin-sheet-actions">
+      <button class="np-btn np-btn--gray" (click)="showExportModal.set(false)">{{ ts.t('common.cancel') }}</button>
+      <button class="np-btn np-btn--primary" (click)="confirmExportPdf()" [disabled]="exportingPdf()">
+        {{ exportingPdf() ? ts.t('bulletin.generationEnCours') : ts.t('bulletin.genererPdf') }}
+      </button>
     </div>
   </div>
 }
@@ -38,7 +53,7 @@
 @if (error())   { <p class="error-message no-print">{{ error() }}</p> }
 
 @if (!loading() && eleve()) {
-  <div class="bulletin-page">
+<div class="page-container bulletin-page">
 
     <!-- En-tête -->
     <header class="bulletin-header">

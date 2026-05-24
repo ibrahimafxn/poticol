@@ -5,6 +5,7 @@ import { AcquisController } from './acquis.controller';
 import { Acquis, AcquisSchema } from './acquis.schema';
 import { Eleve, EleveSchema } from '../eleves/eleve.schema';
 import { NotificationsModule } from '../notifications/notifications.module';
+import { SectionsModule } from '../sections/sections.module';
 
 @Module({
   imports: [
@@ -13,6 +14,7 @@ import { NotificationsModule } from '../notifications/notifications.module';
       { name: Eleve.name,  schema: EleveSchema },
     ]),
     NotificationsModule,
+    SectionsModule,
   ],
   providers: [AcquisService],
   controllers: [AcquisController],

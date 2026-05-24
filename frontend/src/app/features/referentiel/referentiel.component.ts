@@ -3,11 +3,32 @@ import { CommonModule } from '@angular/common';
 import { PaginationComponent } from '../../shared/pagination/pagination.component';
 import { smartFilter, paginate } from '../../shared/utils/smart-filter';
 import { finalize } from 'rxjs';
-import { ReferentielApiService, CompetenceRef, NiveauSection } from '../../core/services/referentiel-api.service';
-import { DOMAINES_MATERNELLE } from '../../core/constants/domaines';
+import { ReferentielApiService, CompetenceRef } from '../../core/services/referentiel-api.service';
+import {
+  NIVEAU_TO_CYCLE,
+  NIVEAUX_PAR_CYCLE,
+  type CycleScolaire,
+  type NiveauSection,
+} from '../../core/services/sections-api.service';
+import {
+  DOMAINES_MATERNELLE,
+  DOMAINES_PAR_CYCLE,
+  type DomaineOption,
+} from '../../core/constants/domaines';
+import { SchoolsApiService, type TypeEtablissement } from '../../core/services/schools-api.service';
 import { AuthService } from '../../core/auth/auth.service';
 import { ConfirmService } from '../../core/services/confirm.service';
 import { TranslationService } from '../../core/services/translation.service';
+
+const CYCLES_PAR_TYPE: Record<TypeEtablissement, CycleScolaire[]> = {
+  prescolaire:          ['maternelle'],
+  maternelle:           ['maternelle'],
+  maternelle_primaire:  ['maternelle', 'primaire'],
+  primaire:             ['primaire'],
+  college:              ['college'],
+  lycee:                ['lycee'],
+  mixte:                ['maternelle', 'primaire', 'college', 'lycee'],
+};
 
 @Component({
   selector: 'app-referentiel',
@@ -21,11 +42,42 @@ export class ReferentielComponent implements OnInit {
   readonly auth = inject(AuthService);
   private confirmSvc = inject(ConfirmService);
   readonly ts        = inject(TranslationService);
+  private schoolsApi = inject(SchoolsApiService);
 
   readonly ecoleId = this.auth.currentUser()?.ecoleId ?? '';
 
-  readonly niveaux: NiveauSection[] = ['TPS', 'PS', 'MS', 'GS'];
-  readonly domaines = DOMAINES_MATERNELLE;
+  /** Type d'établissement de l'école (chargé en ngOnInit). */
+  typeEtablissement = signal<TypeEtablissement | null>(null);
+
+  /** Cycles autorisés pour ce type (ex: maternelle_primaire → ['maternelle','primaire']). */
+  readonly allowedCycles = computed<CycleScolaire[]>(() => {
+    const t = this.typeEtablissement();
+    return t ? CYCLES_PAR_TYPE[t] : ['maternelle', 'primaire', 'college', 'lycee'];
+  });
+
+  /** Niveaux autorisés (aplatissement des cycles). */
+  readonly niveaux = computed<NiveauSection[]>(() =>
+    this.allowedCycles().flatMap((c) => NIVEAUX_PAR_CYCLE[c]),
+  );
+
+  /** Domaines disponibles, dépendant du niveau sélectionné ou créé. */
+  readonly domaines = computed<DomaineOption[]>(() => {
+    const niv = this.newNiveau();
+    if (niv) {
+      const cycle = NIVEAU_TO_CYCLE[niv];
+      return DOMAINES_PAR_CYCLE[cycle] ?? DOMAINES_MATERNELLE;
+    }
+    // Fusion de tous les domaines des cycles autorisés
+    const seen = new Set<string>();
+    const merged: DomaineOption[] = [];
+    for (const c of this.allowedCycles()) {
+      for (const d of DOMAINES_PAR_CYCLE[c]) {
+        if (!seen.has(d.value)) { seen.add(d.value); merged.push(d); }
+      }
+    }
+    return merged.length ? merged : DOMAINES_MATERNELLE;
+  });
+
   filterNiveau = signal<NiveauSection | ''>('');
   searchQuery  = signal('');
   refPage      = signal(1);
@@ -46,7 +98,7 @@ export class ReferentielComponent implements OnInit {
   uploadingPhoto = signal(false);
 
   // Form création
-  newNiveau = signal<NiveauSection>('PS');
+  newNiveau = signal<NiveauSection | ''>('');
   newDomaine = signal('');
   newLibelle = signal('');
   newOrdre = signal(0);
@@ -58,8 +110,10 @@ export class ReferentielComponent implements OnInit {
   editOrdre = signal(0);
 
   filtered = computed(() => {
+    const allowed = new Set<string>(this.niveaux());
+    const all = this.competences().filter((c) => allowed.has(c.niveau));
     const n = this.filterNiveau();
-    const byNiveau = n ? this.competences().filter((c) => c.niveau === n) : this.competences();
+    const byNiveau = n ? all.filter((c) => c.niveau === n) : all;
     return smartFilter(byNiveau, this.searchQuery(), ['libelle', 'domaine']);
   });
 
@@ -79,6 +133,18 @@ export class ReferentielComponent implements OnInit {
   onNiveauFilter(n: string): void   { this.filterNiveau.set(n as NiveauSection | ''); this.refPage.set(1); }
 
   ngOnInit(): void {
+    this.schoolsApi.getMonEcole().subscribe({
+      next: (ecole) => {
+        this.typeEtablissement.set(ecole.typeEtablissement);
+        // Initialise le niveau par défaut sur le 1er niveau autorisé
+        if (!this.newNiveau()) {
+          const first = this.niveaux()[0];
+          if (first) this.newNiveau.set(first);
+        }
+      },
+      // En cas d'erreur, on garde la valeur null (tous les niveaux affichés)
+      error: () => {},
+    });
     this.load();
   }
 
@@ -99,13 +165,14 @@ export class ReferentielComponent implements OnInit {
   }
 
   async create(): Promise<void> {
-    if (!this.newLibelle().trim() || !this.newDomaine()) {
-      this.error.set('Le libellé et le domaine sont obligatoires.');
+    const niveau = this.newNiveau();
+    if (!niveau || !this.newLibelle().trim() || !this.newDomaine()) {
+      this.error.set('Niveau, libellé et domaine sont obligatoires.');
       return;
     }
     const ok = await this.confirmSvc.confirm({
       title: 'Ajouter une compétence',
-      message: `Ajouter "${this.newLibelle()}" (${this.newNiveau()} — ${this.newDomaine()}) ?`,
+      message: `Ajouter "${this.newLibelle()}" (${niveau} — ${this.newDomaine()}) ?`,
     });
     if (!ok) return;
 
@@ -115,7 +182,7 @@ export class ReferentielComponent implements OnInit {
     this.api
       .create({
         ecoleId: this.ecoleId,
-        niveau: this.newNiveau(),
+        niveau: niveau as NiveauSection,
         domaine: this.newDomaine().trim(),
         libelle: this.newLibelle().trim(),
         ordre: this.newOrdre(),
@@ -180,7 +247,8 @@ export class ReferentielComponent implements OnInit {
     this.resetting.set(true);
     this.api.resetSeedMenaCI(this.ecoleId).pipe(finalize(() => this.resetting.set(false))).subscribe({
       next: (res) => {
-        this.success.set(`✅ ${res.inserted} compétences MENA CI importées avec succès.`);
+        const cyclesLabel = (res.cycles ?? []).join(', ') || '—';
+        this.success.set(`✅ ${res.inserted} compétences MENA CI importées (${cyclesLabel}).`);
         this.load();
       },
       error: () => this.error.set('Erreur lors de la réinitialisation du référentiel.'),
