@@ -59,12 +59,14 @@ export class GalerieController {
   @HttpCode(HttpStatus.CREATED)
   addPhoto(
     @UploadedFile() file: Express.Multer.File,
-    @Body() body: { ecoleId: string; album: string; sectionId?: string; legende?: string; eleveId?: string },
+    @Body() body: { album: string; sectionId?: string; legende?: string; eleveId?: string },
+    @CurrentEcole() ecoleId: string,
     @Request() req: AuthRequest,
   ) {
     if (!file) throw new BadRequestException('Aucun fichier fourni');
+    if (!ecoleId) throw new BadRequestException('Aucune école associée à ce compte');
     return this.svc.addPhoto(
-      body.ecoleId,
+      ecoleId,
       body.album,
       file,
       { userId: req.user.userId, roles: req.user.roles },
@@ -77,9 +79,13 @@ export class GalerieController {
   @Post('partage')
   @Roles(Role.PARENT, Role.ENSEIGNANT, Role.DIRECTEUR, Role.ADMIN)
   @HttpCode(HttpStatus.CREATED)
-  createPartageToken(@Body() body: { ecoleId: string; album: string }) {
-    if (!body.ecoleId || !body.album) throw new BadRequestException('ecoleId et album requis');
-    return this.svc.generatePartageToken(body.ecoleId, body.album);
+  createPartageToken(
+    @Body() body: { album: string },
+    @CurrentEcole() ecoleId: string,
+  ) {
+    if (!ecoleId) throw new BadRequestException('Aucune école associée à ce compte');
+    if (!body.album) throw new BadRequestException('album requis');
+    return this.svc.generatePartageToken(ecoleId, body.album);
   }
 
   @Delete(':id')

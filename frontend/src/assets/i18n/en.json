@@ -182,6 +182,7 @@
     "progressionLabel": "Progress:",
     "aucunAcquisEnfant": "No outcomes recorded yet.",
     "aucunEnfant": "No children linked to your account.",
+    "uniquementMaternelle": "Outcomes only apply to kindergarten (TPS → GS). For other levels, see the trimester report cards.",
     "supprimerTitre": "Delete skill",
     "supprime": "Skill deleted.",
     "erreurSuppression": "Error deleting skill.",
@@ -333,7 +334,10 @@
     "aucunResultatTitre": "No results",
     "aucunResultatSub": "Try changing your search criteria.",
     "dossier": "Profile",
-    "ecrireA": "Write to"
+    "ecrireA": "Write to",
+    "changerPhoto": "Change photo",
+    "photoTropGrande": "Image too large (5 MB max)",
+    "photoErreur": "Photo upload failed"
   },
   "dashboard": {
     "title": "Dashboard",
@@ -369,6 +373,11 @@
     "vendredi": "Friday",
     "addCreneau": "Add slot",
     "matiere": "Subject",
+    "enseignant": "Teacher",
+    "enseignantOpt": "Teacher (optional)",
+    "aucunEnseignant": "Unassigned",
+    "classe": "Class",
+    "profPrincipal": "Main teacher",
     "heureDebut": "Start time",
     "heureFin": "End time",
     "description": "Description",
@@ -384,7 +393,18 @@
     "aucunCreneau": "No slots for this class. Click + to get started.",
     "supprimerCreneau": "Delete slot",
     "erreurChargement": "Unable to load the timetable.",
-    "erreurSauvegarde": "Error while saving."
+    "erreurSauvegarde": "Error while saving.",
+    "conformiteTitle": "Pedagogical compliance",
+    "conformiteSubtitle": "Checks the MENA 45/35/20 distribution and dictation / reading animation coverage.",
+    "conforme": "Compliant",
+    "nonConforme": "Needs attention",
+    "objectif": "Target",
+    "dictee": "Classical dictation",
+    "requise": "Required",
+    "nonRequise": "Not required",
+    "presenceOk": "Recorded",
+    "presenceMissing": "Not scheduled yet",
+    "animationLecture": "Reading animation"
   },
   "eleves": {
     "title": "Student list",

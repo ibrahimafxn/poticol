@@ -19,6 +19,7 @@ export interface AnnuaireCard {
   roleLabel: string;
   detail?: string;  // section name for students, email for staff
   color: string;
+  photoUrl: string | null;
 }
 
 
@@ -104,6 +105,16 @@ export class AnnuaireComponent implements OnInit {
 
   get isParent(): boolean { return this.auth.hasRole('PARENT'); }
 
+  /** Seuls DIRECTEUR/ADMIN peuvent changer la photo d'un membre du personnel. */
+  get canEditStaffPhoto(): boolean {
+    return this.auth.hasRole('DIRECTEUR') || this.auth.hasRole('ADMIN');
+  }
+
+  /** Erreur d'upload affichée transitoirement sur la carte concernée. */
+  uploadError = signal<{ cardId: string; message: string } | null>(null);
+  /** Carte en cours d'upload (pour spinner / désactivation). */
+  uploadingId = signal<string | null>(null);
+
   private get ecoleId(): string {
     return this.auth.currentUser()?.ecoleId ?? '';
   }
@@ -154,6 +165,7 @@ export class AnnuaireComponent implements OnInit {
             roleLabel: this.roleLabel('ELEVE'),
             detail:    e.sectionId ? (sectionMap.get(e.sectionId) ?? '—') : '—',
             color:     colorFor(e._id),
+            photoUrl:  e.photoUrl ?? null,
           });
         }
         done();
@@ -179,6 +191,7 @@ export class AnnuaireComponent implements OnInit {
             roleLabel: this.roleLabel(mainRole),
             detail:    u.email,
             color:     colorFor(u._id),
+            photoUrl:  u.photoUrl ?? null,
           });
         }
         done();
@@ -203,5 +216,44 @@ export class AnnuaireComponent implements OnInit {
 
   eleveRouterLink(id: string): string[] {
     return ['/eleves', id];
+  }
+
+  /**
+   * Déclenche la boîte de dialogue OS de sélection de fichier pour un membre
+   * du personnel. Appelée par le bouton 📷 sur la carte (DIRECTEUR/ADMIN).
+   */
+  triggerPhotoUpload(card: AnnuaireCard, ev: Event): void {
+    ev.preventDefault();
+    ev.stopPropagation();
+    if (!this.canEditStaffPhoto || card.type !== 'staff') return;
+    const input = document.createElement('input');
+    input.type = 'file';
+    input.accept = 'image/jpeg,image/png,image/webp';
+    input.onchange = () => {
+      const file = input.files?.[0];
+      if (file) this.uploadStaffPhoto(card, file);
+    };
+    input.click();
+  }
+
+  private uploadStaffPhoto(card: AnnuaireCard, file: File): void {
+    if (file.size > 5 * 1024 * 1024) {
+      this.uploadError.set({ cardId: card.id, message: this.ts.t('annuaire.photoTropGrande') });
+      return;
+    }
+    this.uploadingId.set(card.id);
+    this.uploadError.set(null);
+    this.utilisateursApi.uploadPhoto(card.id, file).subscribe({
+      next: ({ photoUrl }) => {
+        this.allCards.update(cards =>
+          cards.map(c => c.id === card.id ? { ...c, photoUrl } : c),
+        );
+        this.uploadingId.set(null);
+      },
+      error: () => {
+        this.uploadingId.set(null);
+        this.uploadError.set({ cardId: card.id, message: this.ts.t('annuaire.photoErreur') });
+      },
+    });
   }
 }

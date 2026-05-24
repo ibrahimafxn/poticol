@@ -1,11 +1,13 @@
 {
-  "name": "LadoniSô — Crèche-Maternelle",
-  "short_name": "LadoniSô",
+  "id": "/",
+  "name": "Doniso — Espace scolaire",
+  "short_name": "Doniso",
   "description": "Suivez la vie scolaire de vos enfants : présences, acquis, messages, journal de vie.",
   "start_url": "/",
   "display": "standalone",
+  "display_override": ["window-controls-overlay", "standalone", "minimal-ui"],
   "background_color": "#f8fafc",
-  "theme_color": "#111827",
+  "theme_color": "#0f5f46",
   "lang": "fr",
   "dir": "ltr",
   "categories": ["education", "kids"],
@@ -13,16 +15,22 @@
   "scope": "/",
   "icons": [
     {
-      "src": "assets/icons/ladoniso-logo.jpg",
+      "src": "assets/images/login-school-marketing.jpg",
       "sizes": "192x192",
       "type": "image/jpeg",
       "purpose": "any"
     },
     {
-      "src": "assets/icons/ladoniso-logo.jpg",
+      "src": "assets/images/login-school-marketing.jpg",
       "sizes": "512x512",
       "type": "image/jpeg",
       "purpose": "maskable"
+    },
+    {
+      "src": "assets/images/login-school-marketing.jpg",
+      "sizes": "192x192",
+      "type": "image/jpeg",
+      "purpose": "any maskable"
     }
   ],
   "shortcuts": [
@@ -31,21 +39,21 @@
       "short_name": "Messages",
       "description": "Ouvrir la messagerie",
       "url": "/messages",
-      "icons": [{ "src": "assets/icons/ladoniso-logo.jpg", "sizes": "96x96" }]
+      "icons": [{ "src": "assets/images/login-school-marketing.jpg", "sizes": "96x96" }]
     },
     {
       "name": "Présences",
       "short_name": "Présences",
       "description": "Saisir les présences",
       "url": "/presences",
-      "icons": [{ "src": "assets/icons/ladoniso-logo.jpg", "sizes": "96x96" }]
+      "icons": [{ "src": "assets/images/login-school-marketing.jpg", "sizes": "96x96" }]
     },
     {
       "name": "Comptes rendus",
       "short_name": "CR journalier",
       "description": "Saisir le compte rendu journalier",
       "url": "/vie-quotidienne",
-      "icons": [{ "src": "assets/icons/ladoniso-logo.jpg", "sizes": "96x96" }]
+      "icons": [{ "src": "assets/images/login-school-marketing.jpg", "sizes": "96x96" }]
     }
   ],
   "prefer_related_applications": false

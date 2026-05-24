@@ -1,6 +1,5 @@
 import { Component, OnDestroy, OnInit, inject, signal } from '@angular/core';
-import { CommonModule } from '@angular/common';
-import { RouterLink } from '@angular/router';
+import { CommonModule, Location } from '@angular/common';
 import { finalize, Subscription } from 'rxjs';
 import {
   NotificationSettingKey,
@@ -14,15 +13,17 @@ interface PreferenceItem {
   key: NotificationSettingKey;
   label: string;
   detail: string;
+  icon: string;
+  color: 'blue' | 'green' | 'orange' | 'red' | 'purple' | 'gray' | 'teal' | 'pink' | 'indigo' | 'yellow';
 }
 
 const ITEMS: PreferenceItem[] = [
-  { key: 'presence',  label: 'Présences',  detail: 'Arrivée, sortie et pointage du jour' },
-  { key: 'absence',   label: 'Absences',   detail: 'Absence ou retard signalé par l’école' },
-  { key: 'photo',     label: 'Photos',     detail: 'Nouvelle photo ou vidéo ajoutée' },
-  { key: 'message',   label: 'Messages',   detail: 'Message reçu depuis l’école' },
-  { key: 'evenement', label: 'Événements', detail: 'Rappel ou ajout au calendrier' },
-  { key: 'devoir',    label: 'Devoirs',    detail: 'Activité à faire à la maison' },
+  { key: 'presence',  label: 'Présences',  detail: 'Arrivée, sortie et pointage du jour',         icon: '✓', color: 'green'  },
+  { key: 'absence',   label: 'Absences',   detail: 'Absence ou retard signalé par l’école',  icon: '!', color: 'red'    },
+  { key: 'photo',     label: 'Photos',     detail: 'Nouvelle photo ou vidéo ajoutée',             icon: '◧', color: 'pink'   },
+  { key: 'message',   label: 'Messages',   detail: 'Message reçu depuis l’école',            icon: '✉', color: 'blue'   },
+  { key: 'evenement', label: 'Événements', detail: 'Rappel ou ajout au calendrier',               icon: '◐', color: 'orange' },
+  { key: 'devoir',    label: 'Devoirs',    detail: 'Activité à faire à la maison',                icon: '✎', color: 'purple' },
 ];
 
 const DEFAULT_SETTINGS: NotificationSettings = {
@@ -37,7 +38,7 @@ const DEFAULT_SETTINGS: NotificationSettings = {
 @Component({
   selector: 'app-notification-settings',
   standalone: true,
-  imports: [CommonModule, RouterLink],
+  imports: [CommonModule],
   templateUrl: './notification-settings.component.html',
   styleUrl: './notification-settings.component.scss',
 })
@@ -45,6 +46,9 @@ export class NotificationSettingsComponent implements OnInit, OnDestroy {
   private notifApi = inject(NotificationsApiService);
   private realtime = inject(NotificationsRealtimeService);
   private auth = inject(AuthService);
+  private location = inject(Location);
+
+  goBack(): void { this.location.back(); }
 
   readonly items = ITEMS;
   readonly ecoleId = this.auth.currentUser()?.ecoleId ?? '';

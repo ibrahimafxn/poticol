@@ -17,6 +17,17 @@ export interface ParentAlert {
   message: string;
 }
 
+export interface CantineHistoryItem {
+  date: string;
+  repas: 'rien' | 'peu' | 'bien' | 'tout' | null;
+  menuCantine: string[] | string | null;
+  platPrincipal: string | null;
+  accompagnement: string | null;
+  dessert: string | null;
+  boisson: string | null;
+  commentaire: string | null;
+}
+
 export interface ParentSummary {
   eleve: Eleve;
   child: Eleve;
@@ -45,6 +56,7 @@ export interface ParentSummary {
   latestMessages: Message[];
   nextEvent: Evenement | null;
   todayActivities: Evenement[];
+  cantineHistory: CantineHistoryItem[];
   alerts: ParentAlert[];
   unreadMessages: number;
   notificationCount: number;

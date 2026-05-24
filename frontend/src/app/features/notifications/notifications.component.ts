@@ -1,5 +1,5 @@
 import { Component, inject, signal, OnInit, OnDestroy } from '@angular/core';
-import { CommonModule } from '@angular/common';
+import { CommonModule, Location } from '@angular/common';
 import { RouterLink } from '@angular/router';
 import { finalize, Subscription } from 'rxjs';
 import { NotificationsApiService, AppNotification } from '../../core/services/notifications-api.service';
@@ -38,6 +38,9 @@ export class NotificationsComponent implements OnInit, OnDestroy {
   private realtime = inject(NotificationsRealtimeService);
   private auth     = inject(AuthService);
   readonly ts      = inject(TranslationService);
+  private location = inject(Location);
+
+  goBack(): void { this.location.back(); }
 
   readonly ecoleId = this.auth.currentUser()?.ecoleId ?? '';
   readonly Math = Math;

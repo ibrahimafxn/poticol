@@ -78,6 +78,11 @@ export class VieQuotidienneService {
       $set: {
         ecoleId:     new Types.ObjectId(ecoleId),
         repas:       dto.repas ?? null,
+        menuCantine: dto.menuCantine ?? [],
+        platPrincipal: dto.platPrincipal ?? null,
+        accompagnement: dto.accompagnement ?? null,
+        dessert: dto.dessert ?? null,
+        boisson: dto.boisson ?? null,
         sieste:      dto.sieste ?? null,
         humeur:      dto.humeur ?? null,
         activites:   dto.activites ?? [],
@@ -104,11 +109,18 @@ export class VieQuotidienneService {
     eleveId: string,
     ecoleId: string,
     user: RequestUser,
-    limit = 30,
+    opts: { dateDebut?: string; dateFin?: string; limit?: number } | number = 30,
   ): Promise<VieQuotidienne[]> {
     await this.assertAccesEleve(eleveId, ecoleId, user);
+    const options = typeof opts === 'number' ? { limit: opts } : opts;
+    const filter: Record<string, unknown> = { eleveId: new Types.ObjectId(eleveId) };
+    const dateFilter: Record<string, string> = {};
+    if (options.dateDebut) dateFilter.$gte = options.dateDebut;
+    if (options.dateFin) dateFilter.$lte = options.dateFin;
+    if (Object.keys(dateFilter).length > 0) filter.date = dateFilter;
+    const limit = Math.max(1, Math.min(options.limit ?? 30, 300));
     return this.model
-      .find({ eleveId: new Types.ObjectId(eleveId) })
+      .find(filter)
       .sort({ date: -1 })
       .limit(limit)
       .lean()

@@ -1,45 +1,51 @@
-<div class="j-page">
+<div class="page-container np-page j-page">
 
-  <!-- ══ HERO ══════════════════════════════════════════════════════════════════ -->
-  <header class="j-hero">
-    <a routerLink="/parent/dashboard" class="j-hero__back">← Mon espace</a>
-    <h1 class="j-hero__title">📖 Journal de vie</h1>
-    <p class="j-hero__subtitle">L'histoire scolaire de {{ enfants().length > 1 ? 'vos enfants' : 'votre enfant' }} — {{ periode }}</p>
+  <header class="np-appbar">
+    <div class="np-appbar__row">
+      <button type="button" class="np-appbar__back" (click)="goBack()">Retour</button>
+      <h1 class="np-appbar__title">Journal de vie</h1>
+      <span class="np-appbar__action"></span>
+    </div>
+  </header>
 
-    @if (!loading() && allItems().length > 0) {
-      <div class="j-hero__counts">
-        <div class="j-hero__count">
-          <span class="j-hero__count-val">{{ countByType('acquis') }}</span>
-          <span class="j-hero__count-lbl">🎯 compétences</span>
+  <div class="np-large-title">
+    <h1>Journal de vie</h1>
+    <p>L'histoire scolaire de {{ enfants().length > 1 ? 'vos enfants' : 'votre enfant' }} — {{ periode }}</p>
+  </div>
+
+  @if (!loading() && allItems().length > 0) {
+    <section class="np-section">
+      <div class="j-stats">
+        <div class="j-stat">
+          <span class="j-stat__val">{{ countByType('acquis') }}</span>
+          <span class="j-stat__lbl">compétences</span>
         </div>
-        <div class="j-hero__count">
-          <span class="j-hero__count-val">{{ countByType('vie') }}</span>
-          <span class="j-hero__count-lbl">😊 journées</span>
+        <div class="j-stat">
+          <span class="j-stat__val">{{ countByType('vie') }}</span>
+          <span class="j-stat__lbl">journées</span>
         </div>
-        <div class="j-hero__count">
-          <span class="j-hero__count-val">{{ countByType('post') }}</span>
-          <span class="j-hero__count-lbl">📸 photos</span>
+        <div class="j-stat">
+          <span class="j-stat__val">{{ countByType('post') }}</span>
+          <span class="j-stat__lbl">photos</span>
         </div>
         @if (countByType('appreciation') > 0) {
-          <div class="j-hero__count">
-            <span class="j-hero__count-val">{{ countByType('appreciation') }}</span>
-            <span class="j-hero__count-lbl">📝 appréciations</span>
+          <div class="j-stat">
+            <span class="j-stat__val">{{ countByType('appreciation') }}</span>
+            <span class="j-stat__lbl">appréciations</span>
           </div>
         }
       </div>
-    }
-  </header>
+    </section>
+  }
 
   <div class="j-body">
 
-    <!-- ══ ERREUR ══════════════════════════════════════════════════════════════ -->
     @if (error()) {
       <div class="j-error">{{ error() }}</div>
     }
 
-    <!-- ══ LOADING ═════════════════════════════════════════════════════════════ -->
     @if (loading()) {
-      <div class="j-loading">Chargement du journal…</div>
+      <p class="np-loading">Chargement du journal…</p>
     }
 
     <!-- ══ FILTRES ══════════════════════════════════════════════════════════════ -->

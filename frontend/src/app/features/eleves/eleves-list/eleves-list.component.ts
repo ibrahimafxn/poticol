@@ -41,6 +41,7 @@ export class ElevesListComponent implements OnInit {
   saving    = signal(false);
   error     = signal<string | null>(null);
   showForm  = signal(false);
+  photoErrors = signal<Record<string, true>>({});
 
   readonly isEnseignant = computed(() =>
     this.auth.hasRole('ENSEIGNANT') && !this.auth.hasRole('DIRECTEUR') && !this.auth.hasRole('ADMIN')
@@ -136,6 +137,14 @@ export class ElevesListComponent implements OnInit {
     return `${e.prenom[0] ?? ''}${e.nom[0] ?? ''}`.toUpperCase();
   }
 
+  hasProfilePhoto(e: Eleve): boolean {
+    return !!e.photoUrl && !this.photoErrors()[e._id];
+  }
+
+  markPhotoError(e: Eleve): void {
+    this.photoErrors.update((errors) => ({ ...errors, [e._id]: true }));
+  }
+
   age(e: Eleve): number | null {
     if (!e.dateNaissance) return null;
     const birth = new Date(e.dateNaissance);
@@ -170,6 +179,7 @@ export class ElevesListComponent implements OnInit {
   loadEleves() {
     this.loading.set(true);
     this.error.set(null);
+    this.photoErrors.set({});
     const ecoleId = this.auth.currentUser()?.ecoleId ?? '';
     let elevesFailed = false;
     let sectionsFailed = false;

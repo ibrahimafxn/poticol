@@ -10,11 +10,12 @@ import {
 import { LogsService } from './logs.service';
 import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
 import { RolesGuard } from '../auth/guards/roles.guard';
+import { TenantGuard } from '../auth/guards/tenant.guard';
 import { Roles } from '../auth/decorators/roles.decorator';
 import { Role } from '../common/enums/roles.enum';
 
 @Controller('api/v1/logs')
-@UseGuards(JwtAuthGuard, RolesGuard)
+@UseGuards(JwtAuthGuard, RolesGuard, TenantGuard)
 export class LogsController {
   constructor(private readonly logsService: LogsService) {}
 
@@ -22,7 +23,7 @@ export class LogsController {
    * GET /api/v1/logs/:ecoleId?page=1&limit=50&action=CREATE_ELEVE&userId=xxx&from=2026-01-01&to=2026-12-31
    */
   @Get(':ecoleId')
-  @Roles(Role.ADMIN, Role.DIRECTEUR)
+  @Roles(Role.ADMIN, Role.DIRECTEUR, Role.SUPER_ADMIN)
   findAll(
     @Param('ecoleId') ecoleId: string,
     @Query('page',  new DefaultValuePipe(1),  ParseIntPipe) page:  number,
@@ -43,7 +44,7 @@ export class LogsController {
    * GET /api/v1/logs/:ecoleId/user/:userId
    */
   @Get(':ecoleId/user/:userId')
-  @Roles(Role.ADMIN, Role.DIRECTEUR)
+  @Roles(Role.ADMIN, Role.DIRECTEUR, Role.SUPER_ADMIN)
   findByUser(
     @Param('ecoleId') ecoleId: string,
     @Param('userId')  userId:  string,

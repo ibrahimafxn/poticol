@@ -11,6 +11,8 @@ import 'dotenv/config';
 import mongoose, { Types } from 'mongoose';
 import { hash } from 'bcryptjs';
 import * as crypto from 'crypto';
+import * as Minio from 'minio';
+import { PRENOMS_F, PRENOMS_M, NOMS } from './lib/noms-ivoiriens';
 
 if (process.env.NODE_ENV === 'production') {
   console.error('Refus d execution: NODE_ENV=production.');
@@ -42,10 +44,8 @@ const Frais = mongoose.model('TargetSeedFrais', new mongoose.Schema({}, { collec
 const Paiement = mongoose.model('TargetSeedPaiement', new mongoose.Schema({}, { collection: 'paiements', strict: false }));
 const PortfolioItem = mongoose.model('TargetSeedPortfolioItem', new mongoose.Schema({}, { collection: 'portfolio_items', strict: false }));
 const Message = mongoose.model('TargetSeedMessage', new mongoose.Schema({}, { collection: 'messages', strict: false }));
+const Evenement = mongoose.model('TargetSeedEvenement', new mongoose.Schema({}, { collection: 'evenements', strict: false }));
 
-const PRENOMS_F = ['Awa', 'Mariam', 'Fatou', 'Aminata', 'Sarah', 'Bintou', 'Kadiatou', 'Rokia', 'Yasmine', 'Assita'];
-const PRENOMS_M = ['Adama', 'Ibrahim', 'Mamadou', 'Souleymane', 'Yao', 'Kouame', 'Moussa', 'Bakary', 'Brahima', 'Konan'];
-const NOMS = ['Coulibaly', 'Diallo', 'Kone', 'Traore', 'Bamba', 'Toure', 'Ouattara', 'Camara', 'Fofana', 'Kouassi'];
 const MATIERES = [
   { code: 'FR', libelle: 'Francais', coefficient: 3, horaireHebdo: 5 },
   { code: 'MATH', libelle: 'Mathematiques', coefficient: 5, horaireHebdo: 6 },
@@ -83,6 +83,82 @@ const TIMETABLE_COLORS: Record<string, string> = {
   'Education physique et sportive': '#dc2626',
   'Vie de classe': '#475569',
 };
+
+const MINIO_BUCKET = process.env.MINIO_BUCKET_PHOTOS ?? '';
+
+function createMinioClient(): Minio.Client {
+  const endpoint = process.env.MINIO_ENDPOINT;
+  const port = process.env.MINIO_PORT;
+  const accessKey = process.env.MINIO_ACCESS_KEY;
+  const secretKey = process.env.MINIO_SECRET_KEY;
+  if (!endpoint || !port || !accessKey || !secretKey || !MINIO_BUCKET) {
+    throw new Error('Variables MinIO manquantes pour uploader les images de l agenda.');
+  }
+  return new Minio.Client({
+    endPoint: endpoint,
+    port: Number(port),
+    useSSL: process.env.MINIO_USE_SSL === 'true',
+    accessKey,
+    secretKey,
+    region: process.env.MINIO_REGION ?? 'auto',
+  });
+}
+
+function escapeXml(value: string): string {
+  return value
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&apos;');
+}
+
+function buildAgendaBanner(title: string, subtitle: string, colors: readonly [string, string], accent: string): Buffer {
+  const svg = `
+  <svg xmlns="http://www.w3.org/2000/svg" width="1200" height="630" viewBox="0 0 1200 630">
+    <defs>
+      <linearGradient id="bg" x1="0%" y1="0%" x2="100%" y2="100%">
+        <stop offset="0%" stop-color="${colors[0]}"/>
+        <stop offset="100%" stop-color="${colors[1]}"/>
+      </linearGradient>
+      <filter id="shadow" x="-20%" y="-20%" width="140%" height="140%">
+        <feDropShadow dx="0" dy="18" stdDeviation="24" flood-color="#0f172a" flood-opacity=".2"/>
+      </filter>
+    </defs>
+    <rect width="1200" height="630" rx="36" fill="url(#bg)"/>
+    <circle cx="1000" cy="120" r="120" fill="rgba(255,255,255,.14)"/>
+    <circle cx="1080" cy="510" r="160" fill="rgba(255,255,255,.10)"/>
+    <path d="M-20 520C180 420 320 580 520 500s260-100 380-40 220 50 320-20v190H-20z" fill="rgba(255,255,255,.10)"/>
+    <g filter="url(#shadow)">
+      <rect x="70" y="78" width="1060" height="474" rx="32" fill="rgba(255,255,255,.18)" stroke="rgba(255,255,255,.26)"/>
+    </g>
+    <circle cx="170" cy="208" r="74" fill="${accent}" opacity=".96"/>
+    <text x="170" y="226" text-anchor="middle" font-size="54" font-weight="800" fill="#fff" font-family="Arial, Helvetica, sans-serif">${escapeXml(title.slice(0, 2).toUpperCase())}</text>
+    <text x="290" y="210" font-size="48" font-weight="900" fill="#fff" font-family="Arial, Helvetica, sans-serif">${escapeXml(title)}</text>
+    <text x="290" y="270" font-size="26" font-weight="600" fill="rgba(255,255,255,.9)" font-family="Arial, Helvetica, sans-serif">${escapeXml(subtitle)}</text>
+    <rect x="290" y="312" width="260" height="10" rx="5" fill="rgba(255,255,255,.55)"/>
+    <rect x="290" y="348" width="180" height="10" rx="5" fill="rgba(255,255,255,.42)"/>
+    <rect x="290" y="384" width="220" height="10" rx="5" fill="rgba(255,255,255,.42)"/>
+    <text x="80" y="560" font-size="24" font-weight="700" fill="rgba(255,255,255,.8)" font-family="Arial, Helvetica, sans-serif">Lycée moderne Zingbe Mathias Danané</text>
+  </svg>`;
+  return Buffer.from(svg.trim(), 'utf8');
+}
+
+async function uploadAgendaCover(client: Minio.Client, objectPath: string, title: string, subtitle: string, colors: readonly [string, string], accent: string): Promise<string> {
+  const buffer = buildAgendaBanner(title, subtitle, colors, accent);
+  await client.putObject(MINIO_BUCKET, objectPath, buffer, buffer.length, {
+    'Content-Type': 'image/svg+xml',
+  });
+  return objectPath;
+}
+
+function futureDate(daysOffset: number, hour: number, minute = 0): Date {
+  const date = new Date();
+  date.setHours(0, 0, 0, 0);
+  date.setDate(date.getDate() + daysOffset);
+  date.setHours(hour, minute, 0, 0);
+  return date;
+}
 
 type SectionDoc = { _id: Types.ObjectId; nom: string; niveau: string; serie: string | null; enseignantId: Types.ObjectId };
 type EleveDoc = {
@@ -234,6 +310,7 @@ async function cleanTargetSchool(): Promise<void> {
     TeacherProfile.deleteMany({ ecoleId: ECOLE_ID }),
     Presence.deleteMany({ ecoleId: ECOLE_ID }),
     Evaluation.deleteMany({ ecoleId: ECOLE_ID }),
+    Evenement.deleteMany({ ecoleId: ECOLE_ID }),
     EmploiDuTemps.deleteMany({ ecoleId: ECOLE_ID }),
     EcoleProgramme.deleteMany({ ecoleId: ECOLE_ID }),
     Frais.deleteMany({ ecoleId: ECOLE_ID }),
@@ -508,6 +585,138 @@ async function main(): Promise<void> {
     });
   }
   await Message.insertMany(messageBatch);
+
+  const minio = createMinioClient();
+  if (!(await minio.bucketExists(MINIO_BUCKET))) {
+    await minio.makeBucket(MINIO_BUCKET, 'eu-west-1');
+  }
+
+  const byNiveau = new Map<string, SectionDoc[]>();
+  for (const section of sections) {
+    const key = `${section.niveau}:${section.serie ?? ''}`;
+    byNiveau.set(key, [...(byNiveau.get(key) ?? []), section]);
+  }
+  const first2nde = byNiveau.get('2nde:')?.[0] ?? sections[0];
+  const first1ereA2 = byNiveau.get('1ere:A2')?.[0] ?? sections[0];
+  const firstTleD = byNiveau.get('Tle:D')?.[0] ?? sections[sections.length - 1];
+
+  const agendaDefinitions = [
+    {
+      daysOffset: 2,
+      sectionId: null,
+      titre: 'Rentrée pédagogique et coordination',
+      description: 'Réunion de cadrage des équipes, rappel des objectifs du trimestre et des priorités de suivi.',
+      type: 'REUNION',
+      destinataires: 'ecole',
+      visibleParents: true,
+      cover: {
+        path: `${ecoleIdArg}/agenda/rentree-pedagogique.svg`,
+        title: 'Rentrée pédagogique',
+        subtitle: 'Coordination des équipes et priorités du trimestre',
+        colors: ['#0f766e', '#1d4ed8'],
+        accent: '#14b8a6',
+      },
+    },
+    {
+      daysOffset: 5,
+      sectionId: first2nde._id,
+      titre: 'Réunion parents - 2nde A',
+      description: 'Présentation des équipes, du calendrier des contrôles et des attentes du lycée.',
+      type: 'REUNION',
+      destinataires: 'section',
+      visibleParents: true,
+      cover: {
+        path: `${ecoleIdArg}/agenda/reunion-2nde-a.svg`,
+        title: 'Réunion parents',
+        subtitle: '2nde A - calendrier, notes et accompagnement',
+        colors: ['#1e3a8a', '#4338ca'],
+        accent: '#60a5fa',
+      },
+    },
+    {
+      daysOffset: 8,
+      sectionId: null,
+      titre: 'Atelier santé, PAI et prévention',
+      description: 'Rappel des procédures santé, PAI et personnes à contacter en cas d’urgence.',
+      type: 'RAPPEL',
+      destinataires: 'familles',
+      visibleParents: true,
+      cover: {
+        path: `${ecoleIdArg}/agenda/atelier-sante-pai.svg`,
+        title: 'Santé & PAI',
+        subtitle: 'Prévention et suivi des élèves',
+        colors: ['#065f46', '#0ea5e9'],
+        accent: '#34d399',
+      },
+    },
+    {
+      daysOffset: 13,
+      sectionId: null,
+      titre: 'Journée portes ouvertes et orientation',
+      description: 'Accueil des familles, présentation des parcours, des séries et des débouchés.',
+      type: 'ACTIVITE',
+      destinataires: 'familles',
+      visibleParents: true,
+      cover: {
+        path: `${ecoleIdArg}/agenda/portes-ouvertes.svg`,
+        title: 'Portes ouvertes',
+        subtitle: 'Orientation et découverte des parcours',
+        colors: ['#7c2d12', '#f59e0b'],
+        accent: '#f97316',
+      },
+    },
+    {
+      daysOffset: 18,
+      sectionId: first1ereA2._id,
+      titre: 'Sortie culturelle à la bibliothèque',
+      description: 'Séance de lecture encadrée et activité de recherche documentaire.',
+      type: 'SORTIE',
+      destinataires: 'section',
+      visibleParents: true,
+      cover: {
+        path: `${ecoleIdArg}/agenda/sortie-bibliotheque.svg`,
+        title: 'Sortie culturelle',
+        subtitle: 'Lecture et recherche documentaire',
+        colors: ['#4c1d95', '#db2777'],
+        accent: '#a855f7',
+      },
+    },
+    {
+      daysOffset: 24,
+      sectionId: firstTleD._id,
+      titre: 'Concours interclasses et esprit d’équipe',
+      description: 'Animation sportive et pédagogique pour renforcer la cohésion des classes terminales.',
+      type: 'RYTHME',
+      destinataires: 'section',
+      visibleParents: true,
+      cover: {
+        path: `${ecoleIdArg}/agenda/interclasses.svg`,
+        title: 'Interclasses',
+        subtitle: 'Sport, cohésion et esprit d’équipe',
+        colors: ['#7f1d1d', '#dc2626'],
+        accent: '#fb7185',
+      },
+    },
+  ] as const;
+
+  const agendaBatch: Record<string, unknown>[] = [];
+  for (const item of agendaDefinitions) {
+    await uploadAgendaCover(minio, item.cover.path, item.cover.title, item.cover.subtitle, item.cover.colors, item.cover.accent);
+    agendaBatch.push({
+      ecoleId: ECOLE_ID,
+      titre: item.titre,
+      description: item.description,
+      dateDebut: futureDate(item.daysOffset, 9),
+      dateFin: futureDate(item.daysOffset, 11),
+      type: item.type,
+      destinataires: item.destinataires,
+      sectionId: item.sectionId ? item.sectionId : null,
+      coverMinioPath: item.cover.path,
+      creePar: sections[0].enseignantId,
+      visibleParents: item.visibleParents,
+    });
+  }
+  await Evenement.insertMany(agendaBatch);
 
   const evalBatch: Record<string, unknown>[] = [];
   for (const eleve of eleves) {

@@ -1,5 +1,5 @@
 import { Component, inject, signal, computed, OnInit } from '@angular/core';
-import { CommonModule } from '@angular/common';
+import { CommonModule, Location } from '@angular/common';
 import { SubscriptionsApiService, PlanInfo, AbonnementStatut, PaiementHistorique } from '../../core/services/subscriptions-api.service';
 
 @Component({
@@ -11,6 +11,9 @@ import { SubscriptionsApiService, PlanInfo, AbonnementStatut, PaiementHistorique
 })
 export class AbonnementComponent implements OnInit {
   private readonly api = inject(SubscriptionsApiService);
+  private readonly location = inject(Location);
+
+  goBack(): void { this.location.back(); }
 
   plans      = signal<PlanInfo[]>([]);
   statut     = signal<AbonnementStatut | null>(null);

@@ -1,0 +1,73 @@
+<div class="page-container np-page pc-page">
+  <header class="np-appbar">
+    <div class="np-appbar__row">
+      <button type="button" class="np-appbar__back" (click)="goBack()">Retour</button>
+      <h1 class="np-appbar__title">Cantine</h1>
+      <a routerLink="/parent/dashboard" class="np-appbar__action">Accueil</a>
+    </div>
+  </header>
+
+  <section class="pc-hero">
+    <span class="pc-hero__kicker">Historique repas</span>
+    <h1>{{ selectedChild()?.prenom || 'Votre enfant' }}</h1>
+    <p>Repas declares depuis le {{ formatDate(startDate) }}.</p>
+  </section>
+
+  <main class="pc-content">
+    @if (error()) {
+      <div class="pc-error">{{ error() }}</div>
+    }
+
+    @if (enfants().length > 1) {
+      <label class="pc-child-select">
+        <span>Enfant</span>
+        <select [ngModel]="selectedChildId()" (ngModelChange)="onChildChange($event)">
+          @for (enfant of enfants(); track enfant._id) {
+            <option [value]="enfant._id">{{ enfant.prenom }} {{ enfant.nom }}</option>
+          }
+        </select>
+      </label>
+    }
+
+    <section class="pc-stats">
+      <article>
+        <strong>{{ stats().total }}</strong>
+        <span>repas suivis</span>
+      </article>
+      <article>
+        <strong>{{ stats().tout + stats().bien }}</strong>
+        <span>bien ou tout mange</span>
+      </article>
+      <article>
+        <strong>{{ stats().peu + stats().rien }}</strong>
+        <span>a surveiller</span>
+      </article>
+    </section>
+
+    @if (loading()) {
+      <p class="pc-loading">Chargement de l'historique...</p>
+    } @else if (cantineEntries().length === 0) {
+      <section class="pc-empty">
+        <strong>Aucun repas renseigne</strong>
+        <span>L'historique cantine apparaitra ici des qu'un repas sera saisi.</span>
+      </section>
+    } @else {
+      <section class="pc-list">
+        @for (entry of cantineEntries(); track entry._id) {
+          <article class="pc-meal pc-meal--{{ repasClass(entry.repas) }}">
+            <div class="pc-meal__date">
+              <span>{{ formatDate(entry.date) }}</span>
+              <strong>{{ repasLabel(entry.repas) }}</strong>
+            </div>
+            <div class="pc-meal__body">
+              <h2>{{ menuLabel(entry) }}</h2>
+              @if (entry.commentaire) {
+                <p>{{ entry.commentaire }}</p>
+              }
+            </div>
+          </article>
+        }
+      </section>
+    }
+  </main>
+</div>

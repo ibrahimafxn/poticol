@@ -31,7 +31,7 @@ export class CreateSchoolDto {
   @IsOptional()
   pays?: string;
 
-  @IsEnum(['prescolaire', 'maternelle', 'primaire', 'college', 'lycee', 'mixte'], {
+  @IsEnum(['prescolaire', 'maternelle', 'maternelle_primaire', 'primaire', 'college', 'lycee', 'mixte'], {
     message: 'Type d\'établissement invalide.',
   })
   typeEtablissement: TypeEtablissement;

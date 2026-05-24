@@ -1,0 +1,219 @@
+<div class="locaux-page">
+  <header class="locaux-hero">
+    <div>
+      <p class="locaux-kicker">Saisie établissement</p>
+      <h1>Locaux &amp; infrastructures</h1>
+      <p class="locaux-subtitle">
+        Saisissez chaque local, ses équipements et l’état général. Le préremplissage peut créer les salles de classe à partir des sections déjà ouvertes.
+      </p>
+    </div>
+
+    <div class="locaux-actions">
+      <button type="button" class="btn-secondary" (click)="prefillFromSections()" [disabled]="saving()">
+        Préremplir les classes
+      </button>
+      <button type="button" class="btn-primary" (click)="openCreate()">
+        + Nouveau local
+      </button>
+    </div>
+  </header>
+
+  @if (error()) {
+    <div class="locaux-banner locaux-banner--error">{{ error() }}</div>
+  }
+  @if (success()) {
+    <div class="locaux-banner locaux-banner--success">{{ success() }}</div>
+  }
+
+  <section class="locaux-stats">
+    <article class="stat-card">
+      <span class="stat-value">{{ stats().total }}</span>
+      <span class="stat-label">Locaux</span>
+    </article>
+    <article class="stat-card">
+      <span class="stat-value">{{ stats().classes }}</span>
+      <span class="stat-label">Salles de classe</span>
+    </article>
+    <article class="stat-card">
+      <span class="stat-value">{{ stats().sanitaires }}</span>
+      <span class="stat-label">Sanitaires</span>
+    </article>
+    <article class="stat-card">
+      <span class="stat-value">{{ stats().degrade }}</span>
+      <span class="stat-label">Dégradés</span>
+    </article>
+  </section>
+
+  <section class="locaux-toolbar">
+    <div class="search-box">
+      <span class="search-icon">🔎</span>
+      <input type="search" [value]="search()" (input)="search.set($any($event.target).value)" placeholder="Rechercher un local, un site, un commentaire" />
+    </div>
+    <div class="chips">
+      <button type="button" class="chip" [class.active]="filterType() === 'all'" (click)="filterType.set('all')">Tous les types</button>
+      @for (opt of typeOptions; track opt.value) {
+        <button type="button" class="chip" [class.active]="filterType() === opt.value" (click)="filterType.set(opt.value)">{{ opt.label }}</button>
+      }
+    </div>
+    <div class="chips chips--soft">
+      <button type="button" class="chip" [class.active]="filterEtat() === 'all'" (click)="filterEtat.set('all')">Tous les états</button>
+      @for (opt of etatOptions; track opt.value) {
+        <button type="button" class="chip" [class.active]="filterEtat() === opt.value" (click)="filterEtat.set(opt.value)">{{ opt.label }}</button>
+      }
+    </div>
+  </section>
+
+  @if (showForm()) {
+    <section class="editor-card">
+      <div class="editor-head">
+        <div>
+          <p class="section-label">{{ editingId() ? 'Modification' : 'Création' }}</p>
+          <h2>{{ editingId() ? 'Modifier le local' : 'Créer un local' }}</h2>
+        </div>
+        <button type="button" class="icon-btn" (click)="cancelForm()" aria-label="Fermer">✕</button>
+      </div>
+
+      <div class="form-grid">
+        <label>
+          <span>Nom du local</span>
+          <input type="text" [value]="draft().nom" (input)="draft.update((d) => ({ ...d, nom: $any($event.target).value }))" />
+        </label>
+        <label>
+          <span>Type</span>
+          <select [value]="draft().type" (change)="setType($any($event.target).value)">
+            @for (opt of typeOptions; track opt.value) {
+              <option [value]="opt.value">{{ opt.label }}</option>
+            }
+          </select>
+        </label>
+        <label>
+          <span>Sous-type</span>
+          <select [value]="draft().sousType" (change)="draft.update((d) => ({ ...d, sousType: $any($event.target).value }))">
+            @for (opt of sousTypeOptions; track opt.value) {
+              <option [value]="opt.value">{{ opt.label }}</option>
+            }
+          </select>
+        </label>
+        <label>
+          <span>Usage</span>
+          <select [value]="draft().usage" (change)="draft.update((d) => ({ ...d, usage: $any($event.target).value }))">
+            @for (opt of usageOptions; track opt.value) {
+              <option [value]="opt.value">{{ opt.label }}</option>
+            }
+          </select>
+        </label>
+        <label>
+          <span>Capacité</span>
+          <input type="number" min="1" [value]="draft().capacite" (input)="draft.update((d) => ({ ...d, capacite: $any($event.target).value }))" />
+        </label>
+        <label>
+          <span>Superficie m²</span>
+          <input type="number" min="0" [value]="draft().superficie" (input)="draft.update((d) => ({ ...d, superficie: $any($event.target).value }))" />
+        </label>
+        <label>
+          <span>État</span>
+          <select [value]="draft().etat" (change)="draft.update((d) => ({ ...d, etat: $any($event.target).value }))">
+            @for (opt of etatOptions; track opt.value) {
+              <option [value]="opt.value">{{ opt.label }}</option>
+            }
+          </select>
+        </label>
+        <label>
+          <span>Site</span>
+          <input type="text" [value]="draft().site" (input)="draft.update((d) => ({ ...d, site: $any($event.target).value }))" />
+        </label>
+        <label class="field-wide">
+          <span>Commentaires</span>
+          <textarea rows="3" [value]="draft().commentaires" (input)="draft.update((d) => ({ ...d, commentaires: $any($event.target).value }))"></textarea>
+        </label>
+      </div>
+
+      <div class="equipements-head">
+        <div>
+          <p class="section-label">Équipements</p>
+          <h3>Liste par local</h3>
+        </div>
+        <button type="button" class="btn-secondary" (click)="addEquipement()">+ Ajouter un équipement</button>
+      </div>
+
+      <div class="equipements-list">
+        @for (item of draft().equipementsDetails; track $index) {
+          <div class="equipement-row">
+            <input type="text" [value]="item.nom" (input)="setEquipement($index, 'nom', $any($event.target).value)" placeholder="Nom" />
+            <input type="number" min="1" [value]="item.quantite" (input)="setEquipement($index, 'quantite', $any($event.target).value)" placeholder="Qté" />
+            <select [value]="item.etat" (change)="setEquipement($index, 'etat', $any($event.target).value)">
+              @for (opt of etatOptions; track opt.value) {
+                <option [value]="opt.value">{{ opt.label }}</option>
+              }
+            </select>
+            <button type="button" class="icon-btn icon-btn--danger" (click)="removeEquipement($index)" aria-label="Supprimer">✕</button>
+          </div>
+        }
+      </div>
+
+      <div class="editor-actions">
+        <button type="button" class="btn-secondary" (click)="cancelForm()">Annuler</button>
+        <button type="button" class="btn-primary" (click)="saveFacility()" [disabled]="saving()">
+          {{ saving() ? 'Enregistrement…' : 'Enregistrer' }}
+        </button>
+      </div>
+    </section>
+  }
+
+  <section class="locaux-list">
+    @if (loading()) {
+      <p class="loading">Chargement des locaux…</p>
+    } @else if (filteredFacilities().length === 0) {
+      <div class="empty-state">
+        <p>Aucun local trouvé.</p>
+        <button type="button" class="btn-primary" (click)="openCreate()">Créer le premier local</button>
+      </div>
+    } @else {
+      @for (item of filteredFacilities(); track item._id) {
+        <article class="local-card" [class.local-card--degraded]="item.etat === 'degrade'">
+          <header class="local-head">
+            <div>
+              <p class="local-type">{{ typeLabel(item.type) }}</p>
+              <h3>{{ item.nom }}</h3>
+            </div>
+            <span class="etat-pill etat-pill--{{ item.etat }}">{{ etatLabel(item.etat) }}</span>
+          </header>
+
+          <div class="local-meta">
+            <span>{{ sousTypeLabel(item.sousType) }}</span>
+            <span>{{ usageLabel(item.usage) }}</span>
+            <span>{{ item.capacite ?? '—' }} places</span>
+            <span>{{ item.superficie ?? '—' }} m²</span>
+            <span>{{ item.site || 'Sans site' }}</span>
+          </div>
+
+          @if (item.commentaires) {
+            <p class="local-commentaire">{{ item.commentaires }}</p>
+          }
+
+          <div class="equipements-preview">
+            @if ((item.equipementsDetails?.length ?? 0) > 0) {
+              @for (eq of item.equipementsDetails ?? []; track eq.nom + $index) {
+                <div class="equipement-pill">
+                  <strong>{{ eq.nom }}</strong>
+                  <span>{{ eq.quantite }} x · {{ etatLabel(eq.etat) }}</span>
+                </div>
+              }
+            } @else {
+              <p class="muted">Aucun équipement déclaré.</p>
+            }
+          </div>
+
+          <footer class="local-actions">
+            <button type="button" class="btn-secondary" (click)="editFacility(item)">Modifier</button>
+            <button type="button" class="btn-danger" (click)="deleteFacility(item)">Supprimer</button>
+          </footer>
+        </article>
+      }
+    }
+  </section>
+
+  <footer class="page-footer">
+    <a routerLink="/pilotage" class="footer-link">Retour au pilotage</a>
+  </footer>
+</div>

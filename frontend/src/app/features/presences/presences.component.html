@@ -1,10 +1,16 @@
 <div class="pr-page"
      [class.pr-page--matin]="selectedSession() === 'matin'"
      [class.pr-page--apres-midi]="selectedSession() === 'apres_midi'">
+  <header class="np-appbar">
+    <div class="np-appbar__row">
+      <a routerLink="/tableau-de-bord-enseignant" class="np-appbar__back">Retour</a>
+      <h1 class="np-appbar__title">Présences</h1>
+      <span class="np-appbar__spacer" aria-hidden="true"></span>
+    </div>
+  </header>
 
   <!-- ══ HERO ══════════════════════════════════════════════════════════════════ -->
   <header class="pr-hero">
-    <a routerLink="/tableau-de-bord-enseignant" class="pr-hero__back">← Tableau de bord</a>
     <div class="pr-hero__row pr-session-animated">
       <div class="pr-hero__heading">
         <h1 class="pr-hero__title">✅ Gestion des présences</h1>

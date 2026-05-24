@@ -8,10 +8,21 @@ import { GalerieService } from '../galerie/galerie.service';
 import { MessagesService } from '../messages/messages.service';
 import { NotificationsService } from '../notifications/notifications.service';
 import { Role } from '../common/enums/roles.enum';
+import { VieQuotidienneService } from '../vie-quotidienne/vie-quotidienne.service';
 
 type PresenceLike = { date: Date | string; statut: string; session?: string };
 type EleveLike = { _id: unknown; sectionId?: unknown; vulnerabilite?: { amenagementRequis?: boolean } | null };
 type EventLike = { _id?: unknown; sectionId?: unknown; dateDebut?: Date | string; type?: string; titre?: string };
+type CantineLike = {
+  date: string;
+  repas?: string | null;
+  menuCantine?: string[] | string | null;
+  platPrincipal?: string | null;
+  accompagnement?: string | null;
+  dessert?: string | null;
+  boisson?: string | null;
+  commentaire?: string | null;
+};
 
 @Injectable()
 export class ParentService {
@@ -24,6 +35,7 @@ export class ParentService {
     private readonly galerieService: GalerieService,
     private readonly messagesService: MessagesService,
     private readonly notificationsService: NotificationsService,
+    private readonly vieQuotidienneService: VieQuotidienneService,
   ) {}
 
   async getChildSummary(
@@ -44,7 +56,7 @@ export class ParentService {
     const in30 = new Date(today);
     in30.setDate(today.getDate() + 30);
 
-    const [responsables, acquis, presences, photos, inbox, unreadMessages, unreadNotifications, events] = await Promise.all([
+    const [responsables, acquis, presences, photos, inbox, unreadMessages, unreadNotifications, events, vieQuotidienne] = await Promise.all([
       this.familleService.getFamille(eleveId),
       this.acquisService.findByEleve(eleveId, ecoleId, { userId: parentId, roles: [Role.PARENT] }),
       this.presencesService.findByEleveMonth(eleveId, annee, mois, parentId),
@@ -55,6 +67,12 @@ export class ParentService {
       this.agendaService.findByEcole(
         ecoleId, todayIso, in30.toISOString().slice(0, 10),
         { userId: parentId, roles: [Role.PARENT] },
+      ),
+      this.vieQuotidienneService.getByEleve(
+        eleveId,
+        ecoleId,
+        { userId: parentId, roles: [Role.PARENT] },
+        18,
       ),
     ]);
 
@@ -102,11 +120,46 @@ export class ParentService {
       latestMessages: inbox.items,
       nextEvent,
       todayActivities,
+      cantineHistory: this.buildCantineHistory(vieQuotidienne as CantineLike[]),
       alerts,
       unreadMessages: unreadMessages.nonLus,
       notificationCount: unreadNotifications.nonLues,
       generatedAt: new Date().toISOString(),
     };
+  }
+
+  private buildCantineHistory(entries: CantineLike[]) {
+    return entries
+      .filter((entry) =>
+        entry.repas ||
+        this.normalizeMenuCantine(entry.menuCantine).length > 0 ||
+        entry.platPrincipal ||
+        entry.accompagnement ||
+        entry.dessert ||
+        entry.boisson
+      )
+      .slice(0, 10)
+      .map((entry) => ({
+        date: entry.date,
+        repas: entry.repas ?? null,
+        menuCantine: this.normalizeMenuCantine(entry.menuCantine),
+        platPrincipal: entry.platPrincipal ?? null,
+        accompagnement: entry.accompagnement ?? null,
+        dessert: entry.dessert ?? null,
+        boisson: entry.boisson ?? null,
+        commentaire: entry.commentaire ?? null,
+      }));
+  }
+
+  private normalizeMenuCantine(value: string[] | string | null | undefined): string[] {
+    if (Array.isArray(value)) return value.filter(Boolean);
+    if (typeof value === 'string') {
+      return value
+        .split(/\s*(?:[·|,-]| - )\s*/g)
+        .map((item) => item.trim())
+        .filter(Boolean);
+    }
+    return [];
   }
 
   private buildTodayPresence(presences: PresenceLike[], todayIso: string) {

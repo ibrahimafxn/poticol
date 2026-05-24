@@ -1,79 +1,88 @@
-<div class="blp-page">
+<div class="page-container np-page blp-page">
+  <header class="np-appbar">
+    <div class="np-appbar__row">
+      <button type="button" class="np-appbar__back" (click)="goBack()">Retour</button>
+      <h1 class="np-appbar__title">{{ ts.t('nav.bulletin') }}</h1>
+      <span class="np-appbar__action"></span>
+    </div>
+  </header>
 
-  <div class="blp-header">
-    <a routerLink="/parent/dashboard" class="back-link">← {{ ts.t('nav.monEspace') }}</a>
-    <h1>📄 {{ ts.t('nav.bulletin') }}</h1>
-    <p class="blp-subtitle">{{ ts.t('bulletins.subtitle') }}</p>
+  <div class="np-large-title">
+    <h1>Bulletins</h1>
+    <p>{{ ts.t('bulletins.subtitle') }}</p>
   </div>
 
-  <!-- Sélecteur de période -->
-  <div class="blp-periode-bar">
-    <span class="blp-periode-label">{{ ts.t('bulletin.annee') }} :</span>
-    @for (p of PERIODES; track p) {
-      <button class="blp-periode-btn" [class.blp-periode-btn--active]="periode() === p"
-              (click)="changePeriode(p)">{{ p }}</button>
-    }
-  </div>
+  <!-- Période en segmented control -->
+  <section class="np-section">
+    <div class="np-section__header">{{ ts.t('bulletin.annee') }}</div>
+    <div class="blp-periode-wrap">
+      <div class="np-segmented blp-periode-bar">
+        @for (p of PERIODES; track p) {
+          <button type="button"
+                  [class.is-active]="periode() === p"
+                  (click)="changePeriode(p)">{{ p }}</button>
+        }
+      </div>
+    </div>
+  </section>
 
   @if (loading()) {
-    <p class="loading">{{ ts.t('common.loading') }}</p>
+    <p class="np-loading">{{ ts.t('common.loading') }}</p>
   }
-
-  <div class="blp-grid">
-    @for (row of rows(); track row.enfant._id) {
-      <div class="blp-card">
-
-        <!-- Avatar + nom -->
-        <div class="blp-card-head">
-          <div class="blp-avatar">{{ initiales(row.enfant) }}</div>
-          <div>
-            <div class="blp-name">{{ row.enfant.prenom }} {{ row.enfant.nom }}</div>
-            <div class="blp-periode">{{ periode() }}</div>
-          </div>
-        </div>
-
-        <!-- Score -->
-        <div class="blp-score-wrap">
-          @if (row.loading) {
-            <span class="blp-score-loading">…</span>
-          } @else if (row.acquis.length === 0) {
-            <span class="blp-score-empty">{{ ts.t('bulletins.aucunAcquis') }}</span>
-          } @else {
-            <div class="blp-score">
-              <span class="blp-score-nb">{{ pct(row) }}%</span>
-              <span class="blp-score-label">{{ totalAcquis(row) }}/{{ row.acquis.length }} {{ ts.t('bulletins.acquises') }}</span>
-            </div>
-            <div class="blp-bar">
-              <div class="blp-bar-fill" [style.width]="pct(row) + '%'"></div>
-            </div>
-          }
-        </div>
-
-        <!-- Actions -->
-        <div class="blp-actions">
-          <a class="blp-btn blp-btn--primary"
-             [routerLink]="['/bulletin', row.enfant._id]"
-             [queryParams]="{ periode: periode() }">
-            👁 {{ ts.t('bulletins.voir') }}
-          </a>
-          <button class="blp-btn blp-btn--secondary"
-                  (click)="exportPdf(row.enfant)"
-                  [disabled]="exportingId() === row.enfant._id">
-            @if (exportingId() === row.enfant._id) {
-              ⏳
-            } @else {
-              ⬇️
-            }
-            PDF
-          </button>
-        </div>
-
-      </div>
-    }
-  </div>
 
   @if (!loading() && rows().length === 0) {
-    <p class="pd-empty">{{ ts.t('bulletins.aucunEnfant') }}</p>
+    <div class="np-empty">
+      <div class="np-empty__icon">📄</div>
+      <p>{{ ts.t('bulletins.aucunEnfant') }}</p>
+    </div>
   }
 
+  @if (rows().length > 0) {
+    <section class="np-section">
+      <div class="blp-grid">
+        @for (row of rows(); track row.enfant._id) {
+          <article class="np-card blp-card">
+            <header class="blp-card-head">
+              <div class="blp-avatar">{{ initiales(row.enfant) }}</div>
+              <div class="blp-identity">
+                <strong class="blp-name">{{ row.enfant.prenom }} {{ row.enfant.nom }}</strong>
+                <span class="blp-periode-text">{{ periode() }}</span>
+              </div>
+            </header>
+
+            <div class="blp-score-wrap">
+              @if (row.loading) {
+                <span class="blp-score-loading">…</span>
+              } @else if (row.acquis.length === 0) {
+                <span class="blp-score-empty">{{ ts.t('bulletins.aucunAcquis') }}</span>
+              } @else {
+                <div class="blp-score">
+                  <span class="blp-score-nb">{{ pct(row) }}%</span>
+                  <span class="blp-score-label">{{ totalAcquis(row) }}/{{ row.acquis.length }} {{ ts.t('bulletins.acquises') }}</span>
+                </div>
+                <div class="blp-bar"><div class="blp-bar-fill" [style.width]="pct(row) + '%'"></div></div>
+              }
+            </div>
+
+            <div class="blp-actions">
+              <a class="np-btn np-btn--primary"
+                 [routerLink]="['/bulletin', row.enfant._id]"
+                 [queryParams]="{ periode: periode() }">
+                {{ ts.t('bulletins.voir') }}
+              </a>
+              <button class="np-btn np-btn--ghost"
+                      (click)="exportPdf(row.enfant)"
+                      [disabled]="exportingId() === row.enfant._id">
+                @if (exportingId() === row.enfant._id) {
+                  ⏳ PDF
+                } @else {
+                  ⬇ PDF
+                }
+              </button>
+            </div>
+          </article>
+        }
+      </div>
+    </section>
+  }
 </div>

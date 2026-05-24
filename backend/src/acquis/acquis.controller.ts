@@ -11,6 +11,7 @@ import {
   HttpCode,
   HttpStatus,
 } from '@nestjs/common';
+import { Throttle } from '@nestjs/throttler';
 import { AcquisService } from './acquis.service';
 import { UpsertAcquisDto } from './dto/upsert-acquis.dto';
 import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
@@ -29,6 +30,7 @@ export class AcquisController {
 
   /** GET /synthese-section — synthèse par section */
   @Get('synthese-section')
+  @Throttle({ default: { limit: 1200, ttl: 60_000 } })
   @Roles(Role.ENSEIGNANT, Role.DIRECTEUR, Role.ADMIN, Role.ATSEM)
   getSyntheseSection(
     @CurrentEcole() ecoleId: string,

@@ -182,6 +182,7 @@
     "progressionLabel": "التقدم:",
     "aucunAcquisEnfant": "لا توجد مكتسبات مسجَّلة بعد.",
     "aucunEnfant": "لا يوجد أطفال مرتبطون بحسابك.",
+    "uniquementMaternelle": "تخص المكتسبات الروضة فقط (TPS → GS). للمستويات الأخرى، راجع كشوف الدرجات الفصلية.",
     "supprimerTitre": "حذف الكفاءة",
     "supprime": "تم حذف الكفاءة.",
     "erreurSuppression": "خطأ أثناء الحذف.",
@@ -333,7 +334,10 @@
     "aucunResultatTitre": "لا توجد نتائج",
     "aucunResultatSub": "عدِّل معايير البحث.",
     "dossier": "الملف",
-    "ecrireA": "مراسلة"
+    "ecrireA": "مراسلة",
+    "changerPhoto": "تغيير الصورة",
+    "photoTropGrande": "الصورة كبيرة جدًا (5 ميغابايت بحد أقصى)",
+    "photoErreur": "فشل رفع الصورة"
   },
   "dashboard": {
     "title": "لوحة القيادة",
@@ -369,6 +373,11 @@
     "vendredi": "الجمعة",
     "addCreneau": "إضافة حصة",
     "matiere": "المادة",
+    "enseignant": "المدرّس",
+    "enseignantOpt": "المدرّس (اختياري)",
+    "aucunEnseignant": "غير محدد",
+    "classe": "القسم",
+    "profPrincipal": "الأستاذ الرئيسي",
     "heureDebut": "وقت البداية",
     "heureFin": "وقت النهاية",
     "description": "وصف",
@@ -384,7 +393,18 @@
     "aucunCreneau": "لا توجد حصص لهذا القسم. انقر على + للبدء.",
     "supprimerCreneau": "حذف الحصة",
     "erreurChargement": "تعذّر تحميل جدول الحصص.",
-    "erreurSauvegarde": "خطأ أثناء الحفظ."
+    "erreurSauvegarde": "خطأ أثناء الحفظ.",
+    "conformiteTitle": "الامتثال التربوي",
+    "conformiteSubtitle": "يتحقق من توزيع وزارة التعليم 45/35/20 وحضور الإملاء/قراءة التحفيز.",
+    "conforme": "متوافق",
+    "nonConforme": "يتطلب تعديل",
+    "objectif": "الهدف",
+    "dictee": "الإملاء الكلاسيكي",
+    "requise": "مطلوب",
+    "nonRequise": "غير مطلوب",
+    "presenceOk": "مؤكد",
+    "presenceMissing": "لم يتم جدولته بعد",
+    "animationLecture": "تنشيط القراءة"
   },
   "eleves": {
     "title": "قائمة التلاميذ",

@@ -68,12 +68,14 @@
 
 .parent-compose-rules {
   display: grid;
-  gap: .2rem;
+  gap: .3rem;
   margin-bottom: .9rem;
-  padding: .8rem .9rem;
+  padding: .95rem 1rem;
   border: 1px solid #bfdbfe;
-  border-radius: 12px;
-  background: linear-gradient(135deg, #eff6ff, #fff);
+  border-radius: 16px;
+  background:
+    radial-gradient(circle at top right, rgba(13, 148, 136, .1), transparent 30%),
+    linear-gradient(135deg, #eff6ff, #fff);
 
   strong {
     color: var(--mg-slate-900);
@@ -88,11 +90,68 @@
   }
 }
 
+.parent-groups {
+  display: grid;
+  gap: .75rem;
+}
+
+.parent-group-card {
+  border: 1px solid #dbeafe;
+  border-radius: 16px;
+  padding: .75rem;
+  background:
+    linear-gradient(180deg, rgba(248, 250, 252, .95), #fff),
+    #fff;
+
+  &__head {
+    display: grid;
+    grid-template-columns: 2.4rem minmax(0, 1fr);
+    gap: .65rem;
+    align-items: start;
+    margin-bottom: .65rem;
+
+    strong {
+      display: block;
+      color: var(--mg-slate-900);
+      font-size: .86rem;
+      font-weight: 900;
+    }
+
+    p {
+      margin: .1rem 0 0;
+      color: var(--mg-slate-600);
+      font-size: .74rem;
+      line-height: 1.45;
+    }
+  }
+
+  &__icon {
+    width: 2.4rem;
+    height: 2.4rem;
+    border-radius: 14px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: linear-gradient(135deg, #ccfbf1 0%, #dbeafe 100%);
+    font-size: 1.15rem;
+  }
+}
+
 // ── Onglets inbox / envoyés ───────────────────────────────────────────────────
 
-.tabs { display: flex; gap: .4rem; margin-bottom: 1.1rem; border-bottom: 2px solid var(--mg-slate-100); padding-bottom: .65rem; }
+.tabs {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: .4rem;
+  width: 100%;
+  margin-bottom: 1.1rem;
+  border-bottom: 2px solid var(--mg-slate-100);
+  padding-bottom: .65rem;
+}
 
 .tab-btn {
+  width: 100%;
+  min-width: 0;
   padding: .42rem 1.1rem; border-radius: 8px;
   border: 1.5px solid var(--mg-slate-200); background: #fff;
   font-size: .83rem; font-weight: 700; color: var(--mg-slate-400);
@@ -121,7 +180,10 @@
 // ── Sélecteur destinataire ────────────────────────────────────────────────────
 
 .parent-picker {
-  border: 1.5px solid var(--mg-slate-200); border-radius: 8px; overflow-y: auto;
+  border: 1.5px solid var(--mg-slate-200);
+  border-radius: 12px;
+  overflow-y: auto;
+  background: #fff;
 }
 
 .parent-pick-item {
@@ -249,6 +311,15 @@
     padding: 1rem .9rem;
   }
 
+  .parent-compose-rules {
+    padding: .9rem;
+  }
+
+  .parent-group-card {
+    padding: .65rem;
+    border-radius: 14px;
+  }
+
   .dest-mode-tabs {
     gap: .35rem;
 
@@ -260,16 +331,17 @@
   }
 
   .tabs {
-    overflow-x: auto;
-    flex-wrap: nowrap;
+    overflow: visible;
     padding-bottom: .4rem;
-    -webkit-overflow-scrolling: touch;
   }
 
   .tab-btn {
-    flex: 0 0 auto;
     min-height: 44px;
-    white-space: nowrap;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    white-space: normal;
+    text-align: center;
   }
 
   .search-row {

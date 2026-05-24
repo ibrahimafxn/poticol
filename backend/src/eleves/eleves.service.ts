@@ -2,6 +2,7 @@ import {
   Injectable,
   NotFoundException,
   ForbiddenException,
+  BadRequestException,
 } from '@nestjs/common';
 import { InjectModel } from '@nestjs/mongoose';
 import { Model, Types } from 'mongoose';
@@ -184,6 +185,36 @@ export class ElevesService {
       .lean()
       .exec();
     return eleve;
+  }
+
+  async uploadPhotoEleve(
+    id: string,
+    file: Express.Multer.File,
+    ecoleId: string,
+    user: RequestUser,
+  ) {
+    const eleve = await this.eleveModel.findById(id).exec();
+    if (!eleve) throw new NotFoundException('Élève introuvable');
+    await this.assertScopedAccess(eleve, user, ecoleId);
+
+    if (!eleve.consentementImage?.accord || eleve.consentementImage.dateRetrait) {
+      throw new BadRequestException('Consentement image actif requis avant d’ajouter une photo.');
+    }
+
+    if (eleve.photoMinioPath) {
+      try { await this.uploadService.deletePhoto(eleve.photoMinioPath); } catch { /* continue */ }
+    }
+
+    const ext = file.mimetype.split('/')[1] ?? 'jpg';
+    const objectPath = `${eleve.ecoleId.toString()}/eleves/${id}/profil-${Date.now()}.${ext}`;
+    await this.uploadService.uploadFile(objectPath, file.buffer, file.mimetype);
+
+    eleve.photoMinioPath = objectPath;
+    await eleve.save();
+
+    const photoUrl = await this.uploadService.getSignedUrl(objectPath);
+    const plain = typeof (eleve as any).toObject === 'function' ? (eleve as any).toObject() : eleve;
+    return { ...plain, photoUrl };
   }
 
   async archive(id: string, ecoleId: string) {

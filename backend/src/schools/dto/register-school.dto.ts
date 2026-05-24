@@ -21,7 +21,7 @@ export class RegisterSchoolDto {
   @IsOptional()
   pays?: string;
 
-  @IsEnum(['prescolaire', 'maternelle', 'primaire', 'college', 'lycee', 'mixte'])
+  @IsEnum(['prescolaire', 'maternelle', 'maternelle_primaire', 'primaire', 'college', 'lycee', 'mixte'])
   typeEtablissement: TypeEtablissement;
 
   @IsEnum(['prive_laic', 'prive_catholique', 'prive_protestant', 'prive_musulman', 'public', 'communautaire'])

@@ -41,4 +41,15 @@ export class LogsApiService {
     if (opts.to)     params = params.set('to',      opts.to);
     return this.http.get<JournalPage>(`${this.base}/${ecoleId}`, { params });
   }
+
+  getSchoolLogs(ecoleId: string, opts: {
+    page?: number;
+    limit?: number;
+    action?: string;
+    userId?: string;
+    from?: string;
+    to?: string;
+  } = {}) {
+    return this.getAll(ecoleId, opts);
+  }
 }

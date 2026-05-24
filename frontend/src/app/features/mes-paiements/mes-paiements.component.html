@@ -1,131 +1,131 @@
-<div class="page mes-paiements">
-  <header class="page-header">
-    <h1>💰 Mes paiements scolaires</h1>
-    <p class="hint">
-      Réglez les frais de scolarité de vos enfants en Mobile Money
-      (Orange Money / MTN Money / Wave / Moov Money) via CinetPay.
-    </p>
+<div class="page-container np-page mes-paiements">
+  <header class="np-appbar">
+    <div class="np-appbar__row">
+      <button type="button" class="np-appbar__back" (click)="goBack()">Retour</button>
+      <h1 class="np-appbar__title">Paiements</h1>
+      <span class="np-appbar__action"></span>
+    </div>
   </header>
 
+  <div class="np-large-title">
+    <h1>Mes paiements</h1>
+    <p>Frais de scolarité — Orange Money · MTN · Wave · Moov via CinetPay</p>
+  </div>
+
   @if (error()) {
-    <div class="alert alert-error">{{ error() }}</div>
+    <section class="np-section">
+      <div class="np-card pay-error">{{ error() }}</div>
+    </section>
   }
 
-  <!-- Sélection enfant -->
+  <!-- Enfants -->
   @if (eleves().length > 1) {
-    <section class="card">
-      <h2>Mes enfants</h2>
-      <div class="eleves-chips">
-        @for (e of eleves(); track e._id) {
-          <button class="chip" [class.active]="selectedEleve() === e._id" (click)="onSelectEleve(e._id)">
-            {{ e.prenom }} {{ e.nom }}
-          </button>
-        }
+    <section class="np-section">
+      <div class="np-section__header">Mes enfants</div>
+      <div class="pay-chips-wrap">
+        <div class="pay-chips">
+          @for (e of eleves(); track e._id) {
+            <button class="pay-chip"
+                    [class.is-active]="selectedEleve() === e._id"
+                    (click)="onSelectEleve(e._id)">
+              {{ e.prenom }} {{ e.nom }}
+            </button>
+          }
+        </div>
       </div>
     </section>
   }
 
   @if (selectedEleve()) {
-    <!-- Frais à payer -->
-    <section class="card">
-      <h2>Frais à régler — {{ eleveLabel(selectedEleve()) }}</h2>
+
+    <section class="np-section">
+      <div class="np-section__header">Frais à régler — {{ eleveLabel(selectedEleve()) }}</div>
 
       @if (loading()) {
-        <p class="muted">Chargement…</p>
+        <p class="np-loading">Chargement…</p>
       } @else if (fraisAPayer().length === 0) {
-        <p class="muted">🎉 Aucun frais en attente de paiement.</p>
+        <div class="np-empty">
+          <div class="np-empty__icon">✓</div>
+          <p>Aucun frais en attente.</p>
+        </div>
       } @else {
-        <table class="data-table">
-          <thead>
-            <tr>
-              <th></th>
-              <th>Libellé</th>
-              <th>Type</th>
-              <th class="num">Montant dû</th>
-              <th class="num">Déjà payé</th>
-              <th class="num">Restant</th>
-              <th>Statut</th>
-            </tr>
-          </thead>
-          <tbody>
-            @for (f of fraisAPayer(); track f._id) {
-              <tr [class.row-selected]="selectedFraisIds().has(f._id)">
-                <td>
-                  <input type="checkbox"
-                         [checked]="selectedFraisIds().has(f._id)"
-                         (change)="toggleFrais(f._id)" />
-                </td>
-                <td><strong>{{ f.libelle }}</strong></td>
-                <td>{{ f.type }}</td>
-                <td class="num">{{ f.montantDu | number:'1.0-0' }} FCFA</td>
-                <td class="num">{{ f.montantPaye | number:'1.0-0' }} FCFA</td>
-                <td class="num"><strong>{{ (f.montantDu - f.montantPaye) | number:'1.0-0' }} FCFA</strong></td>
-                <td>
-                  <span class="badge" [class.badge-impaye]="f.statut === 'IMPAYE'" [class.badge-partiel]="f.statut === 'PARTIEL'">
-                    {{ f.statut }}
-                  </span>
-                </td>
-              </tr>
-            }
-          </tbody>
-        </table>
-
-        <!-- Bloc paiement -->
-        <div class="paiement-block">
-          <div class="paiement-row">
-            <label>
-              Numéro Mobile Money
-              <input type="tel" placeholder="07 07 07 07 07"
-                     [value]="telephone()"
-                     (input)="telephone.set($any($event.target).value)" />
+        <div class="np-list">
+          @for (f of fraisAPayer(); track f._id) {
+            <label class="np-row pay-row" [class.is-selected]="selectedFraisIds().has(f._id)">
+              <input type="checkbox"
+                     class="pay-check"
+                     [checked]="selectedFraisIds().has(f._id)"
+                     (change)="toggleFrais(f._id)" />
+              <div class="np-row__body">
+                <span class="np-row__title">{{ f.libelle }}</span>
+                <span class="np-row__subtitle">
+                  {{ f.type }} · Restant
+                  <strong>{{ (f.montantDu - f.montantPaye) | number:'1.0-0' }} FCFA</strong>
+                </span>
+              </div>
+              <span class="np-badge"
+                    [class.np-badge--red]="f.statut === 'IMPAYE'"
+                    [class.np-badge--orange]="f.statut === 'PARTIEL'">
+                {{ f.statut }}
+              </span>
             </label>
-            <div class="total">
-              <span class="total-label">Total à payer</span>
-              <span class="total-value">{{ totalSelectionne() | number:'1.0-0' }} FCFA</span>
-            </div>
+          }
+        </div>
+      }
+    </section>
+
+    @if (fraisAPayer().length > 0) {
+      <section class="np-section">
+        <div class="np-section__header">Paiement Mobile Money</div>
+        <div class="np-list">
+          <div class="np-field">
+            <span class="np-field__label">Téléphone</span>
+            <input type="tel" inputmode="tel" placeholder="07 07 07 07 07"
+                   [value]="telephone()"
+                   (input)="telephone.set($any($event.target).value)" />
           </div>
-          <button class="btn btn-primary btn-pay"
+          <div class="np-row pay-total">
+            <div class="np-row__body">
+              <span class="np-row__title">Total à payer</span>
+            </div>
+            <span class="pay-total__value">{{ totalSelectionne() | number:'1.0-0' }} FCFA</span>
+          </div>
+        </div>
+
+        <div class="np-body pay-cta">
+          <button class="np-btn np-btn--success"
                   [disabled]="initLoading() || totalSelectionne() === 0"
                   (click)="payerMobile()">
             {{ initLoading() ? 'Redirection…' : '📱 Payer en Mobile Money' }}
           </button>
         </div>
-      }
-    </section>
+      </section>
+    }
   }
 
-  <!-- Historique transactions -->
-  <section class="card">
-    <h2>Mes transactions Mobile Money</h2>
+  <!-- Historique -->
+  <section class="np-section">
+    <div class="np-section__header">Mes transactions</div>
     @if (historique().length === 0) {
-      <p class="muted">Aucune transaction Mobile Money pour le moment.</p>
+      <div class="np-empty">
+        <div class="np-empty__icon">💸</div>
+        <p>Aucune transaction pour le moment.</p>
+      </div>
     } @else {
-      <table class="data-table">
-        <thead>
-          <tr>
-            <th>Date</th>
-            <th>Référence</th>
-            <th class="num">Montant</th>
-            <th>Statut</th>
-            <th>Mode</th>
-          </tr>
-        </thead>
-        <tbody>
-          @for (h of historique(); track h._id) {
-            <tr>
-              <td>{{ h.createdAt | date:'short' }}</td>
-              <td><code>{{ h.transactionId }}</code></td>
-              <td class="num">{{ h.montant | number:'1.0-0' }} FCFA</td>
-              <td>
-                <span class="badge" [class]="statutBadge(h.statut)">
-                  {{ statutLabel[h.statut] }}
-                </span>
-              </td>
-              <td><small>{{ h.mode }}</small></td>
-            </tr>
-          }
-        </tbody>
-      </table>
+      <div class="np-list">
+        @for (h of historique(); track h._id) {
+          <div class="np-row">
+            <div class="np-row__body">
+              <span class="np-row__title">{{ h.montant | number:'1.0-0' }} FCFA</span>
+              <span class="np-row__subtitle">{{ h.createdAt | date:'short' }} · {{ h.mode }}</span>
+              <span class="pay-ref">{{ h.transactionId }}</span>
+            </div>
+            <span class="np-badge" [class]="statutBadge(h.statut)">
+              {{ statutLabel[h.statut] }}
+            </span>
+          </div>
+        }
+      </div>
     }
   </section>
 </div>

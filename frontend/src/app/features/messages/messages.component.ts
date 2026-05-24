@@ -24,6 +24,14 @@ type RecipientOption = {
   channel?: string;
 };
 
+type ParentRecipientGroup = {
+  key: string;
+  title: string;
+  description: string;
+  emoji: string;
+  items: RecipientOption[];
+};
+
 @Component({
   selector: 'app-messages',
   standalone: true,
@@ -44,13 +52,12 @@ export class MessagesComponent implements OnInit, OnDestroy {
   private socketSubs: Subscription[] = [];
 
   readonly ecoleId = this.auth.currentUser()?.ecoleId ?? '';
-  readonly isParentOnly = computed(() =>
-    this.auth.hasRole('PARENT') &&
-    !this.auth.hasRole('ENSEIGNANT') &&
-    !this.auth.hasRole('DIRECTEUR') &&
-    !this.auth.hasRole('ADMIN') &&
-    !this.auth.hasRole('ATSEM')
-  );
+  readonly currentRoles = computed(() => this.auth.currentUser()?.roles ?? []);
+  readonly isParentOnly = computed(() => {
+    const roles = this.currentRoles();
+    return roles.includes('PARENT') &&
+      !roles.some((role) => ['ENSEIGNANT', 'DIRECTEUR', 'ADMIN', 'ATSEM'].includes(role));
+  });
 
   activeTab = signal<'inbox' | 'sent'>('inbox');
   inbox = signal<Message[]>([]);
@@ -86,6 +93,36 @@ export class MessagesComponent implements OnInit, OnDestroy {
         (u.prenom ?? '').toLowerCase().includes(q)),
     );
   });
+  parentRecipientGroups = computed<ParentRecipientGroup[]>(() => {
+    if (!this.isParentOnly()) return [];
+    const groups: Array<Omit<ParentRecipientGroup, 'items'>> = [
+      {
+        key: 'enseignant',
+        title: 'Enseignant',
+        description: 'Pour le suivi de classe, les devoirs et les absences.',
+        emoji: '🧑‍🏫',
+      },
+      {
+        key: 'direction',
+        title: 'Direction',
+        description: 'Pour les demandes administratives ou les situations sensibles.',
+        emoji: '🏫',
+      },
+      {
+        key: 'vie_scolaire',
+        title: 'Vie scolaire',
+        description: 'Pour le suivi quotidien, l’assiduité et l’organisation.',
+        emoji: '📋',
+      },
+    ];
+
+    return groups
+      .map((group) => ({
+        ...group,
+        items: this.filteredUsers().filter((user) => (user.channel ?? 'general') === group.key),
+      }))
+      .filter((group) => group.items.length > 0);
+  });
 
   selectedUser = computed(() =>
     this.usersList().find((u) => u._id === this.newDestinataire()) ?? null,
@@ -94,6 +131,10 @@ export class MessagesComponent implements OnInit, OnDestroy {
     const ids = new Set(this.newDestinataires());
     return this.usersList().filter((u) => ids.has(u._id));
   });
+
+  composeTitle(): string {
+    return this.isParentOnly() ? 'Contacter l’école' : this.ts.t('messages.composerTitre');
+  }
 
   loading = signal(false);
   error   = signal<string | null>(null);
@@ -184,7 +225,7 @@ export class MessagesComponent implements OnInit, OnDestroy {
   openCompose(): void {
     this.showCompose.set(!this.showCompose());
     if (this.showCompose()) {
-      this.loadUsers(this.destMode());
+      this.loadUsers(this.isParentOnly() ? 'tous' : this.destMode());
     } else {
       this.newDestinataire.set('');
       this.newDestinataires.set([]);
@@ -195,6 +236,9 @@ export class MessagesComponent implements OnInit, OnDestroy {
   }
 
   setDestMode(mode: DestMode): void {
+    if (this.isParentOnly()) {
+      return;
+    }
     this.destMode.set(mode);
     this.newDestinataire.set('');
     this.newDestinataires.set([]);

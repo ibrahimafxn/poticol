@@ -1,8 +1,9 @@
 import {
   Controller, Get, Post, Put, Delete,
   Param, Body, Query, UseGuards, Request,
-  HttpCode, HttpStatus,
+  HttpCode, HttpStatus, UseInterceptors, UploadedFile, BadRequestException,
 } from '@nestjs/common';
+import { FileInterceptor } from '@nestjs/platform-express';
 import { AgendaService } from './agenda.service';
 import { CreateEvenementDto } from './dto/create-evenement.dto';
 import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
@@ -13,6 +14,13 @@ import { CurrentEcole } from '../auth/decorators/current-ecole.decorator';
 import { Role } from '../common/enums/roles.enum';
 import { ParseObjectIdPipe } from '../common/pipes/parse-object-id.pipe';
 import type { AuthRequest } from '../auth/interfaces/auth-request.interface';
+
+const AGENDA_IMAGE_FILTER = (_: unknown, file: { mimetype: string }, cb: (e: Error | null, ok: boolean) => void) => {
+  if (!file.mimetype.match(/^image\/(jpeg|png|webp)$/)) {
+    return cb(new BadRequestException('Format accepté : JPEG, PNG, WebP'), false);
+  }
+  cb(null, true);
+};
 
 @Controller('api/v1/agenda')
 @UseGuards(JwtAuthGuard, RolesGuard, TenantGuard)
@@ -58,6 +66,26 @@ export class AgendaController {
       userId: req.user.userId,
       roles: req.user.roles,
     });
+  }
+
+  /** POST /cover — téléverser une image de couverture avant création/édition */
+  @Post('cover')
+  @Roles(Role.ENSEIGNANT, Role.DIRECTEUR, Role.ADMIN)
+  @UseInterceptors(FileInterceptor('photo', {
+    limits: { fileSize: 10 * 1024 * 1024 },
+    fileFilter: AGENDA_IMAGE_FILTER,
+  }))
+  @HttpCode(HttpStatus.CREATED)
+  uploadCover(
+    @CurrentEcole() ecoleId: string,
+    @UploadedFile() file: Express.Multer.File,
+    @Request() req: AuthRequest,
+  ) {
+    if (!file) throw new BadRequestException('Aucune image fournie');
+    return this.agendaService.uploadCover(ecoleId, {
+      userId: req.user.userId,
+      roles: req.user.roles,
+    }, file);
   }
 
   /** PUT /:id — modifier */

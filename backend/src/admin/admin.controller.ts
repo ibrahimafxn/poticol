@@ -1,6 +1,7 @@
 import {
   Controller,
   Get,
+  Param,
   Query,
   UseGuards,
 } from '@nestjs/common';
@@ -36,6 +37,17 @@ export class AdminController {
   @Get('ecoles')
   getEcoles(@Query('statut') statut?: string) {
     return this.adminService.getEcoles(statut);
+  }
+
+  /**
+   * GET /admin/ecoles/:id/kpis — KPI détaillés d'un établissement.
+   */
+  @Get('ecoles/:id/kpis')
+  getSchoolKpis(
+    @Param('id') id: string,
+    @Query('anneeScol') anneeScol?: string,
+  ) {
+    return this.adminService.getSchoolKpis(id, anneeScol);
   }
 
   /**

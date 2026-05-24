@@ -38,6 +38,7 @@ const MODE_LABEL: Record<string, string | undefined> = {
 const TYPE_LABEL: Record<string, string | undefined> = {
   prescolaire: 'Préscolaire',
   maternelle:  'Préscolaire',
+  maternelle_primaire: 'Maternelle + primaire',
   primaire:    'Primaire',
   college:     'Secondaire 1er cycle',
   lycee:       'Secondaire 2nd cycle',

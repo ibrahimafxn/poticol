@@ -92,6 +92,18 @@ export class AgendaService {
     return this.toDto('toObject' in doc && typeof doc.toObject === 'function' ? doc.toObject() : doc);
   }
 
+  async uploadCover(
+    ecoleId: string,
+    user: RequestUser,
+    file: Express.Multer.File,
+  ) {
+    const ext = file.mimetype.split('/')[1] ?? 'jpg';
+    const objectPath = `agenda/${ecoleId}/${user.userId}/${Date.now()}-cover.${ext}`;
+    const coverMinioPath = await this.uploadService.uploadFile(objectPath, file.buffer, file.mimetype);
+    const coverUrl = await this.uploadService.getSignedUrl(coverMinioPath).catch(() => null);
+    return { coverMinioPath, coverUrl };
+  }
+
   async update(
     id: string,
     dto: Partial<CreateEvenementDto>,

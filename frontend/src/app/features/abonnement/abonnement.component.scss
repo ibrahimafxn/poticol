@@ -1,226 +1,85 @@
-.abonn-page {
-  max-width: 860px;
-  margin: 0 auto;
-  padding: 2rem 1rem 4rem;
-}
-
-.abonn-header {
-  margin-bottom: 2rem;
-  h1 { font-size: 1.75rem; font-weight: 700; color: #1a1a2e; margin: 0 0 .25rem; }
-}
-.abonn-subtitle { color: #6b7280; margin: 0; }
-
-.abonn-loading { text-align: center; padding: 3rem; color: #6b7280; }
+/* Abonnement — overrides natifs */
 .abonn-error {
-  background: #fef2f2; border: 1px solid #fecaca; color: #dc2626;
-  border-radius: .75rem; padding: 1rem 1.25rem; margin-bottom: 1.5rem;
-}
-
-.abonn-card {
-  background: #fff;
-  border-radius: 1rem;
-  box-shadow: 0 1px 6px rgba(0,0,0,.08);
-  padding: 1.5rem;
-  margin-bottom: 2rem;
-}
-
-/* Statut */
-.abonn-statut {
-  display: flex;
-  align-items: flex-start;
-  gap: 1rem;
-  border-left: 4px solid #e5e7eb;
-
-  &--actif { border-left-color: #10b981; }
-
-  &__icon { font-size: 2rem; line-height: 1; }
-  &__body {
-    h2 { margin: 0 0 .25rem; font-size: 1.1rem; font-weight: 600; }
-    p  { margin: 0; color: #6b7280; font-size: .9rem; }
-  }
-  &__alerte { color: #f59e0b !important; font-size: .85rem !important; margin-top: .5rem !important; }
-}
-
-/* Plans */
-.abonn-section-title {
-  font-size: 1.1rem;
+  background: rgba(255, 59, 48, .1);
+  color: var(--ios-red);
   font-weight: 600;
-  color: #1a1a2e;
-  margin: 0 0 1.25rem;
-}
-
-.abonn-plans { margin-bottom: 2rem; }
-.abonn-plans__grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
-  gap: 1.25rem;
-}
-.abonn-plans__note {
   text-align: center;
-  color: #9ca3af;
-  font-size: .8rem;
-  margin-top: 1rem;
 }
 
-.abonn-plan-card {
-  background: #fff;
-  border: 2px solid #e5e7eb;
-  border-radius: 1rem;
-  padding: 1.5rem;
-  position: relative;
-  transition: border-color .2s, box-shadow .2s;
+.abonn-renewal {
+  color: var(--ios-orange);
+  font-weight: 600;
+}
 
-  &:hover { border-color: #6366f1; box-shadow: 0 4px 16px rgba(99,102,241,.12); }
+.abonn-plans-grid {
+  display: grid;
+  gap: .9rem;
+  margin: 0 .85rem;
+}
+
+.abonn-plan {
+  position: relative;
+  padding: 1.25rem 1.1rem;
+  display: grid;
+  gap: .85rem;
 
   &--premium {
-    border-color: #6366f1;
-    background: linear-gradient(135deg, #fafafe 0%, #f0f0ff 100%);
+    border: 2px solid var(--ios-orange);
   }
 
   &__badge {
     position: absolute;
-    top: -12px;
-    left: 50%;
-    transform: translateX(-50%);
-    background: #6366f1;
-    color: #fff;
-    font-size: .7rem;
-    font-weight: 700;
-    padding: .25rem .75rem;
-    border-radius: 999px;
-    white-space: nowrap;
-    text-transform: uppercase;
-    letter-spacing: .05em;
+    top: -.6rem;
+    right: 1rem;
   }
 
   &__title {
-    font-size: 1.2rem;
+    margin: 0;
+    font-size: 1.05rem;
     font-weight: 700;
-    color: #1a1a2e;
-    margin: .5rem 0 .75rem;
-    text-transform: capitalize;
+    color: var(--ios-label);
   }
 
-  &__price { margin: 0 0 1rem; }
-  &__amount { font-size: 2rem; font-weight: 800; color: #1a1a2e; }
-  &__devise  { color: #6b7280; font-size: .85rem; }
+  &__price {
+    margin: 0;
+    display: baseline;
+  }
+
+  &__amount {
+    font-size: 1.95rem;
+    font-weight: 800;
+    color: var(--ios-label);
+    letter-spacing: -.02em;
+  }
+
+  &__devise {
+    margin-left: .35rem;
+    color: var(--ios-secondary);
+    font-size: .92rem;
+    font-weight: 500;
+  }
 
   &__features {
-    list-style: none;
-    padding: 0;
-    margin: 0 0 1.5rem;
-    li {
-      padding: .3rem 0;
-      font-size: .88rem;
-      color: #374151;
-      &::before { content: '✓ '; color: #10b981; font-weight: 700; }
-    }
-  }
-
-  &__btn {
-    width: 100%;
-    padding: .75rem;
-    border-radius: .625rem;
-    border: 2px solid #6366f1;
-    background: #fff;
-    color: #6366f1;
-    font-weight: 600;
-    font-size: .95rem;
-    cursor: pointer;
-    transition: background .2s, color .2s;
-
-    &:hover:not(:disabled) { background: #6366f1; color: #fff; }
-    &:disabled { opacity: .6; cursor: default; }
-
-    &--premium {
-      background: #6366f1;
-      color: #fff;
-      &:hover:not(:disabled) { background: #4f46e5; border-color: #4f46e5; }
-    }
+    margin: 0;
+    padding-left: 1.15rem;
+    display: grid;
+    gap: .3rem;
+    color: var(--ios-label-2);
+    font-size: .92rem;
+    line-height: 1.4;
   }
 }
 
-/* Historique */
-.abonn-historique { overflow-x: auto; }
+/* Badges statut historique */
+.abonn-badge--success,
+.abonn-badge--paid    { background: var(--ios-green); }
+.abonn-badge--pending { background: var(--ios-orange); }
+.abonn-badge--failed,
+.abonn-badge--cancelled { background: var(--ios-red); }
 
-.abonn-table {
-  width: 100%;
-  border-collapse: collapse;
-  font-size: .88rem;
-
-  th {
-    text-align: left;
-    padding: .5rem .75rem;
-    color: #6b7280;
-    font-weight: 600;
-    border-bottom: 1px solid #e5e7eb;
-  }
-  td {
-    padding: .6rem .75rem;
-    border-bottom: 1px solid #f3f4f6;
-    color: #374151;
-  }
-  &__ref { font-family: monospace; color: #9ca3af; }
-}
-
-.abonn-badge {
-  display: inline-block;
-  padding: .2rem .6rem;
-  border-radius: 999px;
-  font-size: .75rem;
-  font-weight: 600;
-
-  &--success   { background: #dcfce7; color: #166534; }
-  &--pending   { background: #fef9c3; color: #854d0e; }
-  &--failed    { background: #fee2e2; color: #991b1b; }
-  &--cancelled { background: #f3f4f6; color: #6b7280; }
-}
-
-@media (max-width: 768px) {
-  .abonn-page {
-    padding-top: 1rem;
-    padding-bottom: 4.5rem;
-  }
-
-  .abonn-header h1 {
-    font-size: 1.45rem;
-  }
-
-  .abonn-card {
-    padding: 1rem;
-  }
-
-  .abonn-plans__grid {
-    grid-template-columns: 1fr;
-  }
-
-  .abonn-statut {
-    flex-direction: column;
-  }
-
-  .abonn-table {
-    min-width: 620px;
-  }
-}
-
-@media (max-width: 480px) {
-  .abonn-page {
-    padding-inline: .85rem;
-  }
-
-  .abonn-header h1 {
-    font-size: 1.25rem;
-  }
-
-  .abonn-section-title {
-    font-size: 1rem;
-  }
-
-  .abonn-plan-card {
-    padding: 1.25rem;
-  }
-
-  .abonn-plan-card__amount {
-    font-size: 1.75rem;
+@media (min-width: 720px) {
+  .abonn-plans-grid {
+    grid-template-columns: 1fr 1fr;
+    margin: 0 1rem;
   }
 }

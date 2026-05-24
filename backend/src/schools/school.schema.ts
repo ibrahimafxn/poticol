@@ -7,6 +7,7 @@ export type SchoolDocument = HydratedDocument<School>;
 export type TypeEtablissement =
   | 'prescolaire'   // Préscolaire / Maternelle — TPS/PS/MS/GS
   | 'maternelle'    // conservé pour compatibilité — synonyme de prescolaire
+  | 'maternelle_primaire' // TPS/PS/MS/GS + CP1→CM2
   | 'primaire'      // CP1→CM2
   | 'college'       // Secondaire 1er cycle — 6e→3e
   | 'lycee'         // Secondaire 2nd cycle — 2nde→Tle (général/technique/professionnel)
@@ -26,7 +27,7 @@ export class School {
 
   @Prop({
     required: true,
-    enum: ['prescolaire', 'maternelle', 'primaire', 'college', 'lycee', 'mixte'],
+    enum: ['prescolaire', 'maternelle', 'maternelle_primaire', 'primaire', 'college', 'lycee', 'mixte'],
     default: 'prescolaire',
   })
   typeEtablissement: TypeEtablissement;
@@ -79,6 +80,12 @@ export class School {
 
   @Prop({ default: false })
   adminCompteActif: boolean;
+
+  @Prop({ type: String, default: null })
+  logoMinioPath: string | null;
+
+  @Prop({ type: String, default: null })
+  loginMarketingMinioPath: string | null;
 }
 
 export const SchoolSchema = SchemaFactory.createForClass(School);

@@ -1,0 +1,459 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <title>Dossier de candidature Doniso - Orange Digital Center Côte d'Ivoire</title>
+  <style>
+    @page {
+      size: A4;
+      margin: 16mm 15mm;
+    }
+
+    :root {
+      --ink: #17212f;
+      --muted: #536174;
+      --line: #d7dde5;
+      --blue: #0d5c75;
+      --green: #16845d;
+      --orange: #f26a21;
+      --soft: #f5f7fa;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      color: var(--ink);
+      font-family: Arial, Helvetica, sans-serif;
+      font-size: 10.8pt;
+      line-height: 1.45;
+      background: #fff;
+    }
+
+    .cover {
+      min-height: 238mm;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      border-left: 7mm solid var(--orange);
+      padding: 18mm 12mm 12mm 14mm;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      margin-bottom: 34mm;
+    }
+
+    .mark {
+      width: 48px;
+      height: 48px;
+      border-radius: 12px;
+      background: linear-gradient(135deg, var(--orange), var(--green));
+    }
+
+    .brand-name {
+      font-size: 25pt;
+      font-weight: 800;
+      letter-spacing: 0;
+    }
+
+    .tagline {
+      color: var(--muted);
+      font-size: 10pt;
+      text-transform: uppercase;
+      font-weight: 700;
+      letter-spacing: .08em;
+    }
+
+    h1 {
+      font-size: 28pt;
+      line-height: 1.08;
+      margin: 0 0 8mm;
+      max-width: 145mm;
+    }
+
+    h2 {
+      font-size: 17pt;
+      margin: 0 0 5mm;
+      color: var(--blue);
+      page-break-after: avoid;
+    }
+
+    h3 {
+      font-size: 12.5pt;
+      margin: 0 0 2.5mm;
+      color: var(--ink);
+      page-break-after: avoid;
+    }
+
+    p {
+      margin: 0 0 4mm;
+    }
+
+    ul {
+      margin: 0 0 5mm 5mm;
+      padding-left: 5mm;
+    }
+
+    li {
+      margin-bottom: 2mm;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      margin: 3mm 0 7mm;
+      page-break-inside: avoid;
+    }
+
+    th {
+      background: var(--blue);
+      color: white;
+      text-align: left;
+      font-weight: 700;
+    }
+
+    th,
+    td {
+      border: 1px solid var(--line);
+      padding: 3mm;
+      vertical-align: top;
+    }
+
+    .subtitle {
+      color: var(--muted);
+      font-size: 14pt;
+      margin-bottom: 18mm;
+    }
+
+    .cover-meta {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 5mm;
+      width: 100%;
+    }
+
+    .meta-card,
+    .note,
+    .metric,
+    .feature {
+      border: 1px solid var(--line);
+      background: var(--soft);
+      border-radius: 6px;
+      padding: 4mm;
+    }
+
+    .label {
+      display: block;
+      color: var(--muted);
+      font-size: 8.8pt;
+      text-transform: uppercase;
+      font-weight: 700;
+      margin-bottom: 1mm;
+    }
+
+    .value {
+      font-size: 11.5pt;
+      font-weight: 700;
+    }
+
+    .page {
+      page-break-before: always;
+    }
+
+    .section {
+      margin-bottom: 9mm;
+    }
+
+    .grid-2 {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 5mm;
+      margin-bottom: 7mm;
+    }
+
+    .grid-3 {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 4mm;
+      margin: 4mm 0 7mm;
+    }
+
+    .metric {
+      text-align: center;
+      background: #fff;
+    }
+
+    .metric strong {
+      display: block;
+      color: var(--orange);
+      font-size: 18pt;
+      margin-bottom: 1mm;
+    }
+
+    .feature {
+      background: #fff;
+      min-height: 30mm;
+    }
+
+    .feature h3 {
+      color: var(--green);
+    }
+
+    .callout {
+      border-left: 4px solid var(--orange);
+      background: #fff8f3;
+      padding: 4mm 5mm;
+      margin: 4mm 0 7mm;
+      page-break-inside: avoid;
+    }
+
+    .footer {
+      margin-top: 9mm;
+      padding-top: 3mm;
+      border-top: 1px solid var(--line);
+      color: var(--muted);
+      font-size: 9pt;
+      text-align: center;
+    }
+
+    .compact td {
+      padding: 2.4mm 3mm;
+    }
+  </style>
+</head>
+<body>
+  <section class="cover">
+    <div>
+      <div class="brand">
+        <div class="mark"></div>
+        <div>
+          <div class="brand-name">Doniso</div>
+          <div class="tagline">Plateforme numérique de gestion scolaire</div>
+        </div>
+      </div>
+
+      <h1>Dossier de candidature</h1>
+      <p class="subtitle">Orange Digital Center - Côte d'Ivoire</p>
+    </div>
+
+    <div class="cover-meta">
+      <div class="meta-card">
+        <span class="label">Auteur</span>
+        <span class="value">Ibrahima Coulibaly</span>
+      </div>
+      <div class="meta-card">
+        <span class="label">Date</span>
+        <span class="value">Mai 2026</span>
+      </div>
+      <div class="meta-card">
+        <span class="label">Téléphone</span>
+        <span class="value">+33 6 63 71 91 68</span>
+      </div>
+      <div class="meta-card">
+        <span class="label">Email</span>
+        <span class="value">ibrahima.fxn@gmail.com</span>
+      </div>
+    </div>
+  </section>
+
+  <main class="page">
+    <section class="section">
+      <h2>1. Résumé exécutif</h2>
+      <p>Doniso est une plateforme numérique conçue pour moderniser la gestion scolaire en Côte d'Ivoire. Elle centralise les processus administratifs, pédagogiques et relationnels entre établissements, enseignants, élèves et familles.</p>
+      <p>La solution couvre la gestion des élèves, des présences, des évaluations, des bulletins, des communications parents-enseignants et des tableaux de bord de pilotage pour les directions d'établissements.</p>
+      <div class="callout"><strong>Ambition stratégique :</strong> équiper 1 000 établissements scolaires sur une trajectoire de 3 ans, avec une solution mobile first adaptée aux réalités de terrain.</div>
+    </section>
+
+    <section class="section">
+      <h2>2. Problématique éducative</h2>
+      <ul>
+        <li><strong>Gestion manuelle lourde :</strong> dossiers papier, lenteurs administratives, perte ou altération des données.</li>
+        <li><strong>Communication limitée :</strong> suivi des élèves difficile entre familles, enseignants et directions.</li>
+        <li><strong>Données dispersées :</strong> absence de centralisation fiable pour le pilotage local et institutionnel.</li>
+        <li><strong>Suivi pédagogique complexe :</strong> identification tardive des élèves en risque de décrochage ou de vulnérabilité.</li>
+      </ul>
+      <p>Doniso apporte une réponse directe, simple à prendre en main, mobile et compatible avec les contraintes de connectivité du contexte ivoirien.</p>
+    </section>
+
+    <section class="section">
+      <h2>3. Solution Doniso</h2>
+      <div class="grid-2">
+        <div class="feature">
+          <h3>Gestion globale</h3>
+          <p>Enrôlement des élèves, structuration des classes, cycles académiques, dossiers et inscriptions.</p>
+        </div>
+        <div class="feature">
+          <h3>Lien parents-enseignants</h3>
+          <p>Messagerie intégrée, notifications et suivi de proximité de l'évolution de l'élève.</p>
+        </div>
+        <div class="feature">
+          <h3>Évaluation et bulletins</h3>
+          <p>Saisie des notes, calcul automatique des moyennes et génération des bulletins.</p>
+        </div>
+        <div class="feature">
+          <h3>Gouvernance direction</h3>
+          <p>Tableaux de bord pour piloter les présences, performances et indicateurs clés.</p>
+        </div>
+        <div class="feature">
+          <h3>Présences en temps réel</h3>
+          <p>Suivi quotidien des absences et retards avec remontées rapides vers les familles.</p>
+        </div>
+        <div class="feature">
+          <h3>Interopérabilité SIGE</h3>
+          <p>Passerelle d'exportation alignée avec les exigences du Système d'Information de Gestion de l'Éducation.</p>
+        </div>
+      </div>
+      <p><strong>Résilience technique :</strong> mode de connectivité dégradée, synchronisation progressive et conformité aux cadres ARTCI et RGPD.</p>
+    </section>
+
+    <section class="section">
+      <h2>4. Proposition de valeur</h2>
+      <ul>
+        <li>Interface simple, mobile first et accessible aux utilisateurs non techniques.</li>
+        <li>Prise en main adaptée aux établissements urbains, périurbains et ruraux.</li>
+        <li>Centralisation multi-établissements pour les groupes scolaires et autorités de tutelle.</li>
+        <li>Réduction du temps administratif et amélioration du suivi pédagogique.</li>
+        <li>Traçabilité des données sensibles et gestion des accès par rôles.</li>
+      </ul>
+    </section>
+
+    <section class="section">
+      <h2>5. Innovation</h2>
+      <ul>
+        <li>Mode hors-ligne partiel avec synchronisation dès retour du réseau.</li>
+        <li>Architecture PWA utilisable sur smartphone sans installation lourde.</li>
+        <li>Analyses pédagogiques pour identifier les besoins d'accompagnement.</li>
+        <li>Tableaux consolidés pour directions, établissements et supervision institutionnelle.</li>
+        <li>Sécurité intégrée : authentification, RBAC, chiffrement et journalisation.</li>
+      </ul>
+    </section>
+
+    <section class="section">
+      <h2>6. Marché</h2>
+      <p>Le potentiel de déploiement repose sur la taille du système éducatif ivoirien et sur le besoin croissant de digitalisation administrative et pédagogique.</p>
+      <div class="grid-3">
+        <div class="metric"><strong>6 M</strong>élèves à l'échelle nationale</div>
+        <div class="metric"><strong>17 000</strong>établissements scolaires</div>
+        <div class="metric"><strong>N°1</strong>priorité sectorielle nationale</div>
+      </div>
+    </section>
+
+    <section class="section">
+      <h2>7. Modèle économique</h2>
+      <table>
+        <thead>
+          <tr><th>Flux de revenu</th><th>Description / tarification</th></tr>
+        </thead>
+        <tbody>
+          <tr><td>Abonnement établissement</td><td>De 10 000 à 50 000 FCFA par mois selon la taille de la structure.</td></tr>
+          <tr><td>Formation et accompagnement</td><td>Prestations de mise à niveau des équipes administratives et enseignantes.</td></tr>
+          <tr><td>Contrats institutionnels</td><td>Accords-cadres avec les instances de gestion, collectivités et ministères.</td></tr>
+          <tr><td>Services premium</td><td>Alertes SMS, stockage cloud sécurisé, support avancé et modules spécifiques.</td></tr>
+        </tbody>
+      </table>
+    </section>
+
+    <section class="section">
+      <h2>8. Traction et plan de déploiement</h2>
+      <p>La plateforme est fonctionnelle et repose sur une architecture scalable. Une version de démonstration stable est exploitable pour les présentations, tests terrain et pilotes encadrés.</p>
+      <table class="compact">
+        <thead>
+          <tr><th>Phase</th><th>Horizon</th><th>Objectif opérationnel</th></tr>
+        </thead>
+        <tbody>
+          <tr><td>Phase 1 - Pilote</td><td>Mois 1 à 3</td><td>Déploiement dans 10 écoles cibles à Abidjan, Bouaké, Korhogo et Daloa.</td></tr>
+          <tr><td>Phase 2 - Extension</td><td>Mois 4 à 12</td><td>Intégration et stabilisation sur 100 établissements scolaires.</td></tr>
+          <tr><td>Phase 3 - Échelle</td><td>Mois 13 à 36</td><td>Déploiement national visant 1 000 écoles.</td></tr>
+          <tr><td>Phase 4 - Région</td><td>Perspectives</td><td>Expansion transfrontalière ciblée : Sénégal, Mali, Guinée.</td></tr>
+        </tbody>
+      </table>
+    </section>
+
+    <section class="section">
+      <h2>9. Impact attendu, indicateurs et risques</h2>
+      <table>
+        <thead>
+          <tr><th>Axe</th><th>Indicateurs suivis</th><th>Mesures de maîtrise</th></tr>
+        </thead>
+        <tbody>
+          <tr><td>Administratif</td><td>Temps de traitement des inscriptions, bulletins et dossiers élèves.</td><td>Automatisation, workflows courts, exports standardisés.</td></tr>
+          <tr><td>Pédagogique</td><td>Taux d'absences, retards, évolution des notes et compétences.</td><td>Alertes, tableaux de bord et suivi régulier par classe.</td></tr>
+          <tr><td>Adoption terrain</td><td>Nombre d'utilisateurs actifs, établissements pilotes, tickets support.</td><td>Formation, accompagnement sur site et support progressif.</td></tr>
+          <tr><td>Sécurité</td><td>Incidents, accès sensibles, sauvegardes, disponibilité.</td><td>RBAC, chiffrement, sauvegardes, audit logs et supervision.</td></tr>
+        </tbody>
+      </table>
+    </section>
+
+    <section class="section">
+      <h2>10. Architecture technique</h2>
+      <table class="compact">
+        <tbody>
+          <tr><td><strong>Backend</strong></td><td>NodeJS / NestJS</td></tr>
+          <tr><td><strong>Frontend</strong></td><td>Angular</td></tr>
+          <tr><td><strong>Base de données</strong></td><td>MongoDB / PostgreSQL selon le périmètre de déploiement</td></tr>
+          <tr><td><strong>Mobile</strong></td><td>PWA mobile first</td></tr>
+          <tr><td><strong>Hébergement</strong></td><td>Cloud hybride avec possibilité de serveur local</td></tr>
+          <tr><td><strong>Sécurité</strong></td><td>JWT, RBAC, chiffrement des données sensibles, conformité RGPD et ARTCI</td></tr>
+        </tbody>
+      </table>
+    </section>
+
+    <section class="section">
+      <h2>11. Équipe</h2>
+      <p><strong>Ibrahima Coulibaly - Fondateur & Lead Architect.</strong> Ingénieur d'études et développement full-stack, spécialisé en architectures ERP, solutions EdTech et plateformes métiers.</p>
+      <p><strong>Équipe projet en constitution :</strong> conseiller pédagogique, designer UX/UI, responsable déploiement terrain, support client et community manager.</p>
+    </section>
+
+    <section class="section">
+      <h2>12. Budget demandé et répartition</h2>
+      <p><strong>Montant global ciblé :</strong> 5 à 15 millions de FCFA.</p>
+      <table class="compact">
+        <thead>
+          <tr><th>Poste budgétaire</th><th>Allocation</th></tr>
+        </thead>
+        <tbody>
+          <tr><td>Développement technique et optimisations</td><td>40 %</td></tr>
+          <tr><td>Déploiement terrain du projet pilote</td><td>20 %</td></tr>
+          <tr><td>Design d'interface, ergonomie et UX/UI</td><td>10 %</td></tr>
+          <tr><td>Infrastructures serveurs et systèmes</td><td>10 %</td></tr>
+          <tr><td>Communication et acquisition</td><td>10 %</td></tr>
+          <tr><td>Formation continue des équipes enseignantes</td><td>10 %</td></tr>
+        </tbody>
+      </table>
+    </section>
+
+    <section class="section">
+      <h2>13. Calendrier d'exécution</h2>
+      <table class="compact">
+        <tbody>
+          <tr><td><strong>Mois 1</strong></td><td>Finalisation et consolidation de la solution socle.</td></tr>
+          <tr><td><strong>Mois 2</strong></td><td>Tests internes, audit de sécurité et préparation des supports de formation.</td></tr>
+          <tr><td><strong>Mois 3</strong></td><td>Formation sur site et prise en main par les établissements pilotes.</td></tr>
+          <tr><td><strong>Mois 4 à 6</strong></td><td>Déploiement effectif, monitoring et support de la phase pilote.</td></tr>
+          <tr><td><strong>Mois 7</strong></td><td>Évaluation des indicateurs de performance et ajustements techniques.</td></tr>
+          <tr><td><strong>Mois 8 à 12</strong></td><td>Lancement de la phase d'extension de marché.</td></tr>
+        </tbody>
+      </table>
+    </section>
+
+    <section class="section">
+      <h2>14. Annexes disponibles</h2>
+      <ul>
+        <li>Captures d'écran et maquettes UX.</li>
+        <li>Étude de marché sectorielle complète.</li>
+        <li>Spécifications techniques détaillées.</li>
+        <li>Lettres d'intention des établissements pilotes.</li>
+        <li>Modules et plans de formation.</li>
+        <li>Démonstration de la plateforme Doniso.</li>
+      </ul>
+    </section>
+
+    <div class="footer">Doniso - Orange Digital Center Côte d'Ivoire - Ibrahima Coulibaly - +33 6 63 71 91 68 - ibrahima.fxn@gmail.com</div>
+  </main>
+</body>
+</html>

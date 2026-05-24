@@ -121,6 +121,25 @@ export class ElevesController {
     return this.elevesService.setCantine(id, inscrit, ecoleId, req.user);
   }
 
+  @Post(':id/photo')
+  @Roles(Role.ENSEIGNANT, Role.DIRECTEUR, Role.ADMIN)
+  @UseInterceptors(FileInterceptor('photo', {
+    limits: { fileSize: 5 * 1024 * 1024 },
+    fileFilter: (_: unknown, file: { mimetype: string }, cb: (e: Error | null, ok: boolean) => void) => {
+      if (!file.mimetype.match(/^image\/(jpeg|png|webp)$/)) cb(new BadRequestException('JPEG/PNG/WebP uniquement'), false);
+      else cb(null, true);
+    },
+  }))
+  uploadPhotoEleve(
+    @Param('id', ParseObjectIdPipe) id: string,
+    @CurrentEcole()                 ecoleId: string,
+    @Request()                      req: AuthRequest,
+    @UploadedFile()                 file: Express.Multer.File | undefined,
+  ) {
+    if (!file) throw new BadRequestException('Photo requise');
+    return this.elevesService.uploadPhotoEleve(id, file, ecoleId, req.user);
+  }
+
   /** PATCH /:id/vulnerabilite — marqueurs d'inclusion / vulnérabilité. */
   @Patch(':id/vulnerabilite')
   @Roles(Role.ENSEIGNANT, Role.DIRECTEUR, Role.ADMIN)

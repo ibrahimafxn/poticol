@@ -5,6 +5,7 @@ import { catchError, finalize, forkJoin, map, of, switchMap } from 'rxjs';
 import { PaginationComponent } from '../../shared/pagination/pagination.component';
 import { smartFilter, paginate } from '../../shared/utils/smart-filter';
 import { AcquisApiService, Acquis, NiveauMaitrise, SyntheseSection, SyntheseEleveRow } from '../../core/services/acquis-api.service';
+import { EvaluationsApiService, ClassementRow, Trimestre, TRIMESTRE_LABELS, mention } from '../../core/services/evaluations-api.service';
 import { ElevesApiService, Eleve } from '../../core/services/eleves-api.service';
 import { ReferentielApiService, NiveauSection, CompetenceRef } from '../../core/services/referentiel-api.service';
 import { NIVEAU_TO_CYCLE, SectionsApiService, Section } from '../../core/services/sections-api.service';
@@ -12,6 +13,15 @@ import { AuthService } from '../../core/auth/auth.service';
 import { ConfirmService } from '../../core/services/confirm.service';
 import { TranslationService } from '../../core/services/translation.service';
 import { currentSchoolYear } from '../../shared/utils/school-year';
+
+type AcquisPeriod = '2025-S1' | '2025-S2' | '2026-S1';
+
+const ACQUIS_PERIOD_OPTIONS: AcquisPeriod[] = ['2025-S1', '2025-S2', '2026-S1'];
+const ACQUIS_PERIOD_LABELS: Record<AcquisPeriod, string> = {
+  '2025-S1': 'T1 2025-2026 - septembre à novembre',
+  '2025-S2': 'T2 2025-2026 - décembre à février',
+  '2026-S1': 'T3 2025-2026 - mars à mai',
+};
 
 export interface ChildCard {
   eleve: Eleve;
@@ -23,6 +33,29 @@ export interface ChildCard {
   expanded: boolean;
 }
 
+/** Ligne de synthèse de classe pour le secondaire (collège / lycée). */
+export interface SyntheseSecondaireRow {
+  eleveId: string;
+  prenom: string;
+  nom: string;
+  rang: number;
+  moyenne: number;
+  nbNotes: number;
+  evalue: boolean;
+  mention: string;
+}
+
+/** Synthèse de classe orientée notes — collège / lycée. */
+export interface SyntheseSecondaire {
+  rows: SyntheseSecondaireRow[];
+  effectif: number;       // élèves de la classe
+  nbEvalues: number;      // élèves ayant au moins une note
+  moyenneClasse: number;  // moyenne des moyennes des élèves évalués
+  tauxReussite: number;   // % d'élèves évalués avec moyenne ≥ 10
+  meilleure: number;
+  plusBasse: number;
+}
+
 @Component({
   selector: 'app-acquis',
   standalone: true,
@@ -32,6 +65,7 @@ export interface ChildCard {
 })
 export class AcquisComponent implements OnInit {
   private acquisApi      = inject(AcquisApiService);
+  private evaluationsApi = inject(EvaluationsApiService);
   readonly auth          = inject(AuthService);
   readonly ts            = inject(TranslationService);
   private confirmSvc     = inject(ConfirmService);
@@ -72,10 +106,19 @@ export class AcquisComponent implements OnInit {
   });
   isSelectedSecondary = computed(() => this.isSecondarySection(this.selectedSection()));
 
+  visibleAcquisEleves = computed(() => {
+    const all = this.eleves();
+    const scoped = all.filter((e) => {
+      const section = e.sectionId ? this.sections().find((s) => s._id === e.sectionId) : null;
+      return section ? this.isAcquisSection(section) : false;
+    });
+    return scoped.sort((a, b) => `${a.prenom} ${a.nom}`.localeCompare(`${b.prenom} ${b.nom}`));
+  });
+
   photoUrls    = signal<Record<string, string>>({});
   lightboxUrl  = signal<string | null>(null);
 
-  newPeriode   = signal(currentSchoolYear());
+  acquisPeriode = signal<AcquisPeriod>('2026-S1');
   loading      = signal(false);
   exportingPdf   = signal(false);
   exportingPdfId = signal<string | null>(null);
@@ -104,11 +147,17 @@ export class AcquisComponent implements OnInit {
   // Onglet synthèse
   activeTab         = signal<'eleve' | 'synthese'>('eleve');
   synthSection      = signal<SyntheseSection | null>(null);
+  synthSecondaire   = signal<SyntheseSecondaire | null>(null);
   synthSectionId    = signal('');
-  synthPeriode      = signal(currentSchoolYear());
+  synthAcquisPeriode = signal<AcquisPeriod>('2026-S1');
+  synthAnneeScol    = signal(currentSchoolYear());
+  synthTrimestre    = signal<Trimestre>('T1');
   synthLoading      = signal(false);
   synthSortField    = signal<keyof SyntheseEleveRow>('nom');
   synthSortAsc      = signal(true);
+
+  readonly trimestreOptions: Trimestre[] = ['T1', 'T2', 'T3'];
+  readonly TRIMESTRE_LABELS = TRIMESTRE_LABELS;
 
   synthRows = computed(() => {
     const rows = [...(this.synthSection()?.eleves ?? [])];
@@ -122,11 +171,39 @@ export class AcquisComponent implements OnInit {
     });
   });
 
+  /** Classe sélectionnée dans l'onglet synthèse (null = « toutes les sections »). */
+  synthSelectedSection = computed(() =>
+    this.sections().find((s) => s._id === this.synthSectionId()) ?? null,
+  );
+  /** Vrai si la classe sélectionnée relève du secondaire (collège / lycée). */
+  isSynthSecondary = computed(() => this.isSecondarySection(this.synthSelectedSection()));
+  /** Vrai si l'établissement ne comporte que des classes du secondaire. */
+  allSectionsSecondary = computed(() =>
+    (() => {
+      const all = this.sections();
+      const scoped = this.auth.hasRole('DIRECTEUR') || this.auth.hasRole('ADMIN')
+        ? all
+        : all.filter((s) => s.enseignantId === this.currentUserId);
+      const visible = scoped.filter((s) => this.isAcquisSection(s));
+      return visible.length > 0 && visible.every((s) => this.isSecondarySection(s));
+    })(),
+  );
+
+  visibleAcquisSections = computed(() => {
+    const all = this.sections();
+    const scoped = this.auth.hasRole('DIRECTEUR') || this.auth.hasRole('ADMIN')
+      ? all
+      : all.filter((s) => s.enseignantId === this.currentUserId);
+    return scoped.filter((s) => this.isAcquisSection(s));
+  });
+
   readonly niveauxSection: NiveauSection[] = ['TPS', 'PS', 'MS', 'GS'];
   readonly niveauOptions: NiveauMaitrise[]  = ['non_evalue', 'en_cours', 'acquis'];
   readonly niveauLabels: Record<NiveauMaitrise, string> = {
     non_evalue: 'Non évalué', en_cours: "En cours d'acquisition", acquis: 'Acquis',
   };
+  readonly acquisPeriodOptions = ACQUIS_PERIOD_OPTIONS;
+  readonly acquisPeriodLabels = ACQUIS_PERIOD_LABELS;
 
   readonly AVATAR_COLORS = ['#1565c0','#2e7d32','#6a1b9a','#e65100','#00838f','#c62828'];
 
@@ -157,6 +234,22 @@ export class AcquisComponent implements OnInit {
           } else {
             this.eleves.set(eleves);
             this.sections.set(sections);
+            // Établissement 100 % secondaire : la synthèse de classe se fait
+            // par classe (pas d'agrégat « toutes sections ») → pré-sélection.
+            const visibleSections = this.visibleAcquisSections();
+            const currentSynth = visibleSections.find((s) => s._id === this.synthSectionId());
+            const firstVisibleSection = currentSynth ?? visibleSections[0] ?? null;
+            this.synthSectionId.set(firstVisibleSection?._id ?? '');
+          }
+          if (!this.isParent()) {
+            const visibleAcquisEleves = this.visibleAcquisEleves();
+            const currentSelected = visibleAcquisEleves.find((e) => e._id === this.selectedEleveId());
+            const firstAcquisEleve = currentSelected ?? visibleAcquisEleves[0];
+            if (firstAcquisEleve) {
+              this.selectEleve(firstAcquisEleve._id);
+            } else {
+              this.selectedEleveId.set('');
+            }
           }
           if (this.isParent()) {
             this.loadChildCards(eleves, sections);
@@ -167,7 +260,18 @@ export class AcquisComponent implements OnInit {
   }
 
   private loadChildCards(eleves: Eleve[], sections: Section[]): void {
-    if (eleves.length === 0) return;
+    // Côté parent, on ne montre que les enfants en classe de maternelle :
+    // les acquis ne concernent pas le primaire/collège/lycée.
+    const maternelleEleves = eleves.filter((e) => {
+      if (!e.sectionId) return false;
+      const section = sections.find((s) => s._id === e.sectionId);
+      return section ? NIVEAU_TO_CYCLE[section.niveau] === 'maternelle' : false;
+    });
+    if (maternelleEleves.length === 0) {
+      this.childCards.set([]);
+      return;
+    }
+    eleves = maternelleEleves;
     this.loading.set(true);
 
     // 1. Charger toutes les compétences (tous niveaux) pour matcher les photos
@@ -293,12 +397,22 @@ export class AcquisComponent implements OnInit {
     return cycle === 'college' || cycle === 'lycee';
   }
 
+  /**
+   * Détermine si une section relève du suivi par « acquis ».
+   * Les acquis sont une évaluation par compétences propre à la maternelle (TPS → GS).
+   * Les autres cycles (primaire / collège / lycée) sont évalués par notes/20
+   * via le bulletin trimestriel — ils n'apparaissent pas sur cette page.
+   */
+  private isAcquisSection(section: Section): boolean {
+    return NIVEAU_TO_CYCLE[section.niveau] === 'maternelle';
+  }
+
   loadAcquis(): void {
     const id = this.selectedEleveId();
     if (!id) return;
     this.loading.set(true);
     this.error.set(null);
-    const periode = this.newPeriode() || undefined;
+    const periode = this.acquisPeriode() || undefined;
     this.acquisApi.getByEleve(id, periode).pipe(finalize(() => this.loading.set(false))).subscribe({
       next:  (data) => this.acquisList.set(data),
       error: () => this.error.set('Impossible de charger les acquis.'),
@@ -306,14 +420,20 @@ export class AcquisComponent implements OnInit {
   }
 
   selectEleve(eleveId: string): void {
+    const eleve = this.eleves().find((e) => e._id === eleveId);
+    const section = eleve?.sectionId ? this.sections().find((s) => s._id === eleve.sectionId) : null;
+    if (!eleve || !section || !this.isAcquisSection(section)) {
+      this.selectedEleveId.set('');
+      this.sectionCompetences.set([]);
+      this.acquisList.set([]);
+      return;
+    }
     this.selectedEleveId.set(eleveId);
     this.sectionCompetences.set([]);
     this.loadAcquis();
     // Charger toutes les compétences (tous niveaux) pour les photos
     this.referentielApi.getAll(this.ecoleId).subscribe({
       next: (comps) => {
-        const eleve   = this.eleves().find((e) => e._id === eleveId);
-        const section = eleve?.sectionId ? this.sections().find((s) => s._id === eleve.sectionId) : null;
         const filtered = section ? comps.filter(c => c.niveau === section.niveau) : comps;
         this.sectionCompetences.set(filtered);
         this.allCompetencesStaff.set(comps);
@@ -323,17 +443,91 @@ export class AcquisComponent implements OnInit {
     });
   }
 
+  /** Change la classe de l'onglet synthèse et invalide les résultats affichés. */
+  onSynthSectionChange(sectionId: string): void {
+    this.synthSectionId.set(sectionId);
+    this.synthSection.set(null);
+    this.synthSecondaire.set(null);
+  }
+
   loadSynthese(): void {
+    // Collège / lycée → synthèse orientée notes ; sinon synthèse de compétences.
+    if (this.isSynthSecondary()) {
+      this.loadSyntheseSecondaire();
+      return;
+    }
+    this.synthSecondaire.set(null);
     this.synthLoading.set(true);
     this.synthSection.set(null);
+    this.error.set(null);
+    const periode = this.isSynthSecondary() ? this.synthAnneeScol() : this.synthAcquisPeriode();
     this.acquisApi.getSyntheseSection(
       this.ecoleId,
-      this.synthPeriode(),
+      periode,
       this.synthSectionId() || undefined,
     ).pipe(finalize(() => this.synthLoading.set(false))).subscribe({
       next:  (data) => this.synthSection.set(data),
       error: () => this.error.set('Impossible de charger la synthèse.'),
     });
+  }
+
+  /**
+   * Synthèse de classe pour le secondaire : moyennes générales, rangs et
+   * indicateurs de réussite, à partir du classement trimestriel des notes.
+   */
+  loadSyntheseSecondaire(): void {
+    const sectionId = this.synthSectionId();
+    if (!sectionId) {
+      this.error.set('Sélectionnez une classe pour afficher la synthèse.');
+      return;
+    }
+    this.synthSection.set(null);
+    this.synthSecondaire.set(null);
+    this.synthLoading.set(true);
+    this.error.set(null);
+    this.evaluationsApi
+      .classement(sectionId, this.synthAnneeScol(), this.synthTrimestre())
+      .pipe(finalize(() => this.synthLoading.set(false)))
+      .subscribe({
+        next:  (rows) => this.synthSecondaire.set(this.buildSyntheseSecondaire(rows)),
+        error: () => this.error.set('Impossible de charger la synthèse de la classe.'),
+      });
+  }
+
+  /** Agrège le classement en lignes nominatives + indicateurs de classe. */
+  private buildSyntheseSecondaire(rows: ClassementRow[]): SyntheseSecondaire {
+    const elevesMap = new Map(this.eleves().map((e) => [e._id, e]));
+    const mapped: SyntheseSecondaireRow[] = rows.map((row) => {
+      const eleve   = elevesMap.get(row.eleveId);
+      const nbNotes = row.nbNotes ?? 0;
+      const evalue  = nbNotes > 0;
+      return {
+        eleveId: row.eleveId,
+        prenom:  eleve?.prenom ?? '—',
+        nom:     eleve?.nom ?? '',
+        rang:    row.rang,
+        moyenne: row.moyenne,
+        nbNotes,
+        evalue,
+        mention: evalue ? mention(row.moyenne) : '—',
+      };
+    });
+
+    // Les indicateurs ne portent que sur les élèves réellement notés.
+    const evalues  = mapped.filter((r) => r.evalue);
+    const moyennes = evalues.map((r) => r.moyenne);
+    const somme    = moyennes.reduce((acc, m) => acc + m, 0);
+    const reussite = evalues.filter((r) => r.moyenne >= 10).length;
+
+    return {
+      rows: mapped,
+      effectif:      mapped.length,
+      nbEvalues:     evalues.length,
+      moyenneClasse: moyennes.length ? Math.round((somme / moyennes.length) * 100) / 100 : 0,
+      tauxReussite:  evalues.length ? Math.round((reussite / evalues.length) * 100) : 0,
+      meilleure:     moyennes.length ? Math.max(...moyennes) : 0,
+      plusBasse:     moyennes.length ? Math.min(...moyennes) : 0,
+    };
   }
 
   sortSynthese(field: keyof SyntheseEleveRow): void {
@@ -398,14 +592,14 @@ export class AcquisComponent implements OnInit {
     const nom    = eleve ? `${eleve.prenom} ${eleve.nom}` : eleveId;
     const ok = await this.confirmSvc.confirm({
       title: 'Appliquer le référentiel',
-      message: `Ajouter toutes les compétences ${niveau} au dossier de ${nom} pour la période ${this.newPeriode()} ?`,
+      message: `Ajouter toutes les compétences ${niveau} au dossier de ${nom} pour la période ${this.acquisPeriode()} ?`,
     });
     if (!ok) return;
     this.applyLoading.set(true);
     this.error.set(null);
     this.success.set(null);
     this.referentielApi
-      .apply({ ecoleId: this.ecoleId, eleveId, niveau, periode: this.newPeriode() })
+      .apply({ ecoleId: this.ecoleId, eleveId, niveau, periode: this.acquisPeriode() })
       .pipe(finalize(() => this.applyLoading.set(false)))
       .subscribe({
         next:  (res) => { this.success.set(`${res.inserted} compétence(s) ajoutée(s) sur ${res.total}.`); this.loadAcquis(); },
@@ -435,7 +629,7 @@ export class AcquisComponent implements OnInit {
     if (!eleveId) return;
     this.exportingPdf.set(true);
     const eleve = this.eleves().find(e => e._id === eleveId);
-    this.elevesApi.exportAcquisPdf(eleveId, this.newPeriode() || undefined)
+    this.elevesApi.exportAcquisPdf(eleveId, this.acquisPeriode() || undefined)
       .pipe(finalize(() => this.exportingPdf.set(false)))
       .subscribe({
         next: (blob) => {
@@ -443,7 +637,7 @@ export class AcquisComponent implements OnInit {
           const a = document.createElement('a');
           a.href = url;
           const name = eleve ? `${eleve.prenom}-${eleve.nom}` : eleveId;
-          a.download = `acquis-${name}-${this.newPeriode() || 'tous'}.pdf`;
+          a.download = `acquis-${name}-${this.acquisPeriode() || 'tous'}.pdf`;
           a.click();
           URL.revokeObjectURL(url);
         },

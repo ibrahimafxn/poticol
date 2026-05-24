@@ -1,33 +1,49 @@
-<div class="settings-page">
-  <header class="settings-header">
-    <a routerLink="/notifications" class="back-link">← Notifications</a>
-    <h1>Préférences de notifications</h1>
+<div class="page-container np-page">
+  <header class="np-appbar">
+    <div class="np-appbar__row">
+      <button type="button" class="np-appbar__back" (click)="goBack()">Retour</button>
+      <h1 class="np-appbar__title">Notifications</h1>
+      <span class="np-appbar__action"></span>
+    </div>
   </header>
 
+  <div class="np-large-title">
+    <h1>Préférences</h1>
+    <p>Choisissez ce qui déclenche une notification</p>
+  </div>
+
   @if (loading()) {
-    <p class="state">Chargement...</p>
+    <p class="np-loading">Chargement…</p>
   } @else {
-    <section class="prefs-list" aria-label="Préférences de notifications">
-      @for (item of items; track item.key) {
-        <label class="pref-row">
-          <span class="pref-copy">
-            <span class="pref-label">{{ item.label }}</span>
-            <span class="pref-detail">{{ item.detail }}</span>
-          </span>
-          <input
-            class="pref-input"
-            type="checkbox"
-            [checked]="settings()[item.key]"
-            [disabled]="savingKey() === item.key"
-            (change)="toggle(item.key, $event)"
-          />
-          <span class="pref-switch" aria-hidden="true"></span>
-        </label>
-      }
+    <section class="np-section" aria-label="Préférences de notifications">
+      <div class="np-section__header">Catégories</div>
+      <div class="np-list">
+        @for (item of items; track item.key) {
+          <label class="np-row">
+            <span class="np-row__icon" [class]="'np-row__icon--' + item.color">{{ item.icon }}</span>
+            <div class="np-row__body">
+              <span class="np-row__title">{{ item.label }}</span>
+              <span class="np-row__subtitle">{{ item.detail }}</span>
+            </div>
+            <span class="np-toggle">
+              <input
+                type="checkbox"
+                [checked]="settings()[item.key]"
+                [disabled]="savingKey() === item.key"
+                (change)="toggle(item.key, $event)"
+              />
+              <span class="np-toggle__slider"></span>
+            </span>
+          </label>
+        }
+      </div>
+      <div class="np-section__footer">
+        Les changements sont enregistrés automatiquement.
+      </div>
     </section>
   }
 
   @if (error()) {
-    <p class="error">{{ error() }}</p>
+    <div class="np-section__footer notif-settings-error">{{ error() }}</div>
   }
 </div>

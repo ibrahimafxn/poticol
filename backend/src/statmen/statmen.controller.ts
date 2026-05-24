@@ -49,4 +49,25 @@ export class StatmenController {
     });
     res.end(buffer);
   }
+
+  /**
+   * GET /api/v1/statmen/export-sige-locaux?anneeScol=2025-2026
+   * Retourne le modèle SIGE "Locaux & Infrastructures" en 4 feuilles.
+   */
+  @Get('export-sige-locaux')
+  async exportSigeLocaux(
+    @Query() dto: StatmenExportDto,
+    @Request() req: { user: { ecoleId: string } },
+    @Res() res: Response,
+  ) {
+    const buffer = await this.service.exportSigeLocauxXlsx(req.user.ecoleId, dto.anneeScol);
+    const filename = `SIGE_Locaux_Infrastructures_${req.user.ecoleId}_${dto.anneeScol}.xlsx`;
+
+    res.set({
+      'Content-Type':        'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+      'Content-Disposition': `attachment; filename="${filename}"`,
+      'Content-Length':      buffer.length,
+    });
+    res.end(buffer);
+  }
 }

@@ -1,15 +1,17 @@
-<div class="sections">
+<div class="page-container sections">
 
   <!-- ── En-tête ── -->
-  <div class="sections-header">
-    <div class="sections-header-left">
+  <div class="page-header">
+    <div class="page-header-left">
       <h1>{{ ts.t('sections.title') }}</h1>
-      <span class="sections-total-badge">{{ filteredSections().length }}</span>
     </div>
-    <button class="btn-primary" (click)="showForm.set(!showForm())">
-      <span class="btn-plus">{{ showForm() ? '✕' : '+' }}</span>
-      {{ showForm() ? ts.t('sections.annuler') : ts.t('sections.nouvelleSection') }}
-    </button>
+    <div class="page-header-actions">
+      <span class="sections-total-badge">{{ filteredSections().length }}</span>
+      <button class="btn-primary" (click)="showForm.set(!showForm())">
+        <span class="btn-plus">{{ showForm() ? '✕' : '+' }}</span>
+        {{ showForm() ? ts.t('sections.annuler') : ts.t('sections.nouvelleSection') }}
+      </button>
+    </div>
   </div>
 
   @if (error())   { <div class="alert alert--error">{{ error() }}</div> }
@@ -27,7 +29,7 @@
         <div class="form-group">
           <label>{{ ts.t('sections.niveau') }}</label>
           <select [value]="niveau()" (change)="niveau.set($any($event.target).value); serie.set('')">
-            @for (group of niveauFilterGroups; track group.label) {
+            @for (group of visibleNiveauFilterGroups(); track group.label) {
               <optgroup [label]="group.label">
                 @for (n of group.niveaux; track n) {
                   <option [value]="n">{{ n }}</option>
@@ -74,7 +76,7 @@
     </div>
     <div class="niveau-pills">
       <button class="niveau-pill" [class.active]="filterNiveau() === ''" (click)="onFilterNiveau('')">{{ ts.t('sections.toutes') }}</button>
-      @for (group of niveauFilterGroups; track group.label) {
+      @for (group of visibleNiveauFilterGroups(); track group.label) {
         <span class="niveau-pill-group">{{ group.label }}</span>
         @for (n of group.niveaux; track n) {
           <button class="niveau-pill niveau-pill--{{ n | lowercase }}" [class.active]="filterNiveau() === n" (click)="onFilterNiveau(n)">{{ n }}</button>

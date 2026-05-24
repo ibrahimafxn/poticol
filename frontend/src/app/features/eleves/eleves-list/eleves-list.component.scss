@@ -143,6 +143,8 @@
 .ec-photo {
   width: 60px; height: 60px; border-radius: 50%;
   object-fit: cover; border: 3px solid rgba(255,255,255,.8);
+  display: block;
+  background: #fff;
 }
 
 .ec-avatar {

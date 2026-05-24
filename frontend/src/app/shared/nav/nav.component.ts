@@ -1,14 +1,16 @@
 import { Component, computed, inject, signal, OnInit, OnDestroy, ElementRef, HostListener } from '@angular/core';
 import { RouterLink, RouterLinkActive, Router, NavigationEnd } from '@angular/router';
 import { CommonModule } from '@angular/common';
-import { Subscription } from 'rxjs';
+import { Subscription, catchError, forkJoin, of } from 'rxjs';
 import { filter } from 'rxjs/operators';
 import { AuthService } from '../../core/auth/auth.service';
+import { ElevesApiService, Eleve } from '../../core/services/eleves-api.service';
 import { UnreadMessagesService } from '../../core/services/unread-messages.service';
 import { AgendaBadgeService } from '../../core/services/agenda-badge.service';
 import { TranslationService } from '../../core/services/translation.service';
 import { NotificationsApiService } from '../../core/services/notifications-api.service';
 import { PreferencesService } from '../../core/services/preferences.service';
+import { NIVEAU_TO_CYCLE, SectionsApiService, Section } from '../../core/services/sections-api.service';
 
 const ROLE_I18N_KEYS: Record<string, string> = {
   ADMIN:             'roles.admin',
@@ -54,6 +56,8 @@ interface NavGroup {
 export class NavComponent implements OnInit, OnDestroy {
   readonly auth           = inject(AuthService);
   private elementRef      = inject(ElementRef<HTMLElement>);
+  private elevesApi       = inject(ElevesApiService);
+  private sectionsApi     = inject(SectionsApiService);
   private unreadMessages  = inject(UnreadMessagesService);
   private agendaBadge     = inject(AgendaBadgeService);
   private notifApi        = inject(NotificationsApiService);
@@ -63,12 +67,15 @@ export class NavComponent implements OnInit, OnDestroy {
 
   readonly agendaBadgeCount  = this.agendaBadge.count;
   readonly notifCount        = this.notifApi.unreadCount;
+  private parentSecondaryOnly = signal(false);
 
   navOpen  = signal(this.isDesktopViewport());
   darkMode = computed(() => ['dark', 'contrast'].includes(this.preferences.effectiveTheme()));
 
   toggleNav(): void  { this.navOpen.update(v => !v); }
-  closeNav(): void   { this.navOpen.set(false); }
+  closeNav(): void {
+    if (!this.isDesktopViewport()) this.navOpen.set(false);
+  }
 
   toggleLang(): void {
     const cycle: Record<string, 'fr' | 'ar' | 'en'> = { fr: 'ar', ar: 'en', en: 'fr' };
@@ -193,12 +200,13 @@ export class NavComponent implements OnInit, OnDestroy {
     if (isTutelle) return [];
 
     if (isParent) {
+      const hideAcquis = this.parentSecondaryOnly();
       return [
         {
           id: 'scolarite', label: 'Scolarité', icon: '🎓',
           links: [
             { route: '/eleves',             icon: '👧', labelKey: 'nav.eleves' },
-            { route: '/acquis',             icon: '🎯', labelKey: 'nav.acquis' },
+            ...(hideAcquis ? [] : [{ route: '/acquis', icon: '🎯', labelKey: 'nav.acquis' }]),
             { route: '/bulletin-trimestre', icon: '📄', label: 'Bulletin trimestriel' },
             { route: '/bulletins',          icon: '🗂️', labelKey: 'nav.bulletin' },
             { route: '/journal-de-vie',     icon: '📖', labelKey: 'nav.journalDeVie' },
@@ -266,8 +274,10 @@ export class NavComponent implements OnInit, OnDestroy {
     const administration: NavLink[] = [
       { route: '/utilisateurs',     icon: '👥', labelKey: 'nav.utilisateurs' },
       { route: '/frais',            icon: '💰', label: 'Frais scolaires' },
+      { route: '/cantine',          icon: '🍽️', label: 'Cantine' },
       { route: '/sms-settings',     icon: '💬', label: 'Notifications SMS' },
       { route: '/parametres-ecole', icon: '🏫', label: 'Paramètres établissement' },
+      { route: '/locaux-infrastructures', icon: '🏗️', label: 'Locaux & infrastructures' },
       { route: '/config-ecole',     icon: '🧩', label: 'Programmes & cycles' },
       { route: '/journal',          icon: '📋', labelKey: 'nav.journal' },
     ];
@@ -357,6 +367,9 @@ export class NavComponent implements OnInit, OnDestroy {
     this.clockInterval = setInterval(() => this.tickClock(), 1000);
     this.loadUnread();
     this.unreadInterval = setInterval(() => this.loadUnread(), 60_000);
+    if (this.isParent()) {
+      this.loadParentSecondaryVisibility();
+    }
 
     this.currentUrl.set(this.router.url);
     this.routerSub = this.router.events
@@ -372,7 +385,7 @@ export class NavComponent implements OnInit, OnDestroy {
 
   @HostListener('document:click', ['$event'])
   onDocumentClick(event: MouseEvent): void {
-    if (!this.navOpen()) return;
+    if (!this.navOpen() || this.isDesktopViewport()) return;
     if (!this.elementRef.nativeElement.contains(event.target as Node)) {
       this.closeNav();
     }
@@ -399,6 +412,31 @@ export class NavComponent implements OnInit, OnDestroy {
     if (this.isParent()) this.agendaBadge.refresh(ecoleId);
   }
 
+  private loadParentSecondaryVisibility(): void {
+    const ecoleId = this.user?.ecoleId;
+    if (!ecoleId) return;
+
+    forkJoin({
+      enfants: this.elevesApi.getEleves(ecoleId).pipe(catchError(() => of<Eleve[]>([]))),
+      sections: this.sectionsApi.getByEcole(ecoleId).pipe(catchError(() => of<Section[]>([]))),
+    }).subscribe({
+      next: ({ enfants, sections }) => {
+        const childSections = enfants
+          .map((enfant) => (enfant.sectionId ? sections.find((section) => section._id === enfant.sectionId) ?? null : null))
+          .filter((section): section is Section => section !== null);
+
+        const hasChild = childSections.length > 0;
+        const allSecondary = hasChild && childSections.every((section) => {
+          const cycle = NIVEAU_TO_CYCLE[section.niveau];
+          return cycle === 'college' || cycle === 'lycee';
+        });
+
+        this.parentSecondaryOnly.set(allSecondary);
+      },
+      error: () => this.parentSecondaryOnly.set(false),
+    });
+  }
+
   goSearch(event: Event): void {
     event.preventDefault();
     const form  = event.target as HTMLFormElement;
@@ -418,7 +456,9 @@ export class NavComponent implements OnInit, OnDestroy {
   }
 
   private syncNavWithViewport(): void {
-    if (!this.isDesktopViewport()) {
+    if (this.isDesktopViewport()) {
+      this.navOpen.set(true);
+    } else {
       this.navOpen.set(false);
     }
   }

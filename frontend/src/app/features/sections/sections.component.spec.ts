@@ -8,6 +8,7 @@ import { PresencesApiService } from '../../core/services/presences-api.service';
 import { UtilisateursApiService } from '../../core/services/utilisateurs-api.service';
 import { AuthService } from '../../core/auth/auth.service';
 import { ConfirmService } from '../../core/services/confirm.service';
+import { SchoolsApiService } from '../../core/services/schools-api.service';
 import { TranslationService } from '../../core/services/translation.service';
 
 const SECTIONS: Section[] = [
@@ -42,6 +43,7 @@ describe('SectionsComponent', () => {
       providers: [
         provideRouter([]),
         { provide: SectionsApiService,     useValue: sectionsApi },
+        { provide: SchoolsApiService,       useValue: { getMonEcole: jest.fn().mockReturnValue(of({ typeEtablissement: 'maternelle_primaire' })) } },
         { provide: ReferentielApiService,  useValue: { getAll: jest.fn().mockReturnValue(of([])) } },
         { provide: PresencesApiService,    useValue: { getStats: jest.fn().mockReturnValue(of({})), getByDate: jest.fn().mockReturnValue(of([])) } },
         { provide: UtilisateursApiService, useValue: utilisateursApi },
@@ -86,6 +88,18 @@ describe('SectionsComponent', () => {
     const result = fixture.componentInstance.filteredSections();
     expect(result).toHaveLength(1);
     expect(result[0].nom).toBe('Grands Soleils');
+  });
+
+  it('filtre les sections hors type d établissement', () => {
+    sectionsApi.getByEcole.mockReturnValue(of([
+      ...SECTIONS,
+      { _id: 's3', ecoleId: 'e1', nom: 'Sixième A', niveau: '6e', anneeScol: '2025-2026', capacite: 30 },
+    ]));
+    const fixture = TestBed.createComponent(SectionsComponent);
+    fixture.detectChanges();
+
+    const result = fixture.componentInstance.filteredSections();
+    expect(result.map((section) => section.niveau)).toEqual(['PS', 'GS']);
   });
 
   it('affiche une erreur si le chargement échoue', () => {

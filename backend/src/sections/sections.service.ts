@@ -3,6 +3,7 @@ import { InjectModel } from '@nestjs/mongoose';
 import { Model, Types } from 'mongoose';
 import { Section, SectionDocument } from './section.schema';
 import { Eleve, EleveDocument } from '../eleves/eleve.schema';
+import { School, SchoolDocument } from '../schools/school.schema';
 import { CreateSectionDto } from './dto/create-section.dto';
 import { UpdateSectionDto } from './dto/update-section.dto';
 import { SectionAccessService } from './section-access.service';
@@ -17,6 +18,7 @@ export class SectionsService {
   constructor(
     @InjectModel(Section.name) private sectionModel: Model<SectionDocument>,
     @InjectModel(Eleve.name)   private eleveModel: Model<EleveDocument>,
+    @InjectModel(School.name)  private schoolModel: Model<SchoolDocument>,
     private sectionAccess: SectionAccessService,
   ) {}
 
@@ -39,6 +41,7 @@ export class SectionsService {
   }
 
   async create(dto: CreateSectionDto) {
+    await this.assertSectionAllowedForSchool(dto.ecoleId, dto.niveau);
     const exists = await this.sectionModel.findOne({
       ecoleId:   new Types.ObjectId(dto.ecoleId),
       nom:       dto.nom,
@@ -102,5 +105,36 @@ export class SectionsService {
       .find({ sectionId: new Types.ObjectId(id), actif: true })
       .lean()
       .exec();
+  }
+
+  private async assertSectionAllowedForSchool(ecoleId: string, niveau: string): Promise<void> {
+    const school = await this.schoolModel
+      .findById(ecoleId)
+      .select('typeEtablissement')
+      .lean()
+      .exec();
+    if (!school) throw new NotFoundException('Établissement introuvable');
+
+    const allowed = this.allowedCyclesForSchoolType(school.typeEtablissement);
+    const cycle = this.cycleForNiveau(niveau);
+    if (!allowed.includes(cycle)) {
+      throw new ForbiddenException("Ce niveau n'est pas compatible avec le type de l'établissement");
+    }
+  }
+
+  private allowedCyclesForSchoolType(type?: string): Array<'maternelle' | 'primaire' | 'college' | 'lycee'> {
+    if (type === 'prescolaire' || type === 'maternelle') return ['maternelle'];
+    if (type === 'maternelle_primaire') return ['maternelle', 'primaire'];
+    if (type === 'primaire') return ['primaire'];
+    if (type === 'college') return ['college'];
+    if (type === 'lycee') return ['lycee'];
+    return ['maternelle', 'primaire', 'college', 'lycee'];
+  }
+
+  private cycleForNiveau(niveau: string): 'maternelle' | 'primaire' | 'college' | 'lycee' {
+    if (['TPS', 'PS', 'MS', 'GS'].includes(niveau)) return 'maternelle';
+    if (['CP1', 'CP2', 'CE1', 'CE2', 'CM1', 'CM2'].includes(niveau)) return 'primaire';
+    if (['6e', '5e', '4e', '3e'].includes(niveau)) return 'college';
+    return 'lycee';
   }
 }

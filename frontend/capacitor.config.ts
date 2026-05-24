@@ -1,11 +1,14 @@
 import type { CapacitorConfig } from '@capacitor/cli';
 
+const androidLocal = process.env['DONISO_ANDROID_LOCAL'] === 'true';
+
 const config: CapacitorConfig = {
   appId: 'ci.doniso.app',
   appName: 'Doniso',
   webDir: 'dist/frontend/browser',
   server: {
     androidScheme: 'https',
+    cleartext: androidLocal,
   },
   plugins: {
     PushNotifications: {
@@ -23,6 +26,7 @@ const config: CapacitorConfig = {
     },
   },
   android: {
+    allowMixedContent: androidLocal,
     buildOptions: {
       keystorePath: 'doniso.keystore',
       keystoreAlias: 'doniso',

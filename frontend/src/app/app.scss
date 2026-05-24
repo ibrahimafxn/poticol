@@ -25,6 +25,10 @@
   padding: var(--app-main-padding);
 }
 
+:host main.app-main--chrome {
+  padding-left: calc(var(--nav-width) + 1.5rem);
+}
+
 :host main.app-main--login {
   padding: 0;
 }
@@ -42,6 +46,10 @@
   :host main {
     padding-inline: 1rem;
   }
+
+  :host main.app-main--chrome {
+    padding-left: calc(var(--nav-width) + 1rem);
+  }
 }
 
 @media (max-width: 768px) {
@@ -58,6 +66,10 @@
       calc(3.75rem + env(safe-area-inset-top))
       1rem
       calc(7rem + env(safe-area-inset-bottom));
+  }
+
+  :host main.app-main--chrome {
+    padding-left: 1rem;
   }
 
   :host main.app-main--login {

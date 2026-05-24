@@ -52,6 +52,20 @@ function makeService(overrides: Partial<Record<string, unknown>> = {}) {
   const notificationsService = {
     countUnreadForResource: jest.fn().mockResolvedValue({ nonLues: 2 }),
   };
+  const vieQuotidienneService = {
+    getByEleve: jest.fn().mockResolvedValue([
+      {
+        date: '2026-05-22',
+        repas: 'bien',
+        menuCantine: ['Attieke', 'Poulet grille', 'Orange', 'Eau filtree'],
+        platPrincipal: 'Attieke',
+        accompagnement: 'Poulet grille',
+        dessert: 'Orange',
+        boisson: 'Eau filtree',
+        commentaire: 'Repas bien pris.',
+      },
+    ]),
+  };
 
   const deps = {
     elevesService,
@@ -62,6 +76,7 @@ function makeService(overrides: Partial<Record<string, unknown>> = {}) {
     galerieService,
     messagesService,
     notificationsService,
+    vieQuotidienneService,
     ...overrides,
   };
 
@@ -74,6 +89,7 @@ function makeService(overrides: Partial<Record<string, unknown>> = {}) {
     deps.galerieService as never,
     deps.messagesService as never,
     deps.notificationsService as never,
+    deps.vieQuotidienneService as never,
   );
 
   return { service, deps };
@@ -106,6 +122,24 @@ describe('ParentService', () => {
     expect(result.todayActivities).toHaveLength(1);
     expect(result.notificationCount).toBe(2);
     expect(result.acquisSummary.acquis).toBe(1);
+    expect(deps.vieQuotidienneService.getByEleve).toHaveBeenCalledWith(
+      ELEVE_ID,
+      ECOLE_ID,
+      { userId: PARENT_ID, roles: ['PARENT'] },
+      18,
+    );
+    expect(result.cantineHistory).toEqual([
+      {
+        date: '2026-05-22',
+        repas: 'bien',
+        menuCantine: ['Attieke', 'Poulet grille', 'Orange', 'Eau filtree'],
+        platPrincipal: 'Attieke',
+        accompagnement: 'Poulet grille',
+        dessert: 'Orange',
+        boisson: 'Eau filtree',
+        commentaire: 'Repas bien pris.',
+      },
+    ]);
   });
 
   it('propage le refus si le parent demande un enfant non rattaché', async () => {

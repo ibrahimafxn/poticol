@@ -106,6 +106,7 @@ export class NouvelleEcoleComponent implements OnInit {
    */
   readonly typeEtablissementOptions = [
     { value: 'prescolaire', label: 'Préscolaire (TPS · PS · MS · GS)' },
+    { value: 'maternelle_primaire', label: 'Maternelle + primaire (TPS → CM2)' },
     { value: 'primaire',    label: 'Primaire (CP1 → CM2)' },
     { value: 'college',     label: 'Secondaire 1er cycle — Collège (6ᵉ → 3ᵉ)' },
     { value: 'lycee',       label: 'Secondaire 2nd cycle — Lycée (2ⁿᵈᵉ → Tle)' },

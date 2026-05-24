@@ -14,6 +14,7 @@
 import 'dotenv/config';
 import mongoose, { Types } from 'mongoose';
 import { hash } from 'bcryptjs';
+import { PRENOMS_F, PRENOMS_M, NOMS } from './lib/noms-ivoiriens';
 
 const MONGO_URI = process.env.MONGO_URI ?? 'mongodb://localhost:27017/doniso';
 const CLEAN     = !process.argv.includes('--no-clean');
@@ -46,22 +47,6 @@ const DRENAS: DrenaRef[] = [
   { region: 'Gagnoa',        iepps: ['IEPP-GGN-01'],                    villes: ['Gagnoa', 'Oumé'] },
   { region: 'Man',           iepps: ['IEPP-MAN-01'],                    villes: ['Man', 'Danané'] },
   { region: 'Bondoukou',     iepps: ['IEPP-BDK-01'],                    villes: ['Bondoukou', 'Tanda'] },
-];
-
-const PRENOMS_F = [
-  'Aya', 'Akissi', 'Mariam', 'Awa', 'Adjoua', 'Sarah', 'Fatima', 'Akoua',
-  'Aminata', 'Affoué', 'Bintou', 'Coumba', 'Rokia', 'Salimata', 'Yasmine',
-  'Kadiatou', 'Mawusi', 'Edwige', 'Christelle', 'Cécile',
-];
-const PRENOMS_M = [
-  'Kouamé', 'Mamadou', 'Ibrahim', 'Yao', 'Adama', 'Souleymane', 'Aboubacar',
-  'Kouassi', 'Kofi', 'Konan', 'Cheick', 'Lassina', 'Moussa', 'Bakary',
-  'Sékou', 'Brahima', 'Tidjane', 'Vakaba', 'Eric', 'Patrick',
-];
-const NOMS = [
-  'Diallo', 'Koné', 'Kouassi', 'Traoré', 'Yao', 'Konan', 'Bamba', 'Touré',
-  'Coulibaly', 'Ouattara', 'Sangaré', 'Doumbia', 'Camara', 'Kanté', 'Cissé',
-  'N\'Guessan', 'Kouadio', 'Diomandé', 'Soumahoro', 'Fofana', 'Adou', 'Sylla',
 ];
 
 const MATIERES_PRIMAIRE = [

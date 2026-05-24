@@ -1,9 +1,13 @@
-<div class="agenda">
-  <div class="agenda-header">
-    <h1>{{ ts.t('agenda.title') }}</h1>
-    @if (!auth.hasRole('PARENT')) {
-      <button class="btn-primary" (click)="openForm()">{{ ts.t('agenda.nouvelEvenement') }}</button>
-    }
+<div class="page-container agenda">
+  <div class="page-header agenda-header">
+    <div class="page-header-left">
+      <h1>{{ ts.t('agenda.title') }}</h1>
+    </div>
+    <div class="page-header-actions">
+      @if (!auth.hasRole('PARENT')) {
+        <button class="btn-primary" (click)="openForm()">{{ ts.t('agenda.nouvelEvenement') }}</button>
+      }
+    </div>
   </div>
 
   @if (error()) { <p class="error">{{ error() }}</p> }
@@ -12,6 +16,22 @@
   @if (showForm()) {
     <div class="evenement-form">
       <h2>{{ editingId() ? ts.t('agenda.modifierEvenement') : ts.t('agenda.nouvelEvenement') }}</h2>
+
+      <div class="agenda-creator-intro">
+        <div class="agenda-creator-intro__copy">
+          <strong>Publiez un événement comme une vraie annonce école-famille</strong>
+          <p>Rédigez avec des repères visuels, des émojis utiles et un aperçu mobile avant publication.</p>
+        </div>
+      </div>
+
+      <div class="agenda-template-strip">
+        @for (template of agendaTemplates; track template.id) {
+          <button class="agenda-template-card" type="button" (click)="applyTemplate(template)">
+            <span class="agenda-template-card__emoji">{{ template.emoji }}</span>
+            <span class="agenda-template-card__label">{{ template.label }}</span>
+          </button>
+        }
+      </div>
 
       <div class="form-row">
         <div class="form-group" style="flex:2">
@@ -69,11 +89,67 @@
 
       <div class="form-group">
         <label>{{ ts.t('agenda.description') }}</label>
+        <div class="agenda-snippets">
+          @for (snippet of smartSnippets; track snippet.label) {
+            <button class="agenda-snippet" type="button" (click)="insertSnippet(snippet)">
+              {{ snippet.label }}
+            </button>
+          }
+        </div>
         <textarea [value]="description()" (input)="description.set($any($event.target).value)" rows="3" [placeholder]="ts.t('agenda.placeholderDesc')"></textarea>
       </div>
 
+      <div class="form-group">
+        <label>Image liée à l’événement</label>
+        <div class="agenda-cover-upload">
+          <label class="agenda-cover-upload__picker">
+            <input type="file" accept="image/jpeg,image/png,image/webp" (change)="onCoverSelected($event)" />
+            <span>{{ coverUploading() ? 'Envoi…' : 'Choisir une image' }}</span>
+          </label>
+          @if (coverPreviewUrl()) {
+            <div class="agenda-cover-upload__preview">
+              <img [src]="coverPreviewUrl()!" [alt]="previewTitle()" />
+              <button type="button" class="btn-secondary" (click)="removeCover()">Retirer l’image</button>
+            </div>
+          } @else {
+            <p class="agenda-cover-upload__hint">Une belle couverture améliore fortement la lecture du post dans l’agenda parent.</p>
+          }
+        </div>
+      </div>
+
+      <div class="agenda-preview-card">
+        @if (coverPreviewUrl()) {
+          <div class="agenda-preview-card__media">
+            <img [src]="coverPreviewUrl()!" [alt]="previewTitle()" />
+          </div>
+        }
+        <div class="agenda-preview-card__header">
+          <div class="agenda-preview-card__avatar">{{ previewEmoji() }}</div>
+          <div class="agenda-preview-card__meta">
+            <strong>{{ previewTitle() }}</strong>
+            <span>{{ previewDateLabel() }}</span>
+          </div>
+        </div>
+        <div class="agenda-preview-card__badges">
+          <span class="agenda-preview-badge">{{ typeLabels[type()] }}</span>
+          <span class="agenda-preview-badge agenda-preview-badge--muted">{{ previewAudience() }}</span>
+          @if (previewSection()) {
+            <span class="agenda-preview-badge agenda-preview-badge--section">{{ previewSection() }}</span>
+          }
+        </div>
+        <div class="agenda-preview-card__body">
+          @if (previewLines().length > 0) {
+            @for (line of previewLines(); track $index) {
+              <p [class.agenda-preview-card__line--lead]="line.startsWith('📅') || line.startsWith('📍') || line.startsWith('🎯') || line.startsWith('🏆') || line.startsWith('📞')">{{ line }}</p>
+            }
+          } @else {
+            <p class="agenda-preview-card__placeholder">L’aperçu de votre publication apparaîtra ici au fur et à mesure de la saisie.</p>
+          }
+        </div>
+      </div>
+
       <div class="form-actions">
-        <button class="btn-primary" (click)="saveEvenement()" [disabled]="loading()">
+        <button class="btn-primary" (click)="saveEvenement()" [disabled]="loading() || coverUploading()">
           {{ editingId() ? ts.t('agenda.enregistrer') : ts.t('agenda.creer') }}
         </button>
         <button class="btn-secondary" (click)="showForm.set(false)">{{ ts.t('agenda.annuler') }}</button>
@@ -110,6 +186,11 @@
         <div class="evenements-list">
           @for (ev of semaine.items; track ev._id) {
             <div class="evenement-card evenement-card--{{ ev.type | lowercase }}">
+              @if (ev.coverUrl) {
+                <div class="evenement-media">
+                  <img [src]="ev.coverUrl" [alt]="ev.titre" class="evenement-cover" />
+                </div>
+              }
               <div class="evenement-left">
                 <div class="evenement-date">
                   <span class="ev-day">{{ ev.dateDebut | date:'dd' }}</span>
@@ -134,7 +215,7 @@
                   {{ ev.dateDebut | date:'HH:mm' }} – {{ ev.dateFin | date:'HH:mm' }}
                 </div>
                 @if (ev.description) {
-                  <p class="evenement-description">{{ ev.description }}</p>
+                  <div class="evenement-description evenement-description--post" [innerHTML]="smartDescriptionHtml(ev.description)"></div>
                 }
               </div>
               @if (!auth.hasRole('PARENT')) {

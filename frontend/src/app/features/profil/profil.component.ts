@@ -1,7 +1,8 @@
 import { Component, inject, signal, OnInit } from '@angular/core';
-import { CommonModule } from '@angular/common';
+import { CommonModule, Location } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { HttpClient } from '@angular/common/http';
+import { RouterLink } from '@angular/router';
 import { AuthService } from '../../core/auth/auth.service';
 import { ToastService } from '../../core/services/toast.service';
 import { environment } from '../../../environments/environment';
@@ -9,7 +10,7 @@ import { environment } from '../../../environments/environment';
 @Component({
   selector: 'app-profil',
   standalone: true,
-  imports: [CommonModule, FormsModule],
+  imports: [CommonModule, FormsModule, RouterLink],
   templateUrl: './profil.component.html',
   styleUrl: './profil.component.scss',
 })
@@ -17,6 +18,11 @@ export class ProfilComponent implements OnInit {
   private http   = inject(HttpClient);
   private toast  = inject(ToastService);
   private auth = inject(AuthService);
+  private location = inject(Location);
+
+  goBack(): void {
+    this.location.back();
+  }
 
   readonly user = this.auth.currentUser;
 

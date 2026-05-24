@@ -31,6 +31,36 @@ export interface SupervisionSchool extends SchoolProfile {
   nbUtilisateurs: number;
 }
 
+export interface SchoolKpis {
+  ecoleId: string;
+  anneeScol: string;
+  structure: {
+    nom: string;
+    ville: string;
+    statut: StatutEcole;
+    adminCompteActif: boolean;
+  };
+  effectifs: {
+    elevesActifs: number;
+    utilisateurs: number;
+    enseignants: number;
+  };
+  performance: {
+    moyenneAcademique: number | null;
+    nbEvaluations: number;
+    tauxReussite: number | null;
+  };
+  solvabilite: {
+    totalDu: number;
+    totalEncaisse: number;
+    resteDu: number;
+    tauxRecouvrement: number;
+    impayes: number;
+    partiels: number;
+    soldes: number;
+  };
+}
+
 @Injectable({ providedIn: 'root' })
 export class AdminApiService {
   private http = inject(HttpClient);
@@ -45,6 +75,12 @@ export class AdminApiService {
     let params = new HttpParams();
     if (statut) params = params.set('statut', statut);
     return this.http.get<SupervisionSchool[]>(`${this.base}/ecoles`, { params });
+  }
+
+  getSchoolKpis(id: string, anneeScol?: string) {
+    let params = new HttpParams();
+    if (anneeScol) params = params.set('anneeScol', anneeScol);
+    return this.http.get<SchoolKpis>(`${this.base}/ecoles/${id}/kpis`, { params });
   }
 
   activateSchool(id: string) {

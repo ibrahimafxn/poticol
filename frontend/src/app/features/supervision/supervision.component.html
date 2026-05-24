@@ -84,6 +84,7 @@
                 <th>Utilisateurs</th>
                 <th>Statut</th>
                 <th>Fiche</th>
+                <th>Login école</th>
                 <th>Action</th>
               </tr>
             </thead>
@@ -104,10 +105,29 @@
                     </span>
                   </td>
                   <td>
+                    <a class="school-detail-link" [routerLink]="['/supervision/ecoles', school._id]">Ouvrir</a>
                     <small>Agrément: {{ school.numeroAgrement || '—' }}</small>
                     <small>IEPP: {{ school.codeIepp || '—' }}</small>
                   </td>
                   <td>
+                    <div class="login-branding-cell">
+                      @if (school.logoUrl) {
+                        <img [src]="school.logoUrl" [alt]="school.nom" />
+                      } @else {
+                        <span class="logo-empty">Logo</span>
+                      }
+                      <a class="school-login-link" [routerLink]="['/login/ecole', school._id]">Ouvrir</a>
+                      <label class="mini-upload">
+                        <input type="file" accept="image/jpeg,image/png,image/webp" (change)="uploadSchoolLogo(school, $event)" />
+                        <span>{{ isBrandingBusy(school._id, 'logo') ? '…' : 'Logo' }}</span>
+                      </label>
+                      <label class="mini-upload">
+                        <input type="file" accept="image/jpeg,image/png,image/webp" (change)="uploadSchoolLoginVisual(school, $event)" />
+                        <span>{{ isBrandingBusy(school._id, 'login-visual') ? '…' : 'Visuel' }}</span>
+                      </label>
+                    </div>
+                  </td>
+                  <td class="actions-cell">
                     @if (school.statut !== 'active') {
                       <button type="button" class="mini-btn mini-btn--success" (click)="activateSchool(school)" [disabled]="isBusy(school._id)">
                         {{ isBusy(school._id) ? '…' : 'Activer' }}

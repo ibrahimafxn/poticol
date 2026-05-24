@@ -82,8 +82,15 @@ export class VieQuotidienneController {
     @CurrentEcole()   ecoleId: string,
     @Request()        req: AuthRequest,
     @Query('date')    date?: string,
+    @Query('dateDebut') dateDebut?: string,
+    @Query('dateFin') dateFin?: string,
+    @Query('limit') limit?: string,
   ) {
     if (date) return this.service.getByEleveDate(eleveId, date, ecoleId, req.user);
-    return this.service.getByEleve(eleveId, ecoleId, req.user);
+    return this.service.getByEleve(eleveId, ecoleId, req.user, {
+      dateDebut,
+      dateFin,
+      limit: limit ? Number(limit) : undefined,
+    });
   }
 }

@@ -29,6 +29,7 @@ import { Roles } from '../auth/decorators/roles.decorator';
 import { Role } from '../common/enums/roles.enum';
 import { LogsService } from '../logs/logs.service';
 import { ActionLog } from '../logs/journal-acces.schema';
+import { photoFileFilter } from '../upload/upload.controller';
 
 @Controller('api/v1/parents')
 @UseGuards(JwtAuthGuard, RolesGuard)
@@ -90,14 +91,25 @@ export class UsersListController {
   @Roles(Role.DIRECTEUR, Role.ADMIN, Role.ENSEIGNANT, Role.ATSEM, Role.SUPER_ADMIN)
   listUsers(@Request() req: AuthRequest, @Query('role') role?: string) {
     // SUPER_ADMIN n'est rattaché à aucune école → on passe ecoleId='' pour
-    // demander la liste globale. Les autres rôles restent scopés à leur école.
-    return this.familleService.listUsersByRole(req.user.ecoleId ?? '', role);
+    // demander la liste globale. Les autres rôles restent scopés à leur école
+    // ET à leur périmètre métier (enseignant = staff + parents de ses élèves).
+    return this.familleService.listUsersByRole(
+      req.user.ecoleId ?? '',
+      role,
+      { userId: req.user.userId, roles: req.user.roles },
+    );
   }
 
   @Get('enseignants')
   @Roles(Role.DIRECTEUR, Role.ADMIN, Role.ENSEIGNANT, Role.ATSEM, Role.PARENT)
   listEnseignants(@Request() req: AuthRequest) {
-    return this.familleService.listUsersByRole(req.user.ecoleId ?? '', 'ENSEIGNANT');
+    // Pour un PARENT, le service ne retournera que les enseignants
+    // des sections où sont scolarisés ses propres enfants.
+    return this.familleService.listUsersByRole(
+      req.user.ecoleId ?? '',
+      'ENSEIGNANT',
+      { userId: req.user.userId, roles: req.user.roles },
+    );
   }
 
   @Patch(':userId/reset-password')
@@ -105,6 +117,30 @@ export class UsersListController {
   @HttpCode(HttpStatus.OK)
   resetPassword(@Param('userId') userId: string, @Body() dto: { password: string }) {
     return this.familleService.resetPassword(userId, dto.password);
+  }
+
+  /** POST /users/:userId/photo — change la photo de profil d'un membre du personnel. */
+  @Post(':userId/photo')
+  @Roles(Role.DIRECTEUR, Role.ADMIN)
+  @HttpCode(HttpStatus.OK)
+  @UseInterceptors(
+    FileInterceptor('photo', {
+      limits: { fileSize: 5 * 1024 * 1024 },
+      fileFilter: photoFileFilter,
+    }),
+  )
+  uploadUserPhoto(
+    @Param('userId') userId: string,
+    @UploadedFile() file: Express.Multer.File | undefined,
+    @Request() req: AuthRequest,
+  ) {
+    if (!file) throw new BadRequestException('Aucun fichier fourni');
+    return this.familleService.uploadUserPhoto(
+      userId,
+      req.user.ecoleId ?? '',
+      file.buffer,
+      file.mimetype,
+    );
   }
 
   @Patch(':userId')
@@ -125,7 +161,7 @@ export class UsersListController {
 }
 
 interface AuthRequest {
-  user: { userId: string; email?: string; ecoleId?: string };
+  user: { userId: string; email?: string; ecoleId?: string; roles: string[] };
   ip: string;
   headers: Record<string, string>;
 }

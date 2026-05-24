@@ -16,12 +16,12 @@
 
   @if (showCompose()) {
     <div class="compose-form">
-      <h2>{{ ts.t('messages.composerTitre') }}</h2>
+      <h2>{{ composeTitle() }}</h2>
 
       @if (isParentOnly()) {
         <div class="parent-compose-rules">
-          <strong>Destinataires autorisés</strong>
-          <span>Vous pouvez écrire à l’enseignant de votre enfant, à la direction, à l’administration ou à la vie scolaire.</span>
+          <strong>Contacts école autorisés</strong>
+          <span>Vous ne pouvez écrire qu’aux contacts liés au suivi scolaire de votre enfant. Aucun envoi libre vers d’autres parents, élèves ou comptes d’administration générale.</span>
         </div>
       } @else {
         <!-- Sélection du groupe -->
@@ -45,24 +45,59 @@
       @if (usersLoading()) {
         <p class="loading" style="font-size:0.85rem">{{ ts.t('common.loading') }}</p>
       } @else {
-        <div class="parent-picker" style="max-height:180px">
-          @for (u of filteredUsers(); track u._id) {
-            <div class="parent-pick-item" [class.selected]="newDestinataire() === u._id"
-              [class.multi-selected]="newDestinataires().includes(u._id)"
-              (click)="toggleDestinataire(u._id)">
-              <span class="recipient-check">{{ newDestinataires().includes(u._id) ? '✓' : '+' }}</span>
-              <span class="recipient-main">
-                <span class="parent-name">{{ u.prenom }} {{ u.nom }}</span>
-                @if (u.reason) {
-                  <span class="parent-reason">{{ u.reason }}</span>
-                }
-                <span class="parent-email">{{ u.email }}</span>
-              </span>
-            </div>
-          } @empty {
-            <div class="parent-pick-item" style="color:var(--color-text-light);cursor:default">{{ ts.t('messages.aucunUtilisateur') }}</div>
-          }
-        </div>
+        @if (isParentOnly()) {
+          <div class="parent-groups">
+            @for (group of parentRecipientGroups(); track group.key) {
+              <section class="parent-group-card">
+                <div class="parent-group-card__head">
+                  <div class="parent-group-card__icon">{{ group.emoji }}</div>
+                  <div>
+                    <strong>{{ group.title }}</strong>
+                    <p>{{ group.description }}</p>
+                  </div>
+                </div>
+
+                <div class="parent-picker">
+                  @for (u of group.items; track u._id) {
+                    <div class="parent-pick-item" [class.selected]="newDestinataire() === u._id"
+                      [class.multi-selected]="newDestinataires().includes(u._id)"
+                      (click)="toggleDestinataire(u._id)">
+                      <span class="recipient-check">{{ newDestinataires().includes(u._id) ? '✓' : '+' }}</span>
+                      <span class="recipient-main">
+                        <span class="parent-name">{{ u.prenom }} {{ u.nom }}</span>
+                        @if (u.reason) {
+                          <span class="parent-reason">{{ u.reason }}</span>
+                        }
+                        <span class="parent-email">{{ u.email }}</span>
+                      </span>
+                    </div>
+                  }
+                </div>
+              </section>
+            } @empty {
+              <div class="parent-pick-item" style="color:var(--color-text-light);cursor:default">{{ ts.t('messages.aucunUtilisateur') }}</div>
+            }
+          </div>
+        } @else {
+          <div class="parent-picker" style="max-height:180px">
+            @for (u of filteredUsers(); track u._id) {
+              <div class="parent-pick-item" [class.selected]="newDestinataire() === u._id"
+                [class.multi-selected]="newDestinataires().includes(u._id)"
+                (click)="toggleDestinataire(u._id)">
+                <span class="recipient-check">{{ newDestinataires().includes(u._id) ? '✓' : '+' }}</span>
+                <span class="recipient-main">
+                  <span class="parent-name">{{ u.prenom }} {{ u.nom }}</span>
+                  @if (u.reason) {
+                    <span class="parent-reason">{{ u.reason }}</span>
+                  }
+                  <span class="parent-email">{{ u.email }}</span>
+                </span>
+              </div>
+            } @empty {
+              <div class="parent-pick-item" style="color:var(--color-text-light);cursor:default">{{ ts.t('messages.aucunUtilisateur') }}</div>
+            }
+          </div>
+        }
       }
 
       @if (selectedUsers().length > 0) {

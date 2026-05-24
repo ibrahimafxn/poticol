@@ -4,7 +4,7 @@ import { Router } from '@angular/router';
 import { tap, catchError, throwError } from 'rxjs';
 import { environment } from '../../../environments/environment';
 import { TokenStorageService } from './token-storage.service';
-import { User, TokenResponse } from './auth.models';
+import { LoginContext, User, TokenResponse } from './auth.models';
 import { jwtDecode } from 'jwt-decode';
 import { ChatSocketService } from '../services/chat-socket.service';
 import { NotificationsRealtimeService } from '../services/notifications-realtime.service';
@@ -39,9 +39,9 @@ export class AuthService {
     }
   }
 
-  login(email: string, password: string) {
+  login(email: string, password: string, context?: LoginContext) {
     return this.http
-      .post<TokenResponse>(`${environment.apiUrl}/auth/login`, { email, password })
+      .post<TokenResponse>(`${environment.apiUrl}/auth/login`, { email, password, ...context })
       .pipe(
         tap((tokens) => {
           this.tokenStorage.setTokens(tokens.access_token, tokens.refresh_token);

@@ -1,164 +1,215 @@
-<div class="auth-page" [class.auth-page--family]="audienceIsFamily()">
-  <section class="auth-visual" aria-labelledby="auth-title">
-    <div class="auth-identity">
-      <div class="auth-logo-lockup">
-        <img src="assets/icons/doniso-logo.jpg" alt="Doniso" class="auth-logo" />
-        <div>
-          <p class="auth-kicker">{{ ts.t(contentKey('badge')) }}</p>
-          <h1 id="auth-title">{{ ts.t('login.schoolName') }}</h1>
+@if (isSchoolLogin()) {
+  <div class="school-login-page" [class.school-login-page--family]="audienceIsFamily()">
+    <main class="school-login-shell" aria-labelledby="school-login-title">
+      <nav class="school-login-nav" aria-label="Changer de portail">
+        <a routerLink="/login">Changer d'école</a>
+      </nav>
+
+      <section class="school-login-card" [style.--school-logo-bg]="schoolLogoBackground()">
+        <div class="school-login-profile">
+          <img class="school-login-logo" [src]="logoUrl()" [alt]="displayName()" />
+          <p class="school-login-kicker">Portail école</p>
+          <h1 id="school-login-title">{{ displayName() }}</h1>
+          <span>{{ displaySubtext() }}</span>
         </div>
-      </div>
 
-      <p class="auth-headline">{{ ts.t(contentKey('headline')) }}</p>
-      <p class="auth-copy">{{ ts.t(contentKey('intro')) }}</p>
-    </div>
-
-    <div class="auth-map-panel" aria-hidden="true">
-      <div class="auth-map-header">
-        <span></span>
-        <span></span>
-        <span></span>
-      </div>
-      <div class="auth-map-body">
-        <div class="auth-map-stat auth-map-stat--main">
-          <span>{{ audienceIsFamily() ? ts.t('login.mapAudienceFamily') : ts.t('login.mapAudienceInstitution') }}</span>
-          <strong>{{ audienceIsFamily() ? ts.t('login.mapModeFamily') : ts.t('login.mapModeInstitution') }}</strong>
+        <div class="school-login-audience" role="tablist" [attr.aria-label]="ts.t('login.audienceLabel')">
+          <button
+            type="button"
+            role="tab"
+            [class.active]="!audienceIsFamily()"
+            [attr.aria-selected]="!audienceIsFamily()"
+            (click)="setAudience('institution')">
+            <strong>Équipe école</strong>
+            <span>Direction, administration, enseignants</span>
+          </button>
+          <button
+            type="button"
+            role="tab"
+            [class.active]="audienceIsFamily()"
+            [attr.aria-selected]="audienceIsFamily()"
+            (click)="setAudience('family')">
+            <strong>Parents et élèves</strong>
+            <span>Familles rattachées à cette école</span>
+          </button>
         </div>
-        <div class="auth-map-lines">
-          <i></i>
-          <i></i>
-          <i></i>
-          <i></i>
+
+        <div class="school-login-form-head">
+          <h2>{{ formTitle() }}</h2>
+          <p>{{ formNote() }}</p>
         </div>
-        <div class="auth-map-dots">
-          <span></span>
-          <span></span>
-          <span></span>
-          <span></span>
-        </div>
-      </div>
-    </div>
 
-    <div class="auth-trust-row">
-      <div>
-        <span>{{ ts.t('login.trustRolesTitle') }}</span>
-        <strong>{{ ts.t('login.trustRolesValue') }}</strong>
-      </div>
-      <div>
-        <span>{{ ts.t('login.trustAuditTitle') }}</span>
-        <strong>{{ ts.t('login.trustAuditValue') }}</strong>
-      </div>
-      <div>
-        <span>{{ ts.t('login.trustDataTitle') }}</span>
-        <strong>{{ ts.t('login.trustDataValue') }}</strong>
-      </div>
-    </div>
-  </section>
+        @if (error()) {
+          <div class="auth-error" role="alert">{{ error() }}</div>
+        }
 
-  <section class="auth-access" [attr.aria-label]="ts.t('login.sectionLabel')">
-    <div class="auth-card">
-      <div class="auth-card-head">
-        <div>
-          <p class="auth-form-kicker">{{ ts.t('login.formKicker') }}</p>
-          <h2>{{ ts.t('login.titre') }}</h2>
-        </div>
-        <div class="auth-flag" aria-hidden="true">
-          <span></span>
-          <span></span>
-          <span></span>
-        </div>
-      </div>
-
-      <p class="auth-form-copy">{{ ts.t(contentKey('formNote')) }}</p>
-
-      <div class="auth-audience" role="tablist" [attr.aria-label]="ts.t('login.audienceLabel')">
-        <button
-          type="button"
-          role="tab"
-          class="auth-audience-btn"
-          [class.auth-audience-btn--active]="!audienceIsFamily()"
-          [attr.aria-selected]="!audienceIsFamily()"
-          (click)="setAudience('institution')">
-          <span>{{ ts.t('login.entryInstitution') }}</span>
-          <small>{{ ts.t('login.entryInstitutionDesc') }}</small>
-        </button>
-        <button
-          type="button"
-          role="tab"
-          class="auth-audience-btn"
-          [class.auth-audience-btn--active]="audienceIsFamily()"
-          [attr.aria-selected]="audienceIsFamily()"
-          (click)="setAudience('family')">
-          <span>{{ ts.t('login.entryFamily') }}</span>
-          <small>{{ ts.t('login.entryFamilyDesc') }}</small>
-        </button>
-      </div>
-
-      @if (error()) {
-        <div class="auth-error" role="alert">{{ error() }}</div>
-      }
-
-      <form class="auth-form" (ngSubmit)="onSubmit()">
-        <label class="auth-field" for="email">
-          <span>{{ ts.t('login.email') }}</span>
-          <input
-            id="email"
-            type="email"
-            [ngModel]="email()"
-            (ngModelChange)="email.set($event)"
-            name="email"
-            autocomplete="email"
-            autocorrect="off"
-            autocapitalize="off"
-            required
-            [disabled]="loading()"
-          />
-        </label>
-
-        <label class="auth-field" for="password">
-          <span>{{ ts.t('login.motDePasse') }}</span>
-          <div class="auth-password">
+        <form class="auth-form" (ngSubmit)="onSubmit()">
+          <label class="auth-field" for="email">
+            <span>{{ ts.t('login.email') }}</span>
             <input
-              id="password"
-              [type]="showPassword() ? 'text' : 'password'"
-              [ngModel]="password()"
-              (ngModelChange)="password.set($event)"
-              name="password"
-              autocomplete="current-password"
+              id="email"
+              type="email"
+              [ngModel]="email()"
+              (ngModelChange)="email.set($event)"
+              name="email"
+              autocomplete="email"
               autocorrect="off"
               autocapitalize="off"
-              spellcheck="false"
               required
               [disabled]="loading()"
             />
-            <button
-              type="button"
-              class="auth-password-toggle"
-              (click)="showPassword.set(!showPassword())"
-              [attr.aria-label]="showPassword() ? ts.t('login.hidePassword') : ts.t('login.showPassword')">
-              @if (showPassword()) {
-                <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
-                  <path d="M17.9 17.9A9.9 9.9 0 0 1 12 20C5 20 1 12 1 12a18.6 18.6 0 0 1 5.1-5.9M9.9 4.2A9.5 9.5 0 0 1 12 4c7 0 11 8 11 8a18.9 18.9 0 0 1-2.2 3.2M1 1l22 22" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
-                </svg>
-              } @else {
-                <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
-                  <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8S1 12 1 12z" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
-                  <circle cx="12" cy="12" r="3" stroke="currentColor" stroke-width="2"/>
-                </svg>
-              }
-            </button>
-          </div>
-        </label>
+          </label>
 
-        <button class="auth-submit" type="submit" [disabled]="loading()">
-          {{ loading() ? ts.t('login.connexionEnCours') : ts.t('login.seConnecter') }}
-        </button>
-      </form>
+          <label class="auth-field" for="password">
+            <span>{{ ts.t('login.motDePasse') }}</span>
+            <div class="auth-password">
+              <input
+                id="password"
+                [type]="showPassword() ? 'text' : 'password'"
+                [ngModel]="password()"
+                (ngModelChange)="password.set($event)"
+                name="password"
+                autocomplete="current-password"
+                autocorrect="off"
+                autocapitalize="off"
+                spellcheck="false"
+                required
+                [disabled]="loading()"
+              />
+              <button
+                type="button"
+                class="auth-password-toggle"
+                (click)="showPassword.set(!showPassword())"
+                [attr.aria-label]="showPassword() ? ts.t('login.hidePassword') : ts.t('login.showPassword')">
+                @if (showPassword()) {
+                  <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                    <path d="M17.9 17.9A9.9 9.9 0 0 1 12 20C5 20 1 12 1 12a18.6 18.6 0 0 1 5.1-5.9M9.9 4.2A9.5 9.5 0 0 1 12 4c7 0 11 8 11 8a18.9 18.9 0 0 1-2.2 3.2M1 1l22 22" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+                  </svg>
+                } @else {
+                  <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                    <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8S1 12 1 12z" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+                    <circle cx="12" cy="12" r="3" stroke="currentColor" stroke-width="2"/>
+                  </svg>
+                }
+              </button>
+            </div>
+          </label>
 
-      <footer class="auth-footer">
-        <span>{{ ts.t('login.footerAccess') }}</span>
-        <a routerLink="/confidentialite">{{ ts.t('login.privacyLink') }}</a>
-      </footer>
+          <button class="auth-submit" type="submit" [disabled]="loading()">
+            {{ loading() ? ts.t('login.connexionEnCours') : ts.t('login.seConnecter') }}
+          </button>
+        </form>
+
+        <footer class="school-login-footer">
+          <span>Accès nominatif et journalisé</span>
+          <a routerLink="/confidentialite">{{ ts.t('login.privacyLink') }}</a>
+        </footer>
+      </section>
+    </main>
+  </div>
+} @else {
+  <div class="ministry-page">
+    <div class="ministry-flag-bar" aria-hidden="true">
+      <span></span><span></span><span></span>
     </div>
-  </section>
-</div>
+
+    <header class="ministry-republic" role="banner">
+      <p class="ministry-republic__title">République de Côte d'Ivoire</p>
+      <p class="ministry-republic__motto">Union — Discipline — Travail</p>
+    </header>
+
+    <main class="ministry-shell" aria-labelledby="ministry-title">
+      <section class="ministry-identity">
+        <div class="ministry-arms" aria-hidden="true">
+          <img src="assets/icons/doniso-symbol.svg" alt="" class="ministry-arms__img" />
+        </div>
+        <p class="ministry-kicker">Ministère</p>
+        <h1 id="ministry-title">
+          Éducation Nationale<br />et de l'Alphabétisation
+        </h1>
+        <p class="ministry-subtitle">Portail national de pilotage et de supervision</p>
+      </section>
+
+      <section class="ministry-card" [attr.aria-label]="ts.t('login.sectionLabel')">
+        <nav class="ministry-back" aria-label="Retour au choix du portail">
+          <a routerLink="/login">← Choisir un autre portail</a>
+        </nav>
+
+        <div class="ministry-card-head">
+          <h2>Connexion sécurisée</h2>
+          <p>Accès réservé aux comptes plateforme, MENA, DRENA, IEPP et pilotage national.</p>
+        </div>
+
+        @if (error()) {
+          <div class="auth-error" role="alert">{{ error() }}</div>
+        }
+
+        <form class="auth-form" (ngSubmit)="onSubmit()">
+          <label class="auth-field" for="email">
+            <span>{{ ts.t('login.email') }}</span>
+            <input
+              id="email"
+              type="email"
+              [ngModel]="email()"
+              (ngModelChange)="email.set($event)"
+              name="email"
+              autocomplete="email"
+              autocorrect="off"
+              autocapitalize="off"
+              required
+              [disabled]="loading()"
+            />
+          </label>
+
+          <label class="auth-field" for="password">
+            <span>{{ ts.t('login.motDePasse') }}</span>
+            <div class="auth-password">
+              <input
+                id="password"
+                [type]="showPassword() ? 'text' : 'password'"
+                [ngModel]="password()"
+                (ngModelChange)="password.set($event)"
+                name="password"
+                autocomplete="current-password"
+                autocorrect="off"
+                autocapitalize="off"
+                spellcheck="false"
+                required
+                [disabled]="loading()"
+              />
+              <button
+                type="button"
+                class="auth-password-toggle"
+                (click)="showPassword.set(!showPassword())"
+                [attr.aria-label]="showPassword() ? ts.t('login.hidePassword') : ts.t('login.showPassword')">
+                @if (showPassword()) {
+                  <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                    <path d="M17.9 17.9A9.9 9.9 0 0 1 12 20C5 20 1 12 1 12a18.6 18.6 0 0 1 5.1-5.9M9.9 4.2A9.5 9.5 0 0 1 12 4c7 0 11 8 11 8a18.9 18.9 0 0 1-2.2 3.2M1 1l22 22" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+                  </svg>
+                } @else {
+                  <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                    <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8S1 12 1 12z" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+                    <circle cx="12" cy="12" r="3" stroke="currentColor" stroke-width="2"/>
+                  </svg>
+                }
+              </button>
+            </div>
+          </label>
+
+          <button class="auth-submit ministry-submit" type="submit" [disabled]="loading()">
+            {{ loading() ? ts.t('login.connexionEnCours') : ts.t('login.seConnecter') }}
+          </button>
+        </form>
+
+        <footer class="ministry-card-footer">
+          <span>Accès nominatif et journalisé</span>
+          <a routerLink="/confidentialite">{{ ts.t('login.privacyLink') }}</a>
+        </footer>
+      </section>
+    </main>
+
+    <footer class="ministry-page-footer">
+      <p>Doniso ENT · Plateforme officielle de l'éducation</p>
+    </footer>
+  </div>
+}

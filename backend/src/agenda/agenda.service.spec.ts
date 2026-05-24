@@ -35,7 +35,10 @@ function makeSectionAccess() {
 }
 
 function makeUploadService() {
-  return { getSignedUrl: jest.fn().mockResolvedValue(null) };
+  return {
+    getSignedUrl: jest.fn().mockResolvedValue(null),
+    uploadFile: jest.fn().mockImplementation(async (path: string) => path),
+  };
 }
 
 function makeModel(overrides: Partial<Record<string, jest.Mock>> = {}) {
@@ -138,6 +141,25 @@ describe('AgendaService', () => {
       });
       const result = await service.update(EV_ID.toHexString(), { titre: 'Réunion modifiée' }, USER_B.toHexString(), true);
       expect(result?.titre).toBe('Réunion modifiée');
+    });
+  });
+
+  describe('uploadCover', () => {
+    it('téléverse une couverture agenda et retourne le chemin signé', async () => {
+      const uploadService = {
+        getSignedUrl: jest.fn().mockResolvedValue('https://cdn.test/agenda-cover.webp'),
+        uploadFile: jest.fn().mockResolvedValue('agenda/e1/u1/123-cover.webp'),
+      };
+      const service = new AgendaService(makeModel() as never, makeSectionAccess() as never, uploadService as never);
+
+      const result = await service.uploadCover(ECOLE_ID.toHexString(), STAFF, {
+        buffer: Buffer.from('x'),
+        mimetype: 'image/webp',
+      } as Express.Multer.File);
+
+      expect(uploadService.uploadFile).toHaveBeenCalled();
+      expect(result.coverMinioPath).toContain('agenda/');
+      expect(result.coverUrl).toBe('https://cdn.test/agenda-cover.webp');
     });
   });
 

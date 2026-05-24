@@ -7,6 +7,7 @@ import { Eleve, EleveSchema } from '../eleves/eleve.schema';
 import { User, UserSchema } from '../auth/user.schema';
 import { CryptoModule } from '../crypto/crypto.module';
 import { LogsModule } from '../logs/logs.module';
+import { UploadModule } from '../upload/upload.module';
 
 @Module({
   imports: [
@@ -16,6 +17,7 @@ import { LogsModule } from '../logs/logs.module';
     ]),
     CryptoModule,
     LogsModule,
+    UploadModule,
   ],
   providers: [FamilleService, EnseignantsImportService],
   exports: [FamilleService],

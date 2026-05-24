@@ -7,6 +7,7 @@ import { User } from '../auth/user.schema';
 import { MailService } from '../mail/mail.service';
 import { Role } from '../common/enums/roles.enum';
 import { ReferentielTerritorialService } from '../referentiel-territorial/referentiel-territorial.service';
+import { UploadService } from '../upload/upload.service';
 
 const VALID_TOKEN = 'valid-uuid-token';
 const FUTURE_DATE = new Date(Date.now() + 86_400_000);
@@ -34,6 +35,7 @@ describe('SchoolsService', () => {
   let userModel:   Record<string, jest.Mock>;
   let mailService: Record<string, jest.Mock>;
   let referentiel: Record<string, jest.Mock>;
+  let uploadService: Record<string, jest.Mock>;
 
   beforeEach(async () => {
     schoolModel = {
@@ -61,6 +63,11 @@ describe('SchoolsService', () => {
       }),
     };
 
+    uploadService = {
+      getSignedUrl: jest.fn().mockResolvedValue(null),
+      uploadFile: jest.fn().mockImplementation(async (path: string) => path),
+    };
+
     const module: TestingModule = await Test.createTestingModule({
       providers: [
         SchoolsService,
@@ -68,6 +75,7 @@ describe('SchoolsService', () => {
         { provide: getModelToken(User.name),   useValue: userModel },
         { provide: MailService,                useValue: mailService },
         { provide: ReferentielTerritorialService, useValue: referentiel },
+        { provide: UploadService,              useValue: uploadService },
       ],
     }).compile();
 
@@ -197,6 +205,69 @@ describe('SchoolsService', () => {
         lean: jest.fn().mockReturnValue({ exec: jest.fn().mockResolvedValue(null) }),
       });
       await expect(service.findById('inexistant')).rejects.toThrow(NotFoundException);
+    });
+  });
+
+  describe('uploadBrandingAsset()', () => {
+    it('téléverse un logo école et met à jour le profil', async () => {
+      schoolModel.findById
+        .mockReturnValueOnce({ lean: jest.fn().mockReturnValue({ exec: jest.fn().mockResolvedValue(mockSchoolDoc()) }) })
+        .mockReturnValueOnce({ lean: jest.fn().mockReturnValue({ exec: jest.fn().mockResolvedValue({ ...mockSchoolDoc(), logoMinioPath: 'schools/school-id-1/branding/logo.webp' }) }) });
+      schoolModel.findByIdAndUpdate.mockReturnValue({
+        lean: jest.fn().mockReturnValue({ exec: jest.fn().mockResolvedValue({ ...mockSchoolDoc(), logoMinioPath: 'schools/school-id-1/branding/logo.webp' }) }),
+      });
+      uploadService.getSignedUrl.mockResolvedValueOnce('https://cdn.test/logo.webp').mockResolvedValueOnce('https://cdn.test/logo.webp');
+
+      const result = await service.uploadBrandingAsset('school-id-1', 'logo', {
+        buffer: Buffer.from('x'),
+        mimetype: 'image/webp',
+      } as Express.Multer.File);
+
+      expect(uploadService.uploadFile).toHaveBeenCalled();
+      expect(result.url).toBe('https://cdn.test/logo.webp');
+      expect(result.school.logoUrl).toBe('https://cdn.test/logo.webp');
+    });
+  });
+
+  describe('searchPublicDirectory()', () => {
+    it('retourne un annuaire public réduit avec logo signé', async () => {
+      const exec = jest.fn().mockResolvedValue([
+        mockSchoolDoc({
+          _id: 'school-a',
+          nom: 'Lycée Danané',
+          ville: 'Danané',
+          typeEtablissement: 'lycee',
+          logoMinioPath: 'schools/school-a/branding/logo.webp',
+          adminCompteActif: true,
+          statut: 'active',
+        }),
+      ]);
+      const lean = jest.fn().mockReturnValue({ exec });
+      const limit = jest.fn().mockReturnValue({ lean });
+      const sort = jest.fn().mockReturnValue({ limit });
+      schoolModel.find.mockReturnValue({ sort });
+      uploadService.getSignedUrl.mockResolvedValue('https://cdn.test/school-a-logo.webp');
+
+      const result = await service.searchPublicDirectory('Danané');
+
+      expect(schoolModel.find).toHaveBeenCalledWith(expect.objectContaining({
+        adminCompteActif: true,
+        statut: { $in: ['active', 'trial'] },
+      }));
+      expect(result).toEqual([
+        expect.objectContaining({
+          _id: 'school-a',
+          nom: 'Lycée Danané',
+          logoUrl: 'https://cdn.test/school-a-logo.webp',
+        }),
+      ]);
+    });
+
+    it('retourne vide si la recherche est trop courte', async () => {
+      const result = await service.searchPublicDirectory('a');
+
+      expect(result).toEqual([]);
+      expect(schoolModel.find).not.toHaveBeenCalled();
     });
   });
 

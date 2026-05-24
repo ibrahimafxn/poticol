@@ -30,6 +30,15 @@ export class StatmenService {
     return this.xlsxFormatter.format(fiche, effectifs, personnel, locaux, resultats);
   }
 
+  async exportSigeLocauxXlsx(ecoleId: string, anneeScol: string): Promise<Buffer> {
+    const [locaux, effectifs] = await Promise.all([
+      this.locauxBuilder.build(ecoleId),
+      this.effectifsBuilder.build(ecoleId, anneeScol),
+    ]);
+
+    return this.xlsxFormatter.formatSigeLocaux(locaux, effectifs.totalEleves);
+  }
+
   async preview(ecoleId: string, anneeScol: string) {
     const [fiche, effectifs, personnel, locaux, resultats] = await Promise.all([
       this.ficheBuilder.build(ecoleId, anneeScol),

@@ -1,7 +1,7 @@
 import { Component, inject, signal, OnInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { Router, RouterLink } from '@angular/router';
-import { finalize } from 'rxjs';
+import { catchError, finalize, forkJoin, of } from 'rxjs';
 import { currentSchoolYear } from '../../shared/utils/school-year';
 import { AuthService } from '../../core/auth/auth.service';
 import { TranslationService } from '../../core/services/translation.service';
@@ -11,9 +11,15 @@ import { MessagesApiService } from '../../core/services/messages-api.service';
 import { Acquis } from '../../core/services/acquis-api.service';
 import { PresenceRecord } from '../../core/services/presences-api.service';
 import { ResponsableLegal } from '../../core/services/famille-api.service';
-import { ParentApiService, ParentSummary, TodayPresenceStatus } from '../../core/services/parent-api.service';
+import {
+  CantineHistoryItem,
+  ParentApiService,
+  ParentSummary,
+  TodayPresenceStatus,
+} from '../../core/services/parent-api.service';
 import { NotificationsApiService } from '../../core/services/notifications-api.service';
 import { AnimationsApiService, Animation } from '../../core/services/animations-api.service';
+import { SectionsApiService, Section, NIVEAU_TO_CYCLE } from '../../core/services/sections-api.service';
 import { ChildSwitcherComponent } from './child-switcher.component';
 
 @Component({
@@ -29,6 +35,7 @@ export class ParentDashboardComponent implements OnInit {
   private router          = inject(Router);
   private elevesApi       = inject(ElevesApiService);
   private agendaApi       = inject(AgendaApiService);
+  private sectionsApi     = inject(SectionsApiService);
   private messagesApi     = inject(MessagesApiService);
   private parentApi       = inject(ParentApiService);
   private notifApi        = inject(NotificationsApiService);
@@ -50,6 +57,7 @@ export class ParentDashboardComponent implements OnInit {
   enfants              = signal<Eleve[]>([]);
   selectedChildId      = signal<string | null>(null);
   selectedChildSummary = signal<ParentSummary | null>(null);
+  sections             = signal<Section[]>([]);
   childBadges          = signal<Record<string, number>>({});
   summaryLoading       = signal(false);
   evenements           = signal<Evenement[]>([]);
@@ -86,9 +94,13 @@ export class ParentDashboardComponent implements OnInit {
     const today = new Date().toISOString().slice(0, 10);
     const in30  = new Date(Date.now() + 30 * 86400_000).toISOString().slice(0, 10);
 
-    this.elevesApi.getEleves(this.ecoleId).subscribe({
-      next: (enfants) => {
+    forkJoin({
+      enfants: this.elevesApi.getEleves(this.ecoleId),
+      sections: this.sectionsApi.getByEcole(this.ecoleId).pipe(catchError(() => of<Section[]>([]))),
+    }).subscribe({
+      next: ({ enfants, sections }) => {
         this.enfants.set(enfants);
+        this.sections.set(sections);
         if (enfants.length > 0) {
           const firstChildId = this.restoreSelectedChildId(enfants) ?? enfants[0]._id;
           this.selectedChildId.set(firstChildId);
@@ -242,7 +254,28 @@ export class ParentDashboardComponent implements OnInit {
     return this.enfants().find((e) => e._id === this.selectedChildId());
   }
 
+  sectionFor(enfantId: string): Section | null {
+    const enfant = this.enfants().find((e) => e._id === enfantId);
+    if (!enfant?.sectionId) return null;
+    return this.sections().find((s) => s._id === enfant.sectionId) ?? null;
+  }
+
+  sectionBadgeLabel(section: Section | null): string {
+    if (!section) return '';
+    return `${section.niveau}${section.serie ? ` · ${section.serie}` : ''}`;
+  }
+
+  isSecondaryChild(enfantId: string): boolean {
+    const section = this.sectionFor(enfantId);
+    if (!section) return false;
+    const cycle = NIVEAU_TO_CYCLE[section.niveau];
+    return cycle === 'college' || cycle === 'lycee';
+  }
+
   getAcquisFor(enfantId: string): Acquis[] {
+    if (this.isSecondaryChild(enfantId)) {
+      return [];
+    }
     if (this.selectedChildId() === enfantId) {
       return this.selectedChildSummary()?.acquis ?? [];
     }
@@ -340,6 +373,39 @@ export class ParentDashboardComponent implements OnInit {
       unknown: 'Pas encore pointé(e)',
     };
     return map[this.todayPresenceStatus()];
+  }
+
+  cantineHistory(): CantineHistoryItem[] {
+    return this.selectedChildSummary()?.cantineHistory ?? [];
+  }
+
+  repasLabel(value: CantineHistoryItem['repas']): string {
+    const map: Record<NonNullable<CantineHistoryItem['repas']>, string> = {
+      rien: 'N’a pas mangé',
+      peu: 'A peu mangé',
+      bien: 'A bien mangé',
+      tout: 'A tout mangé',
+    };
+    return value ? map[value] : 'Repas non renseigné';
+  }
+
+  menuLabel(item: CantineHistoryItem): string {
+    const menuCantine = this.normalizeMenuCantine(item.menuCantine);
+    if (menuCantine.length > 0) return menuCantine.join(' · ');
+    return [item.platPrincipal, item.accompagnement, item.dessert, item.boisson]
+      .filter(Boolean)
+      .join(' · ') || 'Menu non renseigné';
+  }
+
+  private normalizeMenuCantine(value: CantineHistoryItem['menuCantine']): string[] {
+    if (Array.isArray(value)) return value.filter(Boolean);
+    if (typeof value === 'string') {
+      return value
+        .split(/\s*(?:[·|,-]| - )\s*/g)
+        .map((part) => part.trim())
+        .filter(Boolean);
+    }
+    return [];
   }
 
   // ── Getters globaux (widget présences) ───────────────────────────

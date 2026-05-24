@@ -9,6 +9,7 @@ import { AgendaModule } from '../agenda/agenda.module';
 import { GalerieModule } from '../galerie/galerie.module';
 import { MessagesModule } from '../messages/messages.module';
 import { NotificationsModule } from '../notifications/notifications.module';
+import { VieQuotidienneModule } from '../vie-quotidienne/vie-quotidienne.module';
 
 @Module({
   imports: [
@@ -20,6 +21,7 @@ import { NotificationsModule } from '../notifications/notifications.module';
     GalerieModule,
     MessagesModule,
     NotificationsModule,
+    VieQuotidienneModule,
   ],
   providers: [ParentService],
   controllers: [ParentController],

@@ -29,30 +29,33 @@ function makeMsg(overrides: Record<string, unknown> = {}) {
   };
 }
 
-function makeUserModel() {
+function makeUserModel(overrides: Partial<Record<string, jest.Mock>> = {}) {
   return {
     findById: jest.fn().mockReturnValue({ select: jest.fn().mockReturnThis(), lean: jest.fn().mockReturnThis(), exec: jest.fn().mockResolvedValue(null) }),
     find:     jest.fn().mockReturnValue({ select: jest.fn().mockReturnThis(), lean: jest.fn().mockReturnThis(), exec: jest.fn().mockResolvedValue([]) }),
+    ...overrides,
   };
 }
 
-function makeEleveModel() {
+function makeEleveModel(overrides: Partial<Record<string, jest.Mock>> = {}) {
   return {
     find: jest.fn().mockReturnValue({
       select: jest.fn().mockReturnThis(),
       lean: jest.fn().mockReturnThis(),
       exec: jest.fn().mockResolvedValue([]),
     }),
+    ...overrides,
   };
 }
 
-function makeSectionModel() {
+function makeSectionModel(overrides: Partial<Record<string, jest.Mock>> = {}) {
   return {
     find: jest.fn().mockReturnValue({
       select: jest.fn().mockReturnThis(),
       lean: jest.fn().mockReturnThis(),
       exec: jest.fn().mockResolvedValue([]),
     }),
+    ...overrides,
   };
 }
 
@@ -88,15 +91,25 @@ function makeModel(overrides: Partial<Record<string, jest.Mock>> = {}) {
   };
 }
 
-function makeService(model = makeModel(), crypto = makeCrypto()) {
+function makeService(
+  model = makeModel(),
+  crypto = makeCrypto(),
+  deps: {
+    userModel?: ReturnType<typeof makeUserModel>;
+    eleveModel?: ReturnType<typeof makeEleveModel>;
+    sectionModel?: ReturnType<typeof makeSectionModel>;
+    gateway?: ReturnType<typeof makeGateway>;
+    notifService?: ReturnType<typeof makeNotifService>;
+  } = {},
+) {
   return new MessagesService(
     model as never,
-    makeUserModel() as never,
-    makeEleveModel() as never,
-    makeSectionModel() as never,
+    (deps.userModel ?? makeUserModel()) as never,
+    (deps.eleveModel ?? makeEleveModel()) as never,
+    (deps.sectionModel ?? makeSectionModel()) as never,
     crypto,
-    makeGateway() as never,
-    makeNotifService() as never,
+    (deps.gateway ?? makeGateway()) as never,
+    (deps.notifService ?? makeNotifService()) as never,
   );
 }
 
@@ -186,6 +199,114 @@ describe('MessagesService', () => {
       expect(createArg.corps).not.toBe('Bonjour, réunion vendredi.');
       // Le résultat renvoyé doit être déchiffré
       expect(result.corps).toBe('Bonjour');
+    });
+
+    it('refuse qu un parent envoie a un destinataire hors de son perimetre', async () => {
+      const userModel = makeUserModel({
+        find: jest.fn().mockReturnValue({
+          select: jest.fn().mockReturnThis(),
+          sort: jest.fn().mockReturnThis(),
+          lean: jest.fn().mockReturnThis(),
+          exec: jest.fn().mockResolvedValue([
+            {
+              _id: USER_B,
+              email: 'enseignant@test.ci',
+              nom: 'Kone',
+              prenom: 'Aminata',
+              roles: ['ENSEIGNANT'],
+            },
+          ]),
+        }),
+      });
+      const eleveModel = makeEleveModel({
+        find: jest.fn().mockReturnValue({
+          select: jest.fn().mockReturnThis(),
+          lean: jest.fn().mockReturnThis(),
+          exec: jest.fn().mockResolvedValue([
+            { _id: new Types.ObjectId(), prenom: 'Awa', nom: 'Diallo', sectionId: new Types.ObjectId('64a000000000000000000010') },
+          ]),
+        }),
+      });
+      const sectionModel = makeSectionModel({
+        find: jest.fn().mockReturnValue({
+          select: jest.fn().mockReturnThis(),
+          lean: jest.fn().mockReturnThis(),
+          exec: jest.fn().mockResolvedValue([
+            { _id: new Types.ObjectId('64a000000000000000000010'), nom: '2nde A', enseignantId: USER_B },
+          ]),
+        }),
+      });
+      const service = makeService(makeModel(), makeCrypto(), { userModel, eleveModel, sectionModel });
+
+      await expect(service.send({
+        ecoleId: ECOLE_ID.toHexString(),
+        destinataireId: OTHER.toHexString(),
+        sujet: 'Test',
+        corps: 'Bonjour',
+      }, {
+        userId: USER_A.toHexString(),
+        roles: ['PARENT'],
+        email: 'parent@test.ci',
+        prenom: 'Parent',
+        nom: 'Test',
+        ecoleId: ECOLE_ID.toHexString(),
+        mfaVerified: true,
+      })).rejects.toThrow(ForbiddenException);
+    });
+  });
+
+  describe('findAllowedRecipients', () => {
+    it('limite les comptes parent a enseignant section, direction et vie scolaire', async () => {
+      const teacherId = new Types.ObjectId();
+      const directionId = new Types.ObjectId();
+      const vieScolaireId = new Types.ObjectId();
+      const userModel = makeUserModel({
+        find: jest.fn().mockReturnValue({
+          select: jest.fn().mockReturnThis(),
+          sort: jest.fn().mockReturnThis(),
+          lean: jest.fn().mockReturnThis(),
+          exec: jest.fn().mockResolvedValue([
+            { _id: teacherId, email: 'ens@test.ci', nom: 'Kone', prenom: 'Aminata', roles: ['ENSEIGNANT'] },
+            { _id: directionId, email: 'dir@test.ci', nom: 'Michel', prenom: 'Abou', roles: ['DIRECTEUR'] },
+            { _id: vieScolaireId, email: 'vs@test.ci', nom: 'Ouattara', prenom: 'Rose', roles: ['ATSEM'] },
+          ]),
+        }),
+      });
+      const eleveModel = makeEleveModel({
+        find: jest.fn().mockReturnValue({
+          select: jest.fn().mockReturnThis(),
+          lean: jest.fn().mockReturnThis(),
+          exec: jest.fn().mockResolvedValue([
+            { _id: new Types.ObjectId(), prenom: 'Awa', nom: 'Diallo', sectionId: new Types.ObjectId('64a000000000000000000011') },
+          ]),
+        }),
+      });
+      const sectionModel = makeSectionModel({
+        find: jest.fn().mockReturnValue({
+          select: jest.fn().mockReturnThis(),
+          lean: jest.fn().mockReturnThis(),
+          exec: jest.fn().mockResolvedValue([
+            { _id: new Types.ObjectId('64a000000000000000000011'), nom: '2nde A', enseignantId: teacherId },
+          ]),
+        }),
+      });
+      const service = makeService(makeModel(), makeCrypto(), { userModel, eleveModel, sectionModel });
+
+      const recipients = await service.findAllowedRecipients(ECOLE_ID.toHexString(), {
+        userId: USER_A.toHexString(),
+        roles: ['PARENT'],
+        email: 'parent@test.ci',
+        prenom: 'Parent',
+        nom: 'Test',
+        ecoleId: ECOLE_ID.toHexString(),
+        mfaVerified: true,
+      });
+
+      expect(recipients).toHaveLength(3);
+      expect(recipients.map((recipient) => recipient.channel)).toEqual(
+        expect.arrayContaining(['enseignant', 'direction', 'vie_scolaire']),
+      );
+      expect(recipients.find((recipient) => recipient.channel === 'enseignant')?.reason).toContain('2nde A');
     });
   });
 

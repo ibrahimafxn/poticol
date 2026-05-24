@@ -130,13 +130,17 @@
 // ══════════════════════════════════════════════════════════════════════════════
 
 .acquis-item {
-  display: flex; align-items: center; gap: .6rem; flex-wrap: wrap;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: .65rem;
   padding: .55rem 1rem;
   border-bottom: 1px solid var(--aq-slate-100);
   transition: background .12s;
   &:last-child { border-bottom: none; }
   &:hover { background: var(--aq-slate-50); }
   &--acquis { background: #f0fdf4; }
+  &--with-photo { grid-template-columns: auto minmax(0, 1fr) auto; }
 }
 
 .acquis-comp-thumb {
@@ -145,23 +149,73 @@
   border: 1.5px solid var(--aq-slate-200);
 }
 
-.acquis-competence { flex: 1; font-size: .83rem; font-weight: 600; color: var(--aq-slate-900); min-width: 0; }
+.acquis-item-main {
+  min-width: 0;
+  display: grid;
+  gap: .32rem;
+}
+
+.acquis-meta-row {
+  display: flex;
+  align-items: center;
+  gap: .45rem;
+  flex-wrap: wrap;
+}
+
+.acquis-competence {
+  display: block;
+  min-width: 0;
+  font-size: .83rem;
+  font-weight: 700;
+  line-height: 1.35;
+  color: var(--aq-slate-900);
+}
 
 .acquis-niveau {
-  font-size: .7rem; font-weight: 800; padding: .2rem .55rem;
-  border-radius: 20px; white-space: nowrap; flex-shrink: 0;
+  display: inline-flex;
+  align-items: center;
+  width: fit-content;
+  font-size: .68rem;
+  font-weight: 900;
+  padding: .22rem .58rem;
+  border-radius: 20px;
+  white-space: nowrap;
 }
 .niveau-acquis   { background: #dcfce7; color: #166534; }
 .niveau-en_cours { background: #fef3c7; color: #92400e; }
 .niveau-non_evalue { background: var(--aq-slate-100); color: #475569; }
 
-.acquis-periode { font-size: .7rem; color: var(--aq-slate); flex-shrink: 0; }
+.acquis-periode {
+  font-size: .7rem;
+  color: var(--aq-slate);
+  font-weight: 700;
+}
+
+.acquis-actions {
+  display: flex;
+  align-items: center;
+  gap: .25rem;
+}
 
 .btn-edit-acquis, .btn-delete-acquis {
-  background: none; border: none; cursor: pointer;
-  font-size: .85rem; padding: .2rem; opacity: .5; transition: opacity .12s;
+  width: 2rem;
+  height: 2rem;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--aq-slate-50);
+  border: 1px solid var(--aq-slate-200);
+  border-radius: 999px;
+  cursor: pointer;
+  font-size: .86rem;
+  padding: 0;
+  transition: border-color .12s, transform .12s, background .12s;
   flex-shrink: 0;
-  &:hover { opacity: 1; }
+  &:hover {
+    border-color: var(--aq-violet);
+    background: #fff;
+    transform: translateY(-1px);
+  }
 }
 
 .niveau-choices {
@@ -432,6 +486,40 @@
 .cell-encours { color: var(--aq-amber);  font-weight: 700; }
 .cell-non     { color: var(--aq-slate);  font-weight: 700; }
 
+// ── Synthèse secondaire (collège / lycée) — orientée notes ────────────────────
+.synth-mode-banner {
+  display: flex; align-items: flex-start; gap: .75rem;
+  background: #fff; border-radius: var(--aq-radius); box-shadow: var(--aq-shadow);
+  padding: .85rem 1rem; margin-bottom: 1.1rem;
+  border-left: 4px solid var(--aq-indigo);
+  strong { display: block; font-size: .92rem; color: var(--aq-slate-900); }
+  p { margin: .2rem 0 0; font-size: .78rem; color: var(--aq-slate); line-height: 1.4; }
+}
+.synth-mode-banner--notes { border-left-color: var(--aq-violet); }
+.synth-mode-icon { font-size: 1.4rem; line-height: 1; }
+
+.synth-kpi--moyenne .synth-kpi-val { color: var(--aq-violet); }
+
+.rang-badge {
+  display: inline-flex; align-items: center; justify-content: center;
+  min-width: 26px; height: 26px; padding: 0 .35rem; border-radius: 999px;
+  background: var(--aq-slate-100); color: var(--aq-slate-900);
+  font-weight: 800; font-size: .8rem;
+}
+.rang-badge--podium { background: var(--aq-amber); color: #fff; }
+
+.moyenne-badge {
+  display: inline-block; padding: .18rem .55rem; border-radius: 999px;
+  font-weight: 800; font-size: .82rem;
+}
+.moyenne-badge--bon    { background: rgba(22, 163, 74, .12);  color: var(--aq-green); }
+.moyenne-badge--moyen  { background: rgba(245, 158, 11, .14); color: var(--aq-amber); }
+.moyenne-badge--faible { background: rgba(239, 68, 68, .12);  color: #dc2626; }
+
+.synthese-table--notes .col-rang  { width: 64px; text-align: center; }
+.synthese-table--notes .col-notes { width: 96px; text-align: center; }
+.synthese-table tr.row-non-evalue td { background: var(--aq-slate-50); opacity: .65; }
+
 .mini-progress { display: flex; align-items: center; gap: .5rem; }
 .mini-progress-fill {
   height: 6px; border-radius: 999px; flex: 1; min-width: 40px;
@@ -514,48 +602,108 @@
 
   .child-acquis-list {
     max-height: 260px;
+    padding: .45rem;
+    background: var(--aq-slate-50);
   }
 
   .acquis-item {
-    flex-direction: column;
-    align-items: stretch;
-    gap: .4rem;
-    padding: .7rem .9rem;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: start;
+    gap: .7rem;
+    padding: .85rem;
+    margin: .65rem .75rem;
+    border: 1px solid var(--aq-slate-200);
+    border-bottom: 1px solid var(--aq-slate-200);
+    border-radius: 16px;
+    background: #fff;
+    box-shadow: 0 8px 22px rgba(15,23,42,.06);
+
+    &:last-child {
+      border-bottom: 1px solid var(--aq-slate-200);
+    }
+
+    &:hover {
+      background: #fff;
+    }
+
+    &--with-photo {
+      grid-template-columns: 44px minmax(0, 1fr) auto;
+    }
+
+    &--acquis {
+      border-color: #86efac;
+      background:
+        linear-gradient(135deg, rgba(220,252,231,.94), rgba(255,255,255,.96));
+
+      &:hover {
+        background:
+          linear-gradient(135deg, rgba(220,252,231,.94), rgba(255,255,255,.96));
+      }
+    }
   }
 
   .acquis-comp-thumb {
     width: 44px;
     height: 44px;
-    align-self: flex-start;
+    border-radius: 12px;
   }
 
   .acquis-competence {
-    width: 100%;
     white-space: normal;
+    font-size: .88rem;
+    line-height: 1.38;
+  }
+
+  .acquis-meta-row {
+    gap: .4rem;
   }
 
   .acquis-periode {
-    width: 100%;
+    display: inline-flex;
+    align-items: center;
+    min-height: 25px;
+    padding: .12rem .45rem;
+    border-radius: 999px;
+    background: rgba(148,163,184,.12);
   }
 
   .acquis-niveau {
-    display: inline-flex;
-    width: fit-content;
+    min-height: 25px;
+    font-size: .66rem;
+  }
+
+  .acquis-actions {
+    flex-direction: column;
+    gap: .35rem;
+  }
+
+  .btn-edit-acquis,
+  .btn-delete-acquis {
+    width: 2.35rem;
+    height: 2.35rem;
+    background: rgba(255,255,255,.88);
+    box-shadow: 0 4px 12px rgba(15,23,42,.07);
   }
 
   .niveau-choices {
     width: 100%;
-    flex-wrap: wrap;
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: .45rem;
   }
 
   .btn-niveau-choice {
-    flex: 1 1 calc(50% - .2rem);
-    min-height: 44px;
-  }
-
-  .acquis-item > .btn-secondary.btn-sm {
     width: 100%;
     min-height: 44px;
+    white-space: normal;
+    line-height: 1.18;
+  }
+
+  .acquis-cancel-btn {
+    width: 2.35rem;
+    min-height: 44px;
+    padding: 0;
+    border-radius: 999px;
   }
 
   .tabs {
@@ -608,7 +756,8 @@
 
   .search-row,
   .synthese-filters {
-    flex-direction: column;
+    display: grid;
+    grid-template-columns: 1fr;
     align-items: stretch;
     gap: .65rem;
   }
@@ -619,23 +768,34 @@
 
   .search-bar input {
     width: 100%;
+    min-height: 44px;
+    border-radius: 12px;
   }
 
   .filter-tabs {
     width: 100%;
-    flex-wrap: nowrap;
-    overflow-x: auto;
-    -webkit-overflow-scrolling: touch;
-    padding-bottom: .2rem;
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: .45rem;
   }
 
   .filter-tabs .tab-btn {
-    flex: 0 0 auto;
+    width: 100%;
+    min-height: 42px;
+    padding: .55rem .5rem;
+    white-space: normal;
+    line-height: 1.15;
+    text-align: center;
   }
 
   .result-count {
     margin-left: 0;
-    width: 100%;
+    width: fit-content;
+    justify-self: end;
+    padding: .25rem .62rem;
+    border-radius: 999px;
+    background: #eef2ff;
+    color: var(--aq-indigo);
     text-align: right;
   }
 

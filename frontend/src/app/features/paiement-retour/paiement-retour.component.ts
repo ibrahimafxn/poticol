@@ -17,6 +17,14 @@ const LABELS: Record<StatutCinetpay, { titre: string; icone: string; couleur: st
   imports: [CommonModule, RouterLink],
   template: `
     <div class="retour">
+      <header class="np-appbar">
+        <div class="np-appbar__row">
+          <a routerLink="/mes-paiements" class="np-appbar__back">Retour</a>
+          <h1 class="np-appbar__title">Paiement</h1>
+          <span class="np-appbar__spacer" aria-hidden="true"></span>
+        </div>
+      </header>
+
       <div class="card" [style.border-color]="couleur()">
         <div class="icone">{{ icone() }}</div>
         <h1 [style.color]="couleur()">{{ titre() }}</h1>
@@ -30,12 +38,12 @@ const LABELS: Record<StatutCinetpay, { titre: string; icone: string; couleur: st
             {{ verification() ? 'Vérification…' : 'Rafraîchir le statut' }}
           </button>
         }
-        <a routerLink="/mes-paiements" class="btn btn-primary">← Retour à mes paiements</a>
       </div>
     </div>
   `,
   styles: [`
-    .retour { max-width: 600px; margin: 3rem auto; padding: 1.5rem; }
+    .retour { max-width: 600px; margin: 0 auto; padding: 0 1.5rem 1.5rem; }
+    .np-appbar { margin: 0 -1.5rem 1.5rem; }
     .card {
       background: #fff; border-radius: 16px; padding: 2.5rem 2rem;
       text-align: center; border-top: 6px solid #ddd;

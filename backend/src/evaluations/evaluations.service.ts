@@ -294,7 +294,7 @@ export class EvaluationsService {
     ecoleId: string,
     anneeScol: string,
     trimestre: Trimestre,
-  ): Promise<Array<{ eleveId: string; moyenne: number; rang: number }>> {
+  ): Promise<Array<{ eleveId: string; moyenne: number; nbNotes: number; rang: number }>> {
     // 1. Tous les élèves actifs de la section
     const eleves = await this.eleveModel
       .find({
@@ -325,6 +325,9 @@ export class EvaluationsService {
       return {
         eleveId: eleve._id.toString(),
         moyenne: this.calculerMoyenneGenerale(parMat),
+        // Nombre d'évaluations agrégées — permet de distinguer un élève
+        // réellement noté d'un élève sans note (moyenne 0 par défaut).
+        nbNotes: evalsEleve.length,
       };
     });
 

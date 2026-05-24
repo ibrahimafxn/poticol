@@ -100,14 +100,37 @@
 
             <!-- Avatar zone -->
             <div class="ann-card-avatar">
-              <svg class="ann-silhouette" viewBox="0 0 80 80" fill="none">
-                <circle cx="40" cy="28" r="18" fill="#b8cfe8"/>
-                <path d="M6 80c0-18.8 15.2-34 34-34s34 15.2 34 34" fill="#b8cfe8"/>
-              </svg>
+              @if (card.photoUrl) {
+                <img class="ann-photo" [src]="card.photoUrl" [alt]="card.prenom + ' ' + card.nom" />
+              } @else {
+                <svg class="ann-silhouette" viewBox="0 0 80 80" fill="none">
+                  <circle cx="40" cy="28" r="18" fill="#b8cfe8"/>
+                  <path d="M6 80c0-18.8 15.2-34 34-34s34 15.2 34 34" fill="#b8cfe8"/>
+                </svg>
+              }
               <!-- Badge rôle -->
               <div class="ann-role-badge ann-role-badge--{{ card.role | lowercase }}">
                 {{ card.roleLabel }}
               </div>
+              <!-- Bouton upload photo (DIRECTEUR/ADMIN, staff uniquement) -->
+              @if (canEditStaffPhoto && card.type === 'staff') {
+                <button
+                  class="ann-photo-upload-btn"
+                  type="button"
+                  [disabled]="uploadingId() === card.id"
+                  (click)="triggerPhotoUpload(card, $event)"
+                  [title]="ts.t('annuaire.changerPhoto')"
+                >
+                  @if (uploadingId() === card.id) {
+                    <span class="ann-photo-spinner"></span>
+                  } @else {
+                    📷
+                  }
+                </button>
+              }
+              @if (uploadError()?.cardId === card.id) {
+                <div class="ann-photo-error">{{ uploadError()?.message }}</div>
+              }
             </div>
 
             <!-- Infos -->
