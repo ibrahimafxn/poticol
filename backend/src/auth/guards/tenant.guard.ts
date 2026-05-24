@@ -35,6 +35,15 @@ export class TenantGuard implements CanActivate {
       throw new ForbiddenException('Accès refusé : école non autorisée');
     }
 
+    // Path params : /api/v1/logs/:ecoleId, /api/v1/eleves/by-ecole/:ecoleId, …
+    // Sans cette vérification, un DIRECTEUR de l'école A pouvait
+    // interroger /logs/<ecoleId_B> et lire les journaux d'audit d'une école tierce.
+    const params = (req as unknown as { params?: Record<string, string> }).params;
+    const paramEcoleId = params?.ecoleId;
+    if (paramEcoleId && paramEcoleId !== jwtEcoleId) {
+      throw new ForbiddenException('Accès refusé : école non autorisée');
+    }
+
     return true;
   }
 }

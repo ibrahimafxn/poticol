@@ -24,7 +24,7 @@
     </p>
 
     <div class="cycles-grid">
-      @for (c of cycles; track c) {
+      @for (c of cycles(); track c) {
         <label class="cycle-card" [class.active]="cycleEstActif(c)">
           <input
             type="checkbox"
@@ -35,6 +35,12 @@
         </label>
       }
     </div>
+    @if (cycles().length < 4) {
+      <p class="muted" style="margin-top:.6rem">
+        Seuls les cycles correspondant au type d'établissement choisi en
+        <em>Paramètres école</em> sont affichés.
+      </p>
+    }
 
     <div class="actions">
       <button
@@ -63,7 +69,7 @@
         cliquez sur « Initialiser ».
       </p>
     } @else {
-      @for (cycle of cycles; track cycle) {
+      @for (cycle of cycles(); track cycle) {
         @if (programmesByCycle()[cycle].length > 0) {
           <h3 class="cycle-titre">{{ cycleLabels[cycle] }}</h3>
           <table class="prog-table">

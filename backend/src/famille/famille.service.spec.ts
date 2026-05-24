@@ -30,14 +30,14 @@ describe('FamilleService', () => {
   describe('getFamille', () => {
     it('lève NotFoundException si élève inexistant', async () => {
       const model = { findById: jest.fn().mockReturnValue({ lean: () => ({ exec: jest.fn().mockResolvedValue(null) }) }) };
-      const service = new FamilleService(model as never, {} as never, crypto);
+      const service = new FamilleService(model as never, {} as never, crypto, {} as never);
       await expect(service.getFamille('x')).rejects.toThrow(NotFoundException);
     });
 
     it('retourne un tableau vide si aucun responsable', async () => {
       const doc = { _id: '1', responsablesLegaux: [] };
       const model = { findById: jest.fn().mockReturnValue({ lean: () => ({ exec: jest.fn().mockResolvedValue(doc) }) }) };
-      const service = new FamilleService(model as never, {} as never, crypto);
+      const service = new FamilleService(model as never, {} as never, crypto, {} as never);
       await expect(service.getFamille('1')).resolves.toEqual([]);
     });
 
@@ -48,7 +48,7 @@ describe('FamilleService', () => {
         responsablesLegaux: [{ ...baseResponsable, situationFamiliale: situation }],
       };
       const model = { findById: jest.fn().mockReturnValue({ lean: () => ({ exec: jest.fn().mockResolvedValue(doc) }) }) };
-      const service = new FamilleService(model as never, {} as never, crypto);
+      const service = new FamilleService(model as never, {} as never, crypto, {} as never);
       const result = await service.getFamille('1');
       expect(result[0].situationFamiliale).toBe('divorcés');
     });
@@ -59,7 +59,7 @@ describe('FamilleService', () => {
         responsablesLegaux: [{ ...baseResponsable, situationFamiliale: null }],
       };
       const model = { findById: jest.fn().mockReturnValue({ lean: () => ({ exec: jest.fn().mockResolvedValue(doc) }) }) };
-      const service = new FamilleService(model as never, {} as never, crypto);
+      const service = new FamilleService(model as never, {} as never, crypto, {} as never);
       const result = await service.getFamille('1');
       expect(result[0].situationFamiliale).toBeNull();
     });
@@ -68,7 +68,7 @@ describe('FamilleService', () => {
   describe('updateFamille', () => {
     it('lève NotFoundException si élève inexistant', async () => {
       const model = { findById: jest.fn().mockReturnValue({ exec: jest.fn().mockResolvedValue(null) }) };
-      const service = new FamilleService(model as never, {} as never, crypto);
+      const service = new FamilleService(model as never, {} as never, crypto, {} as never);
       await expect(service.updateFamille('x', { responsablesLegaux: [] })).rejects.toThrow(NotFoundException);
     });
 
@@ -76,7 +76,7 @@ describe('FamilleService', () => {
       const save = jest.fn().mockResolvedValue(undefined);
       const eleveDoc = { _id: '1', responsablesLegaux: [] as unknown[], save };
       const model = { findById: jest.fn().mockReturnValue({ exec: jest.fn().mockResolvedValue(eleveDoc) }) };
-      const service = new FamilleService(model as never, {} as never, crypto);
+      const service = new FamilleService(model as never, {} as never, crypto, {} as never);
 
       await service.updateFamille('1', {
         responsablesLegaux: [{ ...baseResponsable, situationFamiliale: 'mariés' }],
@@ -92,7 +92,7 @@ describe('FamilleService', () => {
       const save = jest.fn().mockResolvedValue(undefined);
       const eleveDoc = { _id: '1', responsablesLegaux: [] as unknown[], save };
       const model = { findById: jest.fn().mockReturnValue({ exec: jest.fn().mockResolvedValue(eleveDoc) }) };
-      const service = new FamilleService(model as never, {} as never, crypto);
+      const service = new FamilleService(model as never, {} as never, crypto, {} as never);
 
       const result = await service.updateFamille('1', {
         responsablesLegaux: [{ ...baseResponsable, situationFamiliale: 'mariés' }],
@@ -106,7 +106,7 @@ describe('FamilleService', () => {
       const save = jest.fn().mockResolvedValue(undefined);
       const eleveDoc = { _id: '1', responsablesLegaux: [] as unknown[], save };
       const model = { findById: jest.fn().mockReturnValue({ exec: jest.fn().mockResolvedValue(eleveDoc) }) };
-      const service = new FamilleService(model as never, {} as never, crypto);
+      const service = new FamilleService(model as never, {} as never, crypto, {} as never);
 
       await service.updateFamille('1', { responsablesLegaux: [{ ...baseResponsable }] });
 

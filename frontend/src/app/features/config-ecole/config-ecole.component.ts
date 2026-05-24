@@ -17,8 +17,19 @@ import {
   NIVEAUX_PAR_CYCLE,
   NiveauSection,
 } from '../../core/services/sections-api.service';
+import { SchoolsApiService, type TypeEtablissement } from '../../core/services/schools-api.service';
 
 type CycleSel = Record<CycleScolaire, boolean>;
+
+const CYCLES_PAR_TYPE: Record<TypeEtablissement, CycleScolaire[]> = {
+  prescolaire:          ['maternelle'],
+  maternelle:           ['maternelle'],
+  maternelle_primaire:  ['maternelle', 'primaire'],
+  primaire:             ['primaire'],
+  college:              ['college'],
+  lycee:                ['lycee'],
+  mixte:                ['maternelle', 'primaire', 'college', 'lycee'],
+};
 
 @Component({
   selector: 'app-config-ecole',
@@ -30,9 +41,17 @@ type CycleSel = Record<CycleScolaire, boolean>;
 export class ConfigEcoleComponent implements OnInit {
   private api = inject(ReferentielCiApiService);
   private confirmSvc = inject(ConfirmService);
+  private schoolsApi = inject(SchoolsApiService);
 
   // ── Étape 1 : sélection des cycles ─────────────────────────────────
-  readonly cycles: CycleScolaire[] = ['maternelle', 'primaire', 'college', 'lycee'];
+  /** typeEtablissement de l'école, chargé en ngOnInit. */
+  typeEtablissement = signal<TypeEtablissement | null>(null);
+
+  /** Cycles autorisés par le type d'établissement (filtré). */
+  readonly cycles = computed<CycleScolaire[]>(() => {
+    const t = this.typeEtablissement();
+    return t ? CYCLES_PAR_TYPE[t] : ['maternelle', 'primaire', 'college', 'lycee'];
+  });
   readonly cycleLabels = CYCLE_LABELS;
   readonly serieLabels = SERIE_LABELS;
 
@@ -78,6 +97,19 @@ export class ConfigEcoleComponent implements OnInit {
   }
 
   ngOnInit(): void {
+    this.schoolsApi.getMonEcole().subscribe({
+      next: (ecole) => {
+        this.typeEtablissement.set(ecole.typeEtablissement);
+        // Pré-cocher automatiquement les cycles imposés par le type
+        const forced = this.cycles();
+        this.cyclesSel.update((s) => {
+          const next = { ...s };
+          for (const c of forced) next[c] = true;
+          return next;
+        });
+      },
+      error: () => {},
+    });
     this.loadAll();
     this.api.getCatalogue().subscribe({
       next: (c) => this.catalogue.set(c),
@@ -102,11 +134,11 @@ export class ConfigEcoleComponent implements OnInit {
   }
 
   selectionVide(): boolean {
-    return !this.cycles.some((c) => this.cyclesSel()[c]);
+    return !this.cycles().some((c) => this.cyclesSel()[c]);
   }
 
   async lancerBootstrap(): Promise<void> {
-    const choisis = this.cycles.filter((c) => this.cyclesSel()[c]);
+    const choisis = this.cycles().filter((c) => this.cyclesSel()[c]);
     if (choisis.length === 0) return;
 
     const ok = await this.confirmSvc.confirm({

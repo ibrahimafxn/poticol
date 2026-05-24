@@ -1,0 +1,85 @@
+<div class="access-portal">
+  <header class="access-head">
+    <img src="assets/icons/doniso-symbol.svg" alt="Doniso" class="access-head__logo" />
+    <h1>Choisissez votre portail</h1>
+    <p>Sélectionnez la voie d'accès qui correspond à votre profil.</p>
+  </header>
+
+  <section class="access-choices">
+    <button
+      type="button"
+      class="access-choice access-choice--ministry"
+      (click)="goToMinistryLogin()">
+      <span class="access-choice__flag" aria-hidden="true">
+        <span></span><span></span><span></span>
+      </span>
+      <span class="access-choice__main">
+        <span class="access-choice__head">
+          <span class="access-choice__crest" aria-hidden="true">
+            <img src="assets/icons/doniso-symbol.svg" alt="" />
+          </span>
+          <span class="access-choice__heading">
+            <span class="access-choice__kicker">Portail officiel</span>
+            <strong>Ministère &amp; Pilotage</strong>
+          </span>
+        </span>
+        <small class="access-choice__desc">
+          Connexion réservée aux comptes plateforme, supervision et autorités de tutelle.
+        </small>
+        <span class="access-choice__tags">
+          <span class="access-tag access-tag--green">MENA</span>
+          <span class="access-tag access-tag--orange">DRENA</span>
+          <span class="access-tag access-tag--blue">IEPP</span>
+          <span class="access-tag access-tag--dark">SaaS</span>
+        </span>
+        <span class="access-choice__cta">Ouvrir le portail <span aria-hidden="true">→</span></span>
+      </span>
+    </button>
+
+    <div class="access-choice access-choice--school">
+      <span class="access-choice__icon" aria-hidden="true">🏫</span>
+      <div class="access-choice__body">
+        <strong>Mon école</strong>
+        <small>Recherchez votre établissement pour ouvrir son portail.</small>
+
+        <label class="access-search" for="school-search">
+          <input
+            id="school-search"
+            type="search"
+            [ngModel]="schoolQuery()"
+            (ngModelChange)="onSchoolQueryChange($event)"
+            placeholder="Nom de l'école ou ville…"
+            autocomplete="off"
+          />
+        </label>
+
+        @if (error()) {
+          <div class="access-feedback access-feedback--error">{{ error() }}</div>
+        } @else if (loading()) {
+          <div class="access-feedback">Recherche en cours…</div>
+        } @else if (hasTypedEnough() && results().length === 0) {
+          <div class="access-feedback">Aucune école trouvée.</div>
+        }
+
+        @if (results().length > 0) {
+          <div class="access-results">
+            @for (school of results(); track school._id) {
+              <button type="button" class="access-result" (click)="goToSchoolLogin(school._id)">
+                <img
+                  [src]="school.logoUrl || 'assets/icons/doniso-symbol.svg'"
+                  [alt]="school.nom"
+                  class="access-result__logo"
+                />
+                <div class="access-result__content">
+                  <strong>{{ school.nom }}</strong>
+                  <span>{{ school.ville }} • {{ typeLabel(school.typeEtablissement) }}</span>
+                </div>
+                <span class="access-result__cta">›</span>
+              </button>
+            }
+          </div>
+        }
+      </div>
+    </div>
+  </section>
+</div>

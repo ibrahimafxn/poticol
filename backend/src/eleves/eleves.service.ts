@@ -18,6 +18,13 @@ interface RequestUser {
   roles: string[];
 }
 
+/** Sous-ensemble d'un élève suffisant pour le contrôle de périmètre. */
+interface EleveScopeFields {
+  ecoleId: Types.ObjectId;
+  sectionId?: Types.ObjectId | null;
+  parentIds?: Types.ObjectId[];
+}
+
 @Injectable()
 export class ElevesService {
   constructor(
@@ -25,6 +32,45 @@ export class ElevesService {
     private uploadService: UploadService,
     private sectionAccessService: SectionAccessService,
   ) {}
+
+  /**
+   * Vérifie qu'un élève est dans le périmètre de l'appelant :
+   *  - bonne école ;
+   *  - PARENT : uniquement ses propres enfants ;
+   *  - ENSEIGNANT/ATSEM : uniquement les élèves de leurs sections.
+   * Lève `ForbiddenException` sinon.
+   */
+  private async assertScopedAccess(
+    eleve: EleveScopeFields,
+    user: RequestUser,
+    ecoleId?: string,
+  ): Promise<void> {
+    if (ecoleId && eleve.ecoleId.toString() !== ecoleId) {
+      throw new ForbiddenException('Accès refusé : école non autorisée');
+    }
+    if (user.roles.includes(Role.PARENT)) {
+      const owned = (eleve.parentIds ?? []).some((p) => p.toString() === user.userId);
+      if (!owned) throw new ForbiddenException('Accès refusé');
+    }
+    const sectionIds = await this.sectionAccessService.getSectionIdsForUser(
+      user.userId,
+      user.roles,
+      ecoleId ?? eleve.ecoleId.toString(),
+    );
+    if (sectionIds !== null) {
+      const sid = eleve.sectionId?.toString();
+      if (!sid || !sectionIds.includes(sid)) {
+        throw new ForbiddenException('Accès refusé : élève hors de votre périmètre de section');
+      }
+    }
+  }
+
+  /** Vrai si l'utilisateur est enseignant/ATSEM sans casquette de direction. */
+  private isTeacherOnly(user: RequestUser): boolean {
+    const isStaffAdmin = user.roles.includes(Role.DIRECTEUR) || user.roles.includes(Role.ADMIN);
+    const isTeacher = user.roles.includes(Role.ENSEIGNANT) || user.roles.includes(Role.ATSEM);
+    return isTeacher && !isStaffAdmin;
+  }
 
   async findAll(user: RequestUser, ecoleId: string) {
     const filter: Record<string, unknown> = {
@@ -55,16 +101,7 @@ export class ElevesService {
     const eleve = await this.eleveModel.findById(id).lean().exec();
     if (!eleve) throw new NotFoundException('Élève introuvable');
 
-    if (ecoleId && eleve.ecoleId.toString() !== ecoleId) {
-      throw new ForbiddenException('Accès refusé : école non autorisée');
-    }
-
-    if (
-      user.roles.includes(Role.PARENT) &&
-      !eleve.parentIds.some((pid) => pid.toString() === user.userId)
-    ) {
-      throw new ForbiddenException('Accès refusé');
-    }
+    await this.assertScopedAccess(eleve, user, ecoleId);
 
     const [withUrl] = await this.attachPhotoUrls([eleve]);
     return withUrl;
@@ -79,12 +116,27 @@ export class ElevesService {
     return eleve.save();
   }
 
-  async update(id: string, dto: UpdateEleveDto, ecoleId: string) {
-    const existing = await this.eleveModel.findById(id).select('ecoleId').lean().exec();
+  async update(id: string, dto: UpdateEleveDto, ecoleId: string, user: RequestUser) {
+    const existing = await this.eleveModel
+      .findById(id)
+      .select('ecoleId sectionId parentIds')
+      .lean()
+      .exec();
     if (!existing) throw new NotFoundException('Élève introuvable');
-    if (existing.ecoleId.toString() !== ecoleId) throw new ForbiddenException('Accès refusé');
+    await this.assertScopedAccess(existing, user, ecoleId);
+
+    // Un enseignant ne peut pas réaffecter un élève (école / section / parents /
+    // archivage) : ces opérations relèvent de la direction.
+    const patch: Record<string, unknown> = { ...dto };
+    if (this.isTeacherOnly(user)) {
+      delete patch.ecoleId;
+      delete patch.sectionId;
+      delete patch.parentIds;
+      delete patch.actif;
+    }
+
     const eleve = await this.eleveModel
-      .findByIdAndUpdate(id, dto, { returnDocument: 'after' })
+      .findByIdAndUpdate(id, patch, { returnDocument: 'after' })
       .lean()
       .exec();
     return eleve;
@@ -98,10 +150,15 @@ export class ElevesService {
     id: string,
     patch: Record<string, unknown>,
     ecoleId: string,
+    user: RequestUser,
   ) {
-    const existing = await this.eleveModel.findById(id).select('ecoleId').lean().exec();
+    const existing = await this.eleveModel
+      .findById(id)
+      .select('ecoleId sectionId parentIds')
+      .lean()
+      .exec();
     if (!existing) throw new NotFoundException('Élève introuvable');
-    if (existing.ecoleId.toString() !== ecoleId) throw new ForbiddenException('Accès refusé');
+    await this.assertScopedAccess(existing, user, ecoleId);
 
     const set: Record<string, unknown> = { 'vulnerabilite.miseAJour': new Date() };
     for (const [cle, valeur] of Object.entries(patch)) {
@@ -115,15 +172,49 @@ export class ElevesService {
       .exec();
   }
 
-  async setCantine(id: string, inscrit: boolean, ecoleId: string) {
-    const existing = await this.eleveModel.findById(id).select('ecoleId').lean().exec();
+  async setCantine(id: string, inscrit: boolean, ecoleId: string, user: RequestUser) {
+    const existing = await this.eleveModel
+      .findById(id)
+      .select('ecoleId sectionId parentIds')
+      .lean()
+      .exec();
     if (!existing) throw new NotFoundException('Élève introuvable');
-    if (existing.ecoleId.toString() !== ecoleId) throw new ForbiddenException('Accès refusé');
+    await this.assertScopedAccess(existing, user, ecoleId);
     const eleve = await this.eleveModel
       .findByIdAndUpdate(id, { inscritCantine: inscrit }, { returnDocument: 'after' })
       .lean()
       .exec();
     return eleve;
+  }
+
+  async uploadPhotoEleve(
+    id: string,
+    file: Express.Multer.File,
+    ecoleId: string,
+    user: RequestUser,
+  ) {
+    const eleve = await this.eleveModel.findById(id).exec();
+    if (!eleve) throw new NotFoundException('Élève introuvable');
+    await this.assertScopedAccess(eleve, user, ecoleId);
+
+    if (!eleve.consentementImage?.accord || eleve.consentementImage.dateRetrait) {
+      throw new BadRequestException('Consentement image actif requis avant d’ajouter une photo.');
+    }
+
+    if (eleve.photoMinioPath) {
+      try { await this.uploadService.deletePhoto(eleve.photoMinioPath); } catch { /* continue */ }
+    }
+
+    const ext = file.mimetype.split('/')[1] ?? 'jpg';
+    const objectPath = `${eleve.ecoleId.toString()}/eleves/${id}/profil-${Date.now()}.${ext}`;
+    await this.uploadService.uploadFile(objectPath, file.buffer, file.mimetype);
+
+    eleve.photoMinioPath = objectPath;
+    await eleve.save();
+
+    const photoUrl = await this.uploadService.getSignedUrl(objectPath);
+    const plain = typeof (eleve as any).toObject === 'function' ? (eleve as any).toObject() : eleve;
+    return { ...plain, photoUrl };
   }
 
   async archive(id: string, ecoleId: string) {
@@ -139,12 +230,10 @@ export class ElevesService {
 
   // ── Personnes autorisées retrait ─────────────────────────────────────────
 
-  async getPersonnesAutorisees(eleveId: string, ecoleId?: string) {
+  async getPersonnesAutorisees(eleveId: string, ecoleId: string, user: RequestUser) {
     const eleve = await this.eleveModel.findById(eleveId).lean().exec();
     if (!eleve) throw new NotFoundException('Élève introuvable');
-    if (ecoleId && eleve.ecoleId.toString() !== ecoleId) {
-      throw new ForbiddenException('Accès refusé : école non autorisée');
-    }
+    await this.assertScopedAccess(eleve, user, ecoleId);
     return Promise.all(
       (eleve.personnesAutorisees ?? []).map(async (p) => ({
         ...p,
@@ -156,14 +245,13 @@ export class ElevesService {
   async addPersonneAutorisee(
     eleveId: string,
     dto: { prenom: string; nom: string; telephone?: string; lienAvecEnfant: string },
-    file?: Express.Multer.File,
-    ecoleId?: string,
+    file: Express.Multer.File | undefined,
+    ecoleId: string,
+    user: RequestUser,
   ) {
     const eleve = await this.eleveModel.findById(eleveId).exec();
     if (!eleve) throw new NotFoundException('Élève introuvable');
-    if (ecoleId && eleve.ecoleId.toString() !== ecoleId) {
-      throw new ForbiddenException('Accès refusé : école non autorisée');
-    }
+    await this.assertScopedAccess(eleve, user, ecoleId);
 
     let photoMinioPath: string | null = null;
     if (file) {
@@ -182,15 +270,18 @@ export class ElevesService {
     } as never);
 
     await eleve.save();
-    return this.getPersonnesAutorisees(eleveId, ecoleId);
+    return this.getPersonnesAutorisees(eleveId, ecoleId, user);
   }
 
-  async removePersonneAutorisee(eleveId: string, personneId: string, ecoleId?: string) {
+  async removePersonneAutorisee(
+    eleveId: string,
+    personneId: string,
+    ecoleId: string,
+    user: RequestUser,
+  ) {
     const eleve = await this.eleveModel.findById(eleveId).exec();
     if (!eleve) throw new NotFoundException('Élève introuvable');
-    if (ecoleId && eleve.ecoleId.toString() !== ecoleId) {
-      throw new ForbiddenException('Accès refusé : école non autorisée');
-    }
+    await this.assertScopedAccess(eleve, user, ecoleId);
 
     const personne = eleve.personnesAutorisees?.find(
       (p) => (p as unknown as { _id: Types.ObjectId })._id.toString() === personneId,
@@ -207,12 +298,16 @@ export class ElevesService {
     return { deleted: true };
   }
 
-  async uploadPhotoPersonne(eleveId: string, personneId: string, file: Express.Multer.File, ecoleId?: string) {
+  async uploadPhotoPersonne(
+    eleveId: string,
+    personneId: string,
+    file: Express.Multer.File,
+    ecoleId: string,
+    user: RequestUser,
+  ) {
     const eleve = await this.eleveModel.findById(eleveId).exec();
     if (!eleve) throw new NotFoundException('Élève introuvable');
-    if (ecoleId && eleve.ecoleId.toString() !== ecoleId) {
-      throw new ForbiddenException('Accès refusé : école non autorisée');
-    }
+    await this.assertScopedAccess(eleve, user, ecoleId);
 
     const idx = (eleve.personnesAutorisees ?? []).findIndex(
       (p) => (p as unknown as { _id: Types.ObjectId })._id.toString() === personneId,

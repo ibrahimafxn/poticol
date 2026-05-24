@@ -1,8 +1,8 @@
 import { Component, inject, signal, computed, OnInit, OnDestroy, HostListener } from '@angular/core';
-import { CommonModule } from '@angular/common';
+import { CommonModule, Location } from '@angular/common';
 import { firstValueFrom, finalize } from 'rxjs';
 import { GalerieApiService, GaleriePhoto } from '../../core/services/galerie-api.service';
-import { SectionsApiService, Section } from '../../core/services/sections-api.service';
+import { NIVEAU_TO_CYCLE, SectionsApiService, Section } from '../../core/services/sections-api.service';
 import { ElevesApiService, Eleve } from '../../core/services/eleves-api.service';
 import { AuthService } from '../../core/auth/auth.service';
 import { ConfirmService } from '../../core/services/confirm.service';
@@ -18,6 +18,14 @@ interface Saison {
   icon:   string;
   grad:   string;   // gradient CSS
   months: number[]; // numéros de mois (1-12)
+}
+
+interface NiveauPhotoGroup {
+  key: string;
+  label: string;
+  cycle: string;
+  tone: string;
+  photos: GaleriePhoto[];
 }
 
 const SAISONS: Saison[] = [
@@ -43,6 +51,15 @@ const SAISONS: Saison[] = [
   },
 ];
 
+const NIVEAU_ORDER = ['ecole', 'TPS', 'PS', 'MS', 'GS', 'CP1', 'CP2', 'CE1', 'CE2', 'CM1', 'CM2', '6e', '5e', '4e', '3e', '2nde', '1ere', 'Tle'];
+const CYCLE_LABELS: Record<string, string> = {
+  ecole: 'Toute ecole',
+  maternelle: 'Maternelle',
+  primaire: 'Primaire',
+  college: 'College',
+  lycee: 'Lycee',
+};
+
 @Component({
   selector: 'app-galerie',
   standalone: true,
@@ -57,6 +74,9 @@ export class GalerieComponent implements OnInit, OnDestroy {
   readonly auth       = inject(AuthService);
   private confirmSvc  = inject(ConfirmService);
   readonly ts         = inject(TranslationService);
+  private location    = inject(Location);
+
+  goBack(): void { this.location.back(); }
 
   readonly ecoleId  = this.auth.currentUser()?.ecoleId ?? '';
   readonly isEditor = computed(() =>
@@ -115,6 +135,7 @@ export class GalerieComponent implements OnInit, OnDestroy {
   // Filtres
   filterAlbum   = signal('');
   filterSection = signal('');
+  filterEleve   = signal('');
 
   albums = computed(() => [...new Set(this.photos().map((p) => p.album))].sort());
 
@@ -122,6 +143,7 @@ export class GalerieComponent implements OnInit, OnDestroy {
     let list = this.photos();
     if (this.filterAlbum())   list = list.filter((p) => p.album === this.filterAlbum());
     if (this.filterSection()) list = list.filter((p) => p.sectionId === this.filterSection());
+    if (this.filterEleve())   list = list.filter((p) => p.eleveId === this.filterEleve());
     return list;
   });
 
@@ -132,6 +154,24 @@ export class GalerieComponent implements OnInit, OnDestroy {
       map.get(p.album)!.push(p);
     }
     return [...map.entries()].map(([album, photos]) => ({ album, photos }));
+  });
+
+  photosByNiveau = computed<NiveauPhotoGroup[]>(() => {
+    const map = new Map<string, GaleriePhoto[]>();
+    for (const photo of this.filteredPhotos()) {
+      const key = this.photoNiveau(photo) || 'ecole';
+      if (!map.has(key)) map.set(key, []);
+      map.get(key)!.push(photo);
+    }
+    return [...map.entries()]
+      .sort(([a], [b]) => this.niveauRank(a) - this.niveauRank(b))
+      .map(([key, photos]) => ({
+        key,
+        label: key === 'ecole' ? 'Toute ecole' : key,
+        cycle: this.photoCycleFromNiveau(key),
+        tone: this.niveauTone(key),
+        photos,
+      }));
   });
 
   // Blog : album vedette (le plus récent)
@@ -296,7 +336,7 @@ export class GalerieComponent implements OnInit, OnDestroy {
         return;
       }
       this.rewindIndex.update(i => i + 1);
-    }, 4500);
+    }, 3200);
   }
 
   stopRewind(): void {
@@ -325,7 +365,7 @@ export class GalerieComponent implements OnInit, OnDestroy {
   loadData(): void {
     this.loading.set(true);
     this.sectionsApi.getByEcole(this.ecoleId).subscribe({ next: (s) => this.sections.set(s) });
-    if (this.isEditor()) {
+    if (this.isEditor() || this.isParent()) {
       this.elevesApi.getEleves(this.ecoleId).subscribe({ next: (e) => this.eleves.set(e) });
     }
     this.galerieApi.getByEcole(this.ecoleId)
@@ -506,5 +546,48 @@ export class GalerieComponent implements OnInit, OnDestroy {
   sectionNom(id: string | null): string {
     if (!id) return '';
     return this.sections().find((s) => s._id === id)?.nom ?? '';
+  }
+
+  sectionNiveau(id: string | null): string {
+    if (!id) return '';
+    return this.sections().find((s) => s._id === id)?.niveau ?? '';
+  }
+
+  photoNiveau(photo: GaleriePhoto): string {
+    return this.sectionNiveau(photo.sectionId);
+  }
+
+  photoCycle(photo: GaleriePhoto): string {
+    const niveau = this.photoNiveau(photo);
+    return this.photoCycleFromNiveau(niveau);
+  }
+
+  photoCycleLabel(photo: GaleriePhoto): string {
+    return CYCLE_LABELS[this.photoCycle(photo)] ?? 'Classe';
+  }
+
+  photoSectionLabel(photo: GaleriePhoto): string {
+    const section = this.sectionNom(photo.sectionId);
+    const niveau = this.photoNiveau(photo);
+    return section && niveau ? `${section} - ${niveau}` : section || 'Toute ecole';
+  }
+
+  niveauTone(niveau: string): string {
+    const cycle = this.photoCycleFromNiveau(niveau);
+    if (cycle === 'maternelle') return 'maternelle';
+    if (cycle === 'primaire') return 'primaire';
+    if (cycle === 'college') return 'college';
+    if (cycle === 'lycee') return 'lycee';
+    return 'ecole';
+  }
+
+  private photoCycleFromNiveau(niveau: string): string {
+    if (!niveau || niveau === 'ecole') return 'ecole';
+    return NIVEAU_TO_CYCLE[niveau as keyof typeof NIVEAU_TO_CYCLE] ?? 'ecole';
+  }
+
+  private niveauRank(niveau: string): number {
+    const rank = NIVEAU_ORDER.indexOf(niveau);
+    return rank >= 0 ? rank : NIVEAU_ORDER.length;
   }
 }

@@ -105,8 +105,14 @@
             <li class="eleve-card-v2" [class.eleve-fille]="eleve.genre === 'Fille'">
               <a [routerLink]="['/eleves', eleve._id]">
                 <div class="ec-top">
-                  @if (eleve.photoUrl) {
-                    <img [src]="eleve.photoUrl" [alt]="eleve.prenom" class="ec-photo" />
+                  @if (hasProfilePhoto(eleve)) {
+                    <img
+                      [src]="eleve.photoUrl!"
+                      [alt]="eleve.prenom"
+                      class="ec-photo"
+                      loading="lazy"
+                      (error)="markPhotoError(eleve)"
+                    />
                   } @else {
                     <div class="ec-avatar">
                       <svg class="ec-silhouette" viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg">
@@ -145,60 +151,55 @@
         <p class="empty">{{ ts.t('eleves.aucunEleve') }}</p>
       }
 
-      @for (group of elevesParSection(); track (group.section?._id ?? '__sans__')) {
-        <div class="eleves-section-group">
+      <app-section-accordion
+        [groups]="sectionAccordionGroups()"
+        storageKey="eleves.sections.open"
+        controlsLabel="Sections élèves"
+        [contentTemplate]="elevesSectionTpl"
+      />
 
-          <!-- En-tête de section -->
-          <div class="section-group-header">
-            @if (group.section) {
-              <span class="section-group-badge niveau-{{ group.section.niveau | lowercase }}">{{ group.section.niveau }}</span>
-              <span class="section-group-nom">{{ group.section.nom }}</span>
-              <span class="section-group-count">{{ group.eleves.length }} / {{ group.section.capacite }} {{ ts.t('eleves.eleveCount') }}</span>
-            } @else {
-              <span class="section-group-badge niveau-none">—</span>
-              <span class="section-group-nom" style="color:var(--color-text-light)">{{ ts.t('eleves.sansSection') }}</span>
-              <span class="section-group-count">{{ group.eleves.length }} {{ ts.t('eleves.eleveCount') }}</span>
-            }
-          </div>
-
-          <!-- Grille des élèves -->
-          <ul class="eleves-grid">
-            @for (eleve of group.eleves; track eleve._id) {
-              <li class="eleve-card-v2" [class.eleve-fille]="eleve.genre === 'Fille'">
-                <a [routerLink]="['/eleves', eleve._id]">
-                  <div class="ec-top">
-                    @if (eleve.photoUrl) {
-                      <img [src]="eleve.photoUrl" [alt]="eleve.prenom" class="ec-photo" />
-                    } @else {
-                      <div class="ec-avatar">
-                        <svg class="ec-silhouette" viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg">
-                          <circle cx="32" cy="20" r="13" fill="rgba(255,255,255,0.3)"/>
-                          <path d="M8 58c0-13.3 10.7-24 24-24s24 10.7 24 24" fill="rgba(255,255,255,0.3)"/>
-                        </svg>
-                        <span class="ec-initiales">{{ initiales(eleve) }}</span>
-                      </div>
-                    }
-                    @if (sectionLabel(eleve)) {
-                      <span class="ec-niveau-badge">{{ sectionLabel(eleve) }}</span>
-                    }
-                    @if (eleve.inscritCantine) {
-                      <span class="ec-cantine-badge" title="{{ ts.t('eleves.inscritCantine') }}">🍽</span>
-                    }
-                  </div>
-                  <div class="ec-body">
-                    <div class="ec-prenom">{{ eleve.prenom }}</div>
-                    <div class="ec-nom">{{ eleve.nom }}</div>
-                    @if (age(eleve) !== null) {
-                      <div class="ec-age">{{ age(eleve) }} {{ ts.t('eleves.ans') }}</div>
-                    }
-                  </div>
-                </a>
-              </li>
-            }
-          </ul>
-
-        </div>
-      }
+      <ng-template #elevesSectionTpl let-sectionGroup>
+        <ul class="eleves-grid">
+          @for (eleve of sectionGroup.data.eleves; track eleve._id) {
+            <li class="eleve-card-v2" [class.eleve-fille]="eleve.genre === 'Fille'">
+              <a [routerLink]="['/eleves', eleve._id]">
+                <div class="ec-top">
+                  @if (hasProfilePhoto(eleve)) {
+                    <img
+                      [src]="eleve.photoUrl!"
+                      [alt]="eleve.prenom"
+                      class="ec-photo"
+                      loading="lazy"
+                      (error)="markPhotoError(eleve)"
+                    />
+                  } @else {
+                    <div class="ec-avatar">
+                      <svg class="ec-silhouette" viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg">
+                        <circle cx="32" cy="20" r="13" fill="rgba(255,255,255,0.3)"/>
+                        <path d="M8 58c0-13.3 10.7-24 24-24s24 10.7 24 24" fill="rgba(255,255,255,0.3)"/>
+                      </svg>
+                      <span class="ec-initiales">{{ initiales(eleve) }}</span>
+                    </div>
+                  }
+                  @if (sectionLabel(eleve)) {
+                    <span class="ec-niveau-badge">{{ sectionLabel(eleve) }}</span>
+                  }
+                  @if (eleve.inscritCantine) {
+                    <span class="ec-cantine-badge" title="{{ ts.t('eleves.inscritCantine') }}">🍽</span>
+                  }
+                </div>
+                <div class="ec-body">
+                  <div class="ec-prenom">{{ eleve.prenom }}</div>
+                  <div class="ec-nom">{{ eleve.nom }}</div>
+                  @if (age(eleve) !== null) {
+                    <div class="ec-age">{{ age(eleve) }} {{ ts.t('eleves.ans') }}</div>
+                  }
+                </div>
+              </a>
+            </li>
+          }
+        </ul>
+      </ng-template>
     }
   }
 </div>

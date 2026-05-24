@@ -6,6 +6,7 @@ import { provideRouter } from '@angular/router';
 import { AuthService } from './auth.service';
 import { TokenStorageService } from './token-storage.service';
 import { ChatSocketService } from '../services/chat-socket.service';
+import { NotificationsRealtimeService } from '../services/notifications-realtime.service';
 
 @Component({ template: '', standalone: true })
 class StubComponent {}
@@ -21,9 +22,14 @@ describe('AuthService', () => {
   let httpMock: HttpTestingController;
   let tokenStorage: TokenStorageService;
   let chatSocket: { connect: jest.Mock; disconnect: jest.Mock };
+  let notificationsSocket: { connect: jest.Mock; disconnect: jest.Mock };
 
   beforeEach(() => {
     chatSocket = {
+      connect: jest.fn(),
+      disconnect: jest.fn(),
+    };
+    notificationsSocket = {
       connect: jest.fn(),
       disconnect: jest.fn(),
     };
@@ -36,6 +42,7 @@ describe('AuthService', () => {
         AuthService,
         TokenStorageService,
         { provide: ChatSocketService, useValue: chatSocket },
+        { provide: NotificationsRealtimeService, useValue: notificationsSocket },
       ],
     });
 
@@ -69,6 +76,7 @@ describe('AuthService', () => {
       expect(service.isAuthenticated()).toBe(true);
       expect(service.currentUser()?.email).toBe('test@test.com');
       expect(chatSocket.connect).toHaveBeenCalled();
+      expect(notificationsSocket.connect).toHaveBeenCalled();
     });
 
     it("ne fait pas échouer le login si la socket WebSocket lève une erreur", () => {

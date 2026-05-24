@@ -32,18 +32,26 @@ export class SectionsController {
     return this.sectionsService.findByEcole(ecoleId, anneeScol, isTeacher ? userId : undefined);
   }
 
-  /** GET /:id — détail */
+  /** GET /:id — détail (restreint à ses sections pour ENSEIGNANT/ATSEM) */
   @Get(':id')
   @Roles(Role.ENSEIGNANT, Role.ATSEM, Role.DIRECTEUR, Role.ADMIN)
-  findById(@Param('id') id: string, @CurrentEcole() ecoleId: string) {
-    return this.sectionsService.findById(id, ecoleId);
+  findById(
+    @Param('id') id: string,
+    @CurrentEcole() ecoleId: string,
+    @Request() req: AuthRequest,
+  ) {
+    return this.sectionsService.findById(id, ecoleId, req.user);
   }
 
-  /** GET /:id/eleves — élèves de la section */
+  /** GET /:id/eleves — élèves de la section (restreint à ses sections pour ENSEIGNANT/ATSEM) */
   @Get(':id/eleves')
   @Roles(Role.ENSEIGNANT, Role.ATSEM, Role.DIRECTEUR, Role.ADMIN)
-  findEleves(@Param('id') id: string) {
-    return this.sectionsService.findElevesBySection(id);
+  findEleves(
+    @Param('id') id: string,
+    @CurrentEcole() ecoleId: string,
+    @Request() req: AuthRequest,
+  ) {
+    return this.sectionsService.findElevesBySection(id, ecoleId, req.user);
   }
 
   /** POST — créer */

@@ -1,3 +1,42 @@
+/* Dashboard parent — overrides natifs iOS */
+.p-page.np-page {
+  background: var(--ios-bg);
+}
+
+.p-msg-action {
+  position: relative;
+  font-size: 1.25rem !important;
+}
+
+.p-msg-action__count {
+  position: absolute;
+  top: .15rem;
+  right: -.05rem;
+  min-width: 18px;
+  height: 18px;
+  padding: 0 4px;
+  border-radius: 999px;
+  background: var(--ios-red);
+  color: #fff;
+  font-size: .65rem;
+  font-weight: 800;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow: 0 0 0 2px rgba(248,248,250,.95);
+}
+
+.p-msg-action--unread {
+  color: var(--ios-blue) !important;
+}
+
+/* Le grand titre natif ne doit pas avoir le fond gris uniforme — on garde la transparence pour laisser le blur de l'app-bar respirer */
+.p-page .np-large-title { background: transparent; }
+
+.p-page .p-body {
+  padding: .25rem 1rem 2rem;
+}
+
 // ── Design tokens ─────────────────────────────────────────────────────────────
 :host {
   --p-violet:   #7c3aed;
@@ -17,17 +56,24 @@
   --p-shadow-md:0 4px 12px rgba(15,23,42,.10), 0 12px 32px rgba(15,23,42,.08);
 }
 
+// ──────────────────────────────────────────────────────────────────────────────
+// MOBILE-FIRST : les bases sont calibrées téléphone ; les blocs
+// @media (min-width: 769px) plus bas étendent vers tablette/desktop.
+// (Les @media (max-width:768px) existants restent compatibles et complètent
+// les micro-ajustements iOS, safe-areas et retours tactiles.)
+// ──────────────────────────────────────────────────────────────────────────────
+
 // ── Page ──────────────────────────────────────────────────────────────────────
 .p-page {
   background: var(--p-slate-100);
   min-height: 100vh;
-  padding-bottom: 4rem;
+  padding-bottom: calc(5rem + env(safe-area-inset-bottom));
 }
 
 // ── Hero ──────────────────────────────────────────────────────────────────────
 .p-hero {
   background: linear-gradient(135deg, #4c1d95 0%, #7c3aed 45%, #db2777 100%);
-  padding: 2.25rem 1.5rem 3.75rem;
+  padding: calc(1.4rem + env(safe-area-inset-top)) .85rem 2.75rem;
   color: #fff;
   position: relative;
   overflow: hidden;
@@ -44,18 +90,18 @@
 
   &__row {
     display: flex;
-    align-items: flex-start;
-    justify-content: space-between;
+    flex-direction: column;
+    align-items: stretch;
     gap: 1rem;
-    flex-wrap: wrap;
     position: relative;
   }
 
   &__text h1 {
-    font-size: 1.65rem;
+    font-size: 1.35rem;
     font-weight: 800;
     margin: 0 0 .2rem;
     letter-spacing: -.02em;
+    line-height: 1.2;
   }
 
   &__date {
@@ -67,17 +113,21 @@
   &__msg-badge {
     display: flex;
     align-items: center;
+    justify-content: center;
     gap: .5rem;
+    width: 100%;
+    min-height: 44px;
     background: rgba(255,255,255,.18);
     border: 1px solid rgba(255,255,255,.25);
-    padding: .5rem 1rem;
+    padding: .6rem 1rem;
     border-radius: 999px;
     text-decoration: none;
     color: #fff;
-    font-size: .82rem;
-    font-weight: 600;
+    font-size: .85rem;
+    font-weight: 700;
     backdrop-filter: blur(8px);
-    white-space: nowrap;
+    white-space: normal;
+    -webkit-tap-highlight-color: transparent;
     transition: background .2s;
 
     &:hover { background: rgba(255,255,255,.28); }
@@ -95,9 +145,9 @@
 
 // ── Body wrapper ──────────────────────────────────────────────────────────────
 .p-body {
-  max-width: 780px;
-  margin: -2rem auto 0;
-  padding: 0 1rem;
+  max-width: 100%;
+  margin: -1.4rem auto 0;
+  padding: 0 .85rem;
   position: relative;
 }
 
@@ -123,6 +173,245 @@
 @keyframes shimmer {
   0%   { background-position: 200% 0; }
   100% { background-position: -200% 0; }
+}
+
+.p-summary-loading {
+  margin: -.25rem 0 .75rem;
+  color: var(--p-slate-400);
+  font-size: .76rem;
+  font-weight: 700;
+}
+
+// ── Infos critiques parent ───────────────────────────────────────────────────
+.p-critical {
+  margin-bottom: 1.25rem;
+}
+
+.p-alerts {
+  display: flex;
+  flex-direction: column;
+  gap: .45rem;
+  margin-bottom: .75rem;
+}
+
+.p-alert {
+  display: flex;
+  align-items: center;
+  gap: .55rem;
+  min-height: 42px;
+  padding: .65rem .8rem;
+  border-radius: 10px;
+  font-size: .82rem;
+  font-weight: 700;
+
+  &__dot {
+    width: 9px;
+    height: 9px;
+    border-radius: 50%;
+    flex: 0 0 auto;
+  }
+
+  &--normal {
+    background: #eff6ff;
+    color: #1d4ed8;
+    .p-alert__dot { background: #2563eb; }
+  }
+
+  &--important {
+    background: #fef3c7;
+    color: #92400e;
+    .p-alert__dot { background: #f59e0b; }
+  }
+
+  &--urgent {
+    background: #fee2e2;
+    color: #991b1b;
+    .p-alert__dot { background: #ef4444; }
+  }
+}
+
+.p-critical-grid {
+  display: grid;
+  /* Mobile : 1 colonne */
+  grid-template-columns: 1fr;
+  gap: .65rem;
+  margin-bottom: .65rem;
+}
+
+.p-critical-card {
+  min-height: 92px;
+  padding: .85rem;
+  border-radius: 12px;
+  background: #fff;
+  box-shadow: var(--p-shadow);
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: .25rem;
+
+  &__label {
+    color: var(--p-slate-400);
+    font-size: .68rem;
+    font-weight: 800;
+    text-transform: uppercase;
+    letter-spacing: .05em;
+  }
+
+  strong {
+    color: var(--p-slate-900);
+    font-size: .92rem;
+    line-height: 1.2;
+  }
+
+  span:last-child {
+    color: var(--p-slate-600);
+    font-size: .76rem;
+  }
+
+  &--status {
+    border-left: 4px solid var(--p-emerald);
+  }
+
+  &--event {
+    padding: 0;
+    overflow: hidden;
+    justify-content: flex-start;
+  }
+
+  &__cover {
+    height: 92px;
+    background: linear-gradient(135deg, #1e1b4b 0%, #7c3aed 60%, #db2777 100%);
+
+    img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+    }
+  }
+
+  &__content {
+    padding: .85rem;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    gap: .25rem;
+    min-height: 92px;
+  }
+}
+
+.p-parent-feed {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: .65rem;
+}
+
+.p-feed-card {
+  min-height: 122px;
+  padding: .85rem;
+  border-radius: 12px;
+  background: #fff;
+  box-shadow: var(--p-shadow);
+  color: inherit;
+  text-decoration: none;
+  overflow: hidden;
+
+  p {
+    margin: .45rem 0 0;
+    color: var(--p-slate-400);
+    font-size: .76rem;
+  }
+
+  &__head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: .5rem;
+    color: var(--p-slate-900);
+    font-size: .78rem;
+    font-weight: 800;
+
+    strong {
+      color: var(--p-violet);
+      font-size: .95rem;
+    }
+  }
+}
+
+.p-agenda-preview {
+  display: flex;
+  flex-direction: column;
+  gap: .55rem;
+  margin-top: .7rem;
+
+  &__item {
+    display: grid;
+    grid-template-columns: 52px minmax(0, 1fr);
+    gap: .55rem;
+    align-items: center;
+  }
+
+  &__thumb {
+    width: 52px;
+    height: 52px;
+    border-radius: 12px;
+    object-fit: cover;
+    background: var(--p-slate-100);
+    flex-shrink: 0;
+    display: block;
+
+    &--empty {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 1.1rem;
+    }
+  }
+
+  &__body {
+    min-width: 0;
+  }
+
+  &__title {
+    margin: 0;
+    color: var(--p-slate-900);
+    font-size: .8rem;
+    font-weight: 700;
+    line-height: 1.2;
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+  }
+
+  &__body span {
+    display: block;
+    margin-top: .1rem;
+    color: var(--p-slate-400);
+    font-size: .68rem;
+    font-weight: 600;
+  }
+}
+
+.p-photo-strip {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: .3rem;
+  margin-top: .65rem;
+
+  img {
+    width: 100%;
+    aspect-ratio: 1;
+    border-radius: 8px;
+    object-fit: cover;
+    background: var(--p-slate-100);
+  }
+}
+
+.p-message-line {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 // ── Carte enfant ──────────────────────────────────────────────────────────────
@@ -317,6 +606,141 @@
     color: var(--p-slate-400);
     margin-top: .2rem;
     text-align: center;
+  }
+}
+
+.p-secondary-followup-card {
+  margin: 0 1.5rem;
+  padding: .95rem 1rem 1rem;
+  border-radius: 12px;
+  background: linear-gradient(180deg, #eff6ff 0%, #ffffff 100%);
+  border: 1px solid #dbeafe;
+  display: flex;
+  flex-direction: column;
+  gap: .35rem;
+
+  strong {
+    color: var(--p-slate-900);
+    font-size: .9rem;
+    line-height: 1.25;
+  }
+
+  p {
+    margin: 0;
+    color: var(--p-slate-600);
+    font-size: .78rem;
+    line-height: 1.4;
+  }
+
+  &__eyebrow {
+    color: #1d4ed8;
+    font-size: .68rem;
+    font-weight: 800;
+    text-transform: uppercase;
+    letter-spacing: .05em;
+  }
+
+  &__actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: .5rem;
+    margin-top: .45rem;
+  }
+}
+
+// ── Historique cantine ───────────────────────────────────────────────────────
+.p-cantine-history {
+  margin: 0 1.5rem;
+  padding: 1rem;
+  border-top: 1px solid var(--p-slate-100);
+  background:
+    radial-gradient(circle at 90% 0%, rgba(245, 158, 11, .16), transparent 36%),
+    linear-gradient(180deg, #fff7ed 0%, #fff 100%);
+  border-radius: 14px;
+  border: 1px solid #fed7aa;
+
+  &__head {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: .75rem;
+    margin-bottom: .8rem;
+
+    strong {
+      display: block;
+      color: var(--p-slate-900);
+      font-size: .9rem;
+    }
+  }
+
+  &__eyebrow {
+    display: block;
+    color: #c2410c;
+    font-size: .66rem;
+    font-weight: 900;
+    letter-spacing: .08em;
+    text-transform: uppercase;
+    margin-bottom: .1rem;
+  }
+
+  &__link {
+    color: #ea580c;
+    font-size: .72rem;
+    font-weight: 800;
+    text-decoration: none;
+    white-space: nowrap;
+  }
+
+  &__list {
+    display: flex;
+    flex-direction: column;
+    gap: .55rem;
+  }
+
+  &__item {
+    display: grid;
+    grid-template-columns: 44px minmax(0, 1fr);
+    gap: .65rem;
+    align-items: center;
+    padding: .55rem;
+    border-radius: 12px;
+    background: rgba(255,255,255,.82);
+    border: 1px solid rgba(251, 146, 60, .25);
+  }
+
+  &__date {
+    width: 42px;
+    height: 42px;
+    border-radius: 12px;
+    background: #ffedd5;
+    color: #9a3412;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    font-weight: 900;
+
+    span { line-height: 1; font-size: .95rem; }
+    small { font-size: .58rem; text-transform: uppercase; }
+  }
+
+  &__meal {
+    min-width: 0;
+
+    strong {
+      display: block;
+      color: var(--p-slate-900);
+      font-size: .78rem;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    span {
+      color: #c2410c;
+      font-size: .68rem;
+      font-weight: 700;
+    }
   }
 }
 
@@ -688,6 +1112,18 @@
     padding: 1rem;
   }
 
+  .p-critical-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .p-critical-card {
+    min-height: 76px;
+  }
+
+  .p-parent-feed {
+    grid-template-columns: 1fr;
+  }
+
   .p-sk--avatar {
     width: 60px;
     height: 60px;
@@ -951,5 +1387,143 @@
 
   .p-anim-card__titre {
     font-size: .7rem;
+  }
+}
+
+/* ════════════ Finition « app mobile native » ════════════
+   Retours tactiles, profondeur, safe-areas — appliqués en dernier
+   pour primer sur les règles ci-dessus. */
+@media (max-width: 768px) {
+  /* Le hero descend sous l'encoche / la barre d'état */
+  .p-hero { padding-top: calc(1.4rem + env(safe-area-inset-top)); }
+
+  /* Rayons généreux — standard des cartes mobiles natives */
+  .p-critical-card,
+  .p-feed-card,
+  .p-anim-card,
+  .p-secondary-followup-card,
+  .p-today-status,
+  .p-alert            { border-radius: 16px; }
+  .p-child-card,
+  .p-section,
+  .p-year-cta         { border-radius: 20px; }
+
+  /* Ombres plus douces et diffuses (proches de iOS/Material) */
+  .p-critical-card,
+  .p-feed-card        { box-shadow: 0 1px 2px rgba(15,23,42,.04), 0 6px 18px rgba(15,23,42,.07); }
+
+  /* Retour tactile : les surfaces interactives « s'enfoncent » au toucher */
+  .p-feed-card,
+  .p-anim-card,
+  .p-action-btn,
+  .p-hero__msg-badge,
+  .p-year-cta__btn,
+  .p-section__link,
+  .p-lightbox-close {
+    transition: transform .12s ease, box-shadow .12s ease, background .15s ease;
+    -webkit-tap-highlight-color: transparent;
+  }
+  .p-feed-card:active,
+  .p-anim-card:active,
+  .p-action-btn:active,
+  .p-hero__msg-badge:active,
+  .p-year-cta__btn:active   { transform: scale(.96); }
+  .p-section__link:active   { opacity: .55; }
+  .p-lightbox-close:active  { transform: scale(.88); }
+
+  /* Neutralise le survol « collant » après un appui (pas de hover tactile) */
+  .p-anim-card:hover  { transform: none; }
+  .p-anim-card:active { transform: scale(.96); }
+
+  /* Cibles tactiles confortables (≥ 44 px) */
+  .p-section__link    { min-height: 32px; display: inline-flex; align-items: center; }
+  .p-hero__msg-badge  { min-height: 44px; }
+
+  /* Défilement fluide pour les rangées horizontales */
+  .p-week__row,
+  .p-photo-strip      { scroll-snap-type: x proximity; }
+  .p-week__day        { scroll-snap-align: center; }
+
+  /* Lightbox : feuille modale qui monte du bas (bottom sheet natif) */
+  .p-lightbox         { align-items: flex-end; padding: 0; }
+  .p-lightbox-card    {
+    border-radius: 22px 22px 0 0;
+    max-width: 100%;
+    padding-bottom: calc(1.25rem + env(safe-area-inset-bottom));
+    animation: p-sheet-up .28s cubic-bezier(.32,.72,0,1);
+  }
+}
+
+@keyframes p-sheet-up {
+  from { transform: translateY(100%); }
+  to   { transform: translateY(0); }
+}
+
+@media (max-width: 640px) {
+  .p-parent-feed {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .p-photo-strip {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .p-agenda-preview__item {
+    grid-template-columns: 44px minmax(0, 1fr);
+    gap: .5rem;
+  }
+}
+
+@media (max-width: 420px) {
+  .p-parent-feed {
+    grid-template-columns: 1fr;
+  }
+
+  .p-photo-strip {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .p-agenda-preview__item {
+    grid-template-columns: 42px minmax(0, 1fr);
+  }
+}
+
+/* ══════════════════════════════════════════════════════════
+ * TABLETTE/DESKTOP ≥ 769 px — restore les bases desktop
+ * pour les éléments que j'ai forcés en mobile en haut.
+ * ══════════════════════════════════════════════════════════ */
+@media (min-width: 769px) {
+  .p-page { padding-bottom: 4rem; }
+
+  .p-hero {
+    padding: 2.25rem 1.5rem 3.75rem;
+  }
+
+  .p-hero__row {
+    flex-direction: row;
+    align-items: flex-start;
+    justify-content: space-between;
+    flex-wrap: wrap;
+  }
+
+  .p-hero__text h1 { font-size: 1.65rem; }
+
+  .p-hero__msg-badge {
+    width: auto;
+    padding: .5rem 1rem;
+    font-size: .82rem;
+    font-weight: 600;
+    white-space: nowrap;
+    min-height: auto;
+  }
+
+  .p-body {
+    max-width: 780px;
+    margin: -2rem auto 0;
+    padding: 0 1rem;
+  }
+
+  .p-critical-grid {
+    grid-template-columns: 1.25fr 1.5fr .85fr;
   }
 }

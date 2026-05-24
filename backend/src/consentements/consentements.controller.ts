@@ -14,19 +14,22 @@ import { ConsentsService } from './consentements.service';
 import { CreateConsentementDto } from './dto/create-consentement.dto';
 import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
 import { RolesGuard } from '../auth/guards/roles.guard';
+import { TenantGuard } from '../auth/guards/tenant.guard';
 import { Roles } from '../auth/decorators/roles.decorator';
+import { CurrentEcole } from '../auth/decorators/current-ecole.decorator';
 import { Role } from '../common/enums/roles.enum';
+import { ParseObjectIdPipe } from '../common/pipes/parse-object-id.pipe';
 import { LogsService } from '../logs/logs.service';
 import { ActionLog } from '../logs/journal-acces.schema';
 
 interface AuthRequest {
-  user: { userId: string; email?: string; ecoleId?: string };
+  user: { userId: string; email?: string; ecoleId?: string; roles: string[] };
   ip: string;
   headers: Record<string, string>;
 }
 
 @Controller('api/v1/consentements')
-@UseGuards(JwtAuthGuard, RolesGuard)
+@UseGuards(JwtAuthGuard, RolesGuard, TenantGuard)
 export class ConsentsController {
   constructor(
     private readonly consentsService: ConsentsService,
@@ -34,12 +37,19 @@ export class ConsentsController {
   ) {}
 
   /**
-   * GET — Parent (son enfant), Enseignant, Directeur
+   * GET — Parent (son enfant), Enseignant (élèves de ses sections), Directeur
    */
   @Get(':eleveId')
   @Roles(Role.PARENT, Role.ENSEIGNANT, Role.DIRECTEUR, Role.ADMIN)
-  async getConsentement(@Param('eleveId') eleveId: string, @Request() req: AuthRequest) {
-    const result = await this.consentsService.getConsentement(eleveId);
+  async getConsentement(
+    @Param('eleveId', ParseObjectIdPipe) eleveId: string,
+    @CurrentEcole() ecoleId: string,
+    @Request() req: AuthRequest,
+  ) {
+    const result = await this.consentsService.getConsentement(eleveId, ecoleId, {
+      userId: req.user.userId,
+      roles: req.user.roles,
+    });
     this.logsService.log(ActionLog.ACCESS_CONSENTEMENT, `eleve:${eleveId}`, {
       userId:    req.user.userId,
       userEmail: req.user.email,
@@ -56,8 +66,11 @@ export class ConsentsController {
   @Post()
   @Roles(Role.ENSEIGNANT, Role.DIRECTEUR, Role.ADMIN)
   @HttpCode(HttpStatus.CREATED)
-  async createConsentement(@Body() dto: CreateConsentementDto, @Request() req: AuthRequest) {
-    const result = await this.consentsService.createConsentement(dto);
+  async createConsentement(@Body() dto: CreateConsentementDto, @CurrentEcole() ecoleId: string, @Request() req: AuthRequest) {
+    const result = await this.consentsService.createConsentement(dto, ecoleId, {
+      userId: req.user.userId,
+      roles: req.user.roles,
+    });
     this.logsService.log(ActionLog.CREATE_CONSENTEMENT, `eleve:${dto.eleveId}`, {
       userId:    req.user.userId,
       userEmail: req.user.email,
@@ -74,8 +87,15 @@ export class ConsentsController {
   @Delete(':eleveId')
   @Roles(Role.DIRECTEUR, Role.ADMIN)
   @HttpCode(HttpStatus.OK)
-  async revoquerConsentement(@Param('eleveId') eleveId: string, @Request() req: AuthRequest) {
-    const result = await this.consentsService.revoquerConsentement(eleveId);
+  async revoquerConsentement(
+    @Param('eleveId', ParseObjectIdPipe) eleveId: string,
+    @CurrentEcole() ecoleId: string,
+    @Request() req: AuthRequest,
+  ) {
+    const result = await this.consentsService.revoquerConsentement(eleveId, ecoleId, {
+      userId: req.user.userId,
+      roles: req.user.roles,
+    });
     this.logsService.log(ActionLog.REVOKE_CONSENTEMENT, `eleve:${eleveId}`, {
       userId:    req.user.userId,
       userEmail: req.user.email,

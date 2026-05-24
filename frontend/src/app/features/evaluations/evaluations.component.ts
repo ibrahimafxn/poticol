@@ -39,6 +39,11 @@ export class EvaluationsComponent implements OnInit {
   private refCiApi     = inject(ReferentielCiApiService);
   private confirm      = inject(ConfirmService);
   readonly auth        = inject(AuthService);
+  private readonly alphaSorter = new Intl.Collator('fr', {
+    sensitivity: 'base',
+    ignorePunctuation: true,
+  });
+  private readonly dateFormatter = new Intl.DateTimeFormat('fr-FR');
 
   readonly ecoleId       = this.auth.currentUser()?.ecoleId ?? '';
   readonly currentUserId = this.auth.currentUser()?.userId ?? '';
@@ -98,15 +103,33 @@ export class EvaluationsComponent implements OnInit {
   /** Sections filtrées : un enseignant ne voit que les siennes. */
   visibleSections = computed(() => {
     const all = this.sections();
-    if (this.auth.hasRole('DIRECTEUR') || this.auth.hasRole('ADMIN')) return all;
-    return all.filter((s) => s.enseignantId === this.currentUserId);
+    const scoped = this.auth.hasRole('DIRECTEUR') || this.auth.hasRole('ADMIN')
+      ? all
+      : all.filter((s) => s.enseignantId === this.currentUserId);
+    return scoped.filter((s) => this.isEvaluationSection(s));
   });
 
   /** Élèves de la section sélectionnée. */
   elevesSection = computed(() => {
     const sid = this.selectedSection();
     if (!sid) return [];
-    return this.eleves().filter((e) => e.sectionId === sid);
+    return this.eleves()
+      .filter((e) => e.sectionId === sid)
+      .sort((a, b) => this.compareEleves(a, b));
+  });
+
+  /** Homonymes stricts prénom + nom dans la classe courante. */
+  homonymeKeys = computed(() => {
+    const counts = new Map<string, number>();
+    for (const e of this.elevesSection()) {
+      const key = this.eleveIdentityKey(e);
+      counts.set(key, (counts.get(key) ?? 0) + 1);
+    }
+    return new Set(
+      Array.from(counts.entries())
+        .filter(([, count]) => count > 1)
+        .map(([key]) => key),
+    );
   });
 
   /** Évaluations regroupées par matière pour la section + trimestre courant. */
@@ -142,10 +165,16 @@ export class EvaluationsComponent implements OnInit {
           const first = this.visibleSections()[0];
           if (first && !this.selectedSection()) {
             this.selectedSection.set(first._id);
+            this.loadMatieresForSection(first._id);
           }
         },
         error: () => this.error.set('Impossible de charger sections et élèves.'),
       });
+  }
+
+  private isEvaluationSection(section: Section): boolean {
+    const cycle = NIVEAU_TO_CYCLE[section.niveau];
+    return cycle === 'primaire' || cycle === 'college' || cycle === 'lycee';
   }
 
   onSectionChange(sid: string): void {
@@ -296,5 +325,52 @@ export class EvaluationsComponent implements OnInit {
   eleveLabel(eleveId: string): string {
     const e = this.eleves().find((x) => x._id === eleveId);
     return e ? `${e.prenom} ${e.nom}` : eleveId;
+  }
+
+  eleveInitiales(e: Eleve): string {
+    return [e.prenom, e.nom]
+      .filter(Boolean)
+      .map((part) => part.trim().charAt(0))
+      .join('')
+      .slice(0, 2)
+      .toUpperCase();
+  }
+
+  genreClasse(e: Eleve): 'fille' | 'garcon' {
+    return e.genre === 'Fille' ? 'fille' : 'garcon';
+  }
+
+  isHomonyme(e: Eleve): boolean {
+    return this.homonymeKeys().has(this.eleveIdentityKey(e));
+  }
+
+  homonymeDetail(e: Eleve): string {
+    return `Né(e) le ${this.formatDateNaissance(e.dateNaissance)} · Code #${this.eleveCodeCourt(e)}`;
+  }
+
+  private compareEleves(a: Eleve, b: Eleve): number {
+    const label = this.alphaSorter.compare(`${a.prenom} ${a.nom}`, `${b.prenom} ${b.nom}`);
+    if (label !== 0) return label;
+    const naissance = this.alphaSorter.compare(a.dateNaissance, b.dateNaissance);
+    if (naissance !== 0) return naissance;
+    return this.alphaSorter.compare(this.eleveCodeCourt(a), this.eleveCodeCourt(b));
+  }
+
+  private eleveIdentityKey(e: Eleve): string {
+    return `${e.prenom.trim()} ${e.nom.trim()}`
+      .normalize('NFD')
+      .replace(/\p{Diacritic}/gu, '')
+      .toLowerCase()
+      .replace(/\s+/g, ' ');
+  }
+
+  private formatDateNaissance(date: string): string {
+    const d = new Date(date);
+    if (Number.isNaN(d.getTime())) return 'date inconnue';
+    return this.dateFormatter.format(d);
+  }
+
+  private eleveCodeCourt(e: Eleve): string {
+    return e._id.slice(-6).toUpperCase();
   }
 }

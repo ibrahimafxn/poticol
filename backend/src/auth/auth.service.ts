@@ -3,6 +3,7 @@ import {
   UnauthorizedException,
   BadRequestException,
   ConflictException,
+  ForbiddenException,
 } from '@nestjs/common';
 import { InjectModel } from '@nestjs/mongoose';
 import { Model } from 'mongoose';
@@ -18,10 +19,13 @@ import { MfaVerifyDto } from './dto/mfa-verify.dto';
 import { RegisterDto } from './dto/register.dto';
 import { TokenBlocklistService } from './token-blocklist.service';
 import { MFA_REQUIRED_ROLES } from './guards/mfa.guard';
+import { Role } from '../common/enums/roles.enum';
 
 const SALT_ROUNDS = 12;
 const REFRESH_EXPIRES = '7d';
 const REFRESH_EXPIRES_SECONDS = 7 * 24 * 60 * 60;
+const INSTITUTIONAL_ROLES = [Role.SUPER_ADMIN, Role.SUPERVISEUR_MENA, Role.SUPERVISEUR_DRENA, Role.SUPERVISEUR_IEPP];
+const SCHOOL_STAFF_ROLES = [Role.DIRECTEUR, Role.ADMIN, Role.ENSEIGNANT, Role.ATSEM];
 
 @Injectable()
 export class AuthService {
@@ -63,6 +67,7 @@ export class AuthService {
     const valid = await compare(dto.password, user.passwordHash);
     if (!valid) throw new UnauthorizedException('Identifiants invalides');
 
+    this.assertLoginPortal(user, dto);
     return this.issueTokens(user);
   }
 
@@ -225,6 +230,52 @@ export class AuthService {
     });
 
     return { access_token, refresh_token, expires_in: 28_800 }; // 8h en secondes
+  }
+
+  private assertLoginPortal(user: UserDocument, dto: LoginDto): void {
+    if (!dto.portal) return;
+
+    const roles = user.roles ?? [];
+    const isInstitutional = roles.some((role) => INSTITUTIONAL_ROLES.includes(role as Role));
+
+    if (dto.portal === 'ministere') {
+      if (!isInstitutional) {
+        throw new ForbiddenException('Ce compte appartient à un établissement. Utilisez le portail école dédié.');
+      }
+      return;
+    }
+
+    if (!dto.schoolId) {
+      throw new BadRequestException('École manquante pour le portail établissement.');
+    }
+
+    if (isInstitutional) {
+      throw new ForbiddenException('Ce compte utilise le portail ministère / supervision.');
+    }
+
+    if (!user.ecoleId || user.ecoleId.toString() !== dto.schoolId) {
+      throw new ForbiddenException('Ce compte n’appartient pas à cette école.');
+    }
+
+    this.assertSchoolLoginAudience(roles, dto);
+  }
+
+  private assertSchoolLoginAudience(roles: string[], dto: LoginDto): void {
+    if (!dto.audience) return;
+
+    const isParent = roles.includes(Role.PARENT);
+    const isSchoolStaff = roles.some((role) => SCHOOL_STAFF_ROLES.includes(role as Role));
+
+    if (dto.audience === 'family') {
+      if (isSchoolStaff || !isParent) {
+        throw new ForbiddenException('Ce compte doit se connecter depuis l’espace équipe école.');
+      }
+      return;
+    }
+
+    if (isParent || !isSchoolStaff) {
+      throw new ForbiddenException('Ce compte doit se connecter depuis l’espace parents et élèves.');
+    }
   }
 
   /** Exposé pour les tests : durée de validité d'un refresh en secondes. */

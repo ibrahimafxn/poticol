@@ -15,6 +15,7 @@ import { TenantGuard } from '../auth/guards/tenant.guard';
 import { Roles } from '../auth/decorators/roles.decorator';
 import { CurrentEcole } from '../auth/decorators/current-ecole.decorator';
 import { Role } from '../common/enums/roles.enum';
+import { ParseObjectIdPipe } from '../common/pipes/parse-object-id.pipe';
 import type { AuthRequest } from '../auth/interfaces/auth-request.interface';
 
 @Controller('api/v1/evaluations')
@@ -34,7 +35,10 @@ export class EvaluationsController {
     @CurrentEcole() ecoleId: string,
     @Request() req: AuthRequest,
   ) {
-    return this.evalService.create(ecoleId, req.user.userId, dto);
+    return this.evalService.create(ecoleId, {
+      userId: req.user.userId,
+      roles: req.user.roles,
+    }, dto);
   }
 
   /** PUT /:id — Corriger une note (ENSEIGNANT, DIRECTEUR, ADMIN) */
@@ -42,18 +46,22 @@ export class EvaluationsController {
   @Roles(Role.ENSEIGNANT, Role.DIRECTEUR, Role.ADMIN)
   @HttpCode(HttpStatus.OK)
   update(
-    @Param('id') id: string,
+    @Param('id', ParseObjectIdPipe) id: string,
     @Body() dto: UpdateEvaluationDto,
     @CurrentEcole() ecoleId: string,
+    @Request() req: AuthRequest,
   ) {
-    return this.evalService.update(id, ecoleId, dto);
+    return this.evalService.update(id, ecoleId, {
+      userId: req.user.userId,
+      roles: req.user.roles,
+    }, dto);
   }
 
   /** DELETE /:id (DIRECTEUR, ADMIN seulement — audit) */
   @Delete(':id')
   @Roles(Role.DIRECTEUR, Role.ADMIN)
   @HttpCode(HttpStatus.OK)
-  remove(@Param('id') id: string, @CurrentEcole() ecoleId: string) {
+  remove(@Param('id', ParseObjectIdPipe) id: string, @CurrentEcole() ecoleId: string) {
     return this.evalService.remove(id, ecoleId);
   }
 
@@ -61,52 +69,64 @@ export class EvaluationsController {
   @Get('eleve/:eleveId')
   @Roles(Role.PARENT, Role.ENSEIGNANT, Role.DIRECTEUR, Role.ADMIN)
   findByEleve(
-    @Param('eleveId') eleveId: string,
+    @Param('eleveId', ParseObjectIdPipe) eleveId: string,
     @CurrentEcole() ecoleId: string,
     @Request() req: AuthRequest,
     @Query('anneeScol') anneeScol: string,
     @Query('trimestre') trimestre?: Trimestre,
   ) {
-    const isParent = req.user.roles.includes(Role.PARENT);
-    return this.evalService.findByEleve(
-      eleveId, ecoleId, anneeScol, trimestre, isParent ? req.user.userId : undefined,
-    );
+    return this.evalService.findByEleve(eleveId, ecoleId, anneeScol, trimestre, {
+      userId: req.user.userId,
+      roles: req.user.roles,
+    });
   }
 
   /** GET /bulletin/:eleveId — Bulletin trimestriel d'un élève */
   @Get('bulletin/:eleveId')
   @Roles(Role.PARENT, Role.ENSEIGNANT, Role.DIRECTEUR, Role.ADMIN)
   getBulletin(
-    @Param('eleveId') eleveId: string,
+    @Param('eleveId', ParseObjectIdPipe) eleveId: string,
     @CurrentEcole() ecoleId: string,
     @Request() req: AuthRequest,
     @Query('anneeScol') anneeScol: string,
     @Query('trimestre') trimestre: Trimestre,
   ) {
-    const isParent = req.user.roles.includes(Role.PARENT);
-    return this.evalService.getBulletinTrimestre(
-      eleveId, ecoleId, anneeScol, trimestre, true, isParent ? req.user.userId : undefined,
-    );
+    return this.evalService.getBulletinTrimestre(eleveId, ecoleId, anneeScol, trimestre, true, {
+      userId: req.user.userId,
+      roles: req.user.roles,
+    });
   }
 
   /**
    * GET /bulletin/:eleveId/pdf — Génère le bulletin trimestriel au format
    * PDF officiel (style République de Côte d'Ivoire, conforme DECO).
-   * Accessible aux parents (uniquement pour leur enfant) et au personnel école.
+   * Accessible aux parents (uniquement pour leur enfant) et au personnel école
+   * (enseignant : uniquement les élèves de ses sections).
    */
   @Get('bulletin/:eleveId/pdf')
   @Roles(Role.PARENT, Role.ENSEIGNANT, Role.DIRECTEUR, Role.ADMIN)
   async getBulletinPdf(
-    @Param('eleveId') eleveId: string,
+    @Param('eleveId', ParseObjectIdPipe) eleveId: string,
     @CurrentEcole() ecoleId: string,
     @Request() req: AuthRequest,
     @Query('anneeScol') anneeScol: string,
     @Query('trimestre') trimestre: Trimestre,
     @Res() res: Response,
   ): Promise<void> {
-    const isParent = req.user.roles.includes(Role.PARENT);
+    // Contrôle de périmètre (école / parent / section) avant génération.
+    await this.evalService.assertAccesEleve(eleveId, ecoleId, {
+      userId: req.user.userId,
+      roles: req.user.roles,
+    });
     const pdf = await this.bulletinPdf.generateBulletinPdf(
-      eleveId, ecoleId, anneeScol, trimestre, isParent ? req.user.userId : undefined,
+      eleveId,
+      ecoleId,
+      anneeScol,
+      trimestre,
+      {
+        userId: req.user.userId,
+        roles: req.user.roles,
+      },
     );
     const filename = `bulletin-${trimestre}-${anneeScol}-${eleveId}.pdf`;
     res.setHeader('Content-Type', 'application/pdf');
@@ -119,11 +139,15 @@ export class EvaluationsController {
   @Get('classement/:sectionId')
   @Roles(Role.ENSEIGNANT, Role.DIRECTEUR, Role.ADMIN)
   classement(
-    @Param('sectionId') sectionId: string,
+    @Param('sectionId', ParseObjectIdPipe) sectionId: string,
     @CurrentEcole() ecoleId: string,
+    @Request() req: AuthRequest,
     @Query('anneeScol') anneeScol: string,
     @Query('trimestre') trimestre: Trimestre,
   ) {
-    return this.evalService.classementSection(sectionId, ecoleId, anneeScol, trimestre);
+    return this.evalService.classementSection(sectionId, ecoleId, anneeScol, trimestre, {
+      userId: req.user.userId,
+      roles: req.user.roles,
+    });
   }
 }

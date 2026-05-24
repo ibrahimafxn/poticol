@@ -15,7 +15,7 @@
         [placeholder]="ts.t('referentiel.rechercherCompetence')" />
     </div>
     <div class="referentiel-filter">
-      @for (n of niveaux; track n) {
+      @for (n of niveaux(); track n) {
         <button class="btn-niveau" [class.active]="filterNiveau() === n"
           (click)="onNiveauFilter(filterNiveau() === n ? '' : n)">{{ n }}</button>
       }
@@ -42,7 +42,7 @@
                 <input type="text" [value]="editLibelle()" (input)="editLibelle.set($any($event.target).value)" [placeholder]="ts.t('referentiel.libelle')" />
                 <select [value]="editDomaine()" (change)="editDomaine.set($any($event.target).value)">
                   <option value="">{{ ts.t('referentiel.domaine') }}</option>
-                  @for (d of domaines; track d.value) {
+                  @for (d of domaines(); track d.value) {
                     <option [value]="d.value">{{ d.label }}</option>
                   }
                 </select>
@@ -128,7 +128,7 @@
         <div class="form-group">
           <label>{{ ts.t('referentiel.niveauLabel') }}</label>
           <select [value]="newNiveau()" (change)="newNiveau.set($any($event.target).value)">
-            @for (n of niveaux; track n) {
+            @for (n of niveaux(); track n) {
               <option [value]="n">{{ n }}</option>
             }
           </select>
@@ -137,7 +137,7 @@
           <label>{{ ts.t('referentiel.domaineLabel') }} <span class="required-star">*</span></label>
           <select [value]="newDomaine()" (change)="newDomaine.set($any($event.target).value)">
             <option value="">{{ ts.t('referentiel.choisirDomaine') }}</option>
-            @for (d of domaines; track d.value) {
+            @for (d of domaines(); track d.value) {
               <option [value]="d.value">{{ d.label }}</option>
             }
           </select>

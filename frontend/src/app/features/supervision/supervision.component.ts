@@ -3,6 +3,7 @@ import { CommonModule } from '@angular/common';
 import { RouterLink } from '@angular/router';
 import { finalize, forkJoin } from 'rxjs';
 import { AdminApiService, AdminDashboard, SupervisionSchool } from '../../core/services/admin-api.service';
+import { SchoolsApiService } from '../../core/services/schools-api.service';
 
 type SupervisionTab = 'multi-ecoles' | 'inspection' | 'drena';
 type SchoolFilter = 'all' | 'active' | 'trial' | 'suspended';
@@ -31,6 +32,7 @@ interface ZoneAggregate {
 })
 export class SupervisionComponent implements OnInit {
   private adminApi = inject(AdminApiService);
+  private schoolsApi = inject(SchoolsApiService);
 
   readonly activeTab = signal<SupervisionTab>('multi-ecoles');
   readonly schoolFilter = signal<SchoolFilter>('all');
@@ -40,6 +42,7 @@ export class SupervisionComponent implements OnInit {
   readonly schools = signal<SupervisionSchool[]>([]);
   readonly loading = signal(false);
   readonly actionLoadingId = signal<string | null>(null);
+  readonly brandingLoadingId = signal<string | null>(null);
   readonly error = signal<string | null>(null);
   readonly success = signal<string | null>(null);
 
@@ -215,6 +218,45 @@ export class SupervisionComponent implements OnInit {
       });
   }
 
+  uploadSchoolLogo(school: SupervisionSchool, event: Event): void {
+    this.uploadSchoolBranding(school, event, 'logo');
+  }
+
+  uploadSchoolLoginVisual(school: SupervisionSchool, event: Event): void {
+    this.uploadSchoolBranding(school, event, 'login-visual');
+  }
+
+  private uploadSchoolBranding(school: SupervisionSchool, event: Event, kind: 'logo' | 'login-visual'): void {
+    const input = event.target as HTMLInputElement | null;
+    const file = input?.files?.[0];
+    if (!file) return;
+
+    this.brandingLoadingId.set(`${school._id}:${kind}`);
+    this.success.set(null);
+    this.error.set(null);
+
+    const request = kind === 'logo'
+      ? this.schoolsApi.uploadSchoolLogo(school._id, file)
+      : this.schoolsApi.uploadSchoolLoginVisual(school._id, file);
+
+    request
+      .pipe(finalize(() => {
+        this.brandingLoadingId.set(null);
+        if (input) input.value = '';
+      }))
+      .subscribe({
+        next: ({ school: updated }) => {
+          this.schools.update((list) =>
+            list.map((item) => (item._id === school._id ? { ...item, ...updated } : item)),
+          );
+          this.success.set(kind === 'logo'
+            ? `Logo mis à jour: ${school.nom}`
+            : `Visuel login mis à jour: ${school.nom}`);
+        },
+        error: () => this.error.set(`Impossible de mettre à jour le branding de ${school.nom}.`),
+      });
+  }
+
   schoolStatusLabel(status: string): string {
     const labels: Record<string, string> = {
       active: 'Actif',
@@ -237,6 +279,7 @@ export class SupervisionComponent implements OnInit {
     const labels: Record<string, string> = {
       prescolaire: 'Préscolaire',
       maternelle: 'Maternelle',
+      maternelle_primaire: 'Maternelle + primaire',
       primaire: 'Primaire',
       college: 'Collège',
       lycee: 'Lycée',
@@ -253,5 +296,9 @@ export class SupervisionComponent implements OnInit {
 
   isBusy(id: string): boolean {
     return this.actionLoadingId() === id;
+  }
+
+  isBrandingBusy(schoolId: string, kind: 'logo' | 'login-visual'): boolean {
+    return this.brandingLoadingId() === `${schoolId}:${kind}`;
   }
 }

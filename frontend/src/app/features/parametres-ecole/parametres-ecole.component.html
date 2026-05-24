@@ -144,5 +144,40 @@
         </button>
       </div>
     </section>
+
+    <section class="card">
+      <h2>Branding du portail école</h2>
+      <p class="hint">Ces visuels seront utilisés sur la page de connexion SaaS de votre établissement. Le portail ministère reste séparé.</p>
+
+      <div class="branding-grid">
+        <div class="branding-card">
+          <span class="branding-label">Logo école</span>
+          @if (e.logoUrl) {
+            <img class="branding-logo-preview" [src]="e.logoUrl" [alt]="e.nom" />
+          } @else {
+            <div class="branding-logo-placeholder">Aucun logo</div>
+          }
+          <label class="branding-upload">
+            <input type="file" accept="image/jpeg,image/png,image/webp" (change)="uploadLogo($event)" />
+            <span>{{ logoUploading() ? 'Téléversement…' : 'Choisir un logo' }}</span>
+          </label>
+        </div>
+
+        <div class="branding-card branding-card--visual">
+          <span class="branding-label">Visuel marketing login</span>
+          @if (e.loginMarketingUrl) {
+            <img class="branding-hero-preview" [src]="e.loginMarketingUrl" [alt]="'Visuel ' + e.nom" />
+          } @else {
+            <div class="branding-hero-preview branding-hero-preview--placeholder">
+              <img src="assets/images/login-school-marketing.jpg" alt="Visuel marketing par défaut" />
+            </div>
+          }
+          <label class="branding-upload">
+            <input type="file" accept="image/jpeg,image/png,image/webp" (change)="uploadLoginVisual($event)" />
+            <span>{{ visualUploading() ? 'Téléversement…' : 'Choisir un visuel login' }}</span>
+          </label>
+        </div>
+      </div>
+    </section>
   }
 </div>

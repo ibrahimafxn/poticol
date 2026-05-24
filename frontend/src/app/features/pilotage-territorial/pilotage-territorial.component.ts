@@ -10,6 +10,7 @@ import { AuthService } from '../../core/auth/auth.service';
 
 const CYCLE_LABEL: Record<string, string> = {
   maternelle: 'Préscolaire / Maternelle',
+  maternelle_primaire: 'Maternelle + primaire',
   primaire:   'Primaire',
   college:    'Collège',
   lycee:      'Lycée',
@@ -27,6 +28,19 @@ export class PilotageTerritorialComponent implements OnInit {
   readonly auth = inject(AuthService);
 
   readonly cycleLabel = CYCLE_LABEL;
+
+  typeEtablissementLabel(type: string): string {
+    const labels: Record<string, string> = {
+      prescolaire: 'Préscolaire',
+      maternelle: 'Maternelle',
+      maternelle_primaire: 'Maternelle + primaire',
+      primaire: 'Primaire',
+      college: 'Collège',
+      lycee: 'Lycée',
+      mixte: 'Mixte',
+    };
+    return labels[type] ?? type;
+  }
 
   readonly isAdmin = computed(() => this.auth.hasRole('ADMIN'));
   readonly isIepp  = computed(() => this.auth.hasRole('SUPERVISEUR_IEPP'));

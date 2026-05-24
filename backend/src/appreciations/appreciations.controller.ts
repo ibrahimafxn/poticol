@@ -6,15 +6,14 @@ import {
 import { AppreciationsService } from './appreciations.service';
 import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
 import { RolesGuard } from '../auth/guards/roles.guard';
+import { TenantGuard } from '../auth/guards/tenant.guard';
 import { Roles } from '../auth/decorators/roles.decorator';
+import { CurrentEcole } from '../auth/decorators/current-ecole.decorator';
 import { Role } from '../common/enums/roles.enum';
-
-interface AuthRequest {
-  user: { userId: string; roles?: string[] };
-}
+import type { AuthRequest } from '../auth/interfaces/auth-request.interface';
 
 @Controller('api/v1/appreciations')
-@UseGuards(JwtAuthGuard, RolesGuard)
+@UseGuards(JwtAuthGuard, RolesGuard, TenantGuard)
 export class AppreciationsController {
   constructor(private readonly svc: AppreciationsService) {}
 
@@ -22,26 +21,31 @@ export class AppreciationsController {
   @Roles(Role.ENSEIGNANT, Role.ATSEM, Role.DIRECTEUR, Role.ADMIN, Role.PARENT)
   findByEleve(
     @Param('eleveId') eleveId: string,
+    @CurrentEcole() ecoleId: string,
+    @Request() req: AuthRequest,
     @Query('periode') periode?: string,
   ) {
-    return this.svc.findByEleve(eleveId, periode);
+    return this.svc.findByEleve(eleveId, ecoleId, req.user, periode);
   }
 
   @Post()
   @Roles(Role.ENSEIGNANT, Role.ATSEM, Role.DIRECTEUR, Role.ADMIN)
   @HttpCode(HttpStatus.OK)
   upsert(
-    @Body() dto: { eleveId: string; ecoleId: string; periode: string; texte: string },
+    @Body() dto: { eleveId: string; periode: string; texte: string },
+    @CurrentEcole() ecoleId: string,
     @Request() req: AuthRequest,
   ) {
-    return this.svc.upsert(dto.eleveId, dto.ecoleId, dto.periode, dto.texte, req.user.userId);
+    return this.svc.upsert(dto.eleveId, ecoleId, dto.periode, dto.texte, req.user);
   }
 
   @Delete(':id')
   @Roles(Role.ENSEIGNANT, Role.DIRECTEUR, Role.ADMIN)
-  remove(@Param('id') id: string, @Request() req: AuthRequest) {
-    const isAdmin =
-      req.user.roles?.includes('ADMIN') || req.user.roles?.includes('DIRECTEUR') ? true : false;
-    return this.svc.remove(id, req.user.userId, isAdmin);
+  remove(
+    @Param('id') id: string,
+    @CurrentEcole() ecoleId: string,
+    @Request() req: AuthRequest,
+  ) {
+    return this.svc.remove(id, ecoleId, req.user);
   }
 }

@@ -17,11 +17,12 @@ import { TenantGuard } from '../auth/guards/tenant.guard';
 import { Roles } from '../auth/decorators/roles.decorator';
 import { CurrentEcole } from '../auth/decorators/current-ecole.decorator';
 import { Role } from '../common/enums/roles.enum';
+import { ParseObjectIdPipe } from '../common/pipes/parse-object-id.pipe';
 import { LogsService } from '../logs/logs.service';
 import { ActionLog } from '../logs/journal-acces.schema';
 
 interface AuthRequest {
-  user: { userId: string; email?: string; ecoleId?: string };
+  user: { userId: string; email?: string; ecoleId?: string; roles: string[] };
   ip: string;
   headers: Record<string, string>;
 }
@@ -40,11 +41,14 @@ export class SanteController {
   @Get()
   @Roles(Role.DIRECTEUR, Role.ENSEIGNANT, Role.ADMIN)
   async getSante(
-    @Param('id') id: string,
+    @Param('id', ParseObjectIdPipe) id: string,
     @CurrentEcole() ecoleId: string,
     @Request() req: AuthRequest,
   ) {
-    const result = await this.santeService.getSante(id, ecoleId);
+    const result = await this.santeService.getSante(id, ecoleId, {
+      userId: req.user.userId,
+      roles: req.user.roles,
+    });
     this.logsService.log(ActionLog.ACCESS_SANTE, `eleve:${id}`, {
       userId:    req.user.userId,
       userEmail: req.user.email,
@@ -62,7 +66,7 @@ export class SanteController {
   @Roles(Role.DIRECTEUR, Role.ADMIN)
   @HttpCode(HttpStatus.OK)
   async updateSante(
-    @Param('id') id: string,
+    @Param('id', ParseObjectIdPipe) id: string,
     @Body() dto: UpdateSanteDto,
     @CurrentEcole() ecoleId: string,
     @Request() req: AuthRequest,

@@ -1,0 +1,319 @@
+<div class="school-detail-page">
+  <header class="np-appbar">
+    <div class="np-appbar__row">
+      <a routerLink="/supervision" class="np-appbar__back">Retour</a>
+      <h1 class="np-appbar__title">Établissement</h1>
+      <span class="np-appbar__spacer" aria-hidden="true"></span>
+    </div>
+  </header>
+
+  <header class="detail-hero">
+    <div class="detail-hero__main">
+      <p class="kicker">Fiche établissement</p>
+      @if (school(); as school) {
+        <div class="hero-brand">
+          @if (school.logoUrl) {
+            <img class="hero-logo" [src]="school.logoUrl" [alt]="school.nom" />
+          } @else {
+            <div class="hero-logo hero-logo--empty">Doniso</div>
+          }
+          <div>
+            <h1>{{ school.nom }}</h1>
+            <p class="hero-meta">{{ school.ville }} · {{ typeLabel(school.typeEtablissement) }} · {{ managementLabel(school.typeGestion) }}</p>
+          </div>
+        </div>
+      }
+      <p class="hero-subtitle">
+        Modification des informations administratives, consultation des KPI pédagogiques et financiers, puis lecture du journal CRUD de l'établissement.
+      </p>
+    </div>
+
+    <div class="detail-hero__side">
+      <div class="school-year">
+        <span>Année scolaire</span>
+        <select [value]="anneeScol()" (change)="onSchoolYearChange(($any($event.target)).value)">
+          @for (year of schoolYears; track year) {
+            <option [value]="year">{{ year }}</option>
+          }
+        </select>
+      </div>
+      @if (school(); as school) {
+        <div class="status-chip" [class]="statusClass(school.statut)">{{ statusLabel(school.statut) }}</div>
+      }
+      <div class="hero-actions">
+        <button type="button" class="btn-soft" (click)="activateSchool()" [disabled]="actionLoading() || !school()">
+          Activer
+        </button>
+        <button type="button" class="btn-soft btn-soft--danger" (click)="suspendSchool()" [disabled]="actionLoading() || !school()">
+          Suspendre
+        </button>
+      </div>
+    </div>
+  </header>
+
+  @if (error()) {
+    <div class="banner banner--error">{{ error() }}</div>
+  }
+  @if (success()) {
+    <div class="banner banner--success">{{ success() }}</div>
+  }
+
+  @if (loading()) {
+    <section class="panel">
+      <p class="empty">Chargement de la fiche établissement…</p>
+    </section>
+  }
+
+  @if (!loading() && school(); as school) {
+    <section class="summary-grid">
+      <article class="panel">
+        <div class="panel-header">
+          <div>
+            <p class="panel-label">Identité</p>
+            <h2>Informations de base</h2>
+          </div>
+        </div>
+
+        <div class="identity-grid">
+          <div>
+            <span>Statut</span>
+            <strong>{{ statusLabel(school.statut) }}</strong>
+          </div>
+          <div>
+            <span>Email admin</span>
+            <strong>{{ school.adminEmail }}</strong>
+          </div>
+          <div>
+            <span>Téléphone</span>
+            <strong>{{ school.telephone || 'Non renseigné' }}</strong>
+          </div>
+          <div>
+            <span>Ville</span>
+            <strong>{{ school.ville }}</strong>
+          </div>
+          <div>
+            <span>Agrément</span>
+            <strong>{{ school.numeroAgrement || 'Non renseigné' }}</strong>
+          </div>
+          <div>
+            <span>Code IEPP</span>
+            <strong>{{ school.codeIepp || 'Non renseigné' }}</strong>
+          </div>
+        </div>
+
+        <div class="address-box">
+          <span>Adresse</span>
+          <p>{{ school.adresse || 'Adresse non renseignée' }}</p>
+        </div>
+      </article>
+
+      <article class="panel">
+        <div class="panel-header">
+          <div>
+            <p class="panel-label">KPI</p>
+            <h2>Performance et solvabilité</h2>
+          </div>
+          @if (kpis(); as kpis) {
+            <span class="sub-chip">{{ kpis.anneeScol }}</span>
+          }
+        </div>
+
+        @if (kpis(); as kpis) {
+          <div class="kpi-grid">
+            <div class="kpi-box">
+              <span class="kpi-value">{{ kpis.performance.moyenneAcademique === null ? '—' : kpis.performance.moyenneAcademique.toFixed(2) }}</span>
+              <span class="kpi-label">Moyenne académique</span>
+            </div>
+            <div class="kpi-box">
+              <span class="kpi-value">{{ formatPercentage(kpis.performance.tauxReussite) }}</span>
+              <span class="kpi-label">Taux de réussite</span>
+            </div>
+            <div class="kpi-box">
+              <span class="kpi-value">{{ formatPercentage(kpis.solvabilite.tauxRecouvrement) }}</span>
+              <span class="kpi-label">Taux de recouvrement</span>
+            </div>
+            <div class="kpi-box">
+              <span class="kpi-value">{{ formatFcfa(kpis.solvabilite.resteDu) }}</span>
+              <span class="kpi-label">Reste dû</span>
+            </div>
+          </div>
+
+          <div class="finance-grid">
+            <div>
+              <span>Total dû</span>
+              <strong>{{ formatFcfa(kpis.solvabilite.totalDu) }}</strong>
+            </div>
+            <div>
+              <span>Total encaissé</span>
+              <strong>{{ formatFcfa(kpis.solvabilite.totalEncaisse) }}</strong>
+            </div>
+            <div>
+              <span>Impayés</span>
+              <strong>{{ kpis.solvabilite.impayes }}</strong>
+            </div>
+            <div>
+              <span>Partiels</span>
+              <strong>{{ kpis.solvabilite.partiels }}</strong>
+            </div>
+          </div>
+        } @else {
+          <p class="empty">Aucun KPI disponible pour la période sélectionnée.</p>
+        }
+      </article>
+    </section>
+
+    <section class="summary-grid">
+      <article class="panel">
+        <div class="panel-header">
+          <div>
+            <p class="panel-label">Édition</p>
+            <h2>Modifier l’établissement</h2>
+          </div>
+          <button type="button" class="btn-primary" (click)="saveSchool()" [disabled]="saving()">
+            {{ saving() ? 'Enregistrement…' : 'Enregistrer' }}
+          </button>
+        </div>
+
+        <form class="edit-form" (ngSubmit)="saveSchool()">
+          <label>
+            <span>Nom</span>
+            <input type="text" name="nom" [ngModel]="draft().nom" (ngModelChange)="updateDraft('nom', $event)" />
+          </label>
+          <label>
+            <span>Ville</span>
+            <input type="text" name="ville" [ngModel]="draft().ville" (ngModelChange)="updateDraft('ville', $event)" />
+          </label>
+          <label>
+            <span>Téléphone</span>
+            <input type="text" name="telephone" [ngModel]="draft().telephone" (ngModelChange)="updateDraft('telephone', $event)" />
+          </label>
+          <label>
+            <span>Adresse</span>
+            <input type="text" name="adresse" [ngModel]="draft().adresse" (ngModelChange)="updateDraft('adresse', $event)" />
+          </label>
+          <label>
+            <span>Type d’établissement</span>
+            <select name="typeEtablissement" [ngModel]="draft().typeEtablissement" (ngModelChange)="updateDraft('typeEtablissement', $event)">
+              <option value="prescolaire">Préscolaire</option>
+              <option value="maternelle">Maternelle</option>
+              <option value="maternelle_primaire">Maternelle + primaire</option>
+              <option value="primaire">Primaire</option>
+              <option value="college">Collège</option>
+              <option value="lycee">Lycée</option>
+              <option value="mixte">Mixte</option>
+            </select>
+          </label>
+          <label>
+            <span>Type de gestion</span>
+            <select name="typeGestion" [ngModel]="draft().typeGestion" (ngModelChange)="updateDraft('typeGestion', $event)">
+              <option value="prive_laic">Privé laïc</option>
+              <option value="prive_catholique">Privé catholique</option>
+              <option value="prive_protestant">Privé protestant</option>
+              <option value="prive_musulman">Privé musulman</option>
+              <option value="public">Public</option>
+              <option value="communautaire">Communautaire</option>
+            </select>
+          </label>
+          <label>
+            <span>Numéro d’agrément</span>
+            <input type="text" name="numeroAgrement" [ngModel]="draft().numeroAgrement" (ngModelChange)="updateDraft('numeroAgrement', $event)" />
+          </label>
+          <label>
+            <span>Code IEPP</span>
+            <input type="text" name="codeIepp" [ngModel]="draft().codeIepp" (ngModelChange)="updateDraft('codeIepp', $event)" />
+          </label>
+          <label>
+            <span>Région DRENA</span>
+            <input type="text" name="regionDrena" [ngModel]="draft().regionDrena" (ngModelChange)="updateDraft('regionDrena', $event)" />
+          </label>
+        </form>
+      </article>
+
+      <article class="panel">
+        <div class="panel-header">
+          <div>
+            <p class="panel-label">Exploitation</p>
+            <h2>Effectifs &amp; utilisateurs</h2>
+          </div>
+        </div>
+
+        @if (kpis(); as kpis) {
+          <div class="kpi-grid kpi-grid--three">
+            <div class="kpi-box">
+              <span class="kpi-value">{{ kpis.effectifs.elevesActifs }}</span>
+              <span class="kpi-label">Élèves actifs</span>
+            </div>
+            <div class="kpi-box">
+              <span class="kpi-value">{{ kpis.effectifs.enseignants }}</span>
+              <span class="kpi-label">Enseignants</span>
+            </div>
+            <div class="kpi-box">
+              <span class="kpi-value">{{ kpis.effectifs.utilisateurs }}</span>
+              <span class="kpi-label">Utilisateurs</span>
+            </div>
+          </div>
+        }
+
+        <div class="status-box">
+          <span>Compte admin</span>
+          <strong>{{ school.adminCompteActif ? 'Actif' : 'Inactif' }}</strong>
+        </div>
+      </article>
+    </section>
+
+    <section class="panel panel--logs">
+      <div class="panel-header">
+        <div>
+          <p class="panel-label">Journal CRUD</p>
+          <h2>Dernières opérations de l’établissement</h2>
+        </div>
+        <div class="log-nav">
+          <button type="button" class="btn-soft" (click)="previousLogPage()" [disabled]="logPage() <= 1 || logLoading()">←</button>
+          <span>{{ logPage() }} / {{ logPages() || 1 }}</span>
+          <button type="button" class="btn-soft" (click)="nextLogPage()" [disabled]="logPage() >= logPages() || logLoading()">→</button>
+        </div>
+      </div>
+
+      @if (logLoading()) {
+        <p class="empty">Chargement des journaux…</p>
+      } @else if (logRows().length === 0) {
+        <p class="empty">Aucun journal trouvé pour cet établissement.</p>
+      } @else {
+        <div class="table-wrap">
+          <table class="logs-table">
+            <thead>
+              <tr>
+                <th>Date</th>
+                <th>Action</th>
+                <th>Ressource</th>
+                <th>Utilisateur</th>
+                <th>Détails</th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (log of logRows(); track log._id) {
+                <tr>
+                  <td>{{ log.timestamp | date:'short' }}</td>
+                  <td><span class="action-chip">{{ actionLabel(log.action) }}</span></td>
+                  <td>
+                    <strong>{{ log.ressource }}</strong>
+                    @if (log.resourceId) {
+                      <small>{{ log.resourceId }}</small>
+                    }
+                  </td>
+                  <td>
+                    <strong>{{ log.userEmail || '—' }}</strong>
+                    @if (log.ipAddress) {
+                      <small>{{ log.ipAddress }}</small>
+                    }
+                  </td>
+                  <td>{{ log.details || '—' }}</td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      }
+    </section>
+  }
+</div>

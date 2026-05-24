@@ -6,11 +6,12 @@ import { Router } from '@angular/router';
 import { of, throwError } from 'rxjs';
 import { LoginComponent } from './login.component';
 import { AuthService } from '../../../core/auth/auth.service';
+import { SchoolsApiService } from '../../../core/services/schools-api.service';
 
 describe('LoginComponent', () => {
   let authService: { login: jest.Mock; hasRole: jest.Mock };
   let router: Router;
-  let activatedRoute: { snapshot: { queryParamMap: { get: jest.Mock } } };
+  let activatedRoute: { snapshot: { queryParamMap: { get: jest.Mock }; paramMap: { get: jest.Mock } } };
 
   beforeEach(async () => {
     authService = {
@@ -22,6 +23,9 @@ describe('LoginComponent', () => {
         queryParamMap: {
           get: jest.fn().mockReturnValue(null),
         },
+        paramMap: {
+          get: jest.fn().mockReturnValue(null),
+        },
       },
     };
     await TestBed.configureTestingModule({
@@ -30,6 +34,7 @@ describe('LoginComponent', () => {
         provideRouter([{ path: 'eleves', component: LoginComponent }]),
         { provide: AuthService, useValue: authService },
         { provide: ActivatedRoute, useValue: activatedRoute },
+        { provide: SchoolsApiService, useValue: { getPublicLoginBranding: jest.fn().mockReturnValue(of(null)) } },
       ],
     }).compileComponents();
     router = TestBed.inject(Router);
@@ -48,6 +53,16 @@ describe('LoginComponent', () => {
 
     expect(comp.audience()).toBe('family');
     expect(comp.audienceIsFamily()).toBe(true);
+  });
+
+  it('active le mode login école via :schoolId', () => {
+    activatedRoute.snapshot.paramMap.get.mockReturnValue('school-1');
+
+    const fixture = TestBed.createComponent(LoginComponent);
+    const comp = fixture.componentInstance;
+
+    expect(comp.schoolId).toBe('school-1');
+    expect(comp.isSchoolLogin()).toBe(true);
   });
 
   it('onSubmit ne fait rien si email ou mot de passe vide', () => {
@@ -72,9 +87,47 @@ describe('LoginComponent', () => {
     comp.password.set('pass');
     comp.onSubmit();
 
-    expect(authService.login).toHaveBeenCalledWith('test@test.com', 'pass');
+    expect(authService.login).toHaveBeenCalledWith('test@test.com', 'pass', { portal: 'ministere' });
     await fixture.whenStable();
     expect(navigateSpy).toHaveBeenCalledWith(['/eleves']);
+  });
+
+  it('onSubmit envoie le contexte équipe école sur le portail école', () => {
+    activatedRoute.snapshot.paramMap.get.mockReturnValue('school-1');
+    authService.login.mockReturnValue(of({}));
+
+    const fixture = TestBed.createComponent(LoginComponent);
+    const comp = fixture.componentInstance;
+
+    comp.email.set('direction@test.com');
+    comp.password.set('pass');
+    comp.setAudience('institution');
+    comp.onSubmit();
+
+    expect(authService.login).toHaveBeenCalledWith('direction@test.com', 'pass', {
+      portal: 'ecole',
+      schoolId: 'school-1',
+      audience: 'institution',
+    });
+  });
+
+  it('onSubmit envoie le contexte famille sur le portail école', () => {
+    activatedRoute.snapshot.paramMap.get.mockReturnValue('school-1');
+    authService.login.mockReturnValue(of({}));
+
+    const fixture = TestBed.createComponent(LoginComponent);
+    const comp = fixture.componentInstance;
+
+    comp.email.set('parent@test.com');
+    comp.password.set('pass');
+    comp.setAudience('family');
+    comp.onSubmit();
+
+    expect(authService.login).toHaveBeenCalledWith('parent@test.com', 'pass', {
+      portal: 'ecole',
+      schoolId: 'school-1',
+      audience: 'family',
+    });
   });
 
   it('onSubmit affiche une erreur en cas d\'échec', () => {

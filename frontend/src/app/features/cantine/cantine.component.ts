@@ -1,0 +1,372 @@
+import { CommonModule } from '@angular/common';
+import { Component, OnInit, computed, inject, signal } from '@angular/core';
+import { FormsModule } from '@angular/forms';
+import { RouterLink } from '@angular/router';
+import { finalize } from 'rxjs';
+import { AuthService } from '../../core/auth/auth.service';
+import { ConfirmService } from '../../core/services/confirm.service';
+import {
+  ActionHistoriqueCantine,
+  CantineApiService,
+  CantineHistoriqueItem,
+  CantineMenu,
+  StatutCantineMenu,
+} from '../../core/services/cantine-api.service';
+import { currentSchoolYear, schoolYearBounds } from '../../shared/utils/school-year';
+import { smartFilter } from '../../shared/utils/smart-filter';
+
+type ViewTab = 'list' | 'editor' | 'history';
+
+interface TagDraft {
+  value: string;
+}
+
+interface CantineDraft {
+  date: string;
+  titre: string;
+  statut: StatutCantineMenu;
+  menuCantine: TagDraft[];
+  platPrincipal: string;
+  accompagnement: string;
+  dessert: string;
+  boisson: string;
+  allergenes: TagDraft[];
+  nutritionScore: string;
+  portions: string;
+  notes: string;
+}
+
+const STATUS_LABELS: Record<StatutCantineMenu, string> = {
+  brouillon: 'Brouillon',
+  publie: 'Publié',
+  archive: 'Archivé',
+};
+
+const STATUS_TONES: Record<StatutCantineMenu, string> = {
+  brouillon: 'draft',
+  publie: 'published',
+  archive: 'archived',
+};
+
+const ACTION_LABELS: Record<ActionHistoriqueCantine, string> = {
+  create: 'Création',
+  update: 'Modification',
+  delete: 'Archivage',
+  publish: 'Publication',
+  archive: 'Archivage',
+  restore: 'Restauration',
+};
+
+@Component({
+  selector: 'app-cantine',
+  standalone: true,
+  imports: [CommonModule, FormsModule],
+  templateUrl: './cantine.component.html',
+  styleUrls: ['./cantine.component.scss'],
+})
+export class CantineComponent implements OnInit {
+  private readonly api = inject(CantineApiService);
+  private readonly auth = inject(AuthService);
+  private readonly confirmSvc = inject(ConfirmService);
+
+  readonly ecoleId = this.auth.currentUser()?.ecoleId ?? '';
+  readonly today = new Date().toISOString().slice(0, 10);
+  readonly schoolYear = currentSchoolYear();
+  readonly bounds = schoolYearBounds(this.schoolYear);
+
+  readonly activeTab = signal<ViewTab>('list');
+  readonly menus = signal<CantineMenu[]>([]);
+  readonly history = signal<CantineHistoriqueItem[]>([]);
+  readonly loadingMenus = signal(false);
+  readonly loadingHistory = signal(false);
+  readonly saving = signal(false);
+  readonly error = signal<string | null>(null);
+  readonly success = signal<string | null>(null);
+  readonly search = signal('');
+  readonly filterStatut = signal<StatutCantineMenu | ''>('');
+  readonly historySearch = signal('');
+
+  readonly dateDebut = signal(this.bounds.dateDebut);
+  readonly dateFin = signal(this.today);
+  readonly editingId = signal<string | null>(null);
+  readonly draft = signal<CantineDraft>(this.emptyDraft());
+
+  readonly statusOptions = [
+    { value: '', label: 'Tous les statuts' },
+    { value: 'brouillon', label: STATUS_LABELS.brouillon },
+    { value: 'publie', label: STATUS_LABELS.publie },
+    { value: 'archive', label: STATUS_LABELS.archive },
+  ] as const;
+
+  readonly filteredMenus = computed(() => {
+    const source = this.filterStatut()
+      ? this.menus().filter((item) => item.statut === this.filterStatut())
+      : this.menus();
+    return smartFilter(source, this.search(), ['titre', 'date', 'platPrincipal', 'accompagnement', 'dessert', 'boisson', 'notes']);
+  });
+
+  readonly filteredHistory = computed(() =>
+    smartFilter(this.history(), this.historySearch(), ['titre', 'dateMenu', 'resume', 'auteurEmail', 'action']),
+  );
+
+  readonly stats = computed(() => {
+    const items = this.menus();
+    return {
+      total: items.length,
+      publies: items.filter((item) => item.statut === 'publie').length,
+      brouillons: items.filter((item) => item.statut === 'brouillon').length,
+      archives: items.filter((item) => item.statut === 'archive').length,
+      scores: items.reduce((sum, item) => sum + (item.nutritionScore ?? 0), 0),
+    };
+  });
+
+  ngOnInit(): void {
+    this.loadMenus();
+    this.loadHistory();
+  }
+
+  setTab(tab: ViewTab): void {
+    this.activeTab.set(tab);
+    if (tab === 'history' && !this.history().length) {
+      this.loadHistory();
+    }
+  }
+
+  loadMenus(): void {
+    this.loadingMenus.set(true);
+    this.error.set(null);
+    this.api.list({ dateDebut: this.bounds.dateDebut, dateFin: this.dateFin() || this.today })
+      .pipe(finalize(() => this.loadingMenus.set(false)))
+      .subscribe({
+        next: (items) => this.menus.set(items),
+        error: () => this.error.set('Impossible de charger la cantine.'),
+      });
+  }
+
+  loadHistory(): void {
+    this.loadingHistory.set(true);
+    this.api.history({ dateDebut: this.dateDebut(), dateFin: this.dateFin() || this.today, limit: 300 })
+      .pipe(finalize(() => this.loadingHistory.set(false)))
+      .subscribe({
+        next: (items) => this.history.set(items),
+        error: () => this.error.set("Impossible de charger l'historique cantine."),
+      });
+  }
+
+  applyRange(): void {
+    this.loadMenus();
+    this.loadHistory();
+  }
+
+  openCreate(): void {
+    this.editingId.set(null);
+    this.draft.set(this.emptyDraft());
+    this.error.set(null);
+    this.success.set(null);
+    this.activeTab.set('editor');
+  }
+
+  edit(menu: CantineMenu): void {
+    this.editingId.set(menu._id);
+    this.draft.set({
+      date: menu.date,
+      titre: menu.titre,
+      statut: menu.statut,
+      menuCantine: this.toDraftTags(menu.menuCantine),
+      platPrincipal: menu.platPrincipal ?? '',
+      accompagnement: menu.accompagnement ?? '',
+      dessert: menu.dessert ?? '',
+      boisson: menu.boisson ?? '',
+      allergenes: this.toDraftTags(menu.allergenes),
+      nutritionScore: String(menu.nutritionScore ?? 0),
+      portions: menu.portions == null ? '' : String(menu.portions),
+      notes: menu.notes ?? '',
+    });
+    this.error.set(null);
+    this.success.set(null);
+    this.activeTab.set('editor');
+  }
+
+  addMenuItem(): void {
+    this.draft.update((draft) => ({ ...draft, menuCantine: [...draft.menuCantine, { value: '' }] }));
+  }
+
+  removeMenuItem(index: number): void {
+    this.draft.update((draft) => ({ ...draft, menuCantine: draft.menuCantine.filter((_, i) => i !== index) }));
+  }
+
+  addAllergene(): void {
+    this.draft.update((draft) => ({ ...draft, allergenes: [...draft.allergenes, { value: '' }] }));
+  }
+
+  removeAllergene(index: number): void {
+    this.draft.update((draft) => ({ ...draft, allergenes: draft.allergenes.filter((_, i) => i !== index) }));
+  }
+
+  setMenuItem(index: number, value: string): void {
+    this.draft.update((draft) => ({
+      ...draft,
+      menuCantine: draft.menuCantine.map((item, i) => i === index ? { value } : item),
+    }));
+  }
+
+  setAllergene(index: number, value: string): void {
+    this.draft.update((draft) => ({
+      ...draft,
+      allergenes: draft.allergenes.map((item, i) => i === index ? { value } : item),
+    }));
+  }
+
+  async save(): Promise<void> {
+    if (this.saving()) return;
+    const draft = this.draft();
+    if (!draft.date || !draft.titre.trim()) {
+      this.error.set('La date et le titre sont obligatoires.');
+      return;
+    }
+    const isEdit = this.editingId() !== null;
+
+    this.saving.set(true);
+    this.error.set(null);
+    this.success.set(null);
+
+    const payload = {
+      date: draft.date,
+      titre: draft.titre.trim(),
+      statut: draft.statut,
+      menuCantine: this.normalizeTags(draft.menuCantine),
+      platPrincipal: this.cleanText(draft.platPrincipal),
+      accompagnement: this.cleanText(draft.accompagnement),
+      dessert: this.cleanText(draft.dessert),
+      boisson: this.cleanText(draft.boisson),
+      allergenes: this.normalizeTags(draft.allergenes),
+      nutritionScore: this.parseOptionalInt(draft.nutritionScore, 0, 100) ?? 0,
+      portions: this.parseOptionalInt(draft.portions, 1, 9999),
+      notes: this.cleanText(draft.notes),
+    };
+
+    const request = this.editingId()
+      ? this.api.update(this.editingId()!, payload)
+      : this.api.create(payload);
+
+    request.pipe(finalize(() => this.saving.set(false))).subscribe({
+      next: () => {
+        this.success.set(isEdit ? 'Menu mis à jour.' : 'Menu créé.');
+        this.activeTab.set('list');
+        this.editingId.set(null);
+        this.draft.set(this.emptyDraft());
+        this.loadMenus();
+        this.loadHistory();
+      },
+      error: (err) => {
+        this.error.set(err?.error?.message ?? 'Impossible d’enregistrer le menu.');
+      },
+    });
+  }
+
+  async remove(menu: CantineMenu): Promise<void> {
+    const ok = await this.confirmSvc.confirm({
+      title: 'Archiver le menu',
+      message: `Archiver le menu "${menu.titre}" du ${this.formatIsoDate(menu.date)} ?`,
+      confirmLabel: 'Archiver',
+      type: 'danger',
+    });
+    if (!ok) return;
+
+    this.api.remove(menu._id).subscribe({
+      next: () => {
+        this.success.set('Menu archivé.');
+        this.loadMenus();
+        this.loadHistory();
+      },
+      error: () => this.error.set('Impossible d’archiver le menu.'),
+    });
+  }
+
+  setStatut(menu: CantineMenu, statut: StatutCantineMenu): void {
+    this.api.update(menu._id, { statut }).subscribe({
+      next: () => {
+        this.success.set(`Statut mis à jour : ${STATUS_LABELS[statut]}.`);
+        this.loadMenus();
+        this.loadHistory();
+      },
+      error: () => this.error.set('Impossible de modifier le statut.'),
+    });
+  }
+
+  statusLabel(value: StatutCantineMenu): string {
+    return STATUS_LABELS[value] ?? value;
+  }
+
+  statusTone(value: StatutCantineMenu): string {
+    return STATUS_TONES[value] ?? 'draft';
+  }
+
+  actionLabel(value: ActionHistoriqueCantine): string {
+    return ACTION_LABELS[value] ?? value;
+  }
+
+  menuSummary(menu: CantineMenu): string {
+    const items = menu.menuCantine.length > 0
+      ? menu.menuCantine
+      : [menu.platPrincipal, menu.accompagnement, menu.dessert, menu.boisson].filter(Boolean) as string[];
+    return items.length ? items.join(' • ') : 'Menu non renseigné';
+  }
+
+  formatIsoDate(value: string): string {
+    return new Date(`${value}T12:00:00`).toLocaleDateString('fr-FR', {
+      weekday: 'long',
+      day: 'numeric',
+      month: 'long',
+      year: 'numeric',
+    });
+  }
+
+  formatDateTime(value: string): string {
+    return new Date(value).toLocaleString('fr-FR', {
+      day: '2-digit',
+      month: '2-digit',
+      hour: '2-digit',
+      minute: '2-digit',
+    });
+  }
+
+  private emptyDraft(): CantineDraft {
+    return {
+      date: this.today,
+      titre: '',
+      statut: 'brouillon',
+      menuCantine: [{ value: '' }],
+      platPrincipal: '',
+      accompagnement: '',
+      dessert: '',
+      boisson: '',
+      allergenes: [{ value: '' }],
+      nutritionScore: '0',
+      portions: '',
+      notes: '',
+    };
+  }
+
+  private normalizeTags(items: TagDraft[]): string[] {
+    return [...new Set(items.map((item) => item.value.trim()).filter(Boolean))];
+  }
+
+  private toDraftTags(values: string[]): TagDraft[] {
+    const items = values.length > 0 ? values : [''];
+    return items.map((value) => ({ value }));
+  }
+
+  private cleanText(value: string): string | null {
+    const trimmed = value.trim();
+    return trimmed ? trimmed : null;
+  }
+
+  private parseOptionalInt(value: string, min: number, max: number): number | null {
+    const raw = value.trim();
+    if (!raw) return null;
+    const parsed = Number(raw);
+    if (!Number.isInteger(parsed) || parsed < min || parsed > max) return null;
+    return parsed;
+  }
+}

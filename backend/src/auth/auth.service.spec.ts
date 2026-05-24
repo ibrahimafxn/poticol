@@ -4,7 +4,7 @@ import { TokenBlocklistService } from './token-blocklist.service';
 import { getModelToken } from '@nestjs/mongoose';
 import { ConfigService } from '@nestjs/config';
 import { JwtService } from '@nestjs/jwt';
-import { ConflictException, UnauthorizedException, BadRequestException } from '@nestjs/common';
+import { ConflictException, UnauthorizedException, BadRequestException, ForbiddenException } from '@nestjs/common';
 import { User } from './user.schema';
 
 // Mock bcryptjs
@@ -121,6 +121,72 @@ describe('AuthService', () => {
       (mockedCompare as unknown as jest.Mock).mockResolvedValueOnce(false);
       await expect(service.login({ email: 'test@test.com', password: 'wrong' }))
         .rejects.toThrow(UnauthorizedException);
+    });
+
+    it('refuse un compte école sur le portail ministère', async () => {
+      userModel.findOne.mockResolvedValue(mockUser);
+      (mockedCompare as unknown as jest.Mock).mockResolvedValueOnce(true);
+
+      await expect(service.login({ email: 'test@test.com', password: 'pass', portal: 'ministere' }))
+        .rejects.toThrow(ForbiddenException);
+    });
+
+    it('refuse un compte école sur le mauvais portail école', async () => {
+      userModel.findOne.mockResolvedValue(mockUser);
+      (mockedCompare as unknown as jest.Mock).mockResolvedValueOnce(true);
+
+      await expect(service.login({ email: 'test@test.com', password: 'pass', portal: 'ecole', schoolId: 'autre-ecole' }))
+        .rejects.toThrow(ForbiddenException);
+    });
+
+    it('refuse un compte direction sur l’espace parents', async () => {
+      userModel.findOne.mockResolvedValue(mockUser);
+      (mockedCompare as unknown as jest.Mock).mockResolvedValueOnce(true);
+
+      await expect(service.login({
+        email: 'test@test.com',
+        password: 'pass',
+        portal: 'ecole',
+        schoolId: 'ecole-123',
+        audience: 'family',
+      })).rejects.toThrow(ForbiddenException);
+    });
+
+    it('refuse un compte parent sur l’espace équipe école', async () => {
+      userModel.findOne.mockResolvedValue({ ...mockUser, roles: ['PARENT'] });
+      (mockedCompare as unknown as jest.Mock).mockResolvedValueOnce(true);
+
+      await expect(service.login({
+        email: 'parent@test.com',
+        password: 'pass',
+        portal: 'ecole',
+        schoolId: 'ecole-123',
+        audience: 'institution',
+      })).rejects.toThrow(ForbiddenException);
+    });
+
+    it('accepte un compte parent sur l’espace parents', async () => {
+      userModel.findOne.mockResolvedValue({ ...mockUser, roles: ['PARENT'] });
+      (mockedCompare as unknown as jest.Mock).mockResolvedValueOnce(true);
+
+      const result = await service.login({
+        email: 'parent@test.com',
+        password: 'pass',
+        portal: 'ecole',
+        schoolId: 'ecole-123',
+        audience: 'family',
+      });
+
+      expect(result.access_token).toBe('mock-token');
+    });
+
+    it('accepte un compte institutionnel sur le portail ministère', async () => {
+      userModel.findOne.mockResolvedValue({ ...mockUser, roles: ['SUPERVISEUR_MENA'], ecoleId: null });
+      (mockedCompare as unknown as jest.Mock).mockResolvedValueOnce(true);
+
+      const result = await service.login({ email: 'test@test.com', password: 'pass', portal: 'ministere' });
+
+      expect(result.access_token).toBe('mock-token');
     });
   });
 

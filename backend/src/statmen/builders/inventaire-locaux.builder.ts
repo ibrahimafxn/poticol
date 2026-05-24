@@ -3,13 +3,25 @@ import { InjectModel } from '@nestjs/mongoose';
 import { Model, Types } from 'mongoose';
 import { Facility, FacilityDocument, TypeLocal } from '../../facility/facility.schema';
 
+export interface EquipementLocalStatmen {
+  nom: string;
+  quantite: number;
+  etat: string;
+}
+
 export interface LigneLocal {
+  idLocal: string;
   nom: string;
   type: string;
+  sousType: string;
+  usage: string;
   superficie: number | null;
   capacite: number | null;
   etat: string;
   equipements: string[];
+  equipementsDetails: EquipementLocalStatmen[];
+  site: string | null;
+  commentaires: string | null;
 }
 
 export interface InventaireLocaux {
@@ -32,13 +44,19 @@ export class InventaireLocauxBuilder {
       .lean()
       .exec();
 
-    const lignes: LigneLocal[] = facilities.map(f => ({
+    const lignes: LigneLocal[] = facilities.map((f, index) => ({
+      idLocal:     String(index + 1).padStart(3, '0'),
       nom:         f.nom,
       type:        f.type,
+      sousType:    f.sousType ?? 'dur',
+      usage:       f.usage ?? this.usageFromType(f.type),
       superficie:  f.superficie,
       capacite:    f.capacite,
       etat:        f.etat,
       equipements: f.equipements ?? [],
+      equipementsDetails: this.equipementsDetails(f),
+      site:        f.site ?? null,
+      commentaires: f.commentaires ?? null,
     }));
 
     // Tri : salles de classe en premier
@@ -55,5 +73,27 @@ export class InventaireLocauxBuilder {
       totalLocaux:        facilities.length,
       alertesDegradees:   facilities.filter(f => f.etat === 'degrade').map(f => f.nom),
     };
+  }
+
+  private usageFromType(type: string): string {
+    if (type === TypeLocal.SALLE_CLASSE || type === TypeLocal.BIBLIOTHEQUE || type === TypeLocal.SALLE_SPORT) {
+      return 'pedagogique';
+    }
+    if (type === TypeLocal.BUREAU) return 'administratif';
+    if (type === TypeLocal.BLOC_SANITAIRE) return 'sanitaire';
+    return 'autre';
+  }
+
+  private equipementsDetails(f: FacilityDocument): EquipementLocalStatmen[] {
+    const details = (f.equipementsDetails ?? []) as unknown as EquipementLocalStatmen[];
+    if (details.length > 0) {
+      return details.map((item) => ({
+        nom: item.nom,
+        quantite: item.quantite ?? 1,
+        etat: item.etat ?? f.etat,
+      }));
+    }
+
+    return (f.equipements ?? []).map((nom) => ({ nom, quantite: 1, etat: f.etat }));
   }
 }

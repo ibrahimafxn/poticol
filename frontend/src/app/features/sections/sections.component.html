@@ -1,15 +1,17 @@
-<div class="sections">
+<div class="page-container sections">
 
   <!-- ── En-tête ── -->
-  <div class="sections-header">
-    <div class="sections-header-left">
+  <div class="page-header">
+    <div class="page-header-left">
       <h1>{{ ts.t('sections.title') }}</h1>
-      <span class="sections-total-badge">{{ filteredSections().length }}</span>
     </div>
-    <button class="btn-primary" (click)="showForm.set(!showForm())">
-      <span class="btn-plus">{{ showForm() ? '✕' : '+' }}</span>
-      {{ showForm() ? ts.t('sections.annuler') : ts.t('sections.nouvelleSection') }}
-    </button>
+    <div class="page-header-actions">
+      <span class="sections-total-badge">{{ filteredSections().length }}</span>
+      <button class="btn-primary" (click)="showForm.set(!showForm())">
+        <span class="btn-plus">{{ showForm() ? '✕' : '+' }}</span>
+        {{ showForm() ? ts.t('sections.annuler') : ts.t('sections.nouvelleSection') }}
+      </button>
+    </div>
   </div>
 
   @if (error())   { <div class="alert alert--error">{{ error() }}</div> }
@@ -26,12 +28,27 @@
         </div>
         <div class="form-group">
           <label>{{ ts.t('sections.niveau') }}</label>
-          <select [value]="niveau()" (change)="niveau.set($any($event.target).value)">
-            @for (n of niveauOptions; track n) {
-              <option [value]="n">{{ n }}</option>
+          <select [value]="niveau()" (change)="niveau.set($any($event.target).value); serie.set('')">
+            @for (group of visibleNiveauFilterGroups(); track group.label) {
+              <optgroup [label]="group.label">
+                @for (n of group.niveaux; track n) {
+                  <option [value]="n">{{ n }}</option>
+                }
+              </optgroup>
             }
           </select>
         </div>
+        @if (isLyceeNiveau(niveau())) {
+          <div class="form-group">
+            <label>Série</label>
+            <select [value]="serie()" (change)="serie.set($any($event.target).value)">
+              <option value="">Sans série</option>
+              @for (s of serieOptions; track s) {
+                <option [value]="s">{{ s }}</option>
+              }
+            </select>
+          </div>
+        }
         <div class="form-group">
           <label>{{ ts.t('sections.anneeScol') }}</label>
           <input type="text" [value]="anneeScol()" (input)="anneeScol.set($any($event.target).value)" [placeholder]="ts.t('sections.placeholderAnnee')" />
@@ -59,8 +76,11 @@
     </div>
     <div class="niveau-pills">
       <button class="niveau-pill" [class.active]="filterNiveau() === ''" (click)="onFilterNiveau('')">{{ ts.t('sections.toutes') }}</button>
-      @for (n of niveauFilterOptions; track n) {
-        <button class="niveau-pill niveau-pill--{{ n | lowercase }}" [class.active]="filterNiveau() === n" (click)="onFilterNiveau(n)">{{ n }}</button>
+      @for (group of visibleNiveauFilterGroups(); track group.label) {
+        <span class="niveau-pill-group">{{ group.label }}</span>
+        @for (n of group.niveaux; track n) {
+          <button class="niveau-pill niveau-pill--{{ n | lowercase }}" [class.active]="filterNiveau() === n" (click)="onFilterNiveau(n)">{{ n }}</button>
+        }
       }
     </div>
   </div>
@@ -81,7 +101,13 @@
           <div class="scard-info">
             <div class="scard-name">{{ section.nom }}</div>
             <div class="scard-meta">
+              <span class="cycle-chip">{{ cycleLabel(section) }}</span>
+              <span class="meta-sep">·</span>
               <span>{{ section.anneeScol }}</span>
+              @if (section.serie) {
+                <span class="meta-sep">·</span>
+                <span>Série {{ section.serie }}</span>
+              }
               <span class="meta-sep">·</span>
               <span>{{ section.capacite }} {{ ts.t('sections.places') }}</span>
               @if (section.enseignantId) {
@@ -195,11 +221,26 @@
                   <div class="detail-panel-header">
                     <h3>
                       <svg viewBox="0 0 20 20" fill="none"><path d="M9 11l2 2 4-4" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/><circle cx="10" cy="10" r="7" stroke="currentColor" stroke-width="1.6"/></svg>
-                      {{ ts.t('sections.competences') }}
+                      @if (isMaternelle(section)) {
+                        {{ ts.t('sections.competences') }}
+                      } @else {
+                        Suivi pédagogique
+                      }
                     </h3>
-                    <span class="detail-count-badge">{{ detailCompetences().length }}</span>
+                    @if (isMaternelle(section)) {
+                      <span class="detail-count-badge">{{ detailCompetences().length }}</span>
+                    }
                   </div>
-                  @if (detailCompetences().length > 0) {
+                  @if (!isMaternelle(section)) {
+                    <div class="secondary-note">
+                      <strong>{{ cycleLabel(section) }} : suivi par cours, évaluations et bulletins.</strong>
+                      <span>Les compétences détaillées sont réservées au référentiel maternelle.</span>
+                      <div class="secondary-note-actions">
+                        <a routerLink="/evaluations">Évaluations</a>
+                        <a routerLink="/emploi-du-temps">Emploi du temps</a>
+                      </div>
+                    </div>
+                  } @else if (detailCompetences().length > 0) {
                     <ul class="detail-competences-list">
                       @for (c of detailCompetences(); track c._id) {
                         <li>

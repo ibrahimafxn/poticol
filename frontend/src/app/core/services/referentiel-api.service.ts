@@ -2,7 +2,16 @@ import { Injectable, inject } from '@angular/core';
 import { HttpClient, HttpParams } from '@angular/common/http';
 import { environment } from '../../../environments/environment';
 
-export type NiveauSection = 'TPS' | 'PS' | 'MS' | 'GS';
+/**
+ * Niveau d'une compétence du référentiel.
+ * Couvre tous les cycles du système éducatif ivoirien (préscolaire → terminale).
+ * Aligné sur `NiveauSection` de sections-api.service.ts.
+ */
+export type NiveauSection =
+  | 'TPS' | 'PS' | 'MS' | 'GS'                              // Maternelle
+  | 'CP1' | 'CP2' | 'CE1' | 'CE2' | 'CM1' | 'CM2'           // Primaire
+  | '6e' | '5e' | '4e' | '3e'                               // Collège
+  | '2nde' | '1ere' | 'Tle';                                // Lycée
 
 export interface CompetenceRef {
   _id: string;
@@ -67,7 +76,7 @@ export class ReferentielApiService {
   }
 
   resetSeedMenaCI(ecoleId: string) {
-    return this.http.post<{ inserted: number; source: string }>(
+    return this.http.post<{ inserted: number; source: string; cycles: string[] }>(
       `${environment.apiUrl}/referentiel/reset-seed-mena-ci?ecoleId=${ecoleId}`, {}
     );
   }

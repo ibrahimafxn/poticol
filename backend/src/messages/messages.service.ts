@@ -3,11 +3,15 @@ import { InjectModel } from '@nestjs/mongoose';
 import { Model, Types } from 'mongoose';
 import { Message, MessageDocument } from './message.schema';
 import { User, UserDocument } from '../auth/user.schema';
+import { Eleve, EleveDocument } from '../eleves/eleve.schema';
+import { Section, SectionDocument } from '../sections/section.schema';
 import { SendMessageDto } from './dto/send-message.dto';
 import { CryptoService } from '../crypto/crypto.service';
 import { MessagesGateway } from './messages.gateway';
 import { NotificationsService } from '../notifications/notifications.service';
-import { TypeNotification } from '../notifications/notification.schema';
+import { PrioriteNotification, TypeNotification } from '../notifications/notification.schema';
+import { Role } from '../common/enums/roles.enum';
+import type { RequestUser } from '../auth/interfaces/auth-request.interface';
 
 const TTL_AN = 365 * 24 * 3600 * 1000; // 1 an en ms
 
@@ -16,6 +20,8 @@ export class MessagesService {
   constructor(
     @InjectModel(Message.name) private messageModel: Model<MessageDocument>,
     @InjectModel(User.name)    private userModel:    Model<UserDocument>,
+    @InjectModel(Eleve.name)   private eleveModel:   Model<EleveDocument>,
+    @InjectModel(Section.name) private sectionModel: Model<SectionDocument>,
     private crypto: CryptoService,
     @Inject(forwardRef(() => MessagesGateway)) private gateway: MessagesGateway,
     private notifService: NotificationsService,
@@ -79,30 +85,60 @@ export class MessagesService {
     return this.decrypt(msg);
   }
 
-  async send(dto: SendMessageDto, expediteurId: string) {
+  async findAllowedRecipients(ecoleId: string, requester: RequestUser) {
+    if (this.isParentOnly(requester.roles)) {
+      return this.findParentAllowedRecipients(ecoleId, requester.userId);
+    }
+
+    const users = await this.userModel
+      .find({
+        ecoleId,
+        _id: { $ne: new Types.ObjectId(requester.userId) },
+        roles: { $in: [Role.PARENT, Role.ENSEIGNANT, Role.ATSEM, Role.DIRECTEUR, Role.ADMIN] },
+      })
+      .select('email nom prenom roles')
+      .sort({ nom: 1, prenom: 1, email: 1 })
+      .lean()
+      .exec();
+
+    return users.map((u) => this.toRecipient(u, 'Utilisateur de l’école', 'general'));
+  }
+
+  async send(dto: SendMessageDto, expediteur: string | RequestUser) {
+    const requester = typeof expediteur === 'string'
+      ? { userId: expediteur, roles: [], email: '', prenom: null, nom: null, ecoleId: dto.ecoleId, mfaVerified: false }
+      : expediteur;
+    const destinataireIds = this.resolveDestinataireIds(dto);
+    if (this.isParentOnly(requester.roles)) {
+      await this.assertParentCanSendTo(dto.ecoleId, requester.userId, destinataireIds);
+    }
+
     const corpsChiffre = this.crypto.encrypt(dto.corps);
-    const msg = await this.messageModel.create({
-      ecoleId:        new Types.ObjectId(dto.ecoleId),
-      expediteurId:   new Types.ObjectId(expediteurId),
-      destinataireId: new Types.ObjectId(dto.destinataireId),
-      sujet:          dto.sujet,
-      corps:          corpsChiffre,
-      lu:             false,
-      expireAt:       new Date(Date.now() + TTL_AN),
-    });
-    const decrypted = this.decrypt(msg.toObject());
-    // Notification temps réel (WebSocket)
-    this.gateway.notifyNewMessage(dto.destinataireId, decrypted);
-    // Notification persistante
-    this.notifService.create({
-      ecoleId:        dto.ecoleId,
-      destinataireId: dto.destinataireId,
-      type:           TypeNotification.NOUVEAU_MESSAGE,
-      titre:          'Nouveau message',
-      corps:          dto.sujet ?? 'Vous avez reçu un nouveau message.',
-      ressourceId:    msg._id.toString(),
-    }).catch(() => {});
-    return decrypted;
+    const created = await Promise.all(destinataireIds.map(async (destinataireId) => {
+      const msg = await this.messageModel.create({
+        ecoleId:        new Types.ObjectId(dto.ecoleId),
+        expediteurId:   new Types.ObjectId(requester.userId),
+        destinataireId: new Types.ObjectId(destinataireId),
+        sujet:          dto.sujet,
+        corps:          corpsChiffre,
+        lu:             false,
+        expireAt:       new Date(Date.now() + TTL_AN),
+      });
+      const decrypted = this.decrypt(msg.toObject());
+      this.gateway.notifyNewMessage(destinataireId, decrypted);
+      this.notifService.create({
+        ecoleId:        dto.ecoleId,
+        destinataireId,
+        type:           TypeNotification.NOUVEAU_MESSAGE,
+        priorite:       PrioriteNotification.NORMALE,
+        titre:          'Nouveau message',
+        corps:          dto.sujet ?? 'Vous avez reçu un nouveau message.',
+        ressourceId:    msg._id.toString(),
+        dedupeKey:      `message:${msg._id.toString()}`,
+      }).catch(() => {});
+      return decrypted;
+    }));
+    return created.length === 1 ? created[0] : { sent: created.length, items: created };
   }
 
   async markAsRead(id: string, userId: string) {
@@ -157,6 +193,98 @@ export class MessagesService {
       map.set(u._id.toString(), { email: u.email, role: roleLabels[primaryRole] ?? primaryRole });
     }
     return map;
+  }
+
+  private isParentOnly(roles: string[] = []): boolean {
+    return roles.includes(Role.PARENT) &&
+      !roles.some((r) => [Role.ADMIN, Role.DIRECTEUR, Role.ENSEIGNANT, Role.ATSEM].includes(r as Role));
+  }
+
+  private resolveDestinataireIds(dto: SendMessageDto): string[] {
+    const ids = dto.destinataireIds?.length ? dto.destinataireIds : dto.destinataireId ? [dto.destinataireId] : [];
+    return [...new Set(ids)];
+  }
+
+  private async assertParentCanSendTo(ecoleId: string, parentId: string, destinataireIds: string[]): Promise<void> {
+    const recipients = await this.findParentAllowedRecipients(ecoleId, parentId);
+    if (destinataireIds.length === 0 || destinataireIds.some((id) => !recipients.some((r) => r._id === id))) {
+      throw new ForbiddenException('Destinataire non autorisé pour ce compte parent');
+    }
+  }
+
+  private async findParentAllowedRecipients(ecoleId: string, parentId: string) {
+    const parentObjectId = new Types.ObjectId(parentId);
+    const ecoleObjectId = new Types.ObjectId(ecoleId);
+    const enfants = await this.eleveModel
+      .find({ ecoleId: ecoleObjectId, parentIds: parentObjectId, actif: true })
+      .select('prenom nom sectionId')
+      .lean()
+      .exec();
+
+    const sectionIds = [...new Set(
+      enfants
+        .map((e) => e.sectionId?.toString())
+        .filter(Boolean) as string[],
+    )].map((id) => new Types.ObjectId(id));
+
+    const sections = sectionIds.length > 0
+      ? await this.sectionModel
+          .find({ ecoleId: ecoleObjectId, _id: { $in: sectionIds } })
+          .select('nom niveau enseignantId')
+          .lean()
+          .exec()
+      : [];
+
+    const teacherSectionById = new Map<string, string[]>();
+    for (const section of sections) {
+      const teacherId = section.enseignantId?.toString();
+      if (!teacherId) continue;
+      teacherSectionById.set(teacherId, [...(teacherSectionById.get(teacherId) ?? []), section.nom]);
+    }
+
+    const teacherIds = [...teacherSectionById.keys()].map((id) => new Types.ObjectId(id));
+    const staff = await this.userModel
+      .find({
+        ecoleId,
+        _id: { $ne: parentObjectId },
+        $or: [
+          { roles: Role.DIRECTEUR },
+          { roles: Role.ATSEM },
+          ...(teacherIds.length > 0 ? [{ _id: { $in: teacherIds }, roles: Role.ENSEIGNANT }] : []),
+        ],
+      })
+      .select('email nom prenom roles')
+      .sort({ nom: 1, prenom: 1, email: 1 })
+      .lean()
+      .exec();
+
+    return staff.map((u) => {
+      const roles = (u.roles ?? []) as string[];
+      const id = u._id.toString();
+      if (roles.includes(Role.ENSEIGNANT) && teacherSectionById.has(id)) {
+        return this.toRecipient(u, `Enseignant de ${teacherSectionById.get(id)!.join(', ')}`, 'enseignant');
+      }
+      if (roles.includes(Role.ATSEM)) {
+        return this.toRecipient(u, 'Vie scolaire / suivi quotidien', 'vie_scolaire');
+      }
+      return this.toRecipient(u, 'Direction / administration', 'direction');
+    });
+  }
+
+  private toRecipient(
+    user: { _id: Types.ObjectId | string; email: string; nom?: string | null; prenom?: string | null; roles?: string[] },
+    reason: string,
+    channel: string,
+  ) {
+    return {
+      _id: user._id?.toString(),
+      email: user.email,
+      nom: user.nom ?? null,
+      prenom: user.prenom ?? null,
+      roles: user.roles ?? [],
+      reason,
+      channel,
+    };
   }
 
   private decrypt(msg: unknown) {

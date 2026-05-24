@@ -1,79 +1,124 @@
-<div class="profil-page">
-
-  <header class="profil-header">
-    <h1>Mon profil</h1>
-    <p class="subtitle">Gérez vos informations personnelles et préférences de notification</p>
+<div class="page-container np-page profil-page">
+  <header class="np-appbar">
+    <div class="np-appbar__row">
+      <button type="button" class="np-appbar__back" (click)="goBack()">Retour</button>
+      <h1 class="np-appbar__title">Profil</h1>
+      <button
+        type="button"
+        class="np-appbar__action np-appbar__action--bold"
+        (click)="save()"
+        [disabled]="saving()">
+        {{ saving() ? '…' : 'OK' }}
+      </button>
+    </div>
   </header>
+
+  <div class="np-large-title">
+    <h1>Mon profil</h1>
+    <p>Informations personnelles et préférences de notification</p>
+  </div>
 
   @if (user(); as u) {
 
-    <!-- Carte identité -->
-    <section class="profil-card identity-card">
-      <div class="avatar-block">
-        <div class="avatar">{{ initiales() }}</div>
-        <div class="identity-info">
-          <span class="identity-name">
-            {{ u.prenom ?? '' }} {{ u.nom ?? '' }}
-            @if (!u.prenom && !u.nom) { <em>Nom non renseigné</em> }
-          </span>
-          <span class="identity-email">{{ u.email }}</span>
-          <span class="role-badge">{{ roleLabel(u.roles) }}</span>
-        </div>
-      </div>
+    <!-- Identité -->
+    <section class="np-hero">
+      <div class="np-hero__avatar">{{ initiales() }}</div>
+      <h2 class="np-hero__title">
+        {{ u.prenom ?? '' }} {{ u.nom ?? '' }}
+        @if (!u.prenom && !u.nom) { <em>Nom non renseigné</em> }
+      </h2>
+      <p class="np-hero__subtitle">{{ u.email }}</p>
+      <span class="np-badge np-badge--pill-light">{{ roleLabel(u.roles) }}</span>
     </section>
 
-    <!-- Paramètres SMS -->
-    <section class="profil-card">
-      <h2 class="section-title">📱 Notifications SMS</h2>
-      <p class="section-desc">Recevez des alertes par SMS en cas d'absence ou de nouveau message.</p>
-
-      <div class="form-group">
-        <label for="telephone">Numéro de téléphone</label>
-        <input
-          id="telephone"
-          type="tel"
-          [ngModel]="telephone()"
-          (ngModelChange)="telephone.set($event)"
-          placeholder="+225 07 00 00 00 00"
-          autocomplete="tel"
-        />
-        <span class="field-hint">Format international recommandé : +225 07 XX XX XX XX</span>
-      </div>
-
-      <div class="toggle-row">
-        <div class="toggle-info">
-          <span class="toggle-label">Recevoir les alertes SMS</span>
-          <span class="toggle-desc">Absences, bulletins, messages importants</span>
+    <!-- SMS -->
+    <section class="np-section">
+      <div class="np-section__header">Notifications SMS</div>
+      <div class="np-list">
+        <div class="np-row">
+          <div class="np-row__body">
+            <span class="np-row__title">Numéro de téléphone</span>
+          </div>
+          <input
+            type="tel"
+            class="profil-inline-input"
+            [ngModel]="telephone()"
+            (ngModelChange)="telephone.set($event)"
+            placeholder="+225 07 00 00 00 00"
+            autocomplete="tel"
+          />
         </div>
-        <button
-          class="toggle-btn"
-          [class.on]="smsOptIn()"
-          (click)="smsOptIn.set(!smsOptIn())"
-          [attr.aria-label]="smsOptIn() ? 'Désactiver les SMS' : 'Activer les SMS'"
-        >
-          <span class="thumb"></span>
-        </button>
+
+        <label class="np-row">
+          <div class="np-row__body">
+            <span class="np-row__title">Recevoir les alertes SMS</span>
+            <span class="np-row__subtitle">Absences, bulletins, messages importants</span>
+          </div>
+          <span class="np-toggle">
+            <input
+              type="checkbox"
+              [checked]="smsOptIn()"
+              (change)="smsOptIn.set(!smsOptIn())"
+            />
+            <span class="np-toggle__slider"></span>
+          </span>
+        </label>
+      </div>
+      <div class="np-section__footer">
+        Format international recommandé : +225 07 XX XX XX XX
       </div>
 
       @if (!telephone() && smsOptIn()) {
-        <div class="info-banner">
-          ℹ️ Ajoutez un numéro de téléphone pour recevoir les SMS.
+        <div class="np-section__footer profil-warning">
+          Ajoutez un numéro de téléphone pour recevoir les SMS.
         </div>
       }
-
-      <div class="form-actions">
-        <button class="btn-save" (click)="save()" [disabled]="saving()">
-          {{ saving() ? 'Enregistrement…' : 'Enregistrer les modifications' }}
-        </button>
-      </div>
     </section>
 
     <!-- Sécurité -->
-    <section class="profil-card">
-      <h2 class="section-title">🔐 Sécurité</h2>
-      <p class="section-desc">Pour changer votre mot de passe, contactez votre directeur d'école. La réinitialisation vous sera envoyée par email.</p>
+    <section class="np-section">
+      <div class="np-section__header">Sécurité</div>
+      <div class="np-list">
+        <div class="np-row">
+          <span class="np-row__icon np-row__icon--gray">🔐</span>
+          <div class="np-row__body">
+            <span class="np-row__title">Mot de passe</span>
+            <span class="np-row__subtitle">Géré par votre direction d'école</span>
+          </div>
+        </div>
+        <a class="np-row" routerLink="/securite/mfa">
+          <span class="np-row__icon np-row__icon--green">🛡</span>
+          <div class="np-row__body">
+            <span class="np-row__title">Double authentification</span>
+          </div>
+          <span class="np-row__chevron"></span>
+        </a>
+      </div>
+      <div class="np-section__footer">
+        Pour changer votre mot de passe, contactez votre directeur d'école.
+      </div>
+    </section>
+
+    <!-- Confidentialité -->
+    <section class="np-section">
+      <div class="np-section__header">Confidentialité</div>
+      <div class="np-list">
+        <a class="np-row" routerLink="/consentements">
+          <span class="np-row__icon np-row__icon--blue">📄</span>
+          <div class="np-row__body">
+            <span class="np-row__title">Consentements et données</span>
+          </div>
+          <span class="np-row__chevron"></span>
+        </a>
+        <a class="np-row" routerLink="/notifications/preferences">
+          <span class="np-row__icon np-row__icon--orange">🔔</span>
+          <div class="np-row__body">
+            <span class="np-row__title">Préférences de notification</span>
+          </div>
+          <span class="np-row__chevron"></span>
+        </a>
+      </div>
     </section>
 
   }
-
 </div>

@@ -13,7 +13,7 @@ import { TranslationService } from '../../core/services/translation.service';
   template: `
     <nav class="bottom-nav">
       @if (isParent()) {
-        <a routerLink="/parent-dashboard" routerLinkActive="bn-active" class="bn-item">
+        <a routerLink="/parent/dashboard" routerLinkActive="bn-active" class="bn-item">
           <span class="bn-icon">🏡</span><span class="bn-label">{{ ts.t('bottomNav.accueil') }}</span>
         </a>
         <a routerLink="/bulletins" routerLinkActive="bn-active" class="bn-item">

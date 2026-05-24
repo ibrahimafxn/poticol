@@ -36,46 +36,11 @@
   background: linear-gradient(180deg, var(--pr-session-surface) 0%, var(--op-slate-100) 16rem);
   min-height: 100vh;
   padding-bottom: 3rem;
-  touch-action: pan-y;
   transition: background .2s ease;
-}
-
-.pr-page--swipe-next .pr-session-animated {
-  transform: translate3d(-10px, 0, 0);
-}
-
-.pr-page--swipe-prev .pr-session-animated {
-  transform: translate3d(10px, 0, 0);
-}
-
-.pr-page--transition-next .pr-session-animated {
-  animation: pr-session-shift-next .26s cubic-bezier(.22, 1, .36, 1);
-}
-
-.pr-page--transition-prev .pr-session-animated {
-  animation: pr-session-shift-prev .26s cubic-bezier(.22, 1, .36, 1);
 }
 
 .pr-session-animated {
   transition: transform .18s ease;
-}
-
-@keyframes pr-session-shift-next {
-  0% {
-    transform: translate3d(22px, 0, 0);
-  }
-  100% {
-    transform: translate3d(0, 0, 0);
-  }
-}
-
-@keyframes pr-session-shift-prev {
-  0% {
-    transform: translate3d(-22px, 0, 0);
-  }
-  100% {
-    transform: translate3d(0, 0, 0);
-  }
 }
 
 .pr-page--matin {
@@ -554,29 +519,18 @@
   font-weight: 800;
 }
 
-.pr-eleve-gesture {
-  display: flex;
-  align-items: center;
-  flex-wrap: wrap;
-}
-
-.pr-eleve-gesture__status,
-.pr-eleve-gesture__hint {
+.pr-eleve-current-status {
   display: inline-flex;
   align-items: center;
+  width: fit-content;
   padding: .12rem .45rem;
   border-radius: 999px;
-  font-size: .66rem;
-  font-weight: 800;
-}
-
-.pr-eleve-gesture__status {
   background: rgba(255,255,255,.78);
   border: 1px solid var(--pr-session-outline);
   color: var(--pr-session-contrast);
+  font-size: .66rem;
+  font-weight: 800;
 }
-
-.pr-eleve-gesture__hint { color: var(--op-slate-400); }
 
 .pr-statut-btns {
   display: flex;
@@ -1166,10 +1120,6 @@
     min-width: 0;
   }
 
-  .pr-eleve-gesture {
-    margin-top: .15rem;
-  }
-
   .pr-statut-btns {
     grid-column: 1 / -1;
     width: 100%;
@@ -1293,12 +1243,7 @@
     border-radius: 20px;
   }
 
-  .pr-eleve-gesture {
-    gap: .35rem;
-  }
-
-  .pr-eleve-gesture__status,
-  .pr-eleve-gesture__hint { font-size: .63rem; }
+  .pr-eleve-current-status { font-size: .63rem; }
 
   .pr-action-bar {
     width: min(32rem, calc(100vw - 1.3rem));

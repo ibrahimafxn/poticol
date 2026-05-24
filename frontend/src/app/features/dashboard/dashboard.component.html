@@ -13,7 +13,8 @@
     @if (data(); as d) {
       <div class="d-hero__stats">
         <!-- Taux présence — métrique phare -->
-        <div class="d-hero__stat">
+        <a class="d-hero__stat d-hero__stat--presence" routerLink="/presences">
+          <span class="d-hero__stat-icon">✓</span>
           <span class="d-hero__stat-value"
             [class.d-hero__stat-value--green]="d.presencesAujourdhui.tauxPresence >= 80"
             [class.d-hero__stat-value--amber]="d.presencesAujourdhui.tauxPresence >= 60 && d.presencesAujourdhui.tauxPresence < 80"
@@ -21,43 +22,50 @@
             {{ d.presencesAujourdhui.tauxPresence }}%
           </span>
           <span class="d-hero__stat-label">présents aujourd'hui</span>
-        </div>
+          <span class="d-hero__stat-sub">{{ d.presencesAujourdhui.present }} présents · {{ d.presencesAujourdhui.absent }} absents</span>
+        </a>
 
         <div class="d-hero__stat-divider"></div>
 
-        <div class="d-hero__stat">
+        <a class="d-hero__stat d-hero__stat--students" routerLink="/eleves">
+          <span class="d-hero__stat-icon">👥</span>
           <span class="d-hero__stat-value d-hero__stat-value--white">{{ d.compteurs.elevesActifs }}</span>
           <span class="d-hero__stat-label">élèves actifs</span>
-        </div>
+          <span class="d-hero__stat-sub">{{ d.elevesArchives }} archivés · {{ d.elevesParSection.length }} classes</span>
+        </a>
 
         <div class="d-hero__stat-divider"></div>
 
-        <div class="d-hero__stat">
+        <a class="d-hero__stat d-hero__stat--pointage" routerLink="/pointage">
+          <span class="d-hero__stat-icon">⌚</span>
           <span class="d-hero__stat-value"
             [class.d-hero__stat-value--amber]="d.pointageJour.nbPresents > 0"
             [class.d-hero__stat-value--white]="d.pointageJour.nbPresents === 0">
             {{ d.pointageJour.nbPresents }}
           </span>
           <span class="d-hero__stat-label">pointés arrivés</span>
-        </div>
+          <span class="d-hero__stat-sub">{{ d.pointageJour.nbPointes }} pointés · {{ d.pointageJour.nbPartis }} sortis</span>
+        </a>
 
         <div class="d-hero__stat-divider"></div>
 
-        <div class="d-hero__stat">
+        <a class="d-hero__stat d-hero__stat--messages" routerLink="/messages">
+          <span class="d-hero__stat-icon">✉</span>
           <span class="d-hero__stat-value"
             [class.d-hero__stat-value--red]="d.compteurs.messagesNonLus > 0"
             [class.d-hero__stat-value--white]="d.compteurs.messagesNonLus === 0">
             {{ d.compteurs.messagesNonLus }}
           </span>
           <span class="d-hero__stat-label">messages non lus</span>
-        </div>
+          <span class="d-hero__stat-sub">{{ d.compteurs.messagesNonLus > 0 ? 'à traiter en priorité' : 'boîte à jour' }}</span>
+        </a>
       </div>
     } @else if (loading()) {
       <p style="color:rgba(255,255,255,.5);font-size:.85rem">Chargement…</p>
     }
   </header>
 
-  <div class="d-body">
+  <div class="page-container d-body">
 
     <!-- ══ ALERTES CRITIQUES ════════════════════════════════════════════════════ -->
     @if (data(); as d) {

@@ -98,6 +98,20 @@ describe('AgendaComponent', () => {
     expect(groups.every((g) => Array.isArray(g.items))).toBe(true);
   });
 
+  it('applique un modèle de publication intelligent', () => {
+    const fixture = TestBed.createComponent(AgendaComponent);
+    fixture.detectChanges();
+
+    const component = fixture.componentInstance;
+    const template = component.agendaTemplates[0];
+    component.applyTemplate(template);
+
+    expect(component.type()).toBe(template.type);
+    expect(component.titre()).toBe(template.title);
+    expect(component.description()).toContain('📅');
+    expect(component.description()).toContain('🎯');
+  });
+
   it('affiche une erreur si le chargement échoue', () => {
     agendaApi.getByEcole.mockReturnValue(throwError(() => new Error('500')));
     const fixture = TestBed.createComponent(AgendaComponent);

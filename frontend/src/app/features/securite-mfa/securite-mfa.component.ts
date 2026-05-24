@@ -1,5 +1,5 @@
 import { Component, inject, signal } from '@angular/core';
-import { CommonModule } from '@angular/common';
+import { CommonModule, Location } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { Router } from '@angular/router';
 import { finalize } from 'rxjs';
@@ -23,6 +23,9 @@ export class SecuriteMfaComponent {
   private api    = inject(MfaApiService);
   private auth   = inject(AuthService);
   private router = inject(Router);
+  private location = inject(Location);
+
+  goBack(): void { this.location.back(); }
 
   step       = signal<'idle' | 'enroll' | 'activate' | 'done'>('idle');
   otpauthUrl = signal<string | null>(null);

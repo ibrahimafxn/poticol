@@ -17,6 +17,7 @@ import { RegisterSchoolDto } from './dto/register-school.dto';
 import { SetupSchoolDto } from './dto/setup-school.dto';
 import { UpdateMonEcoleDto } from './dto/update-mon-ecole.dto';
 import { ReferentielTerritorialService } from '../referentiel-territorial/referentiel-territorial.service';
+import { UploadService } from '../upload/upload.service';
 
 const SETUP_TOKEN_TTL_MS = 24 * 60 * 60 * 1000; // 24h
 const SALT_ROUNDS = 12;
@@ -28,6 +29,7 @@ export class SchoolsService {
     @InjectModel(User.name)   private userModel:   Model<UserDocument>,
     private readonly mailService: MailService,
     private readonly referentiel: ReferentielTerritorialService,
+    private readonly uploadService: UploadService,
   ) {}
 
   // ── Admin : création directe ─────────────────────────────────────────────
@@ -66,6 +68,8 @@ export class SchoolsService {
 
     const ecole = await this.schoolModel.create({
       ...ecoleFields,
+      typeEtablissement: ecoleFields.typeEtablissement ?? 'prescolaire',
+      typeGestion:       ecoleFields.typeGestion ?? 'prive_laic',
       adminEmail,
       statut: 'trial',
       adminCompteActif: !!adminPassword,
@@ -108,6 +112,7 @@ export class SchoolsService {
       ville:            dto.ville,
       pays:             dto.pays ?? 'CI',
       typeEtablissement: dto.typeEtablissement,
+      typeGestion:      dto.typeGestion ?? 'prive_laic',
       adminEmail:       email,
       telephone:        dto.telephone ?? null,
       adresse:          dto.adresse ?? null,
@@ -179,11 +184,105 @@ export class SchoolsService {
   async findById(id: string): Promise<SchoolDocument> {
     const school = await this.schoolModel.findById(id).lean().exec();
     if (!school) throw new NotFoundException('Établissement introuvable');
-    return school;
+    return this.enrichSchool(school);
   }
 
   async findByEcoleId(ecoleId: string): Promise<SchoolDocument> {
     return this.findById(ecoleId);
+  }
+
+  async getPublicLoginBranding(id: string) {
+    const school = await this.schoolModel.findById(id).lean().exec();
+    if (!school) throw new NotFoundException('Établissement introuvable');
+    const enriched = await this.enrichSchool(school);
+    return {
+      _id: enriched._id,
+      nom: enriched.nom,
+      ville: enriched.ville,
+      typeEtablissement: enriched.typeEtablissement,
+      logoUrl: enriched.logoUrl ?? null,
+      loginMarketingUrl: enriched.loginMarketingUrl ?? null,
+    };
+  }
+
+  async getPublicManifest(id: string) {
+    const school = await this.schoolModel.findById(id).lean().exec();
+    if (!school) throw new NotFoundException('Établissement introuvable');
+    const enriched = await this.enrichSchool(school);
+    const appUrl = (process.env.APP_URL ?? 'http://localhost:4200').replace(/\/$/, '');
+    const iconUrl = enriched.logoUrl ?? `${appUrl}/assets/icons/doniso-symbol.svg`;
+    const name = enriched.nom ?? 'Doniso';
+
+    return {
+      name,
+      short_name: this.shortAppName(name),
+      description: `Espace famille et equipe de ${name}.`,
+      start_url: `${appUrl}/login/ecole/${id}`,
+      scope: `${appUrl}/`,
+      display: 'standalone',
+      background_color: '#f8fafc',
+      theme_color: '#0f766e',
+      lang: 'fr',
+      dir: 'ltr',
+      categories: ['education'],
+      orientation: 'portrait-primary',
+      icons: [
+        { src: iconUrl, sizes: '192x192', type: this.iconMimeType(iconUrl), purpose: 'any' },
+        { src: iconUrl, sizes: '512x512', type: this.iconMimeType(iconUrl), purpose: 'maskable' },
+      ],
+      shortcuts: [
+        {
+          name: 'Journal de vie',
+          short_name: 'Journal',
+          description: 'Voir le journal de vie',
+          url: `${appUrl}/journal-de-vie`,
+          icons: [{ src: iconUrl, sizes: '96x96', type: this.iconMimeType(iconUrl) }],
+        },
+        {
+          name: 'Galerie',
+          short_name: 'Galerie',
+          description: 'Voir les photos de l ecole',
+          url: `${appUrl}/galerie`,
+          icons: [{ src: iconUrl, sizes: '96x96', type: this.iconMimeType(iconUrl) }],
+        },
+        {
+          name: 'Messages',
+          short_name: 'Messages',
+          description: 'Ouvrir la messagerie',
+          url: `${appUrl}/messages`,
+          icons: [{ src: iconUrl, sizes: '96x96', type: this.iconMimeType(iconUrl) }],
+        },
+      ],
+      prefer_related_applications: false,
+    };
+  }
+
+  async searchPublicDirectory(query: string) {
+    const normalizedQuery = query.trim();
+    if (normalizedQuery.length < 2) return [];
+
+    const schools = await this.schoolModel
+      .find({
+        adminCompteActif: true,
+        statut: { $in: ['active', 'trial'] },
+        $or: [
+          { nom: { $regex: normalizedQuery, $options: 'i' } },
+          { ville: { $regex: normalizedQuery, $options: 'i' } },
+        ],
+      })
+      .sort({ nom: 1, ville: 1 })
+      .limit(8)
+      .lean()
+      .exec();
+
+    const enriched = await Promise.all(schools.map((school) => this.enrichSchool(school)));
+    return enriched.map((school) => ({
+      _id: school._id,
+      nom: school.nom,
+      ville: school.ville,
+      typeEtablissement: school.typeEtablissement,
+      logoUrl: school.logoUrl ?? null,
+    }));
   }
 
   /**
@@ -207,7 +306,44 @@ export class SchoolsService {
       .lean()
       .exec();
     if (!school) throw new NotFoundException('Établissement introuvable');
-    return school;
+    return this.enrichSchool(school);
+  }
+
+  /**
+   * Mise à jour d'un établissement par le SUPER_ADMIN.
+   * Les champs sensibles restent hors de portée et sont gérés par des routes dédiées.
+   */
+  async updateById(ecoleId: string, dto: UpdateMonEcoleDto): Promise<SchoolDocument> {
+    return this.updateMonEcole(ecoleId, dto);
+  }
+
+  async uploadBrandingAsset(
+    ecoleId: string,
+    kind: 'logo' | 'login-marketing',
+    file: Express.Multer.File,
+  ) {
+    const school = await this.schoolModel.findById(ecoleId).lean().exec();
+    if (!school) throw new NotFoundException('Établissement introuvable');
+
+    const ext = file.mimetype.split('/')[1] ?? 'jpg';
+    const objectPath = kind === 'logo'
+      ? `schools/${ecoleId}/branding/logo.${ext}`
+      : `schools/${ecoleId}/branding/login-visual.${ext}`;
+    const field = kind === 'logo' ? 'logoMinioPath' : 'loginMarketingMinioPath';
+    const uploadedPath = await this.uploadService.uploadFile(objectPath, file.buffer, file.mimetype);
+
+    const updated = await this.schoolModel
+      .findByIdAndUpdate(ecoleId, { $set: { [field]: uploadedPath } }, { returnDocument: 'after' })
+      .lean()
+      .exec();
+    if (!updated) throw new NotFoundException('Établissement introuvable');
+    const url = await this.uploadService.getSignedUrl(uploadedPath).catch(() => null);
+    return {
+      field,
+      path: uploadedPath,
+      url,
+      school: await this.enrichSchool(updated),
+    };
   }
 
   // ── Gestion du statut ────────────────────────────────────────────────────
@@ -249,5 +385,34 @@ export class SchoolsService {
     });
 
     return { message: 'Email de configuration renvoyé.' };
+  }
+
+  private async enrichSchool<T extends Record<string, any>>(school: T): Promise<T & { logoUrl: string | null; loginMarketingUrl: string | null }> {
+    const [logoUrl, loginMarketingUrl] = await Promise.all([
+      school.logoMinioPath ? this.uploadService.getSignedUrl(school.logoMinioPath).catch(() => null) : Promise.resolve(null),
+      school.loginMarketingMinioPath ? this.uploadService.getSignedUrl(school.loginMarketingMinioPath).catch(() => null) : Promise.resolve(null),
+    ]);
+    return {
+      ...school,
+      logoUrl,
+      loginMarketingUrl,
+    };
+  }
+
+  private shortAppName(name: string): string {
+    const cleaned = name
+      .replace(/\b(abidjan|maternelle|primaire|college|lycee|ecole|école)\b/gi, '')
+      .replace(/\s+/g, ' ')
+      .trim();
+    return (cleaned || name).slice(0, 24);
+  }
+
+  private iconMimeType(url: string): string {
+    const clean = url.split('?')[0].toLowerCase();
+    if (clean.endsWith('.png')) return 'image/png';
+    if (clean.endsWith('.jpg') || clean.endsWith('.jpeg')) return 'image/jpeg';
+    if (clean.endsWith('.webp')) return 'image/webp';
+    if (clean.endsWith('.svg')) return 'image/svg+xml';
+    return 'image/png';
   }
 }

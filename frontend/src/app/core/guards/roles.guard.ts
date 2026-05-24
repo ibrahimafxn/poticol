@@ -23,10 +23,20 @@ export const rolesGuard: CanActivateFn = (route: ActivatedRouteSnapshot) => {
   return true;
 };
 
+/**
+ * Atterrissage canonique par rôle. Ordre du test = priorité métier :
+ *  - les rôles transversaux (tutelle / SaaS) passent en premier ;
+ *  - puis les rôles école par autorité décroissante ;
+ *  - PARENT termine sur son tableau de bord familial, pas sur /eleves
+ *    qui est un listing administratif réservé au personnel.
+ */
 function landingRouteForCurrentUser(auth: AuthService): string {
   if (auth.hasRole('SUPER_ADMIN'))       return '/supervision';
   if (auth.hasRole('SUPERVISEUR_MENA'))  return '/pilotage-national';
   if (auth.hasRole('SUPERVISEUR_IEPP'))  return '/pilotage-territorial';
   if (auth.hasRole('SUPERVISEUR_DRENA')) return '/pilotage-territorial';
+  if (auth.hasRole('DIRECTEUR') || auth.hasRole('ADMIN')) return '/eleves';
+  if (auth.hasRole('ENSEIGNANT') || auth.hasRole('ATSEM')) return '/tableau-de-bord-enseignant';
+  if (auth.hasRole('PARENT'))            return '/parent/dashboard';
   return '/eleves';
 }

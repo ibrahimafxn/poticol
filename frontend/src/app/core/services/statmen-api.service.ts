@@ -53,12 +53,17 @@ export interface StatmenPersonnel {
 }
 
 export interface StatmenLigneLocal {
+  idLocal?: string;
   nom: string;
   type: string;
+  sousType?: string;
+  usage?: string;
   superficie: number | null;
   capacite: number | null;
   etat: string;
   equipements: string[];
+  site?: string | null;
+  commentaires?: string | null;
 }
 
 export interface StatmenLocaux {
@@ -96,5 +101,10 @@ export class StatmenApiService {
   export(anneeScol: string) {
     const params = new HttpParams().set('anneeScol', anneeScol);
     return this.http.get(`${this.base}/export`, { params, responseType: 'blob' });
+  }
+
+  exportSigeLocaux(anneeScol: string) {
+    const params = new HttpParams().set('anneeScol', anneeScol);
+    return this.http.get(`${this.base}/export-sige-locaux`, { params, responseType: 'blob' });
   }
 }

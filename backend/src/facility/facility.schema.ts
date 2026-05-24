@@ -22,6 +22,31 @@ export enum EtatLocal {
   DEGRADE     = 'degrade',
 }
 
+export enum SousTypeLocal {
+  DUR          = 'dur',
+  SEMI_DUR     = 'semi_dur',
+  PREFABRIQUE  = 'prefabrique',
+}
+
+export enum UsageLocal {
+  PEDAGOGIQUE     = 'pedagogique',
+  ADMINISTRATIF   = 'administratif',
+  SANITAIRE       = 'sanitaire',
+  AUTRE           = 'autre',
+}
+
+@Schema({ _id: false })
+export class EquipementLocal {
+  @Prop({ required: true, trim: true })
+  nom: string;
+
+  @Prop({ required: true, min: 1, default: 1 })
+  quantite: number;
+
+  @Prop({ required: true, enum: EtatLocal, default: EtatLocal.BON })
+  etat: EtatLocal;
+}
+
 @Schema({ timestamps: true, collection: 'facilities' })
 export class Facility {
   @Prop({ type: Types.ObjectId, required: true, index: true })
@@ -32,6 +57,12 @@ export class Facility {
 
   @Prop({ required: true, enum: TypeLocal })
   type: TypeLocal;
+
+  @Prop({ type: String, enum: SousTypeLocal, default: SousTypeLocal.DUR })
+  sousType: SousTypeLocal;
+
+  @Prop({ type: String, enum: UsageLocal, default: UsageLocal.AUTRE })
+  usage: UsageLocal;
 
   @Prop({ type: Number, default: null })
   superficie: number | null; // m²
@@ -44,6 +75,15 @@ export class Facility {
 
   @Prop({ type: [String], default: [] })
   equipements: string[]; // ex: ["tableau noir", "ventilateur", "éclairage"]
+
+  @Prop({ type: [EquipementLocal], default: [] })
+  equipementsDetails: EquipementLocal[];
+
+  @Prop({ type: String, default: null, trim: true })
+  site: string | null;
+
+  @Prop({ type: String, default: null, trim: true })
+  commentaires: string | null;
 
   @Prop({ default: true })
   actif: boolean;

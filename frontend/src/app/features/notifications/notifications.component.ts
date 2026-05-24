@@ -1,30 +1,46 @@
-import { Component, inject, signal, OnInit } from '@angular/core';
-import { CommonModule } from '@angular/common';
-import { finalize } from 'rxjs';
+import { Component, inject, signal, OnInit, OnDestroy } from '@angular/core';
+import { CommonModule, Location } from '@angular/common';
+import { RouterLink } from '@angular/router';
+import { finalize, Subscription } from 'rxjs';
 import { NotificationsApiService, AppNotification } from '../../core/services/notifications-api.service';
+import { NotificationsRealtimeService } from '../../core/services/notifications-realtime.service';
 import { AuthService } from '../../core/auth/auth.service';
 import { TranslationService } from '../../core/services/translation.service';
 
 const TYPE_ICONS: Record<string, string> = {
   NOUVEAU_MESSAGE:      '✉️',
+  PRESENCE_ENREGISTREE: '✅',
   ABSENCE_ENREGISTREE:  '📅',
+  PHOTO_AJOUTEE:        '📷',
+  EVENEMENT_AJOUTE:     '🗓️',
+  DEVOIR_AJOUTE:        '📝',
   NOUVEAU_ACQUIS:       '🎯',
   CONSENTEMENT_EXPIRE:  '🔐',
   EXPORT_DISPONIBLE:    '📄',
   ALERTE_ACCES:         '⚠️',
 };
 
+const PRIORITY_LABELS: Record<string, string> = {
+  NORMALE:    'Normale',
+  IMPORTANTE: 'Importante',
+  URGENTE:    'Urgente',
+};
+
 @Component({
   selector: 'app-notifications',
   standalone: true,
-  imports: [CommonModule],
+  imports: [CommonModule, RouterLink],
   templateUrl: './notifications.component.html',
   styleUrl: './notifications.component.scss',
 })
-export class NotificationsComponent implements OnInit {
+export class NotificationsComponent implements OnInit, OnDestroy {
   private notifApi = inject(NotificationsApiService);
+  private realtime = inject(NotificationsRealtimeService);
   private auth     = inject(AuthService);
   readonly ts      = inject(TranslationService);
+  private location = inject(Location);
+
+  goBack(): void { this.location.back(); }
 
   readonly ecoleId = this.auth.currentUser()?.ecoleId ?? '';
   readonly Math = Math;
@@ -35,8 +51,24 @@ export class NotificationsComponent implements OnInit {
   total         = signal(0);
   page          = signal(1);
   readonly LIMIT = 20;
+  private realtimeSub?: Subscription;
 
-  ngOnInit(): void { this.load(); }
+  ngOnInit(): void {
+    this.load();
+    this.realtimeSub = this.realtime.notification$.subscribe((notification) => {
+      if (this.page() === 1) {
+        this.notifications.update((list) => {
+          if (list.some((item) => item._id === notification._id)) return list;
+          return [notification, ...list].slice(0, this.LIMIT);
+        });
+      }
+      this.total.update((total) => total + 1);
+    });
+  }
+
+  ngOnDestroy(): void {
+    this.realtimeSub?.unsubscribe();
+  }
 
   load(): void {
     this.loading.set(true);
@@ -77,6 +109,10 @@ export class NotificationsComponent implements OnInit {
   next(): void { if (this.page() * this.LIMIT < this.total()) { this.page.update(p => p + 1); this.load(); } }
 
   icon(type: string): string { return TYPE_ICONS[type] ?? '🔔'; }
+
+  priorityLabel(priority?: string): string {
+    return priority ? (PRIORITY_LABELS[priority] ?? priority) : PRIORITY_LABELS['NORMALE'];
+  }
 
   formatDate(d: string): string {
     return new Date(d).toLocaleDateString('fr-FR', { day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' });

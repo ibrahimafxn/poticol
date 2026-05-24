@@ -18,6 +18,7 @@ import { NiveauMaitrise } from './../src/acquis/acquis.schema';
 import { TypeFichier } from './../src/portfolio/portfolio-item.schema';
 import { Message } from './../src/messages/message.schema';
 import { Notification } from './../src/notifications/notification.schema';
+import { NotificationSettings } from './../src/notifications/notification-settings.schema';
 import { Section } from './../src/sections/section.schema';
 import { Evenement } from './../src/agenda/evenement.schema';
 import { NiveauSection } from './../src/sections/section.schema';
@@ -71,6 +72,7 @@ describe('AppController (e2e)', () => {
   let acquisModel: Model<InstanceType<typeof Acquis>>;
   let messageModel: Model<InstanceType<typeof Message>>;
   let notifModel: Model<InstanceType<typeof Notification>>;
+  let notifSettingsModel: Model<InstanceType<typeof NotificationSettings>>;
   let sectionModel: Model<InstanceType<typeof Section>>;
   let evenementModel: Model<InstanceType<typeof Evenement>>;
 
@@ -114,6 +116,9 @@ describe('AppController (e2e)', () => {
     notifModel = moduleFixture.get<Model<InstanceType<typeof Notification>>>(
       getModelToken(Notification.name),
     );
+    notifSettingsModel = moduleFixture.get<Model<InstanceType<typeof NotificationSettings>>>(
+      getModelToken(NotificationSettings.name),
+    );
     sectionModel = moduleFixture.get<Model<InstanceType<typeof Section>>>(
       getModelToken(Section.name),
     );
@@ -127,6 +132,7 @@ describe('AppController (e2e)', () => {
     await acquisModel.deleteMany({});
     await messageModel.deleteMany({});
     await notifModel.deleteMany({});
+    await notifSettingsModel.deleteMany({});
   });
 
   afterAll(async () => {
@@ -137,6 +143,7 @@ describe('AppController (e2e)', () => {
     await acquisModel.deleteMany({});
     await messageModel.deleteMany({});
     await notifModel.deleteMany({});
+    await notifSettingsModel.deleteMany({});
     await sectionModel.deleteMany({});
     await evenementModel.deleteMany({});
     await app.close();
@@ -1567,6 +1574,7 @@ describe('AppController (e2e)', () => {
 
     afterEach(async () => {
       await notifModel.deleteMany({ ecoleId: notifEcoleId });
+      await notifSettingsModel.deleteMany({ ecoleId: notifEcoleId });
     });
 
     it('GET /api/v1/notifications retourne 401 sans token', () => {
@@ -1576,7 +1584,7 @@ describe('AppController (e2e)', () => {
     });
 
     it('GET /api/v1/notifications retourne 200 avec liste vide', async () => {
-      const token = makeToken(jwtService, ['PARENT'], { mfaVerified: true });
+      const token = makeToken(jwtService, ['PARENT'], { mfaVerified: true, ecoleId: notifEcoleId.toHexString() });
       const res = await request(app.getHttpServer())
         .get(`/api/v1/notifications?ecoleId=${notifEcoleId}`)
         .set('Authorization', `Bearer ${token}`)
@@ -1586,7 +1594,7 @@ describe('AppController (e2e)', () => {
     });
 
     it('GET /non-lues retourne un nombre', async () => {
-      const token = makeToken(jwtService, ['ENSEIGNANT'], { mfaVerified: true });
+      const token = makeToken(jwtService, ['ENSEIGNANT'], { mfaVerified: true, ecoleId: notifEcoleId.toHexString() });
       const res = await request(app.getHttpServer())
         .get(`/api/v1/notifications/non-lues?ecoleId=${notifEcoleId}`)
         .set('Authorization', `Bearer ${token}`)
@@ -1596,12 +1604,38 @@ describe('AppController (e2e)', () => {
     });
 
     it('PATCH /lue-tout retourne updated', async () => {
-      const token = makeToken(jwtService, ['DIRECTEUR'], { mfaVerified: true });
+      const token = makeToken(jwtService, ['DIRECTEUR'], { mfaVerified: true, ecoleId: notifEcoleId.toHexString() });
       const res = await request(app.getHttpServer())
         .patch(`/api/v1/notifications/lue-tout?ecoleId=${notifEcoleId}`)
         .set('Authorization', `Bearer ${token}`)
         .expect(200);
       expect(res.body).toHaveProperty('updated');
+    });
+
+    it('GET /settings retourne les préférences par défaut', async () => {
+      const token = makeToken(jwtService, ['PARENT'], { mfaVerified: true, ecoleId: notifEcoleId.toHexString() });
+      const res = await request(app.getHttpServer())
+        .get(`/api/v1/notifications/settings?ecoleId=${notifEcoleId}`)
+        .set('Authorization', `Bearer ${token}`)
+        .expect(200);
+      expect(res.body).toMatchObject({
+        presence: true,
+        absence: true,
+        photo: true,
+        message: true,
+        evenement: true,
+        devoir: true,
+      });
+    });
+
+    it('PATCH /settings applique immédiatement une préférence', async () => {
+      const token = makeToken(jwtService, ['PARENT'], { mfaVerified: true, ecoleId: notifEcoleId.toHexString() });
+      const res = await request(app.getHttpServer())
+        .patch(`/api/v1/notifications/settings?ecoleId=${notifEcoleId}`)
+        .set('Authorization', `Bearer ${token}`)
+        .send({ photo: false })
+        .expect(200);
+      expect(res.body.photo).toBe(false);
     });
   });
 

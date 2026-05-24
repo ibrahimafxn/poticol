@@ -18,6 +18,10 @@
       <button type="button" class="btn-primary" (click)="exportStatmen()" [disabled]="exporting()">
         {{ exporting() ? 'Export…' : 'Exporter STATMEN' }}
       </button>
+      <button type="button" class="btn-secondary" (click)="exportSigeLocaux()" [disabled]="exportingSigeLocaux()">
+        {{ exportingSigeLocaux() ? 'Export…' : 'Exporter SIGE locaux' }}
+      </button>
+      <a routerLink="/cantine" class="btn-secondary">Cantine</a>
     </div>
   </header>
 
@@ -177,13 +181,13 @@
             <tbody>
               @for (row of statmen.effectifs.lignes; track row.sectionNom) {
                 <tr>
-                  <td>{{ row.sectionNom }}</td>
-                  <td>{{ row.niveau }}</td>
-                  <td>{{ row.total }}</td>
-                  <td>{{ row.ivoiriens }}</td>
-                  <td>{{ row.etrangers }}</td>
-                  <td>{{ row.capacite }}</td>
-                  <td>{{ row.tauxRemplissage }}%</td>
+                  <td data-label="Section">{{ row.sectionNom }}</td>
+                  <td data-label="Niveau">{{ row.niveau }}</td>
+                  <td data-label="Total">{{ row.total }}</td>
+                  <td data-label="CI">{{ row.ivoiriens }}</td>
+                  <td data-label="Étrangers">{{ row.etrangers }}</td>
+                  <td data-label="Capacité">{{ row.capacite }}</td>
+                  <td data-label="Remplissage">{{ row.tauxRemplissage }}%</td>
                 </tr>
               }
             </tbody>
@@ -219,10 +223,10 @@
             <tbody>
               @for (row of statmen.personnel.lignes; track row.email) {
                 <tr>
-                  <td>{{ row.prenom }} {{ row.nom }}</td>
-                  <td>{{ row.classesAssignees.length ? row.classesAssignees.join(', ') : '—' }}</td>
-                  <td>{{ row.statutEmploi }}</td>
-                  <td>{{ row.diplomePrincipal || 'Non renseigné' }}</td>
+                  <td data-label="Enseignant">{{ row.prenom }} {{ row.nom }}</td>
+                  <td data-label="Classes">{{ row.classesAssignees.length ? row.classesAssignees.join(', ') : '—' }}</td>
+                  <td data-label="Statut">{{ row.statutEmploi }}</td>
+                  <td data-label="Diplôme">{{ row.diplomePrincipal || 'Non renseigné' }}</td>
                 </tr>
               }
             </tbody>
@@ -260,15 +264,15 @@
             <tbody>
               @for (local of statmen.locaux.lignes; track local.nom) {
                 <tr>
-                  <td>
+                  <td data-label="Local">
                     <strong>{{ local.nom }}</strong>
                     @if (hasEquipment(local)) {
                       <small>{{ local.equipements.join(', ') }}</small>
                     }
                   </td>
-                  <td>{{ localTypeLabel(local.type) }}</td>
-                  <td>{{ local.capacite ?? '—' }}</td>
-                  <td>
+                  <td data-label="Type">{{ localTypeLabel(local.type) }}</td>
+                  <td data-label="Capacité">{{ local.capacite ?? '—' }}</td>
+                  <td data-label="État">
                     <span class="state-chip" [class]="localStateClass(local.etat)">
                       {{ localStateLabel(local.etat) }}
                     </span>
@@ -310,6 +314,7 @@
         <div class="quick-links">
           <a routerLink="/dashboard" class="quick-link">Retour dashboard</a>
           <a routerLink="/config-ecole" class="quick-link">Programmes &amp; cycles</a>
+          <a routerLink="/locaux-infrastructures" class="quick-link">Locaux &amp; infrastructures</a>
           <a routerLink="/sections" class="quick-link">Sections</a>
           <a routerLink="/utilisateurs" class="quick-link">Utilisateurs</a>
         </div>

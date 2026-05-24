@@ -12,6 +12,7 @@ import { TenantGuard } from '../auth/guards/tenant.guard';
 import { Roles } from '../auth/decorators/roles.decorator';
 import { CurrentEcole } from '../auth/decorators/current-ecole.decorator';
 import { Role } from '../common/enums/roles.enum';
+import { ParseObjectIdPipe } from '../common/pipes/parse-object-id.pipe';
 import type { AuthRequest } from '../auth/interfaces/auth-request.interface';
 
 // ── Contrôleur public (pas de guard) ────────────────────────────────────────
@@ -58,15 +59,17 @@ export class GalerieController {
   @HttpCode(HttpStatus.CREATED)
   addPhoto(
     @UploadedFile() file: Express.Multer.File,
-    @Body() body: { ecoleId: string; album: string; sectionId?: string; legende?: string; eleveId?: string },
+    @Body() body: { album: string; sectionId?: string; legende?: string; eleveId?: string },
+    @CurrentEcole() ecoleId: string,
     @Request() req: AuthRequest,
   ) {
     if (!file) throw new BadRequestException('Aucun fichier fourni');
+    if (!ecoleId) throw new BadRequestException('Aucune école associée à ce compte');
     return this.svc.addPhoto(
-      body.ecoleId,
+      ecoleId,
       body.album,
       file,
-      req.user.userId,
+      { userId: req.user.userId, roles: req.user.roles },
       body.sectionId,
       body.legende,
       body.eleveId,
@@ -76,15 +79,26 @@ export class GalerieController {
   @Post('partage')
   @Roles(Role.PARENT, Role.ENSEIGNANT, Role.DIRECTEUR, Role.ADMIN)
   @HttpCode(HttpStatus.CREATED)
-  createPartageToken(@Body() body: { ecoleId: string; album: string }) {
-    if (!body.ecoleId || !body.album) throw new BadRequestException('ecoleId et album requis');
-    return this.svc.generatePartageToken(body.ecoleId, body.album);
+  createPartageToken(
+    @Body() body: { album: string },
+    @CurrentEcole() ecoleId: string,
+  ) {
+    if (!ecoleId) throw new BadRequestException('Aucune école associée à ce compte');
+    if (!body.album) throw new BadRequestException('album requis');
+    return this.svc.generatePartageToken(ecoleId, body.album);
   }
 
   @Delete(':id')
   @Roles(Role.ENSEIGNANT, Role.DIRECTEUR, Role.ADMIN)
   @HttpCode(HttpStatus.OK)
-  remove(@Param('id') id: string) {
-    return this.svc.remove(id);
+  remove(
+    @Param('id', ParseObjectIdPipe) id: string,
+    @CurrentEcole() ecoleId: string,
+    @Request() req: AuthRequest,
+  ) {
+    return this.svc.remove(id, ecoleId, {
+      userId: req.user.userId,
+      roles: req.user.roles,
+    });
   }
 }

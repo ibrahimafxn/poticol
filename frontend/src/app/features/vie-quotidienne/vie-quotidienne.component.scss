@@ -14,18 +14,20 @@
   --op-shadow: 0 1px 4px rgba(15,23,42,.06), 0 4px 16px rgba(15,23,42,.08);
 }
 
+/* ─ Mobile-first ─ */
 .vq-card {
   background: #fff;
-  border-radius: var(--op-radius);
+  border-radius: 16px;
   box-shadow: var(--op-shadow);
   overflow: hidden;
 }
 
 .vq-header {
   display: flex;
-  justify-content: space-between;
-  align-items: center;
-  padding: .85rem 1.1rem;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: .35rem;
+  padding: .8rem 1rem;
   background: var(--op-teal-bg);
   border-bottom: 1px solid rgba(13,148,136,.12);
 }
@@ -72,17 +74,21 @@
 
 .vq-option {
   display: flex;
-  flex-direction: column;
+  flex-direction: row;
   align-items: center;
-  gap: .2rem;
-  padding: .55rem .85rem;
+  gap: .55rem;
+  padding: .7rem .9rem;
+  min-height: 48px;
   border-radius: 10px;
   border: 1.5px solid var(--op-slate-200);
   background: var(--op-slate-50);
   cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
   transition: all .15s;
-  min-width: 64px;
+  flex: 1 1 calc(50% - .25rem);
+  min-width: 0;
 
+  &:active { transform: scale(.97); }
   &:hover {
     border-color: var(--op-teal);
     background: var(--op-teal-bg);
@@ -98,10 +104,11 @@
 .vq-opt-icon { font-size: 1.4rem; line-height: 1; }
 
 .vq-opt-label {
-  font-size: .67rem;
+  font-size: .8rem;
   font-weight: 700;
   color: var(--op-slate-600);
-  white-space: nowrap;
+  white-space: normal;
+  text-align: left;
 }
 
 .vq-option--active .vq-opt-label { color: var(--op-teal); }
@@ -109,10 +116,12 @@
 .vq-textarea {
   width: 100%;
   box-sizing: border-box;
-  padding: .65rem .85rem;
+  min-height: 64px;
+  padding: .75rem .9rem;
   border: 1.5px solid var(--op-slate-200);
-  border-radius: 8px;
-  font-size: .85rem;
+  border-radius: 10px;
+  /* 16 px = pas de zoom auto sur iOS */
+  font-size: 1rem;
   color: var(--op-slate-900);
   background: var(--op-slate-50);
   resize: vertical;
@@ -133,74 +142,46 @@
   align-items: center;
   justify-content: center;
   gap: .4rem;
-  width: calc(100% - 2.2rem);
-  margin: .85rem 1.1rem;
-  padding: .7rem 1rem;
+  width: calc(100% - 2rem);
+  min-height: 48px;
+  margin: .85rem 1rem;
+  padding: .8rem 1rem;
   background: var(--op-teal);
   color: #fff;
   border: none;
-  border-radius: 10px;
-  font-size: .88rem;
+  border-radius: 12px;
+  font-size: 1rem;
   font-weight: 800;
   cursor: pointer;
-  transition: background .15s;
+  -webkit-tap-highlight-color: transparent;
+  transition: background .15s, transform .12s;
 
   &:hover:not(:disabled) { background: #0b7a71; }
+  &:active:not(:disabled) { transform: scale(.98); }
   &:disabled { opacity: .5; cursor: not-allowed; }
 }
 
-@media (max-width: 768px) {
-  .vq-card {
-    border-radius: 16px;
-  }
-
+/* ─ Tablette ≥ 600 px : options 3 par ligne, header inline ─ */
+@media (min-width: 600px) {
   .vq-header {
-    flex-direction: column;
-    align-items: flex-start;
-    gap: .35rem;
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
   }
-
-  .vq-options {
-    gap: .35rem;
-  }
-
   .vq-option {
-    flex: 1 1 calc(50% - .35rem);
-    min-width: 0;
+    flex: 0 0 auto;
+    flex-direction: column;
+    min-width: 80px;
+    align-items: center;
+    gap: .25rem;
+    padding: .6rem .85rem;
   }
-
-  .vq-save {
-    width: calc(100% - 1.5rem);
-  }
+  .vq-opt-label { font-size: .72rem; white-space: nowrap; text-align: center; }
 }
 
-@media (max-width: 480px) {
-  .vq-card {
-    border-radius: 14px;
-  }
-
-  .vq-header {
-    padding: .75rem 1rem;
-  }
-
-  .vq-section {
-    padding-inline: 1rem;
-  }
-
-  .vq-option {
-    flex-basis: 100%;
-    flex-direction: row;
-    justify-content: flex-start;
-    gap: .5rem;
-  }
-
-  .vq-opt-label {
-    text-align: left;
-    white-space: normal;
-  }
-
-  .vq-save {
-    width: calc(100% - 2rem);
-    margin-inline: 1rem;
-  }
+/* ─ Desktop ≥ 768 px ─ */
+@media (min-width: 768px) {
+  .vq-card { border-radius: 12px; }
+  .vq-textarea { font-size: .9rem; min-height: 48px; }
+  .vq-save { width: calc(100% - 2.2rem); margin-inline: 1.1rem; font-size: .88rem; }
 }

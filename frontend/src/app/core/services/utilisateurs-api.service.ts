@@ -11,6 +11,7 @@ export interface UtilisateurStaff {
   prenom: string | null;
   roles: string[];
   createdAt: string;
+  photoUrl: string | null;
 }
 
 export interface CreateUtilisateurDto {
@@ -52,5 +53,15 @@ export class UtilisateursApiService {
 
   delete(userId: string) {
     return this.http.delete(`${environment.apiUrl}/users/${userId}`);
+  }
+
+  /** Téléverse une photo de profil pour un membre du personnel (DIRECTEUR/ADMIN). */
+  uploadPhoto(userId: string, photo: File) {
+    const formData = new FormData();
+    formData.append('photo', photo);
+    return this.http.post<{ photoUrl: string }>(
+      `${environment.apiUrl}/users/${userId}/photo`,
+      formData,
+    );
   }
 }

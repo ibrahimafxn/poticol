@@ -1,37 +1,51 @@
-<div class="page-container">
+<div class="np-page page-container">
 
-  <div class="page-header">
-    <h1>🖼️ {{ ts.t('galerie.title') }}</h1>
-    <div style="display:flex;gap:.75rem;align-items:center;flex-wrap:wrap">
-      <div class="view-toggle">
-        <button class="view-btn" [class.active]="viewMode()==='grille'"
-          (click)="viewMode.set('grille')">⊞ {{ ts.t('galerie.grille') }}</button>
-        <button class="view-btn" [class.active]="viewMode()==='blog'"
-          (click)="viewMode.set('blog'); closeAlbum()">📰 {{ ts.t('galerie.blog') }}</button>
-        @if (isParent()) {
-          <button class="view-btn" [class.active]="viewMode()==='polaroid'"
-            (click)="viewMode.set('polaroid'); closeAlbum()">{{ ts.t('galerie.polaroid') }}</button>
-          <button class="view-btn" [class.active]="viewMode()==='saisons'"
-            (click)="viewMode.set('saisons'); closeAlbum()">{{ ts.t('galerie.saisonsBtn') }}</button>
-        }
-      </div>
-      @if (isParent() && photos().length > 0) {
-        <button class="btn-rewind" (click)="openRewind()" [title]="ts.t('galerie.rewindTitre')">
-          ▶ Rewind
-        </button>
-        <button class="btn-rewind btn-rewind--animer"
-          (click)="filterAlbum() ? openAlbumRewind(filterAlbum()) : openRewind()"
-          [title]="filterAlbum() ? 'Animer : ' + filterAlbum() : 'Animer la galerie'">
-          🎬 Animer
-        </button>
-      }
+  <header class="np-appbar">
+    <div class="np-appbar__row">
+      <button type="button" class="np-appbar__back" (click)="goBack()">Retour</button>
+      <h1 class="np-appbar__title">{{ ts.t('galerie.title') }}</h1>
       @if (isEditor()) {
-        <button class="btn-primary" (click)="showForm.set(!showForm())">
-          {{ showForm() ? ts.t('common.cancel') : '+ ' + ts.t('galerie.ajouterPhotos') }}
+        <button type="button" class="np-appbar__action np-appbar__action--bold"
+                (click)="showForm.set(!showForm())">
+          {{ showForm() ? '✕' : '+' }}
         </button>
+      } @else {
+        <span class="np-appbar__action"></span>
       }
     </div>
+  </header>
+
+  <div class="np-large-title">
+    <h1>Galerie</h1>
+    @if (photos().length > 0) {
+      <div class="gal-rewind-row">
+        <button class="np-btn np-btn--ghost gal-rewind-btn"
+                (click)="openRewind()">▶ Rewind</button>
+        <button class="np-btn np-btn--ghost gal-rewind-btn"
+                (click)="filterAlbum() ? openAlbumRewind(filterAlbum()) : openRewind()">
+          🎬 Animer
+        </button>
+      </div>
+    }
   </div>
+
+  <!-- Segmented control mode d'affichage -->
+  <section class="np-section">
+    <div class="gal-segwrap">
+      <div class="np-segmented gal-view-seg">
+        <button [class.is-active]="viewMode()==='grille'"
+                (click)="viewMode.set('grille')">⊞ Grille</button>
+        <button [class.is-active]="viewMode()==='blog'"
+                (click)="viewMode.set('blog'); closeAlbum()">📰 Blog</button>
+        @if (isParent()) {
+          <button [class.is-active]="viewMode()==='polaroid'"
+                  (click)="viewMode.set('polaroid'); closeAlbum()">📷 Polaroïd</button>
+        }
+        <button [class.is-active]="viewMode()==='saisons'"
+                (click)="viewMode.set('saisons'); closeAlbum()">🍂 Saisons</button>
+      </div>
+    </div>
+  </section>
 
   @if (error()) { <div class="error-message">{{ error() }}</div> }
 
@@ -121,6 +135,14 @@
           }
         </select>
       }
+      @if (isParent() && eleves().length > 0) {
+        <select class="galerie-filter-select galerie-filter-select--child" [value]="filterEleve()" (change)="filterEleve.set($any($event.target).value)">
+          <option value="">Tous mes enfants</option>
+          @for (e of eleves(); track e._id) {
+            <option [value]="e._id">{{ e.prenom }} {{ e.nom }}</option>
+          }
+        </select>
+      }
       <div class="filter-tabs">
         <button class="tab-btn" [class.active]="filterAlbum() === ''" (click)="filterAlbum.set('')">{{ ts.t('galerie.tousAlbums') }}</button>
         @for (a of albums(); track a) {
@@ -131,16 +153,24 @@
 
     @if (loading()) { <p class="loading">{{ ts.t('common.loading') }}</p> }
 
-    @for (group of photosByAlbum(); track group.album) {
-      <section class="galerie-album">
-        <div class="galerie-album-header">
-          <h2 class="galerie-album-title">📁 {{ group.album }}</h2>
-          <span class="result-count">{{ group.photos.length }} {{ ts.t('galerie.photos') }}</span>
+    @for (niveauGroup of photosByNiveau(); track niveauGroup.key) {
+      <section class="galerie-level-section galerie-level-section--{{ niveauGroup.tone }}">
+        <div class="galerie-level-header">
+          <div>
+            <span class="galerie-level-kicker">{{ niveauGroup.cycle }}</span>
+            <h2 class="galerie-level-title">{{ niveauGroup.label }}</h2>
+          </div>
+          <span class="galerie-level-count">{{ niveauGroup.photos.length }} {{ ts.t('galerie.photos') }}</span>
         </div>
-        <div class="galerie-grid">
-          @for (p of group.photos; track p._id) {
-            <div class="galerie-item" (click)="openLightbox(p)">
+
+        <div class="galerie-grid galerie-grid--levels">
+          @for (p of niveauGroup.photos; track p._id) {
+            <div class="galerie-item galerie-item--{{ niveauTone(photoNiveau(p)) }}" (click)="openLightbox(p)">
               <img [src]="p.url" [alt]="p.legende ?? p.album" class="galerie-thumb" loading="lazy" />
+              <div class="galerie-level-badges">
+                <span class="galerie-class-badge">{{ photoSectionLabel(p) }}</span>
+                <span class="galerie-cycle-badge">{{ photoCycleLabel(p) }}</span>
+              </div>
               @if (p.legende) { <div class="galerie-legende">{{ p.legende }}</div> }
               @if (isEditor()) {
                 <button class="galerie-delete-btn" (click)="$event.stopPropagation(); deletePhoto(p)" title="Supprimer">×</button>
@@ -167,13 +197,21 @@
     @if (!selectedAlbum()) {
 
       @if (sections().length > 1) {
-        <div style="margin-bottom:1.25rem">
+        <div class="galerie-inline-filters">
           <select class="galerie-filter-select" [value]="filterSection()" (change)="filterSection.set($any($event.target).value)">
             <option value="">{{ ts.t('galerie.touteSections') }}</option>
             @for (s of sections(); track s._id) {
               <option [value]="s._id">{{ s.nom }}</option>
             }
           </select>
+          @if (isParent() && eleves().length > 0) {
+            <select class="galerie-filter-select galerie-filter-select--child" [value]="filterEleve()" (change)="filterEleve.set($any($event.target).value)">
+              <option value="">Tous mes enfants</option>
+              @for (e of eleves(); track e._id) {
+                <option [value]="e._id">{{ e.prenom }} {{ e.nom }}</option>
+              }
+            </select>
+          }
         </div>
       }
 
@@ -366,8 +404,6 @@
     }
   }
 
-</div>
-
   <!-- ══════════════════════════════════════════════════════════════════ -->
   <!--  VUE SAISONS                                                       -->
   <!-- ══════════════════════════════════════════════════════════════════ -->
@@ -426,6 +462,8 @@
     }
   }
 
+</div>
+
 <!-- ── Modale partage sécurisé ──────────────────────────────────────────── -->
 @if (partageModal()) {
   <div class="partage-backdrop" (click)="closePartageModal()">
@@ -480,7 +518,7 @@
       @if (curPhoto?.legende) {
         <p class="rewind-legende">"{{ curPhoto.legende }}"</p>
       }
-      <p class="rewind-album">📁 {{ curPhoto?.album }}</p>
+      <p class="rewind-album">{{ photoSectionLabel(curPhoto!) }} · {{ curPhoto?.album }}</p>
       <div class="rewind-progress">
         <div class="rewind-progress-bar"
           [style.width.%]="((rewindIndex() + 1) / rewindPhotos().length) * 100"></div>

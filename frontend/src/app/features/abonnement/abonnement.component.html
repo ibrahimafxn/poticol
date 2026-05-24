@@ -1,105 +1,114 @@
-<div class="abonn-page">
-  <header class="abonn-header">
-    <h1>Abonnement LadoniSô</h1>
-    <p class="abonn-subtitle">Gérez votre abonnement et vos paiements</p>
+<div class="page-container np-page abonn-page">
+  <header class="np-appbar">
+    <div class="np-appbar__row">
+      <button type="button" class="np-appbar__back" (click)="goBack()">Retour</button>
+      <h1 class="np-appbar__title">Abonnement</h1>
+      <span class="np-appbar__action"></span>
+    </div>
   </header>
 
+  <div class="np-large-title">
+    <h1>Mon abonnement</h1>
+    <p>Plan en cours, offres et historique de paiements</p>
+  </div>
+
   @if (loading()) {
-    <div class="abonn-loading">Chargement…</div>
+    <p class="np-loading">Chargement…</p>
   } @else {
 
     @if (error()) {
-      <div class="abonn-error">{{ error() }}</div>
+      <section class="np-section">
+        <div class="np-card abonn-error">{{ error() }}</div>
+      </section>
     }
 
     <!-- Statut courant -->
-    <section class="abonn-card abonn-statut" [class.abonn-statut--actif]="isActif()">
-      <div class="abonn-statut__icon">{{ isActif() ? '✅' : '⚠️' }}</div>
-      <div class="abonn-statut__body">
-        @if (isActif()) {
-          <h2>Abonnement actif — {{ statut()?.plan | uppercase }}</h2>
-          <p>Expire le <strong>{{ formatDate(statut()?.dateFin) }}</strong></p>
-          @if (joursRestants() !== null && joursRestants()! <= 7) {
-            <p class="abonn-statut__alerte">Il vous reste <strong>{{ joursRestants() }} jour(s)</strong> — pensez à renouveler.</p>
-          }
-        } @else {
-          <h2>Aucun abonnement actif</h2>
-          <p>Choisissez un plan ci-dessous pour accéder à toutes les fonctionnalités.</p>
-        }
+    <section class="np-section">
+      <div class="np-section__header">État</div>
+      <div class="np-list">
+        <div class="np-row">
+          <span class="np-row__icon" [class]="isActif() ? 'np-row__icon--green' : 'np-row__icon--orange'">
+            {{ isActif() ? '✓' : '!' }}
+          </span>
+          <div class="np-row__body">
+            @if (isActif()) {
+              <span class="np-row__title">Abonnement actif — {{ statut()?.plan | uppercase }}</span>
+              <span class="np-row__subtitle">Expire le {{ formatDate(statut()?.dateFin) }}</span>
+            } @else {
+              <span class="np-row__title">Aucun abonnement actif</span>
+              <span class="np-row__subtitle">Choisissez un plan pour accéder à tout</span>
+            }
+          </div>
+        </div>
       </div>
+      @if (joursRestants() !== null && joursRestants()! <= 7) {
+        <div class="np-section__footer abonn-renewal">
+          Il vous reste <strong>{{ joursRestants() }} jour(s)</strong> — pensez à renouveler.
+        </div>
+      }
     </section>
 
     <!-- Plans -->
-    <section class="abonn-plans">
-      <h2 class="abonn-section-title">Nos offres</h2>
-      <div class="abonn-plans__grid">
+    <section class="np-section">
+      <div class="np-section__header">Nos offres</div>
+      <div class="abonn-plans-grid">
         @for (plan of plans(); track plan.id) {
-          <div class="abonn-plan-card" [class.abonn-plan-card--premium]="plan.id === 'premium'">
+          <article class="np-card abonn-plan" [class.abonn-plan--premium]="plan.id === 'premium'">
             @if (plan.id === 'premium') {
-              <span class="abonn-plan-card__badge">Recommandé</span>
+              <span class="np-badge np-badge--orange abonn-plan__badge">Recommandé</span>
             }
-            <h3 class="abonn-plan-card__title">{{ plan.label }}</h3>
-            <p class="abonn-plan-card__price">
-              <span class="abonn-plan-card__amount">{{ plan.montant.toLocaleString('fr-FR') }}</span>
-              <span class="abonn-plan-card__devise"> {{ plan.devise }}/mois</span>
+            <h3 class="abonn-plan__title">{{ plan.label }}</h3>
+            <p class="abonn-plan__price">
+              <span class="abonn-plan__amount">{{ plan.montant.toLocaleString('fr-FR') }}</span>
+              <span class="abonn-plan__devise">{{ plan.devise }} / mois</span>
             </p>
-            <ul class="abonn-plan-card__features">
+            <ul class="abonn-plan__features">
               @if (plan.id === 'standard') {
-                <li>Gestion des élèves & sections</li>
-                <li>Présences & pointage</li>
+                <li>Gestion des élèves &amp; sections</li>
+                <li>Présences &amp; pointage</li>
                 <li>Messagerie parents</li>
                 <li>Bulletins scolaires</li>
               }
               @if (plan.id === 'premium') {
                 <li>Tout le plan Standard</li>
-                <li>Galerie photos & portfolio</li>
+                <li>Galerie photos &amp; portfolio</li>
                 <li>Notifications automatiques</li>
-                <li>Export & statistiques avancés</li>
+                <li>Export &amp; statistiques avancés</li>
                 <li>Animations pédagogiques B06</li>
               }
             </ul>
             <button
-              class="abonn-plan-card__btn"
-              [class.abonn-plan-card__btn--premium]="plan.id === 'premium'"
+              class="np-btn"
+              [class.np-btn--primary]="plan.id === 'premium'"
+              [class.np-btn--ghost]="plan.id !== 'premium'"
               [disabled]="paying()"
               (click)="souscrire(plan.id)"
             >
-              @if (paying()) { Redirection… } @else { Souscrire }
+              {{ paying() ? 'Redirection…' : 'Souscrire' }}
             </button>
-          </div>
+          </article>
         }
       </div>
-      <p class="abonn-plans__note">Paiement sécurisé via CinetPay — Mobile Money, carte bancaire</p>
+      <div class="np-section__footer">Paiement sécurisé via CinetPay — Mobile Money, carte bancaire.</div>
     </section>
 
     <!-- Historique -->
     @if (historique().length > 0) {
-      <section class="abonn-card abonn-historique">
-        <h2 class="abonn-section-title">Historique des paiements</h2>
-        <table class="abonn-table">
-          <thead>
-            <tr>
-              <th>Date</th>
-              <th>Montant</th>
-              <th>Référence</th>
-              <th>Statut</th>
-            </tr>
-          </thead>
-          <tbody>
-            @for (p of historique(); track p._id) {
-              <tr>
-                <td>{{ formatDate(p.createdAt) }}</td>
-                <td>{{ formatMontant(p.montant) }}</td>
-                <td class="abonn-table__ref">{{ p.cinetpayTransId.slice(0, 12) }}…</td>
-                <td>
-                  <span class="abonn-badge" [class]="'abonn-badge--' + p.statut">
-                    {{ statutLabel(p.statut) }}
-                  </span>
-                </td>
-              </tr>
-            }
-          </tbody>
-        </table>
+      <section class="np-section">
+        <div class="np-section__header">Historique des paiements</div>
+        <div class="np-list">
+          @for (p of historique(); track p._id) {
+            <div class="np-row">
+              <div class="np-row__body">
+                <span class="np-row__title">{{ formatMontant(p.montant) }}</span>
+                <span class="np-row__subtitle">{{ formatDate(p.createdAt) }} · {{ p.cinetpayTransId.slice(0, 12) }}…</span>
+              </div>
+              <span class="np-badge" [class]="'abonn-badge--' + p.statut">
+                {{ statutLabel(p.statut) }}
+              </span>
+            </div>
+          }
+        </div>
       </section>
     }
 

@@ -1,5 +1,5 @@
 import { Component, inject, signal, OnInit } from '@angular/core';
-import { CommonModule } from '@angular/common';
+import { CommonModule, Location } from '@angular/common';
 import { RouterLink } from '@angular/router';
 import { finalize } from 'rxjs';
 import { AuthService } from '../../core/auth/auth.service';
@@ -26,6 +26,9 @@ export class BulletinsParentComponent implements OnInit {
   readonly ts        = inject(TranslationService);
   private elevesApi  = inject(ElevesApiService);
   private acquisApi  = inject(AcquisApiService);
+  private location   = inject(Location);
+
+  goBack(): void { this.location.back(); }
 
   readonly ecoleId = this.auth.currentUser()?.ecoleId ?? '';
 

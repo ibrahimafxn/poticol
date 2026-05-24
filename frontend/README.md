@@ -36,6 +36,14 @@ ng build
 
 This will compile your project and store the build artifacts in the `dist/` directory. By default, the production build optimizes your application for performance and speed.
 
+## Mobile and PWA distribution
+
+See [MOBILE_DISTRIBUTION.md](./MOBILE_DISTRIBUTION.md) for the supported delivery channels:
+
+- responsive web app for browsers;
+- installable PWA;
+- Android APK/AAB through Capacitor.
+
 ## PWA cache policy
 
 The Angular service worker should cache only the shared, stable app surface. Keep user-specific and role-specific data live.

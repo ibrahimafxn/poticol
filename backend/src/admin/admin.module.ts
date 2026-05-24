@@ -7,6 +7,8 @@ import { AdminAuditService } from './admin-audit.service';
 import { School, SchoolSchema } from '../schools/school.schema';
 import { User, UserSchema } from '../auth/user.schema';
 import { Eleve, EleveSchema } from '../eleves/eleve.schema';
+import { Evaluation, EvaluationSchema } from '../evaluations/evaluation.schema';
+import { Frais, FraisSchema } from '../frais/frais.schema';
 
 @Module({
   imports: [
@@ -14,6 +16,8 @@ import { Eleve, EleveSchema } from '../eleves/eleve.schema';
       { name: School.name,     schema: SchoolSchema },
       { name: User.name,       schema: UserSchema },
       { name: Eleve.name,      schema: EleveSchema },
+      { name: Evaluation.name, schema: EvaluationSchema },
+      { name: Frais.name,      schema: FraisSchema },
       { name: AdminAudit.name, schema: AdminAuditSchema },
     ]),
   ],

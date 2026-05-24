@@ -5,12 +5,14 @@ import { SectionsController } from './sections.controller';
 import { SectionAccessService } from './section-access.service';
 import { Section, SectionSchema } from './section.schema';
 import { Eleve, EleveSchema } from '../eleves/eleve.schema';
+import { School, SchoolSchema } from '../schools/school.schema';
 
 @Module({
   imports: [
     MongooseModule.forFeature([
       { name: Section.name, schema: SectionSchema },
       { name: Eleve.name,   schema: EleveSchema },
+      { name: School.name,  schema: SchoolSchema },
     ]),
   ],
   controllers: [SectionsController],

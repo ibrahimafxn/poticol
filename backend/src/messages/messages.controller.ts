@@ -57,6 +57,16 @@ export class MessagesController {
     return this.messagesService.countUnread(ecoleId, req.user.userId);
   }
 
+  /** GET /destinataires — contacts autorisés pour composer */
+  @Get('destinataires')
+  @Roles(Role.PARENT, Role.ENSEIGNANT, Role.ATSEM, Role.DIRECTEUR, Role.ADMIN)
+  findDestinataires(
+    @CurrentEcole() ecoleId: string,
+    @Request() req: AuthRequest,
+  ) {
+    return this.messagesService.findAllowedRecipients(ecoleId, req.user);
+  }
+
   /** GET /:id — détail */
   @Get(':id')
   @Roles(Role.PARENT, Role.ENSEIGNANT, Role.ATSEM, Role.DIRECTEUR, Role.ADMIN)
@@ -72,8 +82,12 @@ export class MessagesController {
   @Post()
   @Roles(Role.PARENT, Role.ENSEIGNANT, Role.ATSEM, Role.DIRECTEUR, Role.ADMIN)
   @HttpCode(HttpStatus.CREATED)
-  send(@Body() dto: SendMessageDto, @Request() req: AuthRequest) {
-    return this.messagesService.send(dto, req.user.userId);
+  send(
+    @Body() dto: SendMessageDto,
+    @CurrentEcole() ecoleId: string,
+    @Request() req: AuthRequest,
+  ) {
+    return this.messagesService.send({ ...dto, ecoleId }, req.user);
   }
 
   /** PATCH /:id/lu — marquer lu */

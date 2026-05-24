@@ -1,5 +1,8 @@
-<div class="app-body">
-  <main [class.app-main--login]="isLoginRoute()">
+<div class="app-body" [attr.data-viewport]="viewport.mode()">
+  <main
+    [attr.data-viewport]="viewport.mode()"
+    [class.app-main--login]="isLoginRoute()"
+    [class.app-main--chrome]="showAuthenticatedChrome()">
     @if (showAuthenticatedChrome()) {
       <app-nav />
       <app-parent-hero />
@@ -18,6 +21,7 @@
   }
 }
 @defer (on idle) {
+  <app-pwa-install-prompt />
   <app-confirm-modal />
   <app-toast />
   <app-offline-banner />

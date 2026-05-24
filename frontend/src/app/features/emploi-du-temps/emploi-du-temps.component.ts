@@ -2,7 +2,8 @@ import { Component, inject, signal, computed, OnInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { finalize } from 'rxjs';
 import { EmploiDuTempsApiService, Creneau, CreateCreneauDto } from '../../core/services/emploi-du-temps-api.service';
-import { SectionsApiService, Section } from '../../core/services/sections-api.service';
+import { SectionsApiService, Section, NIVEAU_TO_CYCLE } from '../../core/services/sections-api.service';
+import { UtilisateursApiService, UtilisateurStaff } from '../../core/services/utilisateurs-api.service';
 import { AuthService } from '../../core/auth/auth.service';
 import { ConfirmService } from '../../core/services/confirm.service';
 import { TranslationService } from '../../core/services/translation.service';
@@ -11,7 +12,16 @@ const JOURS_KEYS = ['lundi', 'mardi', 'mercredi', 'jeudi', 'vendredi'];
 
 const MATIERES_COULEURS: Record<string, string> = {
   'Langage':             '#1565c0',
+  'Français':            '#2563eb',
+  'Dictée classique':     '#9333ea',
+  'Animation lecture':   '#0f766e',
+  'TICE':                '#0ea5e9',
+  'Technologie':         '#2563eb',
   'Mathématiques':       '#2e7d32',
+  'Sciences':            '#16a34a',
+  'Sciences et Technologie': '#0f766e',
+  'Histoire-Géographie': '#f59e0b',
+  'Éducation aux Droits de l’Homme et à la Citoyenneté': '#db2777',
   'Arts plastiques':     '#ad1457',
   'Éducation physique':  '#e65100',
   'Découverte du monde': '#00838f',
@@ -33,6 +43,36 @@ function timeToMinutes(t: string): number {
   return h * 60 + m;
 }
 
+/** Date au format ISO local 'YYYY-MM-DD' (sans décalage de fuseau). */
+function toIsoDate(d: Date): string {
+  const y = d.getFullYear();
+  const m = String(d.getMonth() + 1).padStart(2, '0');
+  const day = String(d.getDate()).padStart(2, '0');
+  return `${y}-${m}-${day}`;
+}
+
+/** Lundi de la semaine contenant `d`, au format ISO 'YYYY-MM-DD'. */
+function mondayOf(d: Date): string {
+  const date = new Date(d.getFullYear(), d.getMonth(), d.getDate());
+  const offset = (date.getDay() + 6) % 7; // 0 = lundi
+  date.setDate(date.getDate() - offset);
+  return toIsoDate(date);
+}
+
+/** Parse 'YYYY-MM-DD' en Date locale (minuit). */
+function parseIso(iso: string): Date {
+  const [y, m, d] = iso.split('-').map(Number);
+  return new Date(y, m - 1, d);
+}
+
+interface JourSemaine {
+  key: string;       // clé i18n du jour
+  iso: string;       // date 'YYYY-MM-DD'
+  dayNum: number;    // quantième
+  monthShort: string;
+  isToday: boolean;
+}
+
 @Component({
   selector: 'app-emploi-du-temps',
   standalone: true,
@@ -43,6 +83,7 @@ function timeToMinutes(t: string): number {
 export class EmploiDuTempsComponent implements OnInit {
   private edtApi    = inject(EmploiDuTempsApiService);
   private sectionsApi = inject(SectionsApiService);
+  private usersApi  = inject(UtilisateursApiService);
   readonly auth     = inject(AuthService);
   private confirmSvc = inject(ConfirmService);
   readonly ts       = inject(TranslationService);
@@ -59,9 +100,17 @@ export class EmploiDuTempsComponent implements OnInit {
   sections       = signal<Section[]>([]);
   selectedSection = signal<Section | null>(null);
   creneaux       = signal<Creneau[]>([]);
+  enseignants    = signal<UtilisateurStaff[]>([]);
   loading        = signal(false);
   saving         = signal(false);
   error          = signal<string | null>(null);
+
+  // Semaine affichée — lundi ISO 'YYYY-MM-DD'.
+  currentMonday = signal<string>(mondayOf(new Date()));
+
+  // Jour affiché en vue mobile (0=lundi … 4=vendredi). Initialisé sur le jour
+  // courant si on est en semaine, sinon lundi.
+  mobileDayIndex = signal<number>(this.initialMobileDay());
 
   showForm   = signal(false);
   editingId  = signal<string | null>(null);
@@ -69,8 +118,89 @@ export class EmploiDuTempsComponent implements OnInit {
   formDebut  = signal('08:00');
   formFin    = signal('09:00');
   formMatiere = signal('Langage');
+  formEnseignantId = signal('');
+  formSalle  = signal('');
   formDesc   = signal('');
   formCouleur = signal('#1565c0');
+  // false = créneau récurrent (modèle) ; true = séance propre à la semaine affichée.
+  formExceptionnel = signal(false);
+
+  /** Les 5 jours ouvrés de la semaine affichée, avec leur date réelle. */
+  weekDays = computed((): JourSemaine[] => {
+    const monday = parseIso(this.currentMonday());
+    const todayIso = toIsoDate(new Date());
+    return JOURS_KEYS.map((key, i) => {
+      const d = new Date(monday);
+      d.setDate(d.getDate() + i);
+      const iso = toIsoDate(d);
+      return {
+        key,
+        iso,
+        dayNum: d.getDate(),
+        monthShort: d.toLocaleDateString(undefined, { month: 'short' }),
+        isToday: iso === todayIso,
+      };
+    });
+  });
+
+  /** Libellé de la semaine affichée, ex. « 11 – 15 mai 2026 ». */
+  weekLabel = computed(() => {
+    const monday = parseIso(this.currentMonday());
+    const friday = new Date(monday);
+    friday.setDate(friday.getDate() + 4);
+    const debut = monday.toLocaleDateString(undefined, { day: 'numeric', month: 'long' });
+    const fin   = friday.toLocaleDateString(undefined, { day: 'numeric', month: 'long', year: 'numeric' });
+    return `${debut} – ${fin}`;
+  });
+
+  /** Vrai si la semaine affichée est la semaine en cours. */
+  isCurrentWeek = computed(() => this.currentMonday() === mondayOf(new Date()));
+
+  /** Index lundi…vendredi du jour courant ; 0 (lundi) si week-end. */
+  private initialMobileDay(): number {
+    const day = new Date().getDay(); // 0=dim … 6=sam
+    if (day === 0 || day === 6) return 0;
+    return day - 1; // 1→0 (lundi) … 5→4 (vendredi)
+  }
+
+  /** Créneaux d'un jour, triés par heure de début (pour la vue mobile). */
+  creneauxOfDay(jour: number): Creneau[] {
+    return this.creneaux()
+      .filter(c => c.jour === jour)
+      .sort((a, b) => timeToMinutes(a.heureDebut) - timeToMinutes(b.heureDebut));
+  }
+
+  /** Le jour affiché en vue mobile, en objet `JourSemaine` complet. */
+  mobileCurrentDay = computed((): JourSemaine => this.weekDays()[this.mobileDayIndex()]);
+
+  /** Avant la grille mobile : navigation jour précédent (recule de semaine si lundi). */
+  prevDay(): void {
+    const i = this.mobileDayIndex();
+    if (i === 0) {
+      this.shiftWeek(-7);
+      this.mobileDayIndex.set(4);
+    } else {
+      this.mobileDayIndex.set(i - 1);
+    }
+  }
+
+  /** Navigation jour suivant (passe à la semaine d'après si vendredi). */
+  nextDay(): void {
+    const i = this.mobileDayIndex();
+    if (i === 4) {
+      this.shiftWeek(7);
+      this.mobileDayIndex.set(0);
+    } else {
+      this.mobileDayIndex.set(i + 1);
+    }
+  }
+
+  /** Va au jour courant (et semaine courante). */
+  goTodayMobile(): void {
+    this.currentMonday.set(mondayOf(new Date()));
+    this.mobileDayIndex.set(this.initialMobileDay());
+    this.reloadCurrentSection();
+  }
 
   // Grille: creneaux[jour][slot_index] → créneaux actifs à ce slot
   grille = computed((): Record<number, Record<string, Creneau[] | undefined>> => {
@@ -99,8 +229,191 @@ export class EmploiDuTempsComponent implements OnInit {
       );
   }
 
+  /**
+   * Hauteur du bloc en pixels selon la durée réelle du cours (1 slot = 30 min = 60px).
+   * Permet d'afficher un cours de 2h sur 4 cellules au lieu d'une seule.
+   */
+  blockHeightPx(c: Creneau): number {
+    const SLOT_HEIGHT_PX = 60;
+    const MARGIN_PX = 4;
+    const dureeMin = timeToMinutes(c.heureFin) - timeToMinutes(c.heureDebut);
+    if (dureeMin <= 0) return SLOT_HEIGHT_PX - MARGIN_PX;
+    return Math.max(20, (dureeMin / 30) * SLOT_HEIGHT_PX - MARGIN_PX);
+  }
+
+  /**
+   * Décalage vertical en pixels si l'heure de début ne tombe pas pile sur un
+   * slot de 30 min (ex. 8h15 → décalage de 30px).
+   */
+  blockOffsetPx(c: Creneau): number {
+    const SLOT_HEIGHT_PX = 60;
+    const startMin = timeToMinutes(c.heureDebut);
+    const slotMin  = Math.floor(startMin / 30) * 30;
+    return ((startMin - slotMin) / 30) * SLOT_HEIGHT_PX;
+  }
+
+  private normalizeMatiere(matiere: string): string {
+    return matiere
+      .normalize('NFD')
+      .replace(/[\u0300-\u036f]/g, '')
+      .trim()
+      .toLowerCase();
+  }
+
+  private getCategorieMatiere(matiere: string): 'langues' | 'mathsSciences' | 'autres' | 'inconnu' {
+    const normalized = this.normalizeMatiere(matiere);
+    if (normalized.includes('dictee') || normalized.includes('dict') || normalized.includes('lecture') || normalized.includes('francais') || normalized.includes('langage') || normalized.includes('anglais')) {
+      return 'langues';
+    }
+    if (normalized.includes('math') || normalized.includes('science') || normalized.includes('technologie') || normalized.includes('tice')) {
+      return 'mathsSciences';
+    }
+    if (normalized.includes('histoire') || normalized.includes('geographie') || normalized.includes('edhc') || normalized.includes('eps') || normalized.includes('arts') || normalized.includes('decouverte') || normalized.includes('vie de classe')) {
+      return 'autres';
+    }
+    return 'inconnu';
+  }
+
+  private isDicteeMatiere(matiere: string): boolean {
+    const normalized = this.normalizeMatiere(matiere);
+    return normalized.includes('dictee') || normalized.includes('dict');
+  }
+
+  private isLectureMatiere(matiere: string): boolean {
+    const normalized = this.normalizeMatiere(matiere);
+    return normalized.includes('lecture') || normalized.includes('animation lecture');
+  }
+
+  private minutesOf(c: Creneau): number {
+    return Math.max(0, timeToMinutes(c.heureFin) - timeToMinutes(c.heureDebut));
+  }
+
+  readonly compliance = computed(() => {
+    const section = this.selectedSection();
+    const creneaux = this.creneaux();
+    const totals = { langues: 0, mathsSciences: 0, autres: 0, inconnu: 0 };
+    let dicteeSessions = 0;
+    let lectureSessions = 0;
+    let totalMinutes = 0;
+
+    for (const c of creneaux) {
+      const minutes = this.minutesOf(c);
+      totalMinutes += minutes;
+      totals[this.getCategorieMatiere(c.matiere)] += minutes;
+      if (this.isDicteeMatiere(c.matiere)) dicteeSessions += 1;
+      if (this.isLectureMatiere(c.matiere)) lectureSessions += 1;
+    }
+
+    const targets = { langues: 0.45, mathsSciences: 0.35, autres: 0.20 };
+    const categories = {
+      langues: {
+        label: 'Langues',
+        minutes: totals.langues,
+        ratio: totalMinutes ? totals.langues / totalMinutes : 0,
+        target: targets.langues,
+        compliant: totalMinutes > 0 ? Math.abs((totals.langues / totalMinutes) - targets.langues) <= 0.12 : true,
+      },
+      mathsSciences: {
+        label: 'Maths + Sciences',
+        minutes: totals.mathsSciences,
+        ratio: totalMinutes ? totals.mathsSciences / totalMinutes : 0,
+        target: targets.mathsSciences,
+        compliant: totalMinutes > 0 ? Math.abs((totals.mathsSciences / totalMinutes) - targets.mathsSciences) <= 0.12 : true,
+      },
+      autres: {
+        label: 'Univers social / Autres',
+        minutes: totals.autres,
+        ratio: totalMinutes ? totals.autres / totalMinutes : 0,
+        target: targets.autres,
+        compliant: totalMinutes > 0 ? Math.abs((totals.autres / totalMinutes) - targets.autres) <= 0.12 : true,
+      },
+    } as const;
+
+    const warnings: string[] = [];
+    if (totalMinutes === 0) {
+      warnings.push('Aucun créneau enregistré pour cette semaine.');
+    }
+    if (dicteeSessions === 0 && section?.niveau && ['CP1', 'CP2'].includes(section.niveau)) {
+      warnings.push('Aucune séance de dictée classique détectée pour CP1/CP2.');
+    }
+    if (lectureSessions === 0) {
+      warnings.push('Aucun créneau d’animation lecture détecté.');
+    }
+
+    return {
+      section,
+      totalMinutes,
+      categories,
+      dicteeSessions,
+      lectureSessions,
+      dicteeRequired: !!section && ['CP1', 'CP2'].includes(section.niveau),
+      dicteePresent: dicteeSessions > 0,
+      lecturePresent: lectureSessions > 0,
+      allDomainsCompliant: categories.langues.compliant && categories.mathsSciences.compliant && categories.autres.compliant,
+      warnings,
+    };
+  });
+
+  /** Séance propre à une semaine donnée (et non au modèle récurrent). */
+  isExceptionnel(c: Creneau): boolean {
+    return c.semaine != null;
+  }
+
+  /** Créneau récurrent annulé pour la semaine affichée (férié, compo…). */
+  isAnnule(c: Creneau): boolean {
+    return c.semaine == null && (c.semainesAnnulees ?? []).includes(this.currentMonday());
+  }
+
   ngOnInit(): void {
     this.loadSections();
+    // Liste des enseignants : alimente le sélecteur du formulaire et la
+    // résolution des noms (accessible aux directeurs, enseignants et parents).
+    this.usersApi.listEnseignants().subscribe({
+      next: (list) => this.enseignants.set(list),
+      error: () => {},
+    });
+  }
+
+  /** Nom affichable d'un enseignant à partir de son identifiant. */
+  enseignantNom(id: string | null | undefined): string {
+    if (!id) return this.ts.t('emploiDuTemps.aucunEnseignant');
+    const u = this.enseignants().find((e) => e._id === id);
+    if (!u) return this.ts.t('emploiDuTemps.aucunEnseignant');
+    return `${u.prenom ?? ''} ${u.nom ?? ''}`.trim() || u.email;
+  }
+
+  /** Libellé du cycle d'une section (Maternelle / Primaire / Collège / Lycée). */
+  cycleLabel(section: Section | null): string {
+    if (!section) return '';
+    const cycle = NIVEAU_TO_CYCLE[section.niveau];
+    if (cycle === 'lycee')    return 'Lycée';
+    if (cycle === 'college')  return 'Collège';
+    if (cycle === 'primaire') return 'Primaire';
+    return 'Maternelle';
+  }
+
+  // ── Navigation par semaine ────────────────────────────────────────────────
+
+  prevWeek(): void { this.shiftWeek(-7); }
+  nextWeek(): void { this.shiftWeek(7); }
+
+  goToday(): void {
+    const today = mondayOf(new Date());
+    if (today === this.currentMonday()) return;
+    this.currentMonday.set(today);
+    this.reloadCurrentSection();
+  }
+
+  private shiftWeek(days: number): void {
+    const d = parseIso(this.currentMonday());
+    d.setDate(d.getDate() + days);
+    this.currentMonday.set(toIsoDate(d));
+    this.reloadCurrentSection();
+  }
+
+  private reloadCurrentSection(): void {
+    const s = this.selectedSection();
+    if (s) this.loadCreneaux(s._id);
   }
 
   loadSections(): void {
@@ -119,7 +432,7 @@ export class EmploiDuTempsComponent implements OnInit {
 
   loadCreneaux(sectionId: string): void {
     this.loading.set(true);
-    this.edtApi.getBySection(this.ecoleId, sectionId)
+    this.edtApi.getBySection(this.ecoleId, sectionId, this.currentMonday())
       .pipe(finalize(() => this.loading.set(false)))
       .subscribe({
         next: (data) => this.creneaux.set(data),
@@ -133,8 +446,11 @@ export class EmploiDuTempsComponent implements OnInit {
     this.formDebut.set('08:00');
     this.formFin.set('09:00');
     this.formMatiere.set('Langage');
+    this.formEnseignantId.set('');
+    this.formSalle.set('');
     this.formDesc.set('');
     this.formCouleur.set(MATIERES_COULEURS['Langage']);
+    this.formExceptionnel.set(false);
     this.showForm.set(true);
   }
 
@@ -144,8 +460,11 @@ export class EmploiDuTempsComponent implements OnInit {
     this.formDebut.set(c.heureDebut);
     this.formFin.set(c.heureFin);
     this.formMatiere.set(c.matiere);
+    this.formEnseignantId.set(c.enseignantId ?? '');
+    this.formSalle.set(c.salle ?? '');
     this.formDesc.set(c.description ?? '');
     this.formCouleur.set(c.couleur);
+    this.formExceptionnel.set(c.semaine != null);
     this.showForm.set(true);
   }
 
@@ -165,6 +484,10 @@ export class EmploiDuTempsComponent implements OnInit {
       heureDebut: this.formDebut(),
       heureFin:   this.formFin(),
       matiere:    this.formMatiere(),
+      enseignantId: this.formEnseignantId() || null,
+      salle:      this.formSalle() || null,
+      // Séance exceptionnelle → rattachée à la semaine affichée ; sinon modèle récurrent.
+      semaine:    this.formExceptionnel() ? this.currentMonday() : null,
       description: this.formDesc() || undefined,
       couleur:    this.formCouleur(),
     };
@@ -186,6 +509,24 @@ export class EmploiDuTempsComponent implements OnInit {
         this.showForm.set(false);
         this.editingId.set(null);
       },
+      error: () => this.error.set(this.ts.t('emploiDuTemps.erreurSauvegarde')),
+    });
+  }
+
+  /** Annule / rétablit un créneau récurrent pour la semaine affichée. */
+  toggleAnnulation(c: Creneau): void {
+    const wk = this.currentMonday();
+    const current = c.semainesAnnulees ?? [];
+    const next = current.includes(wk)
+      ? current.filter((w) => w !== wk)
+      : [...current, wk];
+    this.edtApi.update(c._id, {
+      semainesAnnulees: next,
+      ecoleId: c.ecoleId,
+      sectionId: c.sectionId,
+    }).subscribe({
+      next: (saved) => this.creneaux.update((list) =>
+        list.map((x) => x._id === c._id ? saved : x)),
       error: () => this.error.set(this.ts.t('emploiDuTemps.erreurSauvegarde')),
     });
   }

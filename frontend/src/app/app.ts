@@ -1,4 +1,4 @@
-import { Component, computed, DestroyRef, inject, Injector, OnInit, signal } from '@angular/core';
+import { Component, computed, DestroyRef, effect, inject, Injector, OnInit, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { NavigationEnd, Router, RouterOutlet } from '@angular/router';
 import { AuthService } from './core/auth/auth.service';
@@ -11,12 +11,16 @@ import { ToastComponent } from './shared/toast/toast.component';
 import { BottomNavComponent } from './shared/bottom-nav/bottom-nav.component';
 import { OfflineBannerComponent } from './shared/offline-banner/offline-banner.component';
 import { PreferencesPanelComponent } from './shared/preferences-panel/preferences-panel.component';
+import { PwaInstallPromptComponent } from './shared/pwa-install-prompt/pwa-install-prompt.component';
 import { environment } from '../environments/environment';
+import { SchoolsApiService } from './core/services/schools-api.service';
+import { PwaBrandingService } from './core/services/pwa-branding.service';
+import { ViewportService } from './core/services/viewport.service';
 
 @Component({
   selector: 'app-root',
   standalone: true,
-  imports: [RouterOutlet, NavComponent, ConfirmModalComponent, ParentHeroComponent, StaffHeroComponent, FooterComponent, ToastComponent, BottomNavComponent, OfflineBannerComponent, PreferencesPanelComponent],
+  imports: [RouterOutlet, NavComponent, ConfirmModalComponent, ParentHeroComponent, StaffHeroComponent, FooterComponent, ToastComponent, BottomNavComponent, OfflineBannerComponent, PreferencesPanelComponent, PwaInstallPromptComponent],
   templateUrl: './app.html',
   styleUrl: './app.scss',
 })
@@ -24,12 +28,28 @@ export class App implements OnInit {
   readonly auth = inject(AuthService);
   private injector = inject(Injector);
   private router = inject(Router);
+  private schoolsApi = inject(SchoolsApiService);
+  private pwaBranding = inject(PwaBrandingService);
+  readonly viewport = inject(ViewportService);
+  private manifestSchoolId = '';
   // Capturé à l'injection pour pouvoir être passé à takeUntilDestroyed()
   // depuis ngOnInit (qui n'est pas un contexte d'injection — cf. NG0203).
   private destroyRef = inject(DestroyRef);
   private currentUrl = signal(this.router.url);
   readonly isLoginRoute = computed(() => this.currentUrl().startsWith('/login'));
   readonly showAuthenticatedChrome = computed(() => this.auth.isAuthenticated() && !this.isLoginRoute());
+
+  constructor() {
+    effect(() => {
+      const schoolId = this.auth.currentUser()?.ecoleId ?? '';
+      if (!schoolId || schoolId === this.manifestSchoolId) return;
+      this.manifestSchoolId = schoolId;
+      this.schoolsApi.getPublicLoginBranding(schoolId).subscribe({
+        next: (branding) => this.pwaBranding.applySchoolBranding(schoolId, branding),
+        error: () => this.pwaBranding.applySchoolBranding(schoolId),
+      });
+    });
+  }
 
   ngOnInit(): void {
     this.router.events

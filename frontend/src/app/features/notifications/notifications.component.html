@@ -1,45 +1,71 @@
-<div class="notif-page">
+<div class="page-container np-page notif-page">
+  <header class="np-appbar">
+    <div class="np-appbar__row">
+      <button type="button" class="np-appbar__back" (click)="goBack()">Retour</button>
+      <h1 class="np-appbar__title">{{ ts.t('notifications.title') }}</h1>
+      <a class="np-appbar__action" routerLink="/notifications/preferences" aria-label="Préférences">⚙</a>
+    </div>
+  </header>
 
-  <div class="page-header">
-    <h1>🔔 {{ ts.t('notifications.title') }}</h1>
+  <div class="np-large-title">
+    <h1>Notifications</h1>
     @if (notifications().length > 0) {
-      <button class="btn-secondary btn-sm" (click)="markAll()" [disabled]="marking()">
+      <button class="notif-markall" (click)="markAll()" [disabled]="marking()">
         {{ marking() ? ts.t('common.loading') : ts.t('notifications.toutMarquerLu') }}
       </button>
     }
   </div>
 
-  @if (loading()) { <p class="loading">{{ ts.t('common.loading') }}</p> }
+  @if (loading()) { <p class="np-loading">{{ ts.t('common.loading') }}</p> }
 
   @if (!loading() && notifications().length === 0) {
-    <div class="notif-empty">
-      <span class="notif-empty-icon">🔔</span>
+    <div class="np-empty">
+      <div class="np-empty__icon">🔔</div>
       <p>{{ ts.t('notifications.aucune') }}</p>
     </div>
   }
 
-  <ul class="notif-list">
-    @for (n of notifications(); track n._id) {
-      <li class="notif-item" [class.notif-item--unread]="!n.lue" (click)="markRead(n)">
-        <span class="notif-icon">{{ icon(n.type) }}</span>
-        <div class="notif-body">
-          <div class="notif-titre">{{ n.titre }}</div>
-          <div class="notif-corps">{{ n.corps }}</div>
-          <div class="notif-date">{{ formatDate(n.createdAt) }}</div>
-        </div>
-        @if (!n.lue) {
-          <span class="notif-unread-dot"></span>
+  @if (notifications().length > 0) {
+    <section class="np-section">
+      <div class="np-list">
+        @for (n of notifications(); track n._id) {
+          <button
+            type="button"
+            class="np-row notif-item"
+            [class.notif-item--unread]="!n.lue"
+            (click)="markRead(n)">
+            <span class="np-row__icon"
+                  [class.np-row__icon--blue]="n.priorite === 'NORMALE'"
+                  [class.np-row__icon--orange]="n.priorite === 'IMPORTANTE'"
+                  [class.np-row__icon--red]="n.priorite === 'URGENTE'">
+              {{ icon(n.type) }}
+            </span>
+            <div class="np-row__body">
+              <div class="notif-title-line">
+                <span class="np-row__title" [class.notif-title-strong]="!n.lue">{{ n.titre }}</span>
+                @if (!n.lue) { <span class="notif-dot" aria-label="Non lu"></span> }
+              </div>
+              <span class="np-row__subtitle">{{ n.corps }}</span>
+              <span class="notif-date">{{ formatDate(n.createdAt) }}</span>
+            </div>
+            @if (n.priorite === 'URGENTE') {
+              <span class="np-badge np-badge--red">{{ priorityLabel(n.priorite) }}</span>
+            }
+          </button>
         }
-      </li>
-    }
-  </ul>
-
-  @if (total() > LIMIT) {
-    <div class="pagination">
-      <button class="btn-secondary btn-sm" (click)="prev()" [disabled]="page() === 1">←</button>
-      <span>{{ page() }} / {{ Math.ceil(total() / LIMIT) }}</span>
-      <button class="btn-secondary btn-sm" (click)="next()" [disabled]="page() * LIMIT >= total()">→</button>
-    </div>
+      </div>
+    </section>
   }
 
+  @if (total() > LIMIT) {
+    <section class="np-section">
+      <div class="notif-pagination">
+        <button class="np-btn np-btn--ghost notif-pager"
+                (click)="prev()" [disabled]="page() === 1">‹</button>
+        <span class="notif-page-label">{{ page() }} / {{ Math.ceil(total() / LIMIT) }}</span>
+        <button class="np-btn np-btn--ghost notif-pager"
+                (click)="next()" [disabled]="page() * LIMIT >= total()">›</button>
+      </div>
+    </section>
+  }
 </div>

@@ -253,3 +253,46 @@
   margin: 0 auto 1rem;
 }
 @keyframes spin { to { transform: rotate(360deg); } }
+
+/* ════════════ Finition « app mobile native » ════════════ */
+@media (max-width: 768px) {
+  .ac-page { padding: calc(1rem + env(safe-area-inset-top)) .85rem 5rem; }
+
+  .ac-hero       { padding: 2rem 1.25rem 1.75rem; }
+  .ac-hero-title { font-size: 1.4rem; }
+
+  /* Grilles : 2 colonnes confortables au pouce */
+  .ac-stats-grid,
+  .ac-domaines-grid { grid-template-columns: repeat(2, 1fr); gap: .7rem; }
+  .ac-photos-grid   { grid-template-columns: repeat(3, 1fr); }
+
+  .ac-stat-card,
+  .ac-domaine-card  { border-radius: 16px; }
+
+  /* Retour tactile + neutralisation du survol « collant » */
+  .ac-child-tab, .ac-domaine-card, .ac-stat-card, .ac-photo,
+  .btn-secondary, .acquis-lightbox-close {
+    -webkit-tap-highlight-color: transparent;
+    transition: transform .12s ease, background .15s ease, border-color .15s ease,
+                color .15s ease, opacity .15s ease;
+  }
+  .ac-child-tab           { min-height: 38px; }
+  .ac-child-tab:active    { transform: scale(.94); }
+  .ac-domaine-card:active { transform: scale(.97); }
+  .ac-photo:hover         { opacity: 1; }
+  .ac-photo:active        { opacity: .8; transform: scale(.97); }
+  .acquis-lightbox-close:active { transform: scale(.9); }
+
+  /* Bouton retour : cible tactile ≥ 46 px */
+  .btn-secondary {
+    min-height: 46px;
+    display: inline-flex; align-items: center;
+  }
+  .btn-secondary:active { transform: scale(.97); }
+
+  /* Fermeture lightbox sous l'encoche */
+  .acquis-lightbox-close {
+    top: calc(1rem + env(safe-area-inset-top));
+    width: 2.75rem; height: 2.75rem;
+  }
+}

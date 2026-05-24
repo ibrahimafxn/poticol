@@ -1,4 +1,4 @@
-import { IsString, IsOptional, IsEnum, IsNumber, IsArray, ValidateNested, IsDateString, Min, Max } from 'class-validator';
+import { IsString, IsOptional, IsEnum, IsNumber, IsArray, ValidateNested, IsDateString, IsMongoId, Min, Max } from 'class-validator';
 import { Type } from 'class-transformer';
 import { StatutEmploi, NiveauDiplome } from '../teacher-profile.schema';
 
@@ -22,7 +22,7 @@ export class DiplomeDto {
 }
 
 export class UpsertTeacherProfileDto {
-  @IsString()
+  @IsMongoId()
   enseignantId: string;
 
   @IsEnum(StatutEmploi)
@@ -47,7 +47,7 @@ export class UpsertTeacherProfileDto {
   @IsDateString()
   dateEmbauche?: string;
 
-  @IsOptional()
-  @IsEnum(NiveauDiplome)
-  diplomePrincipal?: NiveauDiplome;
+  // `diplomePrincipal` n'est PAS accepté en entrée : il est dérivé côté
+  // serveur à partir de `diplomes` (le plus élevé), pour rester cohérent
+  // avec les agrégations STATMEN.
 }

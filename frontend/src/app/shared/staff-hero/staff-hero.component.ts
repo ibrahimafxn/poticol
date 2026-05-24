@@ -1,6 +1,8 @@
-import { Component, inject } from '@angular/core';
+import { Component, DestroyRef, computed, inject, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { AuthService } from '../../core/auth/auth.service';
+import { SchoolsApiService } from '../../core/services/schools-api.service';
 import { TranslationService } from '../../core/services/translation.service';
 
 @Component({
@@ -11,7 +13,21 @@ import { TranslationService } from '../../core/services/translation.service';
 })
 export class StaffHeroComponent {
   readonly auth = inject(AuthService);
+  private readonly schoolsApi = inject(SchoolsApiService);
+  private readonly destroyRef = inject(DestroyRef);
   readonly ts   = inject(TranslationService);
+  readonly schoolName = signal<string>('');
+  readonly isCoccinelleSchool = computed(() => /coccinelle/i.test(this.schoolName()));
+
+  constructor() {
+    if (!this.auth.isAuthenticated() || this.auth.hasRole('PARENT')) return;
+    this.schoolsApi.getMonEcole()
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: (school) => this.schoolName.set(school?.nom ?? ''),
+        error: () => this.schoolName.set(''),
+      });
+  }
 
   get visible(): boolean {
     return this.auth.isAuthenticated() && !this.auth.hasRole('PARENT');
@@ -38,7 +54,7 @@ export class StaffHeroComponent {
     const key = (this.auth.hasRole('ADMIN') || this.auth.hasRole('DIRECTEUR'))
       ? 'hero.soustitrePilotage'
       : 'hero.soustritreEnseignant';
-    return `${this.ts.t(key)} <strong>LadoniSô</strong>`;
+    return `${this.ts.t(key)} <strong>${this.schoolName() || 'votre école'}</strong>`;
   }
 
   get mascotLeft(): string {
