@@ -1,9 +1,11 @@
 import { Component, OnInit, computed, inject, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
-import { finalize } from 'rxjs';
+import { finalize, forkJoin } from 'rxjs';
 import {
   CarteScolaire,
+  CartographieEcole,
+  CartographieEcoles,
   PilotageNationalApiService,
   RegionCarte,
 } from '../../../core/services/pilotage-national-api.service';
@@ -75,6 +77,14 @@ interface BulleRegion {
   label: string;
 }
 
+interface PointEcole {
+  ecole: CartographieEcole;
+  cx: number;
+  cy: number;
+  r: number;
+  color: string;
+}
+
 @Component({
   selector: 'app-carte-scolaire',
   standalone: true,
@@ -90,10 +100,13 @@ export class CarteScolaireComponent implements OnInit {
 
   anneeScol  = signal(currentSchoolYear());
   carte      = signal<CarteScolaire | null>(null);
+  cartographie = signal<CartographieEcoles | null>(null);
   loading    = signal(false);
   error      = signal<string | null>(null);
+  vue        = signal<'regions' | 'ecoles'>('regions');
   indicateur = signal<IndicateurCarte>('effectifs');
   selection  = signal<RegionCarte | null>(null);
+  selectionEcole = signal<CartographieEcole | null>(null);
 
   bulles = computed<BulleRegion[]>(() => {
     const data = this.carte();
@@ -120,24 +133,54 @@ export class CarteScolaireComponent implements OnInit {
       .filter((b): b is BulleRegion => b !== null);
   });
 
+  ecolesGeolocalisees = computed(() =>
+    (this.cartographie()?.ecoles ?? []).filter((ecole) => this.hasCoords(ecole))
+  );
+
+  pointsEcoles = computed<PointEcole[]>(() =>
+    this.ecolesGeolocalisees().map((ecole) => {
+      const { x, y } = this.project(ecole.localisation.latitude!, ecole.localisation.longitude!);
+      return {
+        ecole,
+        cx: x,
+        cy: y,
+        r: ecole.alertes.length > 0 ? 7 : 5,
+        color: this.colorForEcole(ecole),
+      };
+    })
+  );
+
   ngOnInit(): void { this.charger(); }
 
   charger(): void {
     this.loading.set(true);
     this.error.set(null);
-    this.api.getCarteScolaire(this.anneeScol())
+    forkJoin({
+      carte: this.api.getCarteScolaire(this.anneeScol()),
+      cartographie: this.api.getCartographieEcoles(),
+    })
       .pipe(finalize(() => this.loading.set(false)))
       .subscribe({
-        next: (data) => this.carte.set(data),
+        next: ({ carte, cartographie }) => {
+          this.carte.set(carte);
+          this.cartographie.set(cartographie);
+        },
         error: (err) => {
           this.error.set(err?.error?.message ?? 'Impossible de charger la carte scolaire.');
           this.carte.set(null);
+          this.cartographie.set(null);
         },
       });
   }
 
   selectionner(region: RegionCarte | null): void {
     this.selection.set(region);
+    if (region) this.selectionEcole.set(null);
+  }
+
+  selectionnerEcole(ecole: CartographieEcole | null): void {
+    this.selectionEcole.set(ecole);
+    if (ecole) this.selection.set(null);
   }
 
   // ── Projection lat/lng → coordonnées SVG ───────────────────────────────────
@@ -172,6 +215,13 @@ export class CarteScolaireComponent implements OnInit {
              : region.alertes.length === 1 ? '#fb8c00'
              : '#d32f2f';
     }
+  }
+
+  private colorForEcole(ecole: CartographieEcole): string {
+    if (ecole.alertes.includes('BESOINS_URGENTS') || ecole.alertes.includes('BATIMENTS_DEGRADES')) return '#d32f2f';
+    if (ecole.alertes.includes('CLASSES_SATUREES') || ecole.alertes.includes('SUREFFECTIF')) return '#fb8c00';
+    if (ecole.localisation.statut !== 'validee') return '#6a1b9a';
+    return '#1b5e20';
   }
 
   /** Échelle rouge → orange → vert pour les indicateurs où "haut = bon". */
@@ -209,6 +259,27 @@ export class CarteScolaireComponent implements OnInit {
          : a === 'PERFORMANCE_FAIBLE'  ? '#e65100'
          : a === 'RECOUVREMENT_FAIBLE' ? '#ad6800'
          : '#f9a825';
+  }
+
+  alerteEcoleLibelle(a: string): string {
+    return ({
+      GEOLOCALISATION_A_VALIDER: 'Géolocalisation à valider',
+      CLASSES_SATUREES: 'Classes saturées',
+      BATIMENTS_DEGRADES: 'Bâtiments dégradés',
+      BESOINS_URGENTS: 'Besoins urgents',
+      SUREFFECTIF: 'Sureffectif',
+    } as Record<string, string>)[a] ?? a;
+  }
+
+  localisationLabel(ecole: CartographieEcole): string {
+    return ecole.localisation.statut === 'validee' ? 'Validée'
+      : ecole.localisation.statut === 'a_valider' ? 'À valider'
+      : ecole.localisation.statut === 'a_verifier' ? 'À vérifier'
+      : 'Non renseignée';
+  }
+
+  hasCoords(ecole: CartographieEcole): boolean {
+    return ecole.localisation.latitude !== null && ecole.localisation.longitude !== null;
   }
 
   formatCompact(n: number): string {

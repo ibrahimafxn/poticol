@@ -4,7 +4,15 @@ import { RouterLink } from '@angular/router';
 import { finalize, firstValueFrom } from 'rxjs';
 import { AuthService } from '../../core/auth/auth.service';
 import { ConfirmService } from '../../core/services/confirm.service';
-import { FacilitiesApiService, Facility, TypeLocal, SousTypeLocal, UsageLocal, EtatLocal } from '../../core/services/facilities-api.service';
+import {
+  FacilitiesApiService,
+  Facility,
+  TypeLocal,
+  SousTypeLocal,
+  UsageLocal,
+  EtatLocal,
+  NiveauUrgenceInfrastructure,
+} from '../../core/services/facilities-api.service';
 import { SectionsApiService, Section } from '../../core/services/sections-api.service';
 import { smartFilter } from '../../shared/utils/smart-filter';
 
@@ -22,6 +30,9 @@ interface FacilityDraft {
   superficie: string;
   capacite: string;
   etat: EtatLocal;
+  besoinUrgent: boolean;
+  niveauUrgence: NiveauUrgenceInfrastructure;
+  photosJustificatives: string;
   site: string;
   commentaires: string;
   equipementsDetails: EquipementDraft[];
@@ -67,6 +78,14 @@ const USAGE_OPTIONS: Array<{ value: UsageLocal; label: string }> = Object.entrie
   .map(([value, label]) => ({ value: value as UsageLocal, label }));
 const ETAT_OPTIONS: Array<{ value: EtatLocal; label: string }> = Object.entries(ETAT_LABELS)
   .map(([value, label]) => ({ value: value as EtatLocal, label }));
+const URGENCE_LABELS: Record<NiveauUrgenceInfrastructure, string> = {
+  normal: 'Normal',
+  a_surveiller: 'À surveiller',
+  urgent: 'Urgent',
+  critique: 'Critique',
+};
+const URGENCE_OPTIONS: Array<{ value: NiveauUrgenceInfrastructure; label: string }> = Object.entries(URGENCE_LABELS)
+  .map(([value, label]) => ({ value: value as NiveauUrgenceInfrastructure, label }));
 
 @Component({
   selector: 'app-locaux-infrastructures',
@@ -100,6 +119,7 @@ export class LocauxInfrastructuresComponent {
   readonly sousTypeOptions = SOUS_TYPE_OPTIONS;
   readonly usageOptions = USAGE_OPTIONS;
   readonly etatOptions = ETAT_OPTIONS;
+  readonly urgenceOptions = URGENCE_OPTIONS;
 
   readonly filteredFacilities = computed(() => {
     let items = this.facilities();
@@ -124,6 +144,7 @@ export class LocauxInfrastructuresComponent {
       classes: items.filter((item) => item.type === 'salle_classe').length,
       sanitaires: items.filter((item) => item.type === 'bloc_sanitaire').length,
       degrade: items.filter((item) => item.etat === 'degrade').length,
+      urgents: items.filter((item) => item.besoinUrgent || item.niveauUrgence === 'urgent' || item.niveauUrgence === 'critique').length,
       capacite: items.reduce((sum, item) => sum + (item.capacite ?? 0), 0),
     };
   });
@@ -161,6 +182,10 @@ export class LocauxInfrastructuresComponent {
     return ETAT_LABELS[value] ?? value;
   }
 
+  urgenceLabel(value?: NiveauUrgenceInfrastructure | null): string {
+    return value ? (URGENCE_LABELS[value] ?? value) : URGENCE_LABELS.normal;
+  }
+
   openCreate(type: TypeLocal = 'salle_classe'): void {
     this.editingId.set(null);
     this.showForm.set(true);
@@ -182,6 +207,9 @@ export class LocauxInfrastructuresComponent {
       superficie: item.superficie?.toString() ?? '',
       capacite: item.capacite?.toString() ?? '',
       etat: item.etat,
+      besoinUrgent: item.besoinUrgent ?? false,
+      niveauUrgence: item.niveauUrgence ?? this.defaultNiveauUrgence(item.etat),
+      photosJustificatives: (item.photosJustificatives ?? []).join('\n'),
       site: item.site ?? '',
       commentaires: item.commentaires ?? '',
       equipementsDetails: (item.equipementsDetails?.length
@@ -253,6 +281,12 @@ export class LocauxInfrastructuresComponent {
       superficie: this.asNumberOrNull(d.superficie),
       capacite: this.asNumberOrNull(d.capacite),
       etat: d.etat,
+      besoinUrgent: d.besoinUrgent || d.niveauUrgence === 'urgent' || d.niveauUrgence === 'critique',
+      niveauUrgence: d.niveauUrgence,
+      photosJustificatives: d.photosJustificatives
+        .split('\n')
+        .map((value) => value.trim())
+        .filter(Boolean),
       site: d.site.trim() || null,
       commentaires: d.commentaires.trim() || null,
       equipements: equipements.map((item) => item.nom),
@@ -346,6 +380,9 @@ export class LocauxInfrastructuresComponent {
           superficie: this.defaultSuperficie(section.niveau),
           capacite: section.capacite ?? 30,
           etat: 'bon' as const,
+          besoinUrgent: false,
+          niveauUrgence: 'normal' as const,
+          photosJustificatives: [],
           site: 'Site principal',
           commentaires: `Prérempli depuis la section ${section.nom}`,
           equipements: this.defaultEquipements('salle_classe').map((item) => item.nom),
@@ -382,6 +419,9 @@ export class LocauxInfrastructuresComponent {
       superficie: '',
       capacite: '',
       etat: 'bon',
+      besoinUrgent: false,
+      niveauUrgence: 'normal',
+      photosJustificatives: '',
       site: 'Site principal',
       commentaires: '',
       equipementsDetails: this.defaultEquipements(type),
@@ -401,6 +441,10 @@ export class LocauxInfrastructuresComponent {
 
   private defaultSuperficie(niveau: string): number {
     return ['TPS', 'PS', 'MS', 'GS'].includes(niveau) ? 42 : 48;
+  }
+
+  private defaultNiveauUrgence(etat: EtatLocal): NiveauUrgenceInfrastructure {
+    return etat === 'degrade' ? 'a_surveiller' : 'normal';
   }
 
   private defaultEquipements(type: TypeLocal): EquipementDraft[] {

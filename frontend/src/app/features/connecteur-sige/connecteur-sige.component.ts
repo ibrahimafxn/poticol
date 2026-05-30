@@ -6,6 +6,7 @@ import {
   ApercuSige,
   ConnecteurSigeApiService,
 } from '../../core/services/connecteur-sige-api.service';
+import { LogsApiService } from '../../core/services/logs-api.service';
 import { TokenStorageService } from '../../core/auth/token-storage.service';
 import { currentSchoolYear } from '../../shared/utils/school-year';
 
@@ -26,12 +27,14 @@ import { currentSchoolYear } from '../../shared/utils/school-year';
 })
 export class ConnecteurSigeComponent implements OnInit {
   private api    = inject(ConnecteurSigeApiService);
+  private logsApi = inject(LogsApiService);
   private tokens = inject(TokenStorageService);
 
   anneeScol  = signal(currentSchoolYear());
   apercu     = signal<ApercuSige | null>(null);
   loading    = signal(false);
   exporting  = signal<'csv' | 'xml' | 'json' | null>(null);
+  auditExporting = signal<'csv' | 'json' | null>(null);
   error      = signal<string | null>(null);
   success    = signal<string | null>(null);
 
@@ -74,6 +77,22 @@ export class ConnecteurSigeComponent implements OnInit {
       this.error.set((err as Error).message);
     } finally {
       this.exporting.set(null);
+    }
+  }
+
+  async telechargerAuditDisi(format: 'csv' | 'json'): Promise<void> {
+    const token = this.tokens.getAccessToken();
+    if (!token) { this.error.set('Session expirée — reconnectez-vous.'); return; }
+    this.auditExporting.set(format);
+    this.error.set(null);
+    this.success.set(null);
+    try {
+      await this.logsApi.telechargerAuditDisi(format, token);
+      this.success.set(`Journal d'audit DISI exporté en ${format.toUpperCase()}.`);
+    } catch (err) {
+      this.error.set((err as Error).message);
+    } finally {
+      this.auditExporting.set(null);
     }
   }
 

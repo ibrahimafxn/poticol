@@ -254,6 +254,48 @@
 
       @if (error())   { <div class="pr-feedback pr-feedback--error">{{ error() }}</div> }
       @if (success()) { <div class="pr-feedback pr-feedback--success">{{ success() }}</div> }
+      @if (qrError()) { <div class="pr-feedback pr-feedback--error">{{ qrError() }}</div> }
+
+      <section class="pr-qr-panel pr-session-animated">
+        <div class="pr-qr-panel__main">
+          <span class="pr-qr-panel__eyebrow">Appel QR code</span>
+          <strong class="pr-qr-panel__title">Scanner ou générer un QR de présence</strong>
+          <span class="pr-qr-panel__hint">Le jeton est limité à l'établissement, à l'élève et à une durée de 24 h.</span>
+        </div>
+        <div class="pr-qr-panel__scan">
+          <input class="pr-qr-input"
+                 type="text"
+                 [value]="qrScanToken()"
+                 (input)="setQrScanToken($any($event.target).value)"
+                 placeholder="Jeton QR scanné" />
+          <button class="pr-ctrl-btn pr-ctrl-btn--primary" (click)="scannerQr()" [disabled]="qrLoading()">
+            {{ qrLoading() ? 'Validation…' : 'Valider QR' }}
+          </button>
+        </div>
+      </section>
+
+      @if (qrEleve(); as qe) {
+        <section class="pr-qr-card">
+          <header>
+            <div>
+              <span class="pr-qr-card__eyebrow">QR élève</span>
+              <h3>{{ qe.prenom }} {{ qe.nom }}</h3>
+            </div>
+            <button class="pr-qr-card__close" type="button" (click)="fermerQr()" aria-label="Fermer">×</button>
+          </header>
+          @if (qrToken(); as token) {
+            <div class="pr-qr-card__body">
+              <img [src]="qrImageUrl(token)" alt="QR code de présence" />
+              <div class="pr-qr-card__meta">
+                <span>Expire le {{ qrExpiresAt() | date:'dd/MM/yyyy HH:mm' }}</span>
+                <code>{{ token }}</code>
+              </div>
+            </div>
+          } @else if (qrLoading()) {
+            <div class="pr-loading">Génération du QR…</div>
+          }
+        </section>
+      }
 
       <!-- KPI strip si stats chargées -->
       @if (stats(); as s) {
@@ -333,6 +375,9 @@
                        [value]="notes()[eleve._id] ?? ''"
                        (input)="setNote(eleve._id, $any($event.target).value)"
                        placeholder="Note (optionnel)" />
+                <button type="button" class="pr-qr-btn" (click)="genererQr(eleve)" [disabled]="qrLoading()">
+                  QR présence
+                </button>
               </div>
             }
           </div>

@@ -49,6 +49,7 @@ export class SanteComponent implements OnInit {
   // ── Données chargées ─────────────────────────────────────
   rows     = signal<SanteRow[]>([]);
   sections = signal<Section[]>([]);
+  readonly eleves = computed(() => this.rows().map((row) => row.eleve));
 
   // ── Vue active ──────────────────────────────────────────
   view = signal<'liste' | 'fiche'>('liste');
@@ -152,7 +153,7 @@ export class SanteComponent implements OnInit {
     this.error.set(null);
 
     forkJoin({
-      eleves:   this.elevesApi.getEleves(this.ecoleId).pipe(catchError(() => of<Eleve[]>([]))),
+      eleves:   this.elevesApi.getEleves(this.ecoleId),
       sections: this.sectionsApi.getByEcole(this.ecoleId).pipe(catchError(() => of<Section[]>([]))),
     }).subscribe({
       next: ({ eleves, sections }) => {

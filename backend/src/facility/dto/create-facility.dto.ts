@@ -1,6 +1,6 @@
 import { Type } from 'class-transformer';
-import { IsString, IsOptional, IsEnum, IsNumber, IsArray, Min, ValidateNested } from 'class-validator';
-import { TypeLocal, EtatLocal, SousTypeLocal, UsageLocal } from '../facility.schema';
+import { IsBoolean, IsString, IsOptional, IsEnum, IsNumber, IsArray, Min, ValidateNested } from 'class-validator';
+import { TypeLocal, EtatLocal, SousTypeLocal, UsageLocal, NiveauUrgenceInfrastructure } from '../facility.schema';
 
 export class EquipementLocalDto {
   @IsString()
@@ -30,11 +30,13 @@ export class CreateFacilityDto {
   usage?: UsageLocal;
 
   @IsOptional()
+  @Type(() => Number)
   @IsNumber()
   @Min(0)
   superficie?: number;
 
   @IsOptional()
+  @Type(() => Number)
   @IsNumber()
   @Min(1)
   capacite?: number;
@@ -61,4 +63,17 @@ export class CreateFacilityDto {
   @IsOptional()
   @IsString()
   commentaires?: string;
+
+  @IsOptional()
+  @IsBoolean()
+  besoinUrgent?: boolean;
+
+  @IsOptional()
+  @IsEnum(NiveauUrgenceInfrastructure)
+  niveauUrgence?: NiveauUrgenceInfrastructure;
+
+  @IsOptional()
+  @IsArray()
+  @IsString({ each: true })
+  photosJustificatives?: string[];
 }

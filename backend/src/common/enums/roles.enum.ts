@@ -18,4 +18,12 @@ export enum Role {
   SUPERVISEUR_IEPP  = 'SUPERVISEUR_IEPP',
   SUPERVISEUR_DRENA = 'SUPERVISEUR_DRENA',
   SUPERVISEUR_MENA  = 'SUPERVISEUR_MENA',
+
+  // Rôles institutionnels V2 explicites (MENET-FP). Ils complètent les
+  // rôles historiques SUPERVISEUR_* pour coller au vocabulaire ministère.
+  MINISTRE = 'MINISTRE',
+  DGPE     = 'DGPE',
+  DPS      = 'DPS',
+  DISI     = 'DISI',
+  DREN     = 'DREN',
 }

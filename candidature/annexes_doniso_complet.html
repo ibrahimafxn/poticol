@@ -1,27 +1,61 @@
-<!doctype html><html lang=fr><head><meta charset=utf-8><title>Annexes Doniso</title><style>
-@page { size: A4; margin: 15mm; }
-body { font-family: Arial, Helvetica, sans-serif; color: #17212f; font-size: 10.5pt; line-height: 1.45; }
-h1 { color: #0d5c75; font-size: 21pt; margin: 0 0 8mm; }
-h2 { color: #0d5c75; font-size: 14pt; margin: 7mm 0 3mm; }
-h3 { font-size: 12pt; margin: 5mm 0 2mm; }
-p { margin: 0 0 3mm; }
-ul { margin: 0 0 4mm 6mm; padding-left: 5mm; }
-li { margin-bottom: 1.5mm; }
-table { width: 100%; border-collapse: collapse; margin: 3mm 0 6mm; page-break-inside: avoid; }
-th, td { border: 1px solid #d7dde5; padding: 2.6mm; vertical-align: top; }
-th { background: #0d5c75; color: white; text-align: left; }
-hr { border: 0; border-top: 1px solid #d7dde5; margin: 6mm 0; }
-.annexe { page-break-before: always; }
-.annexe:first-child { page-break-before: auto; }
-.footer { margin-top: 8mm; border-top: 1px solid #d7dde5; padding-top: 3mm; color: #536174; font-size: 9pt; text-align: center; }
-</style></head><body><section class=annexe>
-<h1>Annexe 1 - Etude de marche sectorielle</h1>
+<!doctype html><html lang="fr"><head><meta charset="utf-8"><title>Annexes Doniso</title><style>
+@page { size: A4; margin: 13mm 12mm 14mm; }
+:root { --ink:#111827; --muted:#667085; --line:#d9e1ea; --soft:#f6f8fb; --teal:#0f766e; --blue:#0f4c81; --orange:#f97316; --dark:#0b1220; }
+* { box-sizing:border-box; }
+body { margin:0; color:var(--ink); background:#fff; font-family:Arial, Helvetica, sans-serif; font-size:10.2pt; line-height:1.44; }
+h1,h2,h3,p { margin-top:0; }
+h1 { font-size:28pt; line-height:1.06; letter-spacing:0; margin-bottom:6mm; }
+h2 { font-size:15.5pt; color:var(--blue); margin:0 0 4mm; page-break-after:avoid; }
+h3 { font-size:11.5pt; color:var(--dark); margin:0 0 2mm; page-break-after:avoid; }
+p { margin:0 0 3.3mm; }
+ul,ol { margin:0 0 4mm 5mm; padding-left:5mm; }
+li { margin:0 0 1.6mm; }
+table { width:100%; border-collapse:separate; border-spacing:0; margin:3mm 0 6mm; page-break-inside:avoid; border:1px solid var(--line); border-radius:7px; overflow:hidden; }
+th { background:#0f4c81; color:#fff; text-align:left; font-weight:700; }
+th,td { padding:2.8mm 3mm; border-right:1px solid var(--line); border-bottom:1px solid var(--line); vertical-align:top; }
+tr:last-child td { border-bottom:0; }
+th:last-child,td:last-child { border-right:0; }
+strong { color:#0b1220; }
+.cover { min-height:268mm; display:flex; flex-direction:column; justify-content:space-between; padding:16mm 12mm 12mm; background:#fff; position:relative; overflow:hidden; }
+.cover:before { content:""; position:absolute; inset:0 0 auto 0; height:9mm; background:linear-gradient(90deg,var(--orange),var(--teal),var(--blue)); }
+.cover:after { content:""; position:absolute; right:-36mm; top:34mm; width:92mm; height:92mm; border:16mm solid #eef3f7; border-radius:50%; z-index:0; }
+.cover > * { position:relative; z-index:1; }
+.brand-row { display:flex; align-items:center; justify-content:space-between; gap:10mm; margin-bottom:26mm; }
+.brand { display:flex; align-items:center; gap:4mm; }
+.logo,.mark { width:14mm; height:14mm; border-radius:4mm; background:linear-gradient(135deg,var(--orange),var(--teal)); box-shadow:0 5px 14px rgba(15,76,129,.16); }
+.brand-title,.brand-name { font-size:25pt; font-weight:800; letter-spacing:0; }
+.brand-kicker,.tagline { color:var(--muted); font-size:8.6pt; text-transform:uppercase; font-weight:700; letter-spacing:.07em; }
+.doc-chip { border:1px solid var(--line); border-radius:999px; padding:2.2mm 4mm; color:var(--blue); font-weight:700; font-size:9pt; background:#fff; }
+.subtitle { color:var(--muted); font-size:13pt; max-width:142mm; margin-bottom:12mm; }
+.cover-grid,.cover-meta { display:grid; grid-template-columns:repeat(4,1fr); gap:3.2mm; margin-top:12mm; }
+.meta,.meta-card { background:var(--soft); border:1px solid var(--line); border-radius:7px; padding:3.4mm; min-height:19mm; }
+.label { display:block; color:var(--muted); font-size:7.8pt; text-transform:uppercase; font-weight:800; letter-spacing:.06em; margin-bottom:1.2mm; }
+.value { display:block; font-weight:800; font-size:10.5pt; }
+.hero-note,.callout { border-left:1.3mm solid var(--orange); background:#fff7ed; padding:4mm 5mm; border-radius:0 7px 7px 0; max-width:158mm; }
+.page { page-break-before:always; }
+.section { margin-bottom:7.5mm; }
+.panel,.note { background:var(--soft); border:1px solid var(--line); border-radius:8px; padding:4.2mm; page-break-inside:avoid; }
+.grid-2 { display:grid; grid-template-columns:1fr 1fr; gap:4mm; margin:3mm 0 6mm; }
+.grid-3 { display:grid; grid-template-columns:repeat(3,1fr); gap:3.6mm; margin:3mm 0 6mm; }
+.feature { border:1px solid var(--line); border-radius:8px; padding:3.6mm; background:#fff; min-height:28mm; }
+.feature h3 { color:var(--teal); }
+.metric { border:1px solid var(--line); border-radius:8px; padding:4mm; text-align:center; background:#fff; }
+.metric strong { display:block; color:var(--orange); font-size:19pt; line-height:1; margin-bottom:1.5mm; }
+.footer { margin-top:8mm; padding-top:2.5mm; border-top:1px solid var(--line); color:var(--muted); font-size:8.6pt; text-align:center; }
+.toc { display:grid; grid-template-columns:1fr 1fr; gap:3mm; margin-top:5mm; }
+.toc div { border-bottom:1px solid var(--line); padding:2mm 0; color:var(--muted); }
+.toc strong { color:var(--blue); margin-right:2mm; }
+.appendix-title { color:var(--orange); font-size:9pt; text-transform:uppercase; font-weight:800; letter-spacing:.08em; margin-bottom:1mm; }
+.badges { display:flex; gap:2mm; flex-wrap:wrap; margin:2mm 0 5mm; }
+.badge { display:inline-block; border:1px solid var(--line); background:#fff; border-radius:999px; padding:1.2mm 2.6mm; color:var(--muted); font-size:8.4pt; font-weight:700; }
+hr { border:0; border-top:1px solid var(--line); margin:5mm 0; }
+</style></head><body>
+<section class="cover"><div><div class="brand-row"><div class="brand"><div class="logo"></div><div><div class="brand-title">Doniso</div><div class="brand-kicker">Annexes de candidature</div></div></div><div class="doc-chip">Export premium</div></div><h1>Annexes du dossier</h1><p class="subtitle">Pieces complementaires pour presenter le marche, la technique, le deploiement, la formation et les documents d'accompagnement du projet Doniso.</p><div class="hero-note"><strong>Contact :</strong> Ibrahima Coulibaly - +33 6 63 71 91 68 - ibrahima.fxn@gmail.com</div></div><div class="cover-grid"><div class="meta"><span class="label">Documents</span><span class="value">8 annexes</span></div><div class="meta"><span class="label">Projet</span><span class="value">Doniso</span></div><div class="meta"><span class="label">Format</span><span class="value">A4 PDF</span></div><div class="meta"><span class="label">Date</span><span class="value">Mai 2026</span></div></div></section>
+<main class="page"><section class="section panel"><h2>Sommaire des annexes</h2><div class="toc"><div><strong>01</strong>Etude Marche Sectorielle</div><div><strong>02</strong>Specifications Techniques</div><div><strong>03</strong>Plan Formation</div><div><strong>04</strong>Modele Lettre Intention</div><div><strong>05</strong>Fiche Demo</div><div><strong>06</strong>Checklist Depot Dossier</div><div><strong>07</strong>Profil Fondateur</div><div><strong>08</strong>Message Accompagnement</div></div></section><section class="page"><div class="appendix-title">Document annexe</div><div class="badges"><span class="badge">Doniso</span><span class="badge">Candidature ODC</span><span class="badge">+33 6 63 71 91 68</span></div><h1>Annexe 1 - Etude de marche sectorielle</h1>
 <h2>Projet</h2>
 <p>Doniso - Plateforme numerique de gestion scolaire.</p>
 <h2>Porteur</h2>
-<p>Ibrahima Coulibaly</p>
-<p>Telephone : +33 6 63 71 91 68</p>
-<p>Email : ibrahima.fxn@gmail.com</p>
+<p>Ibrahima Coulibaly Telephone : +33 6 63 71 91 68 Email : ibrahima.fxn@gmail.com</p>
 <h2>1. Contexte</h2>
 <p>Le secteur educatif ivoirien connait une forte pression administrative : croissance du nombre d&#x27;eleves, besoins de suivi pedagogique, exigences de transparence et digitalisation progressive des services publics. Les etablissements doivent gerer les inscriptions, presences, notes, bulletins, communications parents-enseignants et rapports de direction avec des outils souvent disperses ou manuels.</p>
 <h2>2. Probleme marche</h2>
@@ -33,8 +67,7 @@ hr { border: 0; border-top: 1px solid #d7dde5; margin: 6mm 0; }
 <li>Besoin d&#x27;outils simples et mobiles, utilisables dans des zones a connectivite variable.</li>
 </ul>
 <h2>3. Segments cibles</h2>
-<table>
-<thead><tr><th>Segment</th><th>Besoin principal</th><th>Approche Doniso</th></tr></thead><tbody>
+<table><thead><tr><th>Segment</th><th>Besoin principal</th><th>Approche Doniso</th></tr></thead><tbody>
 <tr><td>Ecoles maternelles et primaires privees</td><td>Digitaliser l&#x27;administration et rassurer les parents</td><td>Abonnement simple, formation courte, support terrain</td></tr>
 <tr><td>Colleges et lycees</td><td>Centraliser presences, notes, bulletins et communication</td><td>Modules pedagogiques et tableaux de bord</td></tr>
 <tr><td>Groupes scolaires</td><td>Superviser plusieurs sites</td><td>Vue multi-etablissements et consolidation des donnees</td></tr>
@@ -49,22 +82,16 @@ hr { border: 0; border-top: 1px solid #d7dde5; margin: 6mm 0; }
 <li>contrats cadres avec reseaux scolaires ou institutions.</li>
 </ul>
 <h2>5. Concurrence et differenciation</h2>
-<table>
-<thead><tr><th>Type d&#x27;offre</th><th>Limites observees</th><th>Differenciation Doniso</th></tr></thead><tbody>
+<table><thead><tr><th>Type d&#x27;offre</th><th>Limites observees</th><th>Differenciation Doniso</th></tr></thead><tbody>
 <tr><td>Gestion papier</td><td>Lent, non centralise, peu exploitable</td><td>Digitalisation complete et suivi temps reel</td></tr>
 <tr><td>Fichiers Excel</td><td>Erreurs, pertes, absence de workflow</td><td>Donnees structurees, roles et automatisations</td></tr>
 <tr><td>Solutions generalistes</td><td>Peu adaptees au terrain local</td><td>Mobile first, connectivite degradee, UX simplifiee</td></tr>
 <tr><td>Solutions etrangeres lourdes</td><td>Cout et adoption difficiles</td><td>Offre progressive et accompagnement local</td></tr>
 </tbody></table>
 <h2>6. Strategie d&#x27;entree</h2>
-<p>1. Pilote avec 10 etablissements dans plusieurs villes.</p>
-<p>2. Mesure des indicateurs : adoption, temps gagne, presences, incidents support.</p>
-<p>3. Stabilisation produit et documentation de cas d&#x27;usage.</p>
-<p>4. Extension vers 100 etablissements.</p>
-<p>5. Negociation de partenariats institutionnels et groupes scolaires.</p>
+<p>1. Pilote avec 10 etablissements dans plusieurs villes. 2. Mesure des indicateurs : adoption, temps gagne, presences, incidents support. 3. Stabilisation produit et documentation de cas d&#x27;usage. 4. Extension vers 100 etablissements. 5. Negociation de partenariats institutionnels et groupes scolaires.</p>
 <h2>7. Hypotheses commerciales</h2>
-<table>
-<thead><tr><th>Hypothese</th><th>Valeur de travail</th></tr></thead><tbody>
+<table><thead><tr><th>Hypothese</th><th>Valeur de travail</th></tr></thead><tbody>
 <tr><td>Prix mensuel par etablissement</td><td>10 000 a 50 000 FCFA</td></tr>
 <tr><td>Objectif pilote</td><td>10 etablissements</td></tr>
 <tr><td>Objectif annee 1</td><td>100 etablissements</td></tr>
@@ -72,29 +99,22 @@ hr { border: 0; border-top: 1px solid #d7dde5; margin: 6mm 0; }
 <tr><td>Revenus complementaires</td><td>Formation, SMS, stockage, support</td></tr>
 </tbody></table>
 <h2>8. Risques marche</h2>
-<table>
-<thead><tr><th>Risque</th><th>Impact</th><th>Reponse</th></tr></thead><tbody>
+<table><thead><tr><th>Risque</th><th>Impact</th><th>Reponse</th></tr></thead><tbody>
 <tr><td>Adoption lente des equipes</td><td>Moyen</td><td>Formation courte, support terrain, interface mobile</td></tr>
 <tr><td>Connectivite instable</td><td>Eleve</td><td>PWA, synchronisation et mode degrade</td></tr>
 <tr><td>Sensibilite au prix</td><td>Moyen</td><td>Offre par taille d&#x27;etablissement</td></tr>
 <tr><td>Donnees sensibles</td><td>Eleve</td><td>RBAC, chiffrement, journalisation, cadre RGPD/ARTCI</td></tr>
 </tbody></table>
 <h2>9. Conclusion</h2>
-<p>Doniso repond a un besoin structurel : transformer la gestion scolaire en outil de pilotage fiable, accessible et adapte au contexte local. Le potentiel commercial repose sur un modele recurrent, une forte utilite terrain et une trajectoire d&#x27;extension progressive.</p>
-</section>
-<section class=annexe>
-<h1>Annexe 2 - Specifications techniques detaillees</h1>
+<p>Doniso repond a un besoin structurel : transformer la gestion scolaire en outil de pilotage fiable, accessible et adapte au contexte local. Le potentiel commercial repose sur un modele recurrent, une forte utilite terrain et une trajectoire d&#x27;extension progressive.</p></section><section class="page"><div class="appendix-title">Document annexe</div><div class="badges"><span class="badge">Doniso</span><span class="badge">Candidature ODC</span><span class="badge">+33 6 63 71 91 68</span></div><h1>Annexe 2 - Specifications techniques detaillees</h1>
 <h2>Projet</h2>
 <p>Doniso - Plateforme numerique de gestion scolaire.</p>
 <h2>Contact</h2>
-<p>Ibrahima Coulibaly</p>
-<p>Telephone : +33 6 63 71 91 68</p>
-<p>Email : ibrahima.fxn@gmail.com</p>
+<p>Ibrahima Coulibaly Telephone : +33 6 63 71 91 68 Email : ibrahima.fxn@gmail.com</p>
 <h2>1. Objectif technique</h2>
 <p>Fournir une plateforme web et mobile first permettant aux etablissements scolaires de gerer les eleves, presences, notes, bulletins, familles, messages, tableaux de bord et exports institutionnels.</p>
 <h2>2. Architecture cible</h2>
-<table>
-<thead><tr><th>Couche</th><th>Technologie</th><th>Role</th></tr></thead><tbody>
+<table><thead><tr><th>Couche</th><th>Technologie</th><th>Role</th></tr></thead><tbody>
 <tr><td>Frontend</td><td>Angular</td><td>Interface web responsive et PWA</td></tr>
 <tr><td>Backend</td><td>NodeJS / NestJS</td><td>API metier, securite, workflows</td></tr>
 <tr><td>Base de donnees</td><td>MongoDB / PostgreSQL selon deploiement</td><td>Stockage applicatif et reporting</td></tr>
@@ -104,8 +124,7 @@ hr { border: 0; border-top: 1px solid #d7dde5; margin: 6mm 0; }
 <tr><td>Deploiement</td><td>Docker, cloud hybride</td><td>Scalabilite et portabilite</td></tr>
 </tbody></table>
 <h2>3. Modules fonctionnels</h2>
-<table>
-<thead><tr><th>Module</th><th>Fonctionnalites</th></tr></thead><tbody>
+<table><thead><tr><th>Module</th><th>Fonctionnalites</th></tr></thead><tbody>
 <tr><td>Authentification</td><td>Connexion, roles, permissions, securisation des routes</td></tr>
 <tr><td>Eleves</td><td>CRUD, dossiers, photos, inscriptions</td></tr>
 <tr><td>Familles</td><td>Responsables legaux, contacts, consentements</td></tr>
@@ -128,8 +147,7 @@ hr { border: 0; border-top: 1px solid #d7dde5; margin: 6mm 0; }
 <li>Deploiement possible en cloud ou serveur local.</li>
 </ul>
 <h2>5. Securite</h2>
-<table>
-<thead><tr><th>Domaine</th><th>Mesures</th></tr></thead><tbody>
+<table><thead><tr><th>Domaine</th><th>Mesures</th></tr></thead><tbody>
 <tr><td>Authentification</td><td>JWT, hash bcrypt, expiration de session</td></tr>
 <tr><td>Autorisations</td><td>RBAC par profil : admin, direction, enseignant, parent, eleve</td></tr>
 <tr><td>Donnees sensibles</td><td>Chiffrement des champs critiques, separation des acces</td></tr>
@@ -150,25 +168,18 @@ hr { border: 0; border-top: 1px solid #d7dde5; margin: 6mm 0; }
 <li>Tests responsive sur smartphone, tablette et desktop.</li>
 </ul>
 <h2>9. Roadmap technique</h2>
-<table>
-<thead><tr><th>Phase</th><th>Travaux</th></tr></thead><tbody>
+<table><thead><tr><th>Phase</th><th>Travaux</th></tr></thead><tbody>
 <tr><td>Pilote</td><td>Stabilisation demo, retours terrain, correction UX</td></tr>
 <tr><td>Extension</td><td>Optimisation performance, reporting, exports avances</td></tr>
 <tr><td>Echelle</td><td>Multi-tenant avance, supervision, automatisation de deploiement</td></tr>
 <tr><td>Region</td><td>Localisation, adaptation reglementaire, partenariats</td></tr>
-</tbody></table>
-</section>
-<section class=annexe>
-<h1>Annexe 3 - Plan de formation et accompagnement</h1>
+</tbody></table></section><section class="page"><div class="appendix-title">Document annexe</div><div class="badges"><span class="badge">Doniso</span><span class="badge">Candidature ODC</span><span class="badge">+33 6 63 71 91 68</span></div><h1>Annexe 3 - Plan de formation et accompagnement</h1>
 <h2>Objectif</h2>
 <p>Assurer une adoption rapide de Doniso par les directions, secretariats, enseignants et familles, avec une formation pratique centree sur les usages quotidiens.</p>
 <h2>Contact</h2>
-<p>Ibrahima Coulibaly</p>
-<p>Telephone : +33 6 63 71 91 68</p>
-<p>Email : ibrahima.fxn@gmail.com</p>
+<p>Ibrahima Coulibaly Telephone : +33 6 63 71 91 68 Email : ibrahima.fxn@gmail.com</p>
 <h2>1. Publics cibles</h2>
-<table>
-<thead><tr><th>Public</th><th>Besoins</th></tr></thead><tbody>
+<table><thead><tr><th>Public</th><th>Besoins</th></tr></thead><tbody>
 <tr><td>Direction</td><td>Pilotage, tableaux de bord, supervision, exports</td></tr>
 <tr><td>Secretariat</td><td>Eleves, inscriptions, dossiers, documents</td></tr>
 <tr><td>Enseignants</td><td>Presences, notes, acquis, communication</td></tr>
@@ -184,8 +195,7 @@ hr { border: 0; border-top: 1px solid #d7dde5; margin: 6mm 0; }
 <li>Support post-deploiement pendant la phase pilote.</li>
 </ul>
 <h2>3. Parcours de formation</h2>
-<table>
-<thead><tr><th>Session</th><th>Duree</th><th>Contenu</th></tr></thead><tbody>
+<table><thead><tr><th>Session</th><th>Duree</th><th>Contenu</th></tr></thead><tbody>
 <tr><td>Demarrage direction</td><td>90 min</td><td>Parametrage, roles, classes, indicateurs</td></tr>
 <tr><td>Secretariat</td><td>90 min</td><td>Creation eleves, inscriptions, dossiers, exports</td></tr>
 <tr><td>Enseignants</td><td>90 min</td><td>Presences, notes, messages, consultation eleves</td></tr>
@@ -201,8 +211,7 @@ hr { border: 0; border-top: 1px solid #d7dde5; margin: 6mm 0; }
 <li>Canal de support pendant la phase pilote.</li>
 </ul>
 <h2>5. Evaluation de l&#x27;adoption</h2>
-<table>
-<thead><tr><th>Indicateur</th><th>Objectif</th></tr></thead><tbody>
+<table><thead><tr><th>Indicateur</th><th>Objectif</th></tr></thead><tbody>
 <tr><td>Utilisateurs formes</td><td>80 % des profils actifs du pilote</td></tr>
 <tr><td>Connexions hebdomadaires</td><td>Progression continue sur 4 semaines</td></tr>
 <tr><td>Saisie des presences</td><td>Utilisation quotidienne dans les classes pilotes</td></tr>
@@ -210,27 +219,19 @@ hr { border: 0; border-top: 1px solid #d7dde5; margin: 6mm 0; }
 <tr><td>Satisfaction</td><td>Retours qualitatifs direction/enseignants/familles</td></tr>
 </tbody></table>
 <h2>6. Planning pilote</h2>
-<table>
-<thead><tr><th>Semaine</th><th>Action</th></tr></thead><tbody>
+<table><thead><tr><th>Semaine</th><th>Action</th></tr></thead><tbody>
 <tr><td>S1</td><td>Preparation, parametrage, import initial</td></tr>
 <tr><td>S2</td><td>Formation direction et secretariat</td></tr>
 <tr><td>S3</td><td>Formation enseignants et parents pilotes</td></tr>
 <tr><td>S4 a S8</td><td>Suivi terrain, support, ajustements</td></tr>
 <tr><td>S9</td><td>Evaluation et recommandations</td></tr>
-</tbody></table>
-</section>
-<section class=annexe>
-<h1>Annexe 4 - Modele de lettre d&#x27;intention etablissement</h1>
-<p>A imprimer sur papier en-tete de l&#x27;etablissement si disponible.</p>
+</tbody></table></section><section class="page"><div class="appendix-title">Document annexe</div><div class="badges"><span class="badge">Doniso</span><span class="badge">Candidature ODC</span><span class="badge">+33 6 63 71 91 68</span></div><h1>Annexe 4 - Modele de lettre d&#x27;intention etablissement</h1>
+<p><strong>A imprimer sur papier en-tete de l&#x27;etablissement si disponible.</strong></p>
 <hr>
-<p>[Nom de l&#x27;etablissement]</p>
-<p>[Adresse]</p>
-<p>[Ville]</p>
-<p>[Telephone]</p>
-<p>[Email]</p>
-<p>Fait a [Ville], le [Date]</p>
+<p><strong>[Nom de l&#x27;etablissement]</strong> <strong>[Adresse]</strong> <strong>[Ville]</strong> <strong>[Telephone]</strong> <strong>[Email]</strong></p>
+<p>Fait a <strong>[Ville]</strong>, le <strong>[Date]</strong></p>
 <p>Objet : Lettre d&#x27;intention pour la participation au pilote Doniso</p>
-<p>Je soussigne(e), [Nom et prenom du responsable], agissant en qualite de [Fonction] au sein de [Nom de l&#x27;etablissement], confirme l&#x27;interet de notre etablissement pour la solution Doniso, plateforme numerique de gestion scolaire portee par M. Ibrahima Coulibaly.</p>
+<p>Je soussigne(e), <strong>[Nom et prenom du responsable]</strong>, agissant en qualite de <strong>[Fonction]</strong> au sein de <strong>[Nom de l&#x27;etablissement]</strong>, confirme l&#x27;interet de notre etablissement pour la solution Doniso, plateforme numerique de gestion scolaire portee par M. Ibrahima Coulibaly.</p>
 <p>Notre etablissement souhaite participer a une phase de demonstration et, sous reserve des modalites definitives convenues entre les parties, a un pilote permettant d&#x27;evaluer les modules suivants :</p>
 <ul>
 <li>gestion des eleves et dossiers scolaires ;</li>
@@ -241,26 +242,15 @@ hr { border: 0; border-top: 1px solid #d7dde5; margin: 6mm 0; }
 </ul>
 <p>Cette lettre d&#x27;intention ne constitue pas un engagement financier ferme. Elle exprime notre volonte d&#x27;etudier la solution, de participer aux echanges de cadrage et de contribuer aux retours terrain utiles a l&#x27;amelioration du projet.</p>
 <p>Pour l&#x27;etablissement :</p>
-<p>Nom : [Nom du signataire]</p>
-<p>Fonction : [Fonction]</p>
-<p>Signature et cachet :</p>
+<p>Nom : <strong>[Nom du signataire]</strong> Fonction : <strong>[Fonction]</strong> Signature et cachet :</p>
 <hr>
-<p>Contact projet Doniso :</p>
-<p>Ibrahima Coulibaly</p>
-<p>Telephone : +33 6 63 71 91 68</p>
-<p>Email : ibrahima.fxn@gmail.com</p>
-</section>
-<section class=annexe>
-<h1>Annexe 5 - Fiche de demonstration Doniso</h1>
+<p>Contact projet Doniso : Ibrahima Coulibaly Telephone : +33 6 63 71 91 68 Email : ibrahima.fxn@gmail.com</p></section><section class="page"><div class="appendix-title">Document annexe</div><div class="badges"><span class="badge">Doniso</span><span class="badge">Candidature ODC</span><span class="badge">+33 6 63 71 91 68</span></div><h1>Annexe 5 - Fiche de demonstration Doniso</h1>
 <h2>Objectif de la demo</h2>
 <p>Presenter en 15 a 20 minutes la valeur de Doniso pour une direction d&#x27;etablissement, un enseignant et une famille.</p>
 <h2>Contact</h2>
-<p>Ibrahima Coulibaly</p>
-<p>Telephone : +33 6 63 71 91 68</p>
-<p>Email : ibrahima.fxn@gmail.com</p>
+<p>Ibrahima Coulibaly Telephone : +33 6 63 71 91 68 Email : ibrahima.fxn@gmail.com</p>
 <h2>1. Scenario de demonstration</h2>
-<table>
-<thead><tr><th>Etape</th><th>Duree</th><th>Message cle</th></tr></thead><tbody>
+<table><thead><tr><th>Etape</th><th>Duree</th><th>Message cle</th></tr></thead><tbody>
 <tr><td>Introduction</td><td>2 min</td><td>Doniso centralise la gestion scolaire et simplifie le suivi quotidien</td></tr>
 <tr><td>Connexion et roles</td><td>2 min</td><td>Chaque utilisateur voit uniquement ce qui le concerne</td></tr>
 <tr><td>Gestion eleves</td><td>3 min</td><td>Le dossier eleve devient numerique et facilement consultable</td></tr>
@@ -289,8 +279,7 @@ hr { border: 0; border-top: 1px solid #d7dde5; margin: 6mm 0; }
 <li>Quel budget mensuel serait acceptable pour une solution complete ?</li>
 </ul>
 <h2>4. Critiques attendues et reponses</h2>
-<table>
-<thead><tr><th>Question</th><th>Reponse</th></tr></thead><tbody>
+<table><thead><tr><th>Question</th><th>Reponse</th></tr></thead><tbody>
 <tr><td>Et si internet est faible ?</td><td>Doniso est concu mobile first avec une trajectoire de mode degrade et synchronisation.</td></tr>
 <tr><td>Les donnees sont-elles protegees ?</td><td>Les acces sont controles par role, les donnees sensibles sont protegees et les actions importantes journalisees.</td></tr>
 <tr><td>Faut-il former longtemps les enseignants ?</td><td>Les sessions sont courtes, orientees usage quotidien, avec support pendant le pilote.</td></tr>
@@ -302,10 +291,7 @@ hr { border: 0; border-top: 1px solid #d7dde5; margin: 6mm 0; }
 <li>Liste des besoins prioritaires.</li>
 <li>Decision : interesse, a recontacter, non prioritaire.</li>
 <li>Proposition de pilote si l&#x27;etablissement est qualifie.</li>
-</ul>
-</section>
-<section class=annexe>
-<h1>Annexe 6 - Checklist de depot du dossier</h1>
+</ul></section><section class="page"><div class="appendix-title">Document annexe</div><div class="badges"><span class="badge">Doniso</span><span class="badge">Candidature ODC</span><span class="badge">+33 6 63 71 91 68</span></div><h1>Annexe 6 - Checklist de depot du dossier</h1>
 <h2>Coordonnees du porteur</h2>
 <ul>
 <li>Nom : Ibrahima Coulibaly</li>
@@ -314,32 +300,63 @@ hr { border: 0; border-top: 1px solid #d7dde5; margin: 6mm 0; }
 </ul>
 <h2>Pieces principales</h2>
 <ul>
-<li>☐ Dossier de candidature Doniso complet.</li>
-<li>☐ Etude de marche sectorielle.</li>
-<li>☐ Specifications techniques detaillees.</li>
-<li>☐ Plan de formation et accompagnement.</li>
-<li>☐ Fiche de demonstration.</li>
-<li>☐ Captures d&#x27;ecran ou maquettes UX.</li>
-<li>☐ Lettres d&#x27;intention signees par les etablissements interesses.</li>
-<li>☐ Piece d&#x27;identite du porteur si demandee.</li>
-<li>☐ CV ou profil du fondateur si demande.</li>
-<li>☐ Liens demo, depot GitHub ou video si disponibles.</li>
+<li><span class="badge">A faire</span> Dossier de candidature Doniso complet.</li>
+<li><span class="badge">A faire</span> Etude de marche sectorielle.</li>
+<li><span class="badge">A faire</span> Specifications techniques detaillees.</li>
+<li><span class="badge">A faire</span> Plan de formation et accompagnement.</li>
+<li><span class="badge">A faire</span> Fiche de demonstration.</li>
+<li><span class="badge">A faire</span> Captures d&#x27;ecran ou maquettes UX.</li>
+<li><span class="badge">A faire</span> Lettres d&#x27;intention signees par les etablissements interesses.</li>
+<li><span class="badge">A faire</span> Piece d&#x27;identite du porteur si demandee.</li>
+<li><span class="badge">A faire</span> CV ou profil du fondateur si demande.</li>
+<li><span class="badge">A faire</span> Liens demo, depot GitHub ou video si disponibles.</li>
 </ul>
 <h2>Verification avant envoi</h2>
 <ul>
-<li>☐ Les coordonnees sont correctes.</li>
-<li>☐ Le PDF principal s&#x27;ouvre correctement.</li>
-<li>☐ Les annexes sont nommees clairement.</li>
-<li>☐ Les fichiers sont regroupes dans un seul dossier.</li>
-<li>☐ Les documents a signer sont separes des documents definitifs.</li>
-<li>☐ Le message d&#x27;accompagnement est pret.</li>
+<li><span class="badge">A faire</span> Les coordonnees sont correctes.</li>
+<li><span class="badge">A faire</span> Le PDF principal s&#x27;ouvre correctement.</li>
+<li><span class="badge">A faire</span> Les annexes sont nommees clairement.</li>
+<li><span class="badge">A faire</span> Les fichiers sont regroupes dans un seul dossier.</li>
+<li><span class="badge">A faire</span> Les documents a signer sont separes des documents definitifs.</li>
+<li><span class="badge">A faire</span> Le message d&#x27;accompagnement est pret.</li>
 </ul>
 <h2>Message court d&#x27;accompagnement</h2>
 <p>Bonjour,</p>
 <p>Veuillez trouver ci-joint le dossier de candidature Doniso pour Orange Digital Center Cote d&#x27;Ivoire, ainsi que les annexes de presentation du projet.</p>
 <p>Je reste disponible pour une demonstration ou tout complement d&#x27;information.</p>
-<p>Cordialement,</p>
-<p>Ibrahima Coulibaly</p>
-<p>+33 6 63 71 91 68</p>
-<p>ibrahima.fxn@gmail.com</p>
-</section><div class=footer>Doniso - Ibrahima Coulibaly - +33 6 63 71 91 68 - ibrahima.fxn@gmail.com</div></body></html>
+<p>Cordialement, Ibrahima Coulibaly +33 6 63 71 91 68 ibrahima.fxn@gmail.com</p></section><section class="page"><div class="appendix-title">Document annexe</div><div class="badges"><span class="badge">Doniso</span><span class="badge">Candidature ODC</span><span class="badge">+33 6 63 71 91 68</span></div><h1>Annexe 7 - Profil du fondateur</h1>
+<h2>Identite</h2>
+<p>Ibrahima Coulibaly Fondateur et Lead Architect - Doniso Telephone : +33 6 63 71 91 68 Email : ibrahima.fxn@gmail.com</p>
+<h2>Positionnement</h2>
+<p>Ingenieur d&#x27;etudes et developpement full-stack, specialise dans la conception de plateformes metiers, ERP et solutions applicatives EdTech. Le profil combine expertise technique, vision produit et capacite a structurer une solution exploitable par des utilisateurs non techniques.</p>
+<h2>Competences cles</h2>
+<ul>
+<li>Architecture backend NodeJS / NestJS.</li>
+<li>Applications frontend Angular et PWA mobile first.</li>
+<li>Modelisation de donnees et APIs metier.</li>
+<li>Securite applicative : JWT, RBAC, chiffrement, journalisation.</li>
+<li>Deploiement Docker, cloud hybride et environnements de production.</li>
+<li>Conception de workflows administratifs et tableaux de bord.</li>
+</ul>
+<h2>Role dans Doniso</h2>
+<ul>
+<li>Vision produit et cadrage fonctionnel.</li>
+<li>Architecture technique et pilotage du developpement.</li>
+<li>Conception des modules scolaires prioritaires.</li>
+<li>Preparation du pilote terrain et des supports de demonstration.</li>
+<li>Coordination progressive de l&#x27;equipe projet.</li>
+</ul>
+<h2>Besoin d&#x27;accompagnement</h2>
+<p>L&#x27;accompagnement recherche vise a accelerer la validation terrain, renforcer l&#x27;UX, structurer le deploiement pilote, securiser l&#x27;infrastructure et preparer la traction commerciale aupres des etablissements.</p></section><section class="page"><div class="appendix-title">Document annexe</div><div class="badges"><span class="badge">Doniso</span><span class="badge">Candidature ODC</span><span class="badge">+33 6 63 71 91 68</span></div><h1>Annexe 8 - Message d&#x27;accompagnement</h1>
+<h2>Version courte</h2>
+<p>Bonjour,</p>
+<p>Veuillez trouver ci-joint le dossier de candidature Doniso pour Orange Digital Center Cote d&#x27;Ivoire, accompagne de ses annexes : etude de marche, specifications techniques, plan de formation, fiche de demonstration et modele de lettre d&#x27;intention.</p>
+<p>Doniso est une plateforme numerique de gestion scolaire concue pour aider les etablissements a centraliser les eleves, presences, notes, bulletins, communications et tableaux de bord, avec une approche mobile first adaptee au contexte terrain.</p>
+<p>Je reste disponible pour une demonstration ou tout complement d&#x27;information.</p>
+<p>Cordialement, Ibrahima Coulibaly +33 6 63 71 91 68 ibrahima.fxn@gmail.com</p>
+<h2>Version detaillee</h2>
+<p>Bonjour,</p>
+<p>Je vous transmets le dossier de candidature Doniso dans le cadre d&#x27;Orange Digital Center Cote d&#x27;Ivoire. Doniso est une solution EdTech de gestion scolaire qui vise a moderniser les processus administratifs et pedagogiques des etablissements : dossiers eleves, presences, notes, bulletins, communication familles et tableaux de bord de direction.</p>
+<p>Le projet est deja structure autour d&#x27;une plateforme fonctionnelle et d&#x27;une trajectoire de deploiement progressive : pilote dans 10 etablissements, extension a 100 etablissements, puis passage a l&#x27;echelle. Les annexes jointes presentent le marche, l&#x27;architecture technique, le plan de formation, la demonstration et les documents utiles pour engager des etablissements pilotes.</p>
+<p>Je serais disponible pour presenter la solution, realiser une demonstration et echanger sur les conditions d&#x27;accompagnement possibles.</p>
+<p>Cordialement, Ibrahima Coulibaly Fondateur - Doniso +33 6 63 71 91 68 ibrahima.fxn@gmail.com</p></section><div class="footer">Doniso - Ibrahima Coulibaly - +33 6 63 71 91 68 - ibrahima.fxn@gmail.com</div></main></body></html>

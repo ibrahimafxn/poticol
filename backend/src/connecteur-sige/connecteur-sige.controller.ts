@@ -14,9 +14,9 @@ import { auditContext } from '../admin/audit-context';
  * (Cabinet ministériel). Pas de TenantGuard : par construction
  * multi-école.
  */
-@Controller('api/v1/connecteur-sige')
+@Controller(['api/v1/connecteur-sige', 'api/v2/connecteur-sige'])
 @UseGuards(JwtAuthGuard, RolesGuard)
-@Roles(Role.SUPER_ADMIN, Role.SUPERVISEUR_MENA)
+@Roles(Role.SUPER_ADMIN, Role.SUPERVISEUR_MENA, Role.MINISTRE, Role.DGPE, Role.DPS, Role.DISI)
 export class ConnecteurSigeController {
   constructor(
     private readonly service: ConnecteurSigeService,
@@ -27,6 +27,18 @@ export class ConnecteurSigeController {
   @Get('apercu')
   apercu(@Query('anneeScol') anneeScol: string) {
     return this.service.getApercu(anneeScol);
+  }
+
+  /** GET /schema — contrat pilote de données SIGE/STATMEN exposé à la DISI. */
+  @Get('schema')
+  schema() {
+    return this.service.getSchema();
+  }
+
+  /** GET /delta?since=2026-05-01T00:00:00Z — synchronisation incrémentale pilote. */
+  @Get('delta')
+  delta(@Query('since') since?: string) {
+    return this.service.getDelta(since ? new Date(since) : undefined);
   }
 
   /** GET /export?format=csv|xml|json — téléchargement effectif. */

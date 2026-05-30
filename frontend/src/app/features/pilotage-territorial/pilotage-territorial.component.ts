@@ -42,9 +42,9 @@ export class PilotageTerritorialComponent implements OnInit {
     return labels[type] ?? type;
   }
 
-  readonly isAdmin = computed(() => this.auth.hasRole('ADMIN'));
+  readonly isAdmin = computed(() => this.auth.hasRole('ADMIN') || this.auth.hasRole('SUPER_ADMIN'));
   readonly isIepp  = computed(() => this.auth.hasRole('SUPERVISEUR_IEPP'));
-  readonly isDrena = computed(() => this.auth.hasRole('SUPERVISEUR_DRENA'));
+  readonly isDrena = computed(() => this.auth.hasRole('SUPERVISEUR_DRENA') || this.auth.hasRole('DREN'));
 
   /** Pour ADMIN : choix libre. Pour superviseur : verrouillé sur son scope. */
   modeScope = signal<'iepp' | 'drena'>('iepp');

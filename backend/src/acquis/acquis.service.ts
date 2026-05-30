@@ -273,4 +273,76 @@ export class AcquisService {
     }
     return { eleveId, periode, total: items.length, parDomaine };
   }
+
+  async getAssistantPedagogique(eleveId: string, periode: string, ecoleId: string, user: RequestUser) {
+    await this.assertAccesEleve(eleveId, ecoleId, user);
+    const [eleve, items] = await Promise.all([
+      this.eleveModel.findById(eleveId).select('prenom nom').lean().exec(),
+      this.acquisModel
+        .find({ eleveId: new Types.ObjectId(eleveId), periode })
+        .sort({ domaine: 1, competence: 1 })
+        .lean()
+        .exec(),
+    ]);
+    if (!eleve) throw new NotFoundException('Élève introuvable');
+
+    const total = items.length;
+    const acquis = items.filter((item) => item.niveau === NiveauMaitrise.ACQUIS);
+    const enCours = items.filter((item) => item.niveau === NiveauMaitrise.EN_COURS);
+    const nonEvalue = items.filter((item) => item.niveau === NiveauMaitrise.NON_EVALUE);
+    const priorites = [...enCours, ...nonEvalue].slice(0, 5);
+    const pct = total > 0 ? Math.round((acquis.length / total) * 100) : 0;
+
+    const parDomaine = new Map<string, { domaine: string; acquis: number; enCours: number; nonEvalue: number; total: number }>();
+    for (const item of items) {
+      const domaine = item.domaine ?? 'Général';
+      if (!parDomaine.has(domaine)) parDomaine.set(domaine, { domaine, acquis: 0, enCours: 0, nonEvalue: 0, total: 0 });
+      const row = parDomaine.get(domaine)!;
+      row.total += 1;
+      if (item.niveau === NiveauMaitrise.ACQUIS) row.acquis += 1;
+      if (item.niveau === NiveauMaitrise.EN_COURS) row.enCours += 1;
+      if (item.niveau === NiveauMaitrise.NON_EVALUE) row.nonEvalue += 1;
+    }
+
+    const suggestions = priorites.map((item) => ({
+      competence: item.competence,
+      domaine: item.domaine ?? 'Général',
+      niveau: item.niveau,
+      activites: [
+        `Atelier court de manipulation autour de : ${item.competence}`,
+        `Observation guidée en petit groupe puis verbalisation par l'élève`,
+        `Réinvestissement en binôme avec une consigne simple et mesurable`,
+      ],
+      ressources: [
+        'Fiche activité différenciée',
+        'Grille d observation rapide',
+        'Trace photo ou audio dans le carnet numérique',
+      ],
+    }));
+
+    const resume = total === 0
+      ? `${eleve.prenom} ${eleve.nom} n'a pas encore d'évaluation enregistrée pour ${periode}.`
+      : `${eleve.prenom} ${eleve.nom} maîtrise ${acquis.length} compétence(s) sur ${total} (${pct} %). ${enCours.length} compétence(s) sont en consolidation et ${nonEvalue.length} restent à évaluer.`;
+
+    return {
+      eleveId,
+      periode,
+      resume,
+      progression: {
+        total,
+        acquis: acquis.length,
+        enCours: enCours.length,
+        nonEvalue: nonEvalue.length,
+        pct,
+      },
+      parDomaine: [...parDomaine.values()],
+      priorites: priorites.map((item) => ({
+        competence: item.competence,
+        domaine: item.domaine ?? 'Général',
+        niveau: item.niveau,
+        commentaire: item.commentaire,
+      })),
+      suggestions,
+    };
+  }
 }

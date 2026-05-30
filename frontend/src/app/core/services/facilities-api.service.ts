@@ -17,6 +17,7 @@ export type TypeLocal =
 export type SousTypeLocal = 'dur' | 'semi_dur' | 'prefabrique';
 export type UsageLocal = 'pedagogique' | 'administratif' | 'sanitaire' | 'autre';
 export type EtatLocal = 'bon' | 'acceptable' | 'degrade';
+export type NiveauUrgenceInfrastructure = 'normal' | 'a_surveiller' | 'urgent' | 'critique';
 
 export interface EquipementLocal {
   nom: string;
@@ -38,6 +39,9 @@ export interface Facility {
   equipementsDetails?: EquipementLocal[];
   site: string | null;
   commentaires: string | null;
+  besoinUrgent?: boolean;
+  niveauUrgence?: NiveauUrgenceInfrastructure;
+  photosJustificatives?: string[];
   actif: boolean;
   createdAt?: string;
   updatedAt?: string;
@@ -55,6 +59,9 @@ export interface CreateFacilityPayload {
   equipementsDetails?: EquipementLocal[];
   site?: string | null;
   commentaires?: string | null;
+  besoinUrgent?: boolean;
+  niveauUrgence?: NiveauUrgenceInfrastructure;
+  photosJustificatives?: string[];
 }
 
 @Injectable({ providedIn: 'root' })

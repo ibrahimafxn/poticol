@@ -7,10 +7,11 @@ import { User, UserDocument } from '../auth/user.schema';
 import { Role } from '../common/enums/roles.enum';
 import { Evaluation, EvaluationDocument } from '../evaluations/evaluation.schema';
 import { Frais, FraisDocument } from '../frais/frais.schema';
+import { Presence, PresenceDocument, StatutPresence } from '../presences/presence.schema';
 import { AlerteTraitement, AlerteTraitementDocument } from './alerte-traitement.schema';
 
 export type Severite = 'critique' | 'avertissement' | 'info';
-export type CategorieAnomalie = 'saas' | 'pedagogique' | 'couverture' | 'financier';
+export type CategorieAnomalie = 'saas' | 'pedagogique' | 'couverture' | 'financier' | 'absenteisme';
 export type StatutTraitement = 'acquittee' | 'resolue' | 'ignoree';
 
 export interface TraitementInfo {
@@ -51,6 +52,7 @@ export class AlertingService {
     @InjectModel(User.name)       private userModel:       Model<UserDocument>,
     @InjectModel(Evaluation.name) private evaluationModel: Model<EvaluationDocument>,
     @InjectModel(Frais.name)      private fraisModel:      Model<FraisDocument>,
+    @InjectModel(Presence.name)   private presenceModel:   Model<PresenceDocument>,
     @InjectModel(AlerteTraitement.name) private traitementModel: Model<AlerteTraitementDocument>,
   ) {}
 
@@ -79,6 +81,7 @@ export class AlertingService {
     const idxEnseignants = new Map(enseignantsParEcole.map((r) => [r.id, r.count]));
     const idxNotes       = new Map(notesParEcole.map((r) => [r._id.toString(), r]));
     const idxFrais       = new Map(fraisParEcole.map((r) => [r._id.toString(), r]));
+    const idxEcoles      = new Map(ecoles.map((ec) => [String(ec._id), ec]));
 
     const anomaliesBrutes: Array<Omit<Anomalie, 'traitement'>> = [];
     const now = Date.now();
@@ -194,6 +197,41 @@ export class AlertingService {
       }
     }
 
+    const depuis = new Date();
+    depuis.setDate(depuis.getDate() - 30);
+    const absencesAnormales = await this.presenceModel.aggregate<{
+      _id: { eleveId: Types.ObjectId; ecoleId: Types.ObjectId };
+      absences: number;
+      joursSemaine: number[];
+    }>([
+      { $match: { statut: StatutPresence.ABSENT, date: { $gte: depuis } } },
+      { $group: {
+          _id: { eleveId: '$eleveId', ecoleId: '$ecoleId' },
+          absences: { $sum: 1 },
+          joursSemaine: { $addToSet: { $dayOfWeek: '$date' } },
+      } },
+      { $match: { absences: { $gte: 5 } } },
+      { $sort: { absences: -1 } },
+      { $limit: 200 },
+    ]);
+    for (const item of absencesAnormales) {
+      const ecoleId = item._id.ecoleId.toString();
+      const school = idxEcoles.get(ecoleId);
+      if (!school) continue;
+      const joursLabel = item.joursSemaine.length === 1
+        ? `, toujours le même jour de semaine (${item.joursSemaine[0]})`
+        : '';
+      anomaliesBrutes.push({
+        id: `ABSENCE_ANORMALE:${item._id.eleveId.toString()}`,
+        severite: item.absences >= 8 ? 'critique' : 'avertissement',
+        categorie: 'absenteisme',
+        type: 'ABSENCES_ANORMALES',
+        titre: 'Absences anormales',
+        description: `Un élève de « ${String(school.nom ?? 'École')} » cumule ${item.absences} absences sur 30 jours${joursLabel}. Une vérification humaine est requise.`,
+        cible: { type: 'ecole', id: ecoleId, libelle: String(school.nom ?? 'École') },
+      });
+    }
+
     // ── Attache le traitement humain à chaque anomalie ─────────────────────
     // Un traitement n'est valide que si la description figée correspond
     // encore : sinon la situation a évolué et l'anomalie redevient active.
@@ -251,6 +289,7 @@ export class AlertingService {
         pedagogique: anomalies.filter((a) => estActive(a) && a.categorie === 'pedagogique').length,
         couverture:  anomalies.filter((a) => estActive(a) && a.categorie === 'couverture').length,
         financier:   anomalies.filter((a) => estActive(a) && a.categorie === 'financier').length,
+        absenteisme: anomalies.filter((a) => estActive(a) && a.categorie === 'absenteisme').length,
       },
       parStatut: {
         actives:    anomalies.filter((a) => !a.traitement).length,

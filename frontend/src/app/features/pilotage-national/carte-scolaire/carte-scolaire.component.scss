@@ -56,7 +56,7 @@
 
 .kpi-strip {
   display: grid;
-  grid-template-columns: repeat(4, 1fr);
+  grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
   gap: 0.75rem;
 
   .kpi {
@@ -149,6 +149,20 @@
     user-select: none;
     text-shadow: 0 0 3px #fff, 0 0 3px #fff;
   }
+
+  .point-ecole {
+    cursor: pointer;
+    transition: transform 0.12s;
+    &:hover circle:first-child {
+      fill-opacity: 1;
+      stroke-width: 3;
+    }
+    &.selected circle:first-child {
+      stroke: #1b5e20;
+      stroke-width: 4;
+      fill-opacity: 1;
+    }
+  }
 }
 
 .legende {
@@ -238,6 +252,7 @@
       border-radius: 999px;
       font-size: 0.78rem;
       font-weight: 600;
+      word-break: break-word;
     }
   }
 

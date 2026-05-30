@@ -23,7 +23,7 @@ import { Role } from '../common/enums/roles.enum';
 import { ParseObjectIdPipe } from '../common/pipes/parse-object-id.pipe';
 import type { AuthRequest } from '../auth/interfaces/auth-request.interface';
 
-@Controller('api/v1/acquis')
+@Controller(['api/v1/acquis', 'api/v2/acquis'])
 @UseGuards(JwtAuthGuard, RolesGuard, TenantGuard)
 export class AcquisController {
   constructor(private readonly acquisService: AcquisService) {}
@@ -67,6 +67,20 @@ export class AcquisController {
     @Request() req: AuthRequest,
   ) {
     return this.acquisService.getSynthese(
+      eleveId, periode, ecoleId, { userId: req.user.userId, roles: req.user.roles },
+    );
+  }
+
+  /** GET /:eleveId/assistant — suggestions pédagogiques et résumé des progrès. */
+  @Get(':eleveId/assistant')
+  @Roles(Role.ENSEIGNANT, Role.DIRECTEUR, Role.ADMIN)
+  getAssistantPedagogique(
+    @Param('eleveId', ParseObjectIdPipe) eleveId: string,
+    @CurrentEcole() ecoleId: string,
+    @Query('periode') periode: string,
+    @Request() req: AuthRequest,
+  ) {
+    return this.acquisService.getAssistantPedagogique(
       eleveId, periode, ecoleId, { userId: req.user.userId, roles: req.user.roles },
     );
   }

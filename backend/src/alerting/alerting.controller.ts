@@ -14,9 +14,9 @@ interface AuthReq {
  * traitement. Accessible au concepteur SaaS (SUPER_ADMIN) et au Cabinet
  * (SUPERVISEUR_MENA). Pas de TenantGuard : analyse multi-école.
  */
-@Controller('api/v1/alerting')
+@Controller(['api/v1/alerting', 'api/v2/alerting'])
 @UseGuards(JwtAuthGuard, RolesGuard)
-@Roles(Role.SUPER_ADMIN, Role.SUPERVISEUR_MENA)
+@Roles(Role.SUPER_ADMIN, Role.SUPERVISEUR_MENA, Role.MINISTRE, Role.DGPE, Role.DPS, Role.DISI, Role.DREN, Role.SUPERVISEUR_DRENA)
 export class AlertingController {
   constructor(private readonly service: AlertingService) {}
 

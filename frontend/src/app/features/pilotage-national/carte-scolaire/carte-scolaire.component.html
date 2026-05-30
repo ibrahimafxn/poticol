@@ -33,15 +33,22 @@
         <span class="kpi-val">{{ c.totaux.nbAlertes }}</span>
         <span class="kpi-lab">Alertes territoriales</span>
       </div>
+      @if (cartographie(); as geo) {
+        <div class="kpi"><span class="kpi-val">{{ geo.totaux.geolocalisees }}</span><span class="kpi-lab">Écoles géolocalisées</span></div>
+      }
     </div>
 
     <!-- Sélecteur d'indicateur -->
     <nav class="indicateurs" role="tablist">
-      <button [class.actif]="indicateur() === 'effectifs'"     (click)="indicateur.set('effectifs')">Effectifs</button>
-      <button [class.actif]="indicateur() === 'performance'"   (click)="indicateur.set('performance')">Performance</button>
-      <button [class.actif]="indicateur() === 'ratio'"         (click)="indicateur.set('ratio')">Ratio élèves/maître</button>
-      <button [class.actif]="indicateur() === 'recouvrement'"  (click)="indicateur.set('recouvrement')">Recouvrement</button>
-      <button [class.actif]="indicateur() === 'alertes'"       (click)="indicateur.set('alertes')">Alertes</button>
+      <button [class.actif]="vue() === 'regions'" (click)="vue.set('regions'); selectionnerEcole(null)">Vue DRENA</button>
+      <button [class.actif]="vue() === 'ecoles'" (click)="vue.set('ecoles'); selectionner(null)">Écoles géolocalisées</button>
+      @if (vue() === 'regions') {
+        <button [class.actif]="indicateur() === 'effectifs'"     (click)="indicateur.set('effectifs')">Effectifs</button>
+        <button [class.actif]="indicateur() === 'performance'"   (click)="indicateur.set('performance')">Performance</button>
+        <button [class.actif]="indicateur() === 'ratio'"         (click)="indicateur.set('ratio')">Ratio élèves/maître</button>
+        <button [class.actif]="indicateur() === 'recouvrement'"  (click)="indicateur.set('recouvrement')">Recouvrement</button>
+        <button [class.actif]="indicateur() === 'alertes'"       (click)="indicateur.set('alertes')">Alertes</button>
+      }
     </nav>
 
     <div class="contenu">
@@ -55,67 +62,139 @@
                 stroke-width="2"
                 stroke-linejoin="round" />
 
-          <!-- Bulles DRENA -->
-          @for (b of bulles(); track b.region.region) {
-            <g class="bulle"
-               [class.selected]="selection()?.region === b.region.region"
-               (click)="selectionner(b.region)">
-              <circle [attr.cx]="b.cx"
-                      [attr.cy]="b.cy"
-                      [attr.r]="b.r"
-                      [attr.fill]="b.color"
-                      fill-opacity="0.78"
-                      stroke="#fff"
-                      stroke-width="2" />
-              @if (b.region.alertes.length > 0 && indicateur() !== 'alertes') {
-                <circle [attr.cx]="b.cx + b.r * 0.7"
-                        [attr.cy]="b.cy - b.r * 0.7"
-                        r="6"
-                        fill="#d32f2f"
+          @if (vue() === 'regions') {
+            <!-- Bulles DRENA -->
+            @for (b of bulles(); track b.region.region) {
+              <g class="bulle"
+                 [class.selected]="selection()?.region === b.region.region"
+                 (click)="selectionner(b.region)">
+                <circle [attr.cx]="b.cx"
+                        [attr.cy]="b.cy"
+                        [attr.r]="b.r"
+                        [attr.fill]="b.color"
+                        fill-opacity="0.78"
                         stroke="#fff"
-                        stroke-width="1.5" />
-              }
-              <text [attr.x]="b.cx"
-                    [attr.y]="b.cy + b.r + 14"
-                    text-anchor="middle"
-                    class="bulle-label">{{ b.label }}</text>
-            </g>
+                        stroke-width="2" />
+                @if (b.region.alertes.length > 0 && indicateur() !== 'alertes') {
+                  <circle [attr.cx]="b.cx + b.r * 0.7"
+                          [attr.cy]="b.cy - b.r * 0.7"
+                          r="6"
+                          fill="#d32f2f"
+                          stroke="#fff"
+                          stroke-width="1.5" />
+                }
+                <text [attr.x]="b.cx"
+                      [attr.y]="b.cy + b.r + 14"
+                      text-anchor="middle"
+                      class="bulle-label">{{ b.label }}</text>
+              </g>
+            }
+          } @else {
+            <!-- Points écoles géolocalisées -->
+            @for (p of pointsEcoles(); track p.ecole.ecoleId) {
+              <g class="point-ecole"
+                 [class.selected]="selectionEcole()?.ecoleId === p.ecole.ecoleId"
+                 (click)="selectionnerEcole(p.ecole)">
+                <circle [attr.cx]="p.cx"
+                        [attr.cy]="p.cy"
+                        [attr.r]="p.r"
+                        [attr.fill]="p.color"
+                        fill-opacity="0.86"
+                        stroke="#fff"
+                        stroke-width="1.8" />
+                @if (p.ecole.alertes.length > 0) {
+                  <circle [attr.cx]="p.cx + 6"
+                          [attr.cy]="p.cy - 6"
+                          r="4"
+                          fill="#d32f2f"
+                          stroke="#fff"
+                          stroke-width="1" />
+                }
+              </g>
+            }
           }
         </svg>
 
         <!-- Légende -->
         <div class="legende">
-          @switch (indicateur()) {
-            @case ('effectifs') {
-              <span>Taille = nombre d'élèves</span>
+          @if (vue() === 'regions') {
+            @switch (indicateur()) {
+              @case ('effectifs') {
+                <span>Taille = nombre d'élèves</span>
+              }
+              @case ('performance') {
+                <span class="dot" style="background:#d32f2f"></span><span>&lt; 8/20</span>
+                <span class="dot" style="background:#fb8c00"></span><span>moyen</span>
+                <span class="dot" style="background:#1b5e20"></span><span>≥ 16/20</span>
+              }
+              @case ('ratio') {
+                <span class="dot" style="background:#1b5e20"></span><span>≤ 30</span>
+                <span class="dot" style="background:#fb8c00"></span><span>moyen</span>
+                <span class="dot" style="background:#d32f2f"></span><span>≥ 60 (sureffectif)</span>
+              }
+              @case ('recouvrement') {
+                <span class="dot" style="background:#d32f2f"></span><span>&lt; 30 %</span>
+                <span class="dot" style="background:#fb8c00"></span><span>moyen</span>
+                <span class="dot" style="background:#1b5e20"></span><span>≥ 90 %</span>
+              }
+              @case ('alertes') {
+                <span class="dot" style="background:#43a047"></span><span>aucune</span>
+                <span class="dot" style="background:#fb8c00"></span><span>1 alerte</span>
+                <span class="dot" style="background:#d32f2f"></span><span>2+ alertes</span>
+              }
             }
-            @case ('performance') {
-              <span class="dot" style="background:#d32f2f"></span><span>&lt; 8/20</span>
-              <span class="dot" style="background:#fb8c00"></span><span>moyen</span>
-              <span class="dot" style="background:#1b5e20"></span><span>≥ 16/20</span>
-            }
-            @case ('ratio') {
-              <span class="dot" style="background:#1b5e20"></span><span>≤ 30</span>
-              <span class="dot" style="background:#fb8c00"></span><span>moyen</span>
-              <span class="dot" style="background:#d32f2f"></span><span>≥ 60 (sureffectif)</span>
-            }
-            @case ('recouvrement') {
-              <span class="dot" style="background:#d32f2f"></span><span>&lt; 30 %</span>
-              <span class="dot" style="background:#fb8c00"></span><span>moyen</span>
-              <span class="dot" style="background:#1b5e20"></span><span>≥ 90 %</span>
-            }
-            @case ('alertes') {
-              <span class="dot" style="background:#43a047"></span><span>aucune</span>
-              <span class="dot" style="background:#fb8c00"></span><span>1 alerte</span>
-              <span class="dot" style="background:#d32f2f"></span><span>2+ alertes</span>
-            }
+          } @else {
+            <span class="dot" style="background:#1b5e20"></span><span>Géolocalisation validée</span>
+            <span class="dot" style="background:#6a1b9a"></span><span>Coordonnées à vérifier</span>
+            <span class="dot" style="background:#fb8c00"></span><span>Classes saturées</span>
+            <span class="dot" style="background:#d32f2f"></span><span>Infrastructure urgente</span>
           }
         </div>
       </div>
 
       <!-- Panneau détails -->
       <aside class="panneau-details">
-        @if (selection(); as r) {
+        @if (selectionEcole(); as ecole) {
+          <header>
+            <h3>{{ ecole.nom }}</h3>
+            <button class="fermer" (click)="selectionnerEcole(null)" aria-label="Fermer">×</button>
+          </header>
+
+          <dl class="stats">
+            <div><dt>Ville</dt><dd>{{ ecole.ville }}</dd></div>
+            <div><dt>DRENA</dt><dd>{{ ecole.regionDrena ?? '—' }}</dd></div>
+            <div><dt>Élèves</dt><dd>{{ formatCompact(ecole.indicateurs.nbEleves) }}</dd></div>
+            <div><dt>Enseignants</dt><dd>{{ ecole.indicateurs.nbEnseignants }}</dd></div>
+            <div><dt>Ratio</dt><dd>{{ ecole.indicateurs.ratioElevesEnseignant ?? '—' }}</dd></div>
+            <div><dt>Locaux</dt><dd>{{ ecole.indicateurs.totalLocaux }}</dd></div>
+            <div><dt>Dégradés</dt><dd>{{ ecole.indicateurs.locauxDegrades }}</dd></div>
+            <div><dt>Urgents</dt><dd>{{ ecole.indicateurs.besoinsUrgents }}</dd></div>
+          </dl>
+
+          <section class="types">
+            <h4>Géolocalisation</h4>
+            <div class="badges">
+              <span class="badge">{{ localisationLabel(ecole) }}</span>
+              @if (hasCoords(ecole)) {
+                <span class="badge">{{ ecole.localisation.latitude }}, {{ ecole.localisation.longitude }}</span>
+              }
+            </div>
+          </section>
+
+          @if (ecole.alertes.length > 0) {
+            <section class="alertes-region">
+              <h4>Alertes école</h4>
+              <ul>
+                @for (a of ecole.alertes; track a) {
+                  <li>
+                    <span class="puce" [style.background]="alerteCouleur(a)"></span>
+                    {{ alerteEcoleLibelle(a) }}
+                  </li>
+                }
+              </ul>
+            </section>
+          }
+        } @else if (selection(); as r) {
           <header>
             <h3>{{ r.region }}</h3>
             <button class="fermer" (click)="selectionner(null)" aria-label="Fermer">×</button>
@@ -155,32 +234,57 @@
           </section>
         } @else {
           <div class="empty">
-            <p>Cliquez sur une bulle régionale pour afficher le détail des indicateurs.</p>
+            <p>{{ vue() === 'regions' ? 'Cliquez sur une bulle régionale pour afficher le détail des indicateurs.' : 'Cliquez sur une école géolocalisée pour afficher ses indicateurs.' }}</p>
             <p class="hint">
-              {{ c.regions.length }} DRENA cartographiées —
-              {{ c.totaux.nbAlertes }} alerte(s) en cours.
+              @if (vue() === 'regions') {
+                {{ c.regions.length }} DRENA cartographiées —
+                {{ c.totaux.nbAlertes }} alerte(s) en cours.
+              } @else if (cartographie(); as geo) {
+                {{ geo.totaux.geolocalisees }} école(s) géolocalisée(s) —
+                {{ geo.totaux.alertes }} alerte(s) école.
+              }
             </p>
           </div>
         }
 
         <!-- Liste des régions ordonnée -->
-        <section class="liste-regions">
-          <h4>Toutes les DRENA</h4>
-          <ol>
-            @for (r of c.regions; track r.region) {
-              <li (click)="selectionner(r)"
-                  [class.actif]="selection()?.region === r.region">
-                <span class="nom">{{ r.region }}</span>
-                <span class="meta">{{ r.nbEcoles }} écoles · {{ formatCompact(r.nbEleves) }} él.</span>
-                @if (r.alertes.length > 0) {
-                  <span class="badge-alerte" [title]="r.alertes.length + ' alerte(s)'">
-                    {{ r.alertes.length }}
-                  </span>
-                }
-              </li>
-            }
-          </ol>
-        </section>
+        @if (vue() === 'regions') {
+          <section class="liste-regions">
+            <h4>Toutes les DRENA</h4>
+            <ol>
+              @for (r of c.regions; track r.region) {
+                <li (click)="selectionner(r)"
+                    [class.actif]="selection()?.region === r.region">
+                  <span class="nom">{{ r.region }}</span>
+                  <span class="meta">{{ r.nbEcoles }} écoles · {{ formatCompact(r.nbEleves) }} él.</span>
+                  @if (r.alertes.length > 0) {
+                    <span class="badge-alerte" [title]="r.alertes.length + ' alerte(s)'">
+                      {{ r.alertes.length }}
+                    </span>
+                  }
+                </li>
+              }
+            </ol>
+          </section>
+        } @else {
+          <section class="liste-regions">
+            <h4>Écoles géolocalisées</h4>
+            <ol>
+              @for (ecole of ecolesGeolocalisees(); track ecole.ecoleId) {
+                <li (click)="selectionnerEcole(ecole)"
+                    [class.actif]="selectionEcole()?.ecoleId === ecole.ecoleId">
+                  <span class="nom">{{ ecole.nom }}</span>
+                  <span class="meta">{{ ecole.ville }} · {{ formatCompact(ecole.indicateurs.nbEleves) }} él.</span>
+                  @if (ecole.alertes.length > 0) {
+                    <span class="badge-alerte" [title]="ecole.alertes.length + ' alerte(s)'">
+                      {{ ecole.alertes.length }}
+                    </span>
+                  }
+                </li>
+              }
+            </ol>
+          </section>
+        }
       </aside>
     </div>
   } @else if (error()) {

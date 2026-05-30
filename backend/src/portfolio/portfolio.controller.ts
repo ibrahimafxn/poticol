@@ -2,6 +2,7 @@ import {
   Controller,
   Get,
   Post,
+  Patch,
   Delete,
   Param,
   Body,
@@ -15,6 +16,7 @@ import {
 import { FileInterceptor } from '@nestjs/platform-express';
 import { PortfolioService } from './portfolio.service';
 import { CreatePortfolioItemDto } from './dto/create-portfolio-item.dto';
+import { ValidatePortfolioItemDto } from './dto/validate-portfolio-item.dto';
 import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
 import { RolesGuard } from '../auth/guards/roles.guard';
 import { TenantGuard } from '../auth/guards/tenant.guard';
@@ -25,7 +27,7 @@ import { ParseObjectIdPipe } from '../common/pipes/parse-object-id.pipe';
 
 interface AuthRequest { user: { userId: string; roles: string[] } }
 
-@Controller('api/v1/portfolio')
+@Controller(['api/v1/portfolio', 'api/v2/portfolio', 'api/v2/journal-vie'])
 @UseGuards(JwtAuthGuard, RolesGuard, TenantGuard)
 export class PortfolioController {
   constructor(private readonly portfolioService: PortfolioService) {}
@@ -59,6 +61,19 @@ export class PortfolioController {
       userId: req.user.userId,
       roles: req.user.roles,
     });
+  }
+
+  /** PATCH /:id/validation — validation direction du journal de vie. */
+  @Patch(':id/validation')
+  @Roles(Role.DIRECTEUR, Role.ADMIN)
+  @HttpCode(HttpStatus.OK)
+  validateItem(
+    @Param('id', ParseObjectIdPipe) id: string,
+    @Body() dto: ValidatePortfolioItemDto,
+    @CurrentEcole() ecoleId: string,
+    @Request() req: AuthRequest,
+  ) {
+    return this.portfolioService.validerItem(id, ecoleId, req.user.userId, dto.statut, dto.commentaire);
   }
 
   /** DELETE /:id — ENSEIGNANT, DIRECTEUR */

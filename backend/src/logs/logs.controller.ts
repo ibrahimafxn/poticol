@@ -6,23 +6,72 @@ import {
   UseGuards,
   ParseIntPipe,
   DefaultValuePipe,
+  Req,
+  Res,
 } from '@nestjs/common';
+import type { Request, Response } from 'express';
 import { LogsService } from './logs.service';
 import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
 import { RolesGuard } from '../auth/guards/roles.guard';
 import { TenantGuard } from '../auth/guards/tenant.guard';
 import { Roles } from '../auth/decorators/roles.decorator';
 import { Role } from '../common/enums/roles.enum';
+import { AdminAuditService } from '../admin/admin-audit.service';
+import { auditContext } from '../admin/audit-context';
 
-@Controller('api/v1/logs')
-@UseGuards(JwtAuthGuard, RolesGuard, TenantGuard)
+@Controller(['api/v1/logs', 'api/v2/logs'])
+@UseGuards(JwtAuthGuard, RolesGuard)
 export class LogsController {
-  constructor(private readonly logsService: LogsService) {}
+  constructor(
+    private readonly logsService: LogsService,
+    private readonly auditService: AdminAuditService,
+  ) {}
+
+  /**
+   * GET /api/v2/logs/export/disi?format=json|csv&from=...&to=...
+   * Export transversal pour la DISI : journal école + admin audit.
+   */
+  @Get('export/disi')
+  @Roles(Role.SUPER_ADMIN, Role.SUPERVISEUR_MENA, Role.MINISTRE, Role.DGPE, Role.DPS, Role.DISI)
+  async exportDisi(
+    @Req() req: Request,
+    @Res() res: Response,
+    @Query('format') format: 'json' | 'csv' = 'json',
+    @Query('ecoleId') ecoleId?: string,
+    @Query('action') action?: string,
+    @Query('from') from?: string,
+    @Query('to') to?: string,
+    @Query('limit') limit?: string,
+  ) {
+    await this.auditService.log({
+      ...auditContext(req),
+      action: 'AUDIT.DISI_EXPORT',
+      metadata: { format, ecoleId: ecoleId ?? null, action: action ?? null, from: from ?? null, to: to ?? null },
+    });
+    const payload = await this.logsService.exportDisi({
+      ecoleId,
+      action,
+      from: from ? new Date(from) : undefined,
+      to: to ? new Date(to) : undefined,
+      limit: limit ? parseInt(limit, 10) : undefined,
+    });
+    const filename = `audit-disi-${new Date().toISOString().slice(0, 10)}`;
+    if (format === 'csv') {
+      res.setHeader('Content-Type', 'text/csv; charset=utf-8');
+      res.setHeader('Content-Disposition', `attachment; filename="${filename}.csv"`);
+      res.send(this.logsService.toDisiCsv(payload));
+      return;
+    }
+    res.setHeader('Content-Type', 'application/json; charset=utf-8');
+    res.setHeader('Content-Disposition', `attachment; filename="${filename}.json"`);
+    res.send(JSON.stringify(payload, null, 2));
+  }
 
   /**
    * GET /api/v1/logs/:ecoleId?page=1&limit=50&action=CREATE_ELEVE&userId=xxx&from=2026-01-01&to=2026-12-31
    */
   @Get(':ecoleId')
+  @UseGuards(TenantGuard)
   @Roles(Role.ADMIN, Role.DIRECTEUR, Role.SUPER_ADMIN)
   findAll(
     @Param('ecoleId') ecoleId: string,
@@ -44,6 +93,7 @@ export class LogsController {
    * GET /api/v1/logs/:ecoleId/user/:userId
    */
   @Get(':ecoleId/user/:userId')
+  @UseGuards(TenantGuard)
   @Roles(Role.ADMIN, Role.DIRECTEUR, Role.SUPER_ADMIN)
   findByUser(
     @Param('ecoleId') ecoleId: string,

@@ -28,7 +28,7 @@ interface AuthRequest {
   headers: Record<string, string>;
 }
 
-@Controller('api/v1/consentements')
+@Controller(['api/v1/consentements', 'api/v2/consentements'])
 @UseGuards(JwtAuthGuard, RolesGuard, TenantGuard)
 export class ConsentsController {
   constructor(

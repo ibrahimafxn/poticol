@@ -4,227 +4,57 @@
   <meta charset="utf-8">
   <title>Dossier de candidature Doniso - Orange Digital Center Côte d'Ivoire</title>
   <style>
-    @page {
-      size: A4;
-      margin: 16mm 15mm;
-    }
-
-    :root {
-      --ink: #17212f;
-      --muted: #536174;
-      --line: #d7dde5;
-      --blue: #0d5c75;
-      --green: #16845d;
-      --orange: #f26a21;
-      --soft: #f5f7fa;
-    }
-
-    * {
-      box-sizing: border-box;
-    }
-
-    body {
-      margin: 0;
-      color: var(--ink);
-      font-family: Arial, Helvetica, sans-serif;
-      font-size: 10.8pt;
-      line-height: 1.45;
-      background: #fff;
-    }
-
-    .cover {
-      min-height: 238mm;
-      display: flex;
-      flex-direction: column;
-      justify-content: space-between;
-      border-left: 7mm solid var(--orange);
-      padding: 18mm 12mm 12mm 14mm;
-    }
-
-    .brand {
-      display: flex;
-      align-items: center;
-      gap: 12px;
-      margin-bottom: 34mm;
-    }
-
-    .mark {
-      width: 48px;
-      height: 48px;
-      border-radius: 12px;
-      background: linear-gradient(135deg, var(--orange), var(--green));
-    }
-
-    .brand-name {
-      font-size: 25pt;
-      font-weight: 800;
-      letter-spacing: 0;
-    }
-
-    .tagline {
-      color: var(--muted);
-      font-size: 10pt;
-      text-transform: uppercase;
-      font-weight: 700;
-      letter-spacing: .08em;
-    }
-
-    h1 {
-      font-size: 28pt;
-      line-height: 1.08;
-      margin: 0 0 8mm;
-      max-width: 145mm;
-    }
-
-    h2 {
-      font-size: 17pt;
-      margin: 0 0 5mm;
-      color: var(--blue);
-      page-break-after: avoid;
-    }
-
-    h3 {
-      font-size: 12.5pt;
-      margin: 0 0 2.5mm;
-      color: var(--ink);
-      page-break-after: avoid;
-    }
-
-    p {
-      margin: 0 0 4mm;
-    }
-
-    ul {
-      margin: 0 0 5mm 5mm;
-      padding-left: 5mm;
-    }
-
-    li {
-      margin-bottom: 2mm;
-    }
-
-    table {
-      width: 100%;
-      border-collapse: collapse;
-      margin: 3mm 0 7mm;
-      page-break-inside: avoid;
-    }
-
-    th {
-      background: var(--blue);
-      color: white;
-      text-align: left;
-      font-weight: 700;
-    }
-
-    th,
-    td {
-      border: 1px solid var(--line);
-      padding: 3mm;
-      vertical-align: top;
-    }
-
-    .subtitle {
-      color: var(--muted);
-      font-size: 14pt;
-      margin-bottom: 18mm;
-    }
-
-    .cover-meta {
-      display: grid;
-      grid-template-columns: 1fr 1fr;
-      gap: 5mm;
-      width: 100%;
-    }
-
-    .meta-card,
-    .note,
-    .metric,
-    .feature {
-      border: 1px solid var(--line);
-      background: var(--soft);
-      border-radius: 6px;
-      padding: 4mm;
-    }
-
-    .label {
-      display: block;
-      color: var(--muted);
-      font-size: 8.8pt;
-      text-transform: uppercase;
-      font-weight: 700;
-      margin-bottom: 1mm;
-    }
-
-    .value {
-      font-size: 11.5pt;
-      font-weight: 700;
-    }
-
-    .page {
-      page-break-before: always;
-    }
-
-    .section {
-      margin-bottom: 9mm;
-    }
-
-    .grid-2 {
-      display: grid;
-      grid-template-columns: 1fr 1fr;
-      gap: 5mm;
-      margin-bottom: 7mm;
-    }
-
-    .grid-3 {
-      display: grid;
-      grid-template-columns: repeat(3, 1fr);
-      gap: 4mm;
-      margin: 4mm 0 7mm;
-    }
-
-    .metric {
-      text-align: center;
-      background: #fff;
-    }
-
-    .metric strong {
-      display: block;
-      color: var(--orange);
-      font-size: 18pt;
-      margin-bottom: 1mm;
-    }
-
-    .feature {
-      background: #fff;
-      min-height: 30mm;
-    }
-
-    .feature h3 {
-      color: var(--green);
-    }
-
-    .callout {
-      border-left: 4px solid var(--orange);
-      background: #fff8f3;
-      padding: 4mm 5mm;
-      margin: 4mm 0 7mm;
-      page-break-inside: avoid;
-    }
-
-    .footer {
-      margin-top: 9mm;
-      padding-top: 3mm;
-      border-top: 1px solid var(--line);
-      color: var(--muted);
-      font-size: 9pt;
-      text-align: center;
-    }
-
-    .compact td {
-      padding: 2.4mm 3mm;
-    }
-  </style>
+@page { size: A4; margin: 13mm 12mm 14mm; }
+:root { --ink:#111827; --muted:#667085; --line:#d9e1ea; --soft:#f6f8fb; --teal:#0f766e; --blue:#0f4c81; --orange:#f97316; --dark:#0b1220; }
+* { box-sizing:border-box; }
+body { margin:0; color:var(--ink); background:#fff; font-family:Arial, Helvetica, sans-serif; font-size:10.2pt; line-height:1.44; }
+h1,h2,h3,p { margin-top:0; }
+h1 { font-size:28pt; line-height:1.06; letter-spacing:0; margin-bottom:6mm; }
+h2 { font-size:15.5pt; color:var(--blue); margin:0 0 4mm; page-break-after:avoid; }
+h3 { font-size:11.5pt; color:var(--dark); margin:0 0 2mm; page-break-after:avoid; }
+p { margin:0 0 3.3mm; }
+ul,ol { margin:0 0 4mm 5mm; padding-left:5mm; }
+li { margin:0 0 1.6mm; }
+table { width:100%; border-collapse:separate; border-spacing:0; margin:3mm 0 6mm; page-break-inside:avoid; border:1px solid var(--line); border-radius:7px; overflow:hidden; }
+th { background:#0f4c81; color:#fff; text-align:left; font-weight:700; }
+th,td { padding:2.8mm 3mm; border-right:1px solid var(--line); border-bottom:1px solid var(--line); vertical-align:top; }
+tr:last-child td { border-bottom:0; }
+th:last-child,td:last-child { border-right:0; }
+strong { color:#0b1220; }
+.cover { min-height:268mm; display:flex; flex-direction:column; justify-content:space-between; padding:16mm 12mm 12mm; background:#fff; position:relative; overflow:hidden; }
+.cover:before { content:""; position:absolute; inset:0 0 auto 0; height:9mm; background:linear-gradient(90deg,var(--orange),var(--teal),var(--blue)); }
+.cover:after { content:""; position:absolute; right:-36mm; top:34mm; width:92mm; height:92mm; border:16mm solid #eef3f7; border-radius:50%; z-index:0; }
+.cover > * { position:relative; z-index:1; }
+.brand-row { display:flex; align-items:center; justify-content:space-between; gap:10mm; margin-bottom:26mm; }
+.brand { display:flex; align-items:center; gap:4mm; }
+.logo,.mark { width:14mm; height:14mm; border-radius:4mm; background:linear-gradient(135deg,var(--orange),var(--teal)); box-shadow:0 5px 14px rgba(15,76,129,.16); }
+.brand-title,.brand-name { font-size:25pt; font-weight:800; letter-spacing:0; }
+.brand-kicker,.tagline { color:var(--muted); font-size:8.6pt; text-transform:uppercase; font-weight:700; letter-spacing:.07em; }
+.doc-chip { border:1px solid var(--line); border-radius:999px; padding:2.2mm 4mm; color:var(--blue); font-weight:700; font-size:9pt; background:#fff; }
+.subtitle { color:var(--muted); font-size:13pt; max-width:142mm; margin-bottom:12mm; }
+.cover-grid,.cover-meta { display:grid; grid-template-columns:repeat(4,1fr); gap:3.2mm; margin-top:12mm; }
+.meta,.meta-card { background:var(--soft); border:1px solid var(--line); border-radius:7px; padding:3.4mm; min-height:19mm; }
+.label { display:block; color:var(--muted); font-size:7.8pt; text-transform:uppercase; font-weight:800; letter-spacing:.06em; margin-bottom:1.2mm; }
+.value { display:block; font-weight:800; font-size:10.5pt; }
+.hero-note,.callout { border-left:1.3mm solid var(--orange); background:#fff7ed; padding:4mm 5mm; border-radius:0 7px 7px 0; max-width:158mm; }
+.page { page-break-before:always; }
+.section { margin-bottom:7.5mm; }
+.panel,.note { background:var(--soft); border:1px solid var(--line); border-radius:8px; padding:4.2mm; page-break-inside:avoid; }
+.grid-2 { display:grid; grid-template-columns:1fr 1fr; gap:4mm; margin:3mm 0 6mm; }
+.grid-3 { display:grid; grid-template-columns:repeat(3,1fr); gap:3.6mm; margin:3mm 0 6mm; }
+.feature { border:1px solid var(--line); border-radius:8px; padding:3.6mm; background:#fff; min-height:28mm; }
+.feature h3 { color:var(--teal); }
+.metric { border:1px solid var(--line); border-radius:8px; padding:4mm; text-align:center; background:#fff; }
+.metric strong { display:block; color:var(--orange); font-size:19pt; line-height:1; margin-bottom:1.5mm; }
+.footer { margin-top:8mm; padding-top:2.5mm; border-top:1px solid var(--line); color:var(--muted); font-size:8.6pt; text-align:center; }
+.toc { display:grid; grid-template-columns:1fr 1fr; gap:3mm; margin-top:5mm; }
+.toc div { border-bottom:1px solid var(--line); padding:2mm 0; color:var(--muted); }
+.toc strong { color:var(--blue); margin-right:2mm; }
+.appendix-title { color:var(--orange); font-size:9pt; text-transform:uppercase; font-weight:800; letter-spacing:.08em; margin-bottom:1mm; }
+.badges { display:flex; gap:2mm; flex-wrap:wrap; margin:2mm 0 5mm; }
+.badge { display:inline-block; border:1px solid var(--line); background:#fff; border-radius:999px; padding:1.2mm 2.6mm; color:var(--muted); font-size:8.4pt; font-weight:700; }
+hr { border:0; border-top:1px solid var(--line); margin:5mm 0; }
+</style>
 </head>
 <body>
   <section class="cover">

@@ -15,7 +15,7 @@ import { ActionLog } from '../logs/journal-acces.schema';
 
 interface AuthRequest { user: { userId: string; email?: string; ecoleId?: string } }
 
-@Controller('api/v1/rgpd')
+@Controller(['api/v1/rgpd', 'api/v2/rgpd'])
 @UseGuards(JwtAuthGuard, RolesGuard)
 export class RgpdController {
   constructor(

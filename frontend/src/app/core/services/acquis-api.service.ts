@@ -40,6 +40,22 @@ export interface UpsertAcquisDto {
   ecoleId: string;
 }
 
+export interface AssistantPedagogique {
+  eleveId: string;
+  periode: string;
+  resume: string;
+  progression: { total: number; acquis: number; enCours: number; nonEvalue: number; pct: number };
+  parDomaine: Array<{ domaine: string; acquis: number; enCours: number; nonEvalue: number; total: number }>;
+  priorites: Array<{ competence: string; domaine: string; niveau: NiveauMaitrise; commentaire: string | null }>;
+  suggestions: Array<{
+    competence: string;
+    domaine: string;
+    niveau: NiveauMaitrise;
+    activites: string[];
+    ressources: string[];
+  }>;
+}
+
 @Injectable({ providedIn: 'root' })
 export class AcquisApiService {
   private http = inject(HttpClient);
@@ -64,5 +80,11 @@ export class AcquisApiService {
     let url = `${this.base}/synthese-section?ecoleId=${ecoleId}&periode=${periode}`;
     if (sectionId) url += `&sectionId=${sectionId}`;
     return this.http.get<SyntheseSection>(url);
+  }
+
+  getAssistantPedagogique(eleveId: string, periode: string) {
+    return this.http.get<AssistantPedagogique>(
+      `${this.base}/${eleveId}/assistant?periode=${encodeURIComponent(periode)}`,
+    );
   }
 }

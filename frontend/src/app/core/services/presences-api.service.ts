@@ -50,6 +50,12 @@ export interface StatEleveRow {
   pctAbsent:  number;
 }
 
+export interface PresenceQrToken {
+  token: string;
+  expiresAt: string;
+  eleve: { _id: string; prenom: string; nom: string };
+}
+
 @Injectable({ providedIn: 'root' })
 export class PresencesApiService {
   private http = inject(HttpClient);
@@ -108,5 +114,19 @@ export class PresencesApiService {
       .set('seuil', seuil)
       .set('jours', jours);
     return this.http.get<{ eleveId: string; absences: number }[]>(`${this.base}/alertes`, { params });
+  }
+
+  generateQr(eleveId: string, ecoleId: string) {
+    const params = new HttpParams().set('ecoleId', ecoleId);
+    return this.http.get<PresenceQrToken>(`${this.base}/qr/${eleveId}`, { params });
+  }
+
+  scanQr(dto: { token: string; date?: string; session?: SessionPresence; statut?: PresenceEntry['statut'] }, ecoleId: string) {
+    const params = new HttpParams().set('ecoleId', ecoleId);
+    return this.http.post<{ presence: PresenceRecord; eleve: { _id: string; prenom: string; nom: string }; mode: 'qr' }>(
+      `${this.base}/qr/scan`,
+      dto,
+      { params },
+    );
   }
 }

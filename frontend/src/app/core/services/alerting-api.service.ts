@@ -3,7 +3,7 @@ import { HttpClient, HttpParams } from '@angular/common/http';
 import { environment } from '../../../environments/environment';
 
 export type Severite = 'critique' | 'avertissement' | 'info';
-export type CategorieAnomalie = 'saas' | 'pedagogique' | 'couverture' | 'financier';
+export type CategorieAnomalie = 'saas' | 'pedagogique' | 'couverture' | 'financier' | 'absenteisme';
 export type StatutTraitement = 'acquittee' | 'resolue' | 'ignoree';
 
 export interface TraitementInfo {
@@ -29,7 +29,7 @@ export interface RapportAnomalies {
   genereLe: string;
   total: number;
   parSeverite: { critique: number; avertissement: number; info: number };
-  parCategorie: { saas: number; pedagogique: number; couverture: number; financier: number };
+  parCategorie: { saas: number; pedagogique: number; couverture: number; financier: number; absenteisme: number };
   parStatut: { actives: number; acquittees: number; resolues: number; ignorees: number };
   anomalies: Anomalie[];
 }

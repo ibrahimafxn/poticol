@@ -1,4 +1,5 @@
-import { IsEnum, IsOptional, IsString, Length, MaxLength } from 'class-validator';
+import { IsEnum, IsNumber, IsOptional, IsString, Length, Max, MaxLength, Min } from 'class-validator';
+import { Type } from 'class-transformer';
 import type { TypeEtablissement } from '../school.schema';
 
 /**
@@ -21,6 +22,18 @@ export class UpdateMonEcoleDto {
 
   @IsOptional() @IsString() @MaxLength(300)
   adresse?: string;
+
+  @IsOptional() @Type(() => Number) @IsNumber() @Min(-90) @Max(90)
+  latitude?: number;
+
+  @IsOptional() @Type(() => Number) @IsNumber() @Min(-180) @Max(180)
+  longitude?: number;
+
+  @IsOptional() @IsEnum(['non_renseignee', 'a_verifier', 'a_valider', 'validee'])
+  statutGeolocalisation?: string;
+
+  @IsOptional() @IsString() @MaxLength(80)
+  sourceGeolocalisation?: string;
 
   @IsOptional() @IsEnum(['prescolaire', 'maternelle', 'maternelle_primaire', 'primaire', 'college', 'lycee', 'mixte'])
   typeEtablissement?: TypeEtablissement;

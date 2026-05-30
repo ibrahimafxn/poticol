@@ -412,6 +412,158 @@
   &--cantine  { border-color: var(--op-cantine);  color: var(--op-cantine);  background: transparent; &:hover { background: #dbeafe; } }
 }
 
+.pr-qr-panel {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(260px, .9fr);
+  gap: .85rem;
+  align-items: center;
+  margin-bottom: 1rem;
+  padding: 1rem 1.1rem;
+  background: #fff;
+  border: 1px solid var(--pr-session-outline);
+  border-radius: 18px;
+  box-shadow: var(--op-shadow);
+
+  &__main {
+    display: flex;
+    flex-direction: column;
+    gap: .2rem;
+    min-width: 0;
+  }
+
+  &__eyebrow {
+    font-size: .68rem;
+    font-weight: 900;
+    letter-spacing: .08em;
+    text-transform: uppercase;
+    color: var(--pr-session-primary);
+  }
+
+  &__title {
+    font-size: .92rem;
+    color: var(--op-slate-900);
+  }
+
+  &__hint {
+    font-size: .76rem;
+    color: var(--op-slate-600);
+    line-height: 1.35;
+  }
+
+  &__scan {
+    display: flex;
+    gap: .5rem;
+    align-items: center;
+  }
+}
+
+.pr-qr-input {
+  min-width: 0;
+  flex: 1;
+  padding: .55rem .75rem;
+  border: 1.5px solid var(--op-slate-200);
+  border-radius: 10px;
+  background: var(--op-slate-50);
+  color: var(--op-slate-900);
+  font-size: .82rem;
+  &:focus { outline: none; border-color: var(--pr-session-primary); }
+}
+
+.pr-qr-card {
+  margin-bottom: 1rem;
+  padding: 1rem;
+  background: #fff;
+  border: 1px solid var(--pr-session-outline);
+  border-radius: 18px;
+  box-shadow: 0 14px 32px rgba(15,23,42,.08);
+
+  header {
+    display: flex;
+    justify-content: space-between;
+    gap: .75rem;
+    align-items: flex-start;
+    margin-bottom: .85rem;
+  }
+
+  h3 {
+    margin: .15rem 0 0;
+    font-size: 1rem;
+    color: var(--op-slate-900);
+  }
+
+  &__eyebrow {
+    font-size: .68rem;
+    font-weight: 900;
+    letter-spacing: .08em;
+    text-transform: uppercase;
+    color: var(--pr-session-primary);
+  }
+
+  &__close {
+    width: 34px;
+    height: 34px;
+    border: 1px solid var(--op-slate-200);
+    border-radius: 50%;
+    background: #fff;
+    color: var(--op-slate-600);
+    font-size: 1.25rem;
+    line-height: 1;
+    cursor: pointer;
+  }
+
+  &__body {
+    display: grid;
+    grid-template-columns: 150px minmax(0, 1fr);
+    gap: 1rem;
+    align-items: center;
+  }
+
+  img {
+    width: 150px;
+    height: 150px;
+    border: 1px solid var(--op-slate-200);
+    border-radius: 12px;
+    background: #fff;
+  }
+
+  &__meta {
+    display: flex;
+    flex-direction: column;
+    gap: .55rem;
+    min-width: 0;
+    color: var(--op-slate-600);
+    font-size: .82rem;
+
+    code {
+      display: block;
+      max-height: 6rem;
+      overflow: auto;
+      padding: .6rem;
+      border-radius: 10px;
+      background: var(--op-slate-50);
+      color: var(--op-slate-900);
+      word-break: break-all;
+      white-space: normal;
+    }
+  }
+}
+
+.pr-qr-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: .35rem .75rem;
+  border-radius: 999px;
+  border: 1.5px solid var(--pr-session-primary);
+  background: var(--pr-session-chip-bg);
+  color: var(--pr-session-contrast);
+  font-size: .75rem;
+  font-weight: 800;
+  cursor: pointer;
+  white-space: nowrap;
+  &:disabled { opacity: .5; cursor: progress; }
+}
+
 // ── Groupe par section ─────────────────────────────────────────────────────────
 .pr-group {
   margin-bottom: 1.5rem;
@@ -1036,6 +1188,31 @@
     min-height: 44px;
   }
 
+  .pr-qr-panel {
+    grid-template-columns: 1fr;
+    padding: 1rem;
+    border-radius: 22px;
+  }
+
+  .pr-qr-panel__scan {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .pr-qr-input {
+    width: 100%;
+    min-height: 46px;
+  }
+
+  .pr-qr-card__body {
+    grid-template-columns: 1fr;
+    justify-items: center;
+  }
+
+  .pr-qr-card__meta {
+    width: 100%;
+  }
+
   .pr-kpis {
     grid-template-columns: repeat(2, 1fr);
   }
@@ -1140,6 +1317,13 @@
     width: 100%;
     min-height: 46px;
     border-radius: 14px;
+  }
+
+  .pr-qr-btn {
+    grid-column: 1 / -1;
+    width: 100%;
+    min-height: 42px;
+    justify-content: center;
   }
 
   .pr-action-bar {

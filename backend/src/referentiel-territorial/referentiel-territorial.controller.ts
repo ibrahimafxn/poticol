@@ -18,26 +18,26 @@ import type {
  * car les dropdowns de création d'école en ont besoin.
  * Écriture (CRUD) : réservée au SUPER_ADMIN (concepteur).
  */
-@Controller('api/v1/referentiel-territorial')
+@Controller(['api/v1/referentiel-territorial', 'api/v2/referentiel-territorial'])
 @UseGuards(JwtAuthGuard, RolesGuard)
 export class ReferentielTerritorialController {
   constructor(private readonly service: ReferentielTerritorialService) {}
 
   // ── Lecture ────────────────────────────────────────────────────────────────
   @Get('arborescence')
-  @Roles(Role.DIRECTEUR, Role.ADMIN, Role.SUPER_ADMIN, Role.SUPERVISEUR_MENA)
+  @Roles(Role.DIRECTEUR, Role.ADMIN, Role.SUPER_ADMIN, Role.SUPERVISEUR_MENA, Role.MINISTRE, Role.DGPE, Role.DPS, Role.DISI, Role.DREN)
   getArborescence() {
     return this.service.getArborescence();
   }
 
   @Get('drena')
-  @Roles(Role.DIRECTEUR, Role.ADMIN, Role.SUPER_ADMIN, Role.SUPERVISEUR_MENA)
+  @Roles(Role.DIRECTEUR, Role.ADMIN, Role.SUPER_ADMIN, Role.SUPERVISEUR_MENA, Role.MINISTRE, Role.DGPE, Role.DPS, Role.DISI, Role.DREN)
   listDrena() {
     return this.service.listDrena();
   }
 
   @Get('iepp')
-  @Roles(Role.DIRECTEUR, Role.ADMIN, Role.SUPER_ADMIN, Role.SUPERVISEUR_MENA)
+  @Roles(Role.DIRECTEUR, Role.ADMIN, Role.SUPER_ADMIN, Role.SUPERVISEUR_MENA, Role.MINISTRE, Role.DGPE, Role.DPS, Role.DISI, Role.DREN)
   listIepp(@Query('drenaId') drenaId?: string) {
     return this.service.listIepp(drenaId);
   }

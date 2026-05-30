@@ -24,7 +24,17 @@ import { Role } from '../common/enums/roles.enum';
 const SALT_ROUNDS = 12;
 const REFRESH_EXPIRES = '7d';
 const REFRESH_EXPIRES_SECONDS = 7 * 24 * 60 * 60;
-const INSTITUTIONAL_ROLES = [Role.SUPER_ADMIN, Role.SUPERVISEUR_MENA, Role.SUPERVISEUR_DRENA, Role.SUPERVISEUR_IEPP];
+const INSTITUTIONAL_ROLES = [
+  Role.SUPER_ADMIN,
+  Role.SUPERVISEUR_MENA,
+  Role.SUPERVISEUR_DRENA,
+  Role.SUPERVISEUR_IEPP,
+  Role.MINISTRE,
+  Role.DGPE,
+  Role.DPS,
+  Role.DISI,
+  Role.DREN,
+];
 const SCHOOL_STAFF_ROLES = [Role.DIRECTEUR, Role.ADMIN, Role.ENSEIGNANT, Role.ATSEM];
 
 @Injectable()
