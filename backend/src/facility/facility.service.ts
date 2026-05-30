@@ -3,12 +3,15 @@ import { InjectModel } from '@nestjs/mongoose';
 import { Model, Types } from 'mongoose';
 import { Facility, FacilityDocument, TypeLocal, UsageLocal } from './facility.schema';
 import { CreateFacilityDto } from './dto/create-facility.dto';
+import { School, SchoolDocument } from '../schools/school.schema';
 
 @Injectable()
 export class FacilityService {
   constructor(
     @InjectModel(Facility.name)
     private readonly facilityModel: Model<FacilityDocument>,
+    @InjectModel(School.name)
+    private readonly schoolModel: Model<SchoolDocument>,
   ) {}
 
   async create(ecoleId: string, dto: CreateFacilityDto): Promise<FacilityDocument> {
@@ -20,6 +23,9 @@ export class FacilityService {
       usage:       dto.usage ?? this.inferUsage(dto.type),
       equipements: dto.equipements ?? equipementsDetails.map((item) => item.nom),
       equipementsDetails,
+      besoinUrgent: dto.besoinUrgent ?? ['urgent', 'critique'].includes(dto.niveauUrgence ?? ''),
+      niveauUrgence: dto.niveauUrgence ?? (dto.besoinUrgent ? 'urgent' : 'normal'),
+      photosJustificatives: dto.photosJustificatives ?? [],
     });
   }
 
@@ -69,6 +75,67 @@ export class FacilityService {
       .find({ ecoleId: new Types.ObjectId(ecoleId), actif: true })
       .lean()
       .exec() as unknown as FacilityDocument[];
+  }
+
+  async getNationalSummary(regionDrena?: string) {
+    const schoolFilter: Record<string, unknown> = {};
+    if (regionDrena) schoolFilter.regionDrena = regionDrena;
+    const schools = await this.schoolModel
+      .find(schoolFilter)
+      .select('_id nom ville regionDrena codeIepp')
+      .lean()
+      .exec();
+    const schoolIds = schools.map((s) => s._id as Types.ObjectId);
+    if (schoolIds.length === 0) {
+      return { totalEcoles: 0, totalLocaux: 0, parEtat: {}, urgences: [], ecoles: [] };
+    }
+
+    const facilities = await this.facilityModel
+      .find({ ecoleId: { $in: schoolIds }, actif: true })
+      .lean()
+      .exec();
+    const bySchool = new Map<string, typeof facilities>();
+    for (const item of facilities) {
+      const key = item.ecoleId.toString();
+      bySchool.set(key, [...(bySchool.get(key) ?? []), item]);
+    }
+
+    const parEtat = facilities.reduce<Record<string, number>>((acc, item) => {
+      acc[item.etat] = (acc[item.etat] ?? 0) + 1;
+      return acc;
+    }, {});
+    const urgences = facilities
+      .filter((item) => item.besoinUrgent || ['urgent', 'critique'].includes(item.niveauUrgence))
+      .map((item) => ({
+        facilityId: item._id.toString(),
+        ecoleId: item.ecoleId.toString(),
+        nom: item.nom,
+        type: item.type,
+        etat: item.etat,
+        niveauUrgence: item.niveauUrgence,
+      }));
+
+    return {
+      totalEcoles: schools.length,
+      totalLocaux: facilities.length,
+      parEtat,
+      urgences,
+      ecoles: schools.map((school) => {
+        const items = bySchool.get(school._id.toString()) ?? [];
+        return {
+          ecoleId: school._id.toString(),
+          nom: school.nom,
+          ville: school.ville,
+          regionDrena: school.regionDrena ?? null,
+          codeIepp: school.codeIepp ?? null,
+          totalLocaux: items.length,
+          classes: items.filter((item) => item.type === TypeLocal.SALLE_CLASSE).length,
+          capacite: items.reduce((sum, item) => sum + (item.capacite ?? 0), 0),
+          degrade: items.filter((item) => item.etat === 'degrade').length,
+          urgents: items.filter((item) => item.besoinUrgent || ['urgent', 'critique'].includes(item.niveauUrgence)).length,
+        };
+      }).sort((a, b) => b.urgents - a.urgents || b.degrade - a.degrade),
+    };
   }
 
   private inferUsage(type: TypeLocal): UsageLocal {

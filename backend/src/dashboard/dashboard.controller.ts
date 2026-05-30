@@ -7,7 +7,7 @@ import { Roles } from '../auth/decorators/roles.decorator';
 import { CurrentEcole } from '../auth/decorators/current-ecole.decorator';
 import { Role } from '../common/enums/roles.enum';
 
-@Controller('api/v1/dashboard')
+@Controller(['api/v1/dashboard', 'api/v2/dashboard'])
 @UseGuards(JwtAuthGuard, RolesGuard, TenantGuard)
 export class DashboardController {
   constructor(private readonly dashboardService: DashboardService) {}

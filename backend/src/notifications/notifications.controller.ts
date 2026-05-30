@@ -12,7 +12,7 @@ import { CurrentEcole } from '../auth/decorators/current-ecole.decorator';
 import { Role } from '../common/enums/roles.enum';
 import type { AuthRequest } from '../auth/interfaces/auth-request.interface';
 
-@Controller('api/v1/notifications')
+@Controller(['api/v1/notifications', 'api/v2/notifications'])
 @UseGuards(JwtAuthGuard, RolesGuard, TenantGuard)
 export class NotificationsController {
   constructor(private readonly notificationsService: NotificationsService) {}

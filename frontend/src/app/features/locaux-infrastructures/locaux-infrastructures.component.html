@@ -42,6 +42,10 @@
       <span class="stat-value">{{ stats().degrade }}</span>
       <span class="stat-label">Dégradés</span>
     </article>
+    <article class="stat-card stat-card--urgent">
+      <span class="stat-value">{{ stats().urgents }}</span>
+      <span class="stat-label">Besoins urgents</span>
+    </article>
   </section>
 
   <section class="locaux-toolbar">
@@ -119,8 +123,24 @@
           </select>
         </label>
         <label>
+          <span>Niveau d'urgence</span>
+          <select [value]="draft().niveauUrgence" (change)="draft.update((d) => ({ ...d, niveauUrgence: $any($event.target).value }))">
+            @for (opt of urgenceOptions; track opt.value) {
+              <option [value]="opt.value">{{ opt.label }}</option>
+            }
+          </select>
+        </label>
+        <label class="checkbox-field">
+          <input type="checkbox" [checked]="draft().besoinUrgent" (change)="draft.update((d) => ({ ...d, besoinUrgent: $any($event.target).checked }))" />
+          <span>Besoin urgent à remonter</span>
+        </label>
+        <label>
           <span>Site</span>
           <input type="text" [value]="draft().site" (input)="draft.update((d) => ({ ...d, site: $any($event.target).value }))" />
+        </label>
+        <label class="field-wide">
+          <span>Photos justificatives</span>
+          <textarea rows="2" [value]="draft().photosJustificatives" (input)="draft.update((d) => ({ ...d, photosJustificatives: $any($event.target).value }))" placeholder="Une URL ou référence photo par ligne"></textarea>
         </label>
         <label class="field-wide">
           <span>Commentaires</span>
@@ -185,10 +205,23 @@
             <span>{{ item.capacite ?? '—' }} places</span>
             <span>{{ item.superficie ?? '—' }} m²</span>
             <span>{{ item.site || 'Sans site' }}</span>
+            <span>Urgence : {{ urgenceLabel(item.niveauUrgence) }}</span>
           </div>
+
+          @if (item.besoinUrgent || item.niveauUrgence === 'urgent' || item.niveauUrgence === 'critique') {
+            <p class="local-alert">Besoin urgent signalé à la DREN / tutelle.</p>
+          }
 
           @if (item.commentaires) {
             <p class="local-commentaire">{{ item.commentaires }}</p>
+          }
+
+          @if ((item.photosJustificatives?.length ?? 0) > 0) {
+            <div class="photos-refs">
+              @for (photo of item.photosJustificatives ?? []; track photo) {
+                <span>{{ photo }}</span>
+              }
+            </div>
           }
 
           <div class="equipements-preview">

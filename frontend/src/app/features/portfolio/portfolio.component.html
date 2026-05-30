@@ -149,6 +149,9 @@
             @if (domaineInfo(item.domaine); as d) {
               <span class="domaine-badge" [style.background]="d.color">{{ d.label }}</span>
             }
+            <span class="validation-badge validation-badge--{{ item.statutValidation ?? 'en_attente' }}">
+              {{ validationLabel(item) }}
+            </span>
 
             @if (item.commentaireEnseignant) {
               <p class="card-commentaire">{{ item.commentaireEnseignant }}</p>
@@ -161,6 +164,10 @@
             }
 
             @if (!isParent()) {
+              @if (canValidate()) {
+                <button class="btn-sm" (click)="validateItem(item, 'valide')">Valider</button>
+                <button class="btn-sm btn-danger" (click)="validateItem(item, 'rejete')">Rejeter</button>
+              }
               <button class="btn-sm btn-danger" (click)="deleteItem(item._id)">{{ ts.t('portfolio.supprimer') }}</button>
             }
           </div>

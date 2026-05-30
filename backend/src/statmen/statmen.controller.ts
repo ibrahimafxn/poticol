@@ -10,7 +10,7 @@ import { RolesGuard } from '../auth/guards/roles.guard';
 import { Roles } from '../auth/decorators/roles.decorator';
 import { Role } from '../common/enums/roles.enum';
 
-@Controller('api/v1/statmen')
+@Controller(['api/v1/statmen', 'api/v2/statmen', 'api/v2/rapports'])
 @UseGuards(JwtAuthGuard, RolesGuard)
 @Roles(Role.DIRECTEUR, Role.ADMIN)
 export class StatmenController {

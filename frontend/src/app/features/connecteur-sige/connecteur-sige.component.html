@@ -77,6 +77,25 @@
       </div>
     </section>
 
+    <section class="exports">
+      <h2>Journal d'audit DISI</h2>
+      <p class="hint">
+        Export transversal des connexions, actions sensibles et modifications de données.
+      </p>
+      <div class="export-buttons">
+        <button class="btn-export csv"
+                (click)="telechargerAuditDisi('csv')"
+                [disabled]="auditExporting() !== null">
+          {{ auditExporting() === 'csv' ? '⏳ Génération…' : '⬇  Audit CSV DISI' }}
+        </button>
+        <button class="btn-export json"
+                (click)="telechargerAuditDisi('json')"
+                [disabled]="auditExporting() !== null">
+          {{ auditExporting() === 'json' ? '⏳ Génération…' : '⬇  Audit JSON DISI' }}
+        </button>
+      </div>
+    </section>
+
     <!-- Prévisualisation -->
     <section class="apercu">
       <h2>Aperçu — 10 premières lignes sur {{ formatNumber(a.meta.nbEtablissements) }}</h2>

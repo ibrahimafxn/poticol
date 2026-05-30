@@ -13,7 +13,7 @@ export function auditContext(req: Request): {
   userAgent: string | null;
 } {
   const user = (req as Request & { user?: {
-    sub?: string; email?: string;
+    sub?: string; userId?: string; email?: string; roles?: string[];
     realm_access?: { roles?: string[] };
   } }).user;
 
@@ -22,8 +22,8 @@ export function auditContext(req: Request): {
 
   return {
     actorEmail: user?.email                 ?? 'anonyme@inconnu',
-    actorId:    user?.sub                   ?? 'unknown',
-    actorRoles: user?.realm_access?.roles   ?? [],
+    actorId:    user?.sub                   ?? user?.userId ?? 'unknown',
+    actorRoles: user?.realm_access?.roles   ?? user?.roles ?? [],
     ip:         xffFirst ?? req.ip          ?? null,
     userAgent:  (req.headers['user-agent'] as string) ?? null,
   };

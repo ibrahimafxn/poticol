@@ -13,6 +13,7 @@ export type TypeEtablissement =
   | 'lycee'         // Secondaire 2nd cycle — 2nde→Tle (général/technique/professionnel)
   | 'mixte';        // établissement couvrant plusieurs cycles (très fréquent en CI)
 export type StatutEcole = 'trial' | 'active' | 'suspended';
+export type StatutGeolocalisation = 'non_renseignee' | 'a_verifier' | 'a_valider' | 'validee';
 
 @Schema({ timestamps: true, collection: 'schools' })
 export class School {
@@ -49,6 +50,23 @@ export class School {
 
   @Prop({ type: String, default: null })
   adresse: string | null;
+
+  @Prop({ type: Number, default: null, index: true })
+  latitude: number | null;
+
+  @Prop({ type: Number, default: null, index: true })
+  longitude: number | null;
+
+  @Prop({
+    type: String,
+    enum: ['non_renseignee', 'a_verifier', 'a_valider', 'validee'],
+    default: 'non_renseignee',
+    index: true,
+  })
+  statutGeolocalisation: StatutGeolocalisation;
+
+  @Prop({ type: String, default: null })
+  sourceGeolocalisation: string | null;
 
   // Requis STATMEN — fiche signalétique de l'établissement
   @Prop({

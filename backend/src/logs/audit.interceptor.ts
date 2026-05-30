@@ -45,7 +45,7 @@ export class AuditInterceptor implements NestInterceptor {
   }
 
   private resolveAction(method: string, url: string): ActionLog | null {
-    const path = url.split('?')[0].replace(/\/api\/v1/, '');
+    const path = url.split('?')[0].replace(/\/api\/v[12]/, '');
 
     const rules: Array<{ pattern: RegExp; method: string; action: ActionLog }> = [
       // Auth
@@ -60,7 +60,16 @@ export class AuditInterceptor implements NestInterceptor {
       { pattern: /^\/sections\/[^/]+$/,        method: 'DELETE', action: ActionLog.DELETE_SECTION },
       // Présences
       { pattern: /^\/presences$/,              method: 'POST',   action: ActionLog.CREATE_PRESENCE },
+      { pattern: /^\/presences\/bulk$/,        method: 'POST',   action: ActionLog.CREATE_PRESENCE },
+      { pattern: /^\/presences\/qr\/scan$/,    method: 'POST',   action: ActionLog.CREATE_PRESENCE },
       { pattern: /^\/presences/,               method: 'PATCH',  action: ActionLog.UPDATE_PRESENCE },
+      // Infrastructures
+      { pattern: /^\/facilities$/,             method: 'POST',   action: ActionLog.CREATE_INFRASTRUCTURE },
+      { pattern: /^\/facilities\/[^/]+$/,      method: 'PATCH',  action: ActionLog.UPDATE_INFRASTRUCTURE },
+      { pattern: /^\/facilities\/[^/]+$/,      method: 'DELETE', action: ActionLog.DELETE_INFRASTRUCTURE },
+      { pattern: /^\/infrastructures$/,        method: 'POST',   action: ActionLog.CREATE_INFRASTRUCTURE },
+      { pattern: /^\/infrastructures\/[^/]+$/, method: 'PATCH',  action: ActionLog.UPDATE_INFRASTRUCTURE },
+      { pattern: /^\/infrastructures\/[^/]+$/, method: 'DELETE', action: ActionLog.DELETE_INFRASTRUCTURE },
       // Utilisateurs
       { pattern: /^\/utilisateurs$/,           method: 'POST',   action: ActionLog.CREATE_UTILISATEUR },
       { pattern: /^\/utilisateurs\/[^/]+$/,    method: 'PATCH',  action: ActionLog.UPDATE_UTILISATEUR },

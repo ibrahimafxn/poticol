@@ -42,6 +42,17 @@ function makeEleveModel(overrides: Partial<Record<string, jest.Mock>> = {}) {
   };
 }
 
+function makeSchoolModel(overrides: Partial<Record<string, jest.Mock>> = {}) {
+  return {
+    findById: jest.fn().mockReturnValue({
+      select: jest.fn().mockReturnThis(),
+      lean:   jest.fn().mockReturnThis(),
+      exec:   jest.fn().mockResolvedValue({ _id: ECOLE_ID, typeEtablissement: 'maternelle_primaire' }),
+    }),
+    ...overrides,
+  };
+}
+
 /**
  * Mock du SectionAccessService. Par défaut « tout autorisé » (comportement
  * d'un rôle non-enseignant). `assertSectionAllowed` peut être surchargé pour
@@ -60,10 +71,12 @@ function makeService(
   sectionModel = makeSectionModel(),
   eleveModel = makeEleveModel(),
   sectionAccess = makeSectionAccess(),
+  schoolModel = makeSchoolModel(),
 ) {
   return new SectionsService(
     sectionModel as never,
     eleveModel as never,
+    schoolModel as never,
     sectionAccess as never,
   );
 }

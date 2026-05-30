@@ -19,6 +19,13 @@ export enum DomaineApprentissage {
   VIE_CLASSE   = 'Comportement / Vie de classe',
 }
 
+export enum StatutValidationPortfolio {
+  BROUILLON = 'brouillon',
+  EN_ATTENTE = 'en_attente',
+  VALIDE = 'valide',
+  REJETE = 'rejete',
+}
+
 @Schema({ timestamps: true, collection: 'portfolio_items' })
 export class PortfolioItem {
   @Prop({ type: Types.ObjectId, required: true, index: true })
@@ -57,6 +64,18 @@ export class PortfolioItem {
   // Auto-évaluation : 1 = pas encore, 2 = en cours, 3 = acquis
   @Prop({ type: Number, min: 1, max: 3, default: null })
   niveauEleve: number | null;
+
+  @Prop({ required: true, enum: StatutValidationPortfolio, default: StatutValidationPortfolio.EN_ATTENTE, index: true })
+  statutValidation: StatutValidationPortfolio;
+
+  @Prop({ type: String, default: null })
+  commentaireValidation: string | null;
+
+  @Prop({ type: String, default: null })
+  validePar: string | null;
+
+  @Prop({ type: Date, default: null })
+  dateValidation: Date | null;
 }
 
 export const PortfolioItemSchema = SchemaFactory.createForClass(PortfolioItem);

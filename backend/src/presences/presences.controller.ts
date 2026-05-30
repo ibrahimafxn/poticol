@@ -14,6 +14,7 @@ import {
 import { PresencesService } from './presences.service';
 import { BulkPresenceDto } from './dto/bulk-presence.dto';
 import { UpdatePresenceDto } from './dto/update-presence.dto';
+import { ScanPresenceQrDto } from './dto/scan-presence-qr.dto';
 import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
 import { RolesGuard } from '../auth/guards/roles.guard';
 import { TenantGuard } from '../auth/guards/tenant.guard';
@@ -23,7 +24,7 @@ import { Role } from '../common/enums/roles.enum';
 import { ParseObjectIdPipe } from '../common/pipes/parse-object-id.pipe';
 import type { AuthRequest } from '../auth/interfaces/auth-request.interface';
 
-@Controller('api/v1/presences')
+@Controller(['api/v1/presences', 'api/v2/presences'])
 @UseGuards(JwtAuthGuard, RolesGuard, TenantGuard)
 export class PresencesController {
   constructor(private readonly presencesService: PresencesService) {}
@@ -69,6 +70,35 @@ export class PresencesController {
       userId: req.user.userId,
       roles: req.user.roles,
     });
+  }
+
+  @Get('qr/:eleveId')
+  @Roles(Role.ENSEIGNANT, Role.ATSEM, Role.DIRECTEUR, Role.ADMIN)
+  generateQr(
+    @CurrentEcole() ecoleId: string,
+    @Param('eleveId', ParseObjectIdPipe) eleveId: string,
+    @Request() req: AuthRequest,
+  ) {
+    return this.presencesService.generateQrToken(ecoleId, eleveId, {
+      userId: req.user.userId,
+      roles: req.user.roles,
+    });
+  }
+
+  @Post('qr/scan')
+  @Roles(Role.ENSEIGNANT, Role.ATSEM, Role.DIRECTEUR, Role.ADMIN)
+  @HttpCode(HttpStatus.OK)
+  scanQr(
+    @CurrentEcole() ecoleId: string,
+    @Body() dto: ScanPresenceQrDto,
+    @Request() req: AuthRequest,
+  ) {
+    return this.presencesService.scanQr(
+      ecoleId,
+      dto.token,
+      { userId: req.user.userId, roles: req.user.roles },
+      { date: dto.date, session: dto.session, statut: dto.statut },
+    );
   }
 
   /**

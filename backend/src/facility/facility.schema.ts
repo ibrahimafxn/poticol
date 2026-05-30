@@ -35,6 +35,13 @@ export enum UsageLocal {
   AUTRE           = 'autre',
 }
 
+export enum NiveauUrgenceInfrastructure {
+  NORMAL       = 'normal',
+  A_SURVEILLER = 'a_surveiller',
+  URGENT       = 'urgent',
+  CRITIQUE     = 'critique',
+}
+
 @Schema({ _id: false })
 export class EquipementLocal {
   @Prop({ required: true, trim: true })
@@ -84,6 +91,15 @@ export class Facility {
 
   @Prop({ type: String, default: null, trim: true })
   commentaires: string | null;
+
+  @Prop({ type: Boolean, default: false, index: true })
+  besoinUrgent: boolean;
+
+  @Prop({ type: String, enum: NiveauUrgenceInfrastructure, default: NiveauUrgenceInfrastructure.NORMAL, index: true })
+  niveauUrgence: NiveauUrgenceInfrastructure;
+
+  @Prop({ type: [String], default: [] })
+  photosJustificatives: string[];
 
   @Prop({ default: true })
   actif: boolean;

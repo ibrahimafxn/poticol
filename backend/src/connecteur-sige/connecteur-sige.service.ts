@@ -1,6 +1,6 @@
 import { Injectable } from '@nestjs/common';
 import { InjectModel } from '@nestjs/mongoose';
-import { Model } from 'mongoose';
+import { Model, Types } from 'mongoose';
 import { School, SchoolDocument } from '../schools/school.schema';
 import { Eleve, EleveDocument } from '../eleves/eleve.schema';
 import {
@@ -71,6 +71,88 @@ export class ConnecteurSigeService {
         cible:         'SIGE / DSPS — MENA-CI',
       },
       etablissements: lignes,
+    };
+  }
+
+  getSchema() {
+    return {
+      format: 'SIGE-MENA-CI-v1-pilote',
+      statut: 'document_de_travail_a_valider_DISI_DPS',
+      objets: {
+        etablissement: [
+          'CODE_ETAB', 'NOM_ETAB', 'VILLE', 'REGION_DRENA', 'CODE_IEPP',
+          'TYPE_GESTION', 'TYPE_ETAB', 'STATUT',
+        ],
+        indicateurs: [
+          'NB_ELEVES_TOTAL', 'NB_ELEVES_G', 'NB_ELEVES_F', 'TAUX_FILLES_PCT',
+          'NB_ENSEIGNANTS', 'RATIO_E_M', 'MOYENNE_GENERALE', 'TAUX_RECOUVREMENT_PCT',
+        ],
+        synchronisation: ['etablissements', 'classes', 'effectifsAgreges'],
+      },
+      principes: [
+        'Aucune donnée nominative élève dans les exports nationaux par défaut.',
+        'Les formats officiels restent soumis à validation DISI / DPS.',
+        'Toute remontée est journalisée dans admin_audit avec action SIGE.EXPORT.',
+      ],
+    };
+  }
+
+  async getDelta(since = new Date(0)) {
+    const schoolFilter = { updatedAt: { $gte: since } };
+    const schools = await this.schoolModel
+      .find(schoolFilter)
+      .select('nom ville regionDrena codeIepp typeGestion typeEtablissement statut updatedAt')
+      .lean<Array<Record<string, unknown>>>()
+      .exec();
+    const schoolIds = schools.map((school) => school._id as Types.ObjectId);
+    const sections = await this.sectionModel
+      .find({ ecoleId: { $in: schoolIds } })
+      .select('ecoleId nom niveau capacite anneeScolaire updatedAt')
+      .lean<Array<Record<string, unknown>>>()
+      .exec();
+
+    const effectifs = await this.eleveModel.aggregate<{
+      _id: { ecoleId: unknown; sectionId: unknown; genre: string };
+      count: number;
+    }>([
+      { $match: { ecoleId: { $in: schoolIds }, actif: true } },
+      { $group: { _id: { ecoleId: '$ecoleId', sectionId: '$sectionId', genre: '$genre' }, count: { $sum: 1 } } },
+    ]);
+
+    return {
+      meta: {
+        format: 'SIGE-MENA-CI-v1-delta',
+        since: since.toISOString(),
+        generatedAt: new Date().toISOString(),
+        nbEtablissements: schools.length,
+        nbClasses: sections.length,
+      },
+      etablissements: schools.map((school) => ({
+        codeEtab: String(school._id),
+        nom: school.nom ?? '',
+        ville: school.ville ?? '',
+        regionDrena: school.regionDrena ?? null,
+        codeIepp: school.codeIepp ?? null,
+        typeGestion: school.typeGestion ?? null,
+        typeEtablissement: school.typeEtablissement ?? null,
+        statut: school.statut ?? null,
+        updatedAt: school.updatedAt ?? null,
+      })),
+      classes: sections.map((section) => ({
+        id: String(section._id),
+        codeEtab: String(section.ecoleId),
+        nom: section.nom ?? '',
+        niveau: section.niveau ?? '',
+        capacite: section.capacite ?? null,
+        anneeScolaire: section.anneeScolaire ?? null,
+        updatedAt: section.updatedAt ?? null,
+      })),
+      effectifsAgreges: effectifs.map((row) => ({
+        codeEtab: String(row._id.ecoleId),
+        classeId: row._id.sectionId ? String(row._id.sectionId) : null,
+        genre: row._id.genre,
+        count: row.count,
+      })),
     };
   }
 

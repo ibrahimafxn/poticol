@@ -15,9 +15,9 @@ import { PilotageNationalService } from './pilotage-national.service';
  *
  * Pas de TenantGuard (multi-école par construction).
  */
-@Controller('api/v1/pilotage-national')
+@Controller(['api/v1/pilotage-national', 'api/v2/pilotage-national'])
 @UseGuards(JwtAuthGuard, RolesGuard)
-@Roles(Role.SUPERVISEUR_MENA, Role.SUPER_ADMIN)
+@Roles(Role.SUPERVISEUR_MENA, Role.MINISTRE, Role.DGPE, Role.DPS, Role.DISI, Role.SUPER_ADMIN)
 export class PilotageNationalController {
   constructor(private readonly service: PilotageNationalService) {}
 
@@ -51,6 +51,12 @@ export class PilotageNationalController {
   @Get('carte')
   getCarteScolaire(@Query('anneeScol') anneeScol: string) {
     return this.service.getCarteScolaire(anneeScol);
+  }
+
+  /** Cartographie écoles — géolocalisation + indicateurs infrastructures. */
+  @Get('cartographie/ecoles')
+  getCartographieEcoles(@Query('regionDrena') regionDrena?: string) {
+    return this.service.getCartographieEcoles(regionDrena);
   }
 
   /** Tableau de bord national de l'inclusion et de la vulnérabilité. */

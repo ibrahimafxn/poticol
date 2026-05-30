@@ -15,6 +15,7 @@ import { Role } from '../common/enums/roles.enum';
 import { Evaluation, EvaluationDocument } from '../evaluations/evaluation.schema';
 import { Frais, FraisDocument } from '../frais/frais.schema';
 import { Paiement, PaiementDocument } from '../frais/paiement.schema';
+import { Facility, FacilityDocument } from '../facility/facility.schema';
 
 /**
  * Service d'agrégation NATIONALE (toutes les écoles Doniso, sans filtre).
@@ -33,6 +34,7 @@ export class PilotageNationalService {
     @InjectModel(Evaluation.name) private evaluationModel: Model<EvaluationDocument>,
     @InjectModel(Frais.name)      private fraisModel:      Model<FraisDocument>,
     @InjectModel(Paiement.name)   private paiementModel:   Model<PaiementDocument>,
+    @InjectModel(Facility.name)   private facilityModel:   Model<FacilityDocument>,
   ) {}
 
   // ── 1. COUVERTURE & ADOPTION ───────────────────────────────────────────────
@@ -399,6 +401,103 @@ export class PilotageNationalService {
         nbEleves:      regions.reduce((s, r) => s + r.nbEleves, 0),
         nbEnseignants: regions.reduce((s, r) => s + r.nbEnseignants, 0),
         nbAlertes:     regions.reduce((s, r) => s + r.alertes.length, 0),
+      },
+    };
+  }
+
+  async getCartographieEcoles(regionDrena?: string) {
+    const schoolFilter: Record<string, unknown> = {};
+    if (regionDrena) schoolFilter.regionDrena = regionDrena;
+    const schools = await this.schoolModel
+      .find(schoolFilter)
+      .select('nom ville regionDrena codeIepp typeEtablissement statut latitude longitude statutGeolocalisation sourceGeolocalisation')
+      .lean()
+      .exec();
+    const schoolIds = schools.map((s) => s._id as Types.ObjectId);
+    if (schoolIds.length === 0) {
+      return { generatedAt: new Date().toISOString(), ecoles: [], totaux: { ecoles: 0, geolocalisees: 0, alertes: 0 } };
+    }
+
+    const [eleves, enseignants, facilities] = await Promise.all([
+      this.eleveModel.aggregate<{ _id: Types.ObjectId; count: number }>([
+        { $match: { ecoleId: { $in: schoolIds }, actif: true } },
+        { $group: { _id: '$ecoleId', count: { $sum: 1 } } },
+      ]),
+      this.userModel.aggregate<{ _id: string; count: number }>([
+        { $match: { ecoleId: { $in: schoolIds.map((id) => id.toString()) }, roles: Role.ENSEIGNANT } },
+        { $group: { _id: '$ecoleId', count: { $sum: 1 } } },
+      ]),
+      this.facilityModel.aggregate<{
+        _id: Types.ObjectId;
+        total: number;
+        degrade: number;
+        urgents: number;
+        capaciteClasses: number;
+      }>([
+        { $match: { ecoleId: { $in: schoolIds }, actif: true } },
+        { $group: {
+            _id: '$ecoleId',
+            total: { $sum: 1 },
+            degrade: { $sum: { $cond: [{ $eq: ['$etat', 'degrade'] }, 1, 0] } },
+            urgents: { $sum: { $cond: [{ $or: ['$besoinUrgent', { $in: ['$niveauUrgence', ['urgent', 'critique']] }] }, 1, 0] } },
+            capaciteClasses: {
+              $sum: { $cond: [{ $eq: ['$type', 'salle_classe'] }, { $ifNull: ['$capacite', 0] }, 0] },
+            },
+        } },
+      ]),
+    ]);
+
+    const elevesMap = new Map(eleves.map((e) => [e._id.toString(), e.count]));
+    const enseignantsMap = new Map(enseignants.map((e) => [e._id, e.count]));
+    const facilitiesMap = new Map(facilities.map((f) => [f._id.toString(), f]));
+
+    const ecoles = schools.map((school) => {
+      const id = school._id.toString();
+      const nbEleves = elevesMap.get(id) ?? 0;
+      const nbEnseignants = enseignantsMap.get(id) ?? 0;
+      const infra = facilitiesMap.get(id);
+      const geolocalisee = typeof school.latitude === 'number' && typeof school.longitude === 'number';
+      const alertes: string[] = [];
+      if (!geolocalisee || school.statutGeolocalisation !== 'validee') alertes.push('GEOLOCALISATION_A_VALIDER');
+      if (infra?.capaciteClasses && nbEleves > infra.capaciteClasses) alertes.push('CLASSES_SATUREES');
+      if (infra?.degrade) alertes.push('BATIMENTS_DEGRADES');
+      if (infra?.urgents) alertes.push('BESOINS_URGENTS');
+      if (nbEnseignants > 0 && nbEleves / nbEnseignants > 50) alertes.push('SUREFFECTIF');
+
+      return {
+        ecoleId: id,
+        nom: school.nom,
+        ville: school.ville,
+        regionDrena: school.regionDrena ?? null,
+        codeIepp: school.codeIepp ?? null,
+        typeEtablissement: school.typeEtablissement,
+        statut: school.statut,
+        localisation: {
+          latitude: school.latitude ?? null,
+          longitude: school.longitude ?? null,
+          statut: school.statutGeolocalisation ?? 'non_renseignee',
+          source: school.sourceGeolocalisation ?? null,
+        },
+        indicateurs: {
+          nbEleves,
+          nbEnseignants,
+          ratioElevesEnseignant: nbEnseignants > 0 ? Math.round((nbEleves / nbEnseignants) * 10) / 10 : null,
+          totalLocaux: infra?.total ?? 0,
+          locauxDegrades: infra?.degrade ?? 0,
+          besoinsUrgents: infra?.urgents ?? 0,
+          capaciteClasses: infra?.capaciteClasses ?? 0,
+        },
+        alertes,
+      };
+    });
+
+    return {
+      generatedAt: new Date().toISOString(),
+      ecoles,
+      totaux: {
+        ecoles: ecoles.length,
+        geolocalisees: ecoles.filter((e) => e.localisation.latitude !== null && e.localisation.longitude !== null).length,
+        alertes: ecoles.reduce((sum, e) => sum + e.alertes.length, 0),
       },
     };
   }

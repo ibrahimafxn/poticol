@@ -11,6 +11,14 @@ import { Role } from '../../common/enums/roles.enum';
  */
 export const MFA_REQUIRED_ROLES: string[] = [
   Role.SUPER_ADMIN,
+  Role.MINISTRE,
+  Role.DGPE,
+  Role.DPS,
+  Role.DISI,
+  Role.DREN,
+  Role.SUPERVISEUR_MENA,
+  Role.SUPERVISEUR_DRENA,
+  Role.SUPERVISEUR_IEPP,
   Role.ADMIN,
   Role.DIRECTEUR,
   Role.ENSEIGNANT,

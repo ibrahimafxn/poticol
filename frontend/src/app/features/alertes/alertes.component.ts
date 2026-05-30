@@ -17,6 +17,7 @@ const CATEGORIE_LABEL: Record<CategorieAnomalie, string> = {
   pedagogique: 'Performance pédagogique',
   couverture:  'Couverture territoriale',
   financier:   'Recouvrement financier',
+  absenteisme:  'Absentéisme',
 };
 
 type FiltreStatut = 'tous' | 'active' | StatutTraitement;

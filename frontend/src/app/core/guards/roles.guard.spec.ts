@@ -8,6 +8,10 @@ function makeRoute(roles: string[]): ActivatedRouteSnapshot {
   return { data: { roles } } as unknown as ActivatedRouteSnapshot;
 }
 
+function mockRoles(authService: { hasRole: jest.Mock }, userRoles: string[]) {
+  authService.hasRole.mockImplementation((role: string) => userRoles.includes(role));
+}
+
 describe('rolesGuard', () => {
   let authService: { hasRole: jest.Mock };
   let router: Router;
@@ -31,7 +35,7 @@ describe('rolesGuard', () => {
   });
 
   it('retourne true si l\'utilisateur a le rôle requis', () => {
-    authService.hasRole.mockImplementation((r: string) => r === 'DIRECTEUR');
+    mockRoles(authService, ['DIRECTEUR']);
     const result = TestBed.runInInjectionContext(() =>
       rolesGuard(makeRoute(['DIRECTEUR']), {} as never),
     );
@@ -52,5 +56,43 @@ describe('rolesGuard', () => {
       rolesGuard(route, {} as never),
     );
     expect(result).toBe(true);
+  });
+
+  it.each(['MINISTRE', 'DGPE', 'DPS', 'DISI', 'SUPERVISEUR_MENA'])(
+    'redirige %s vers /pilotage-national si la route est interdite',
+    (role) => {
+      mockRoles(authService, [role]);
+      const result = TestBed.runInInjectionContext(() =>
+        rolesGuard(makeRoute(['DIRECTEUR']), {} as never),
+      );
+      expect(result).toEqual(router.createUrlTree(['/pilotage-national']));
+    },
+  );
+
+  it.each(['DREN', 'SUPERVISEUR_DRENA', 'SUPERVISEUR_IEPP'])(
+    'redirige %s vers /pilotage-territorial si la route est interdite',
+    (role) => {
+      mockRoles(authService, [role]);
+      const result = TestBed.runInInjectionContext(() =>
+        rolesGuard(makeRoute(['DIRECTEUR']), {} as never),
+      );
+      expect(result).toEqual(router.createUrlTree(['/pilotage-territorial']));
+    },
+  );
+
+  it('redirige SUPER_ADMIN vers /supervision si la route est interdite', () => {
+    mockRoles(authService, ['SUPER_ADMIN']);
+    const result = TestBed.runInInjectionContext(() =>
+      rolesGuard(makeRoute(['DIRECTEUR']), {} as never),
+    );
+    expect(result).toEqual(router.createUrlTree(['/supervision']));
+  });
+
+  it('redirige PARENT vers son tableau de bord familial si la route est interdite', () => {
+    mockRoles(authService, ['PARENT']);
+    const result = TestBed.runInInjectionContext(() =>
+      rolesGuard(makeRoute(['DIRECTEUR']), {} as never),
+    );
+    expect(result).toEqual(router.createUrlTree(['/parent/dashboard']));
   });
 });

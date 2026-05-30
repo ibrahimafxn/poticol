@@ -16,9 +16,8 @@ interface AuthRequest {
   };
 }
 
-@Controller('api/v1/facilities')
+@Controller(['api/v1/facilities', 'api/v2/infrastructures', 'api/v2/facilities'])
 @UseGuards(JwtAuthGuard, RolesGuard)
-@Roles(Role.DIRECTEUR, Role.ADMIN)
 export class FacilityController {
   constructor(private readonly service: FacilityService) {}
 
@@ -27,6 +26,7 @@ export class FacilityController {
   }
 
   @Post()
+  @Roles(Role.DIRECTEUR, Role.ADMIN)
   @HttpCode(HttpStatus.CREATED)
   create(
     @Body() dto: CreateFacilityDto,
@@ -36,11 +36,25 @@ export class FacilityController {
   }
 
   @Get()
+  @Roles(Role.DIRECTEUR, Role.ADMIN)
   findAll(@Request() req: AuthRequest) {
     return this.service.findAll(this.getEcoleId(req));
   }
 
+  @Get('summary')
+  @Roles(Role.SUPER_ADMIN, Role.SUPERVISEUR_MENA, Role.MINISTRE, Role.DGPE, Role.DPS, Role.DISI, Role.SUPERVISEUR_DRENA, Role.DREN)
+  getNationalSummary() {
+    return this.service.getNationalSummary();
+  }
+
+  @Get('summary/drena/:region')
+  @Roles(Role.SUPER_ADMIN, Role.SUPERVISEUR_MENA, Role.MINISTRE, Role.DGPE, Role.DPS, Role.DISI, Role.SUPERVISEUR_DRENA, Role.DREN)
+  getDrenSummary(@Param('region') region: string) {
+    return this.service.getNationalSummary(region);
+  }
+
   @Patch(':id')
+  @Roles(Role.DIRECTEUR, Role.ADMIN)
   update(
     @Param('id') id: string,
     @Body() dto: Partial<CreateFacilityDto>,
@@ -50,6 +64,7 @@ export class FacilityController {
   }
 
   @Delete(':id')
+  @Roles(Role.DIRECTEUR, Role.ADMIN)
   @HttpCode(HttpStatus.NO_CONTENT)
   remove(
     @Param('id') id: string,

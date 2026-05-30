@@ -155,6 +155,18 @@ export class PresencesComponent implements OnInit {
   histoLoading    = signal(false);
   histoError      = signal<string | null>(null);
 
+  qrEleve = signal<Eleve | null>(null);
+  qrToken = signal<string | null>(null);
+  qrExpiresAt = signal<string | null>(null);
+  qrScanToken = signal('');
+  qrLoading = signal(false);
+  qrError = signal<string | null>(null);
+  sessionSwipePreview = signal(0);
+
+  private touchQuickTapEnabled = false;
+  private cardPointerStart: { eleveId: string; x: number; y: number } | null = null;
+  private sessionPointerStart: { x: number; y: number } | null = null;
+
   readonly statutOptions = ['present', 'absent', 'justifie', 'cantine'] as const;
 
   ngOnInit(): void {
@@ -188,10 +200,85 @@ export class PresencesComponent implements OnInit {
     this.presences.update((p) => ({ ...p, [eleveId]: statut }));
   }
 
+  nextStatut(statut: string, direction = 1): 'present' | 'absent' | 'justifie' | 'cantine' {
+    const order = this.statutOptions;
+    const current = Math.max(0, order.indexOf(statut as (typeof order)[number]));
+    return order[(current + direction + order.length) % order.length];
+  }
+
   setSession(session: SessionPresence): void {
     if (session === this.selectedSession()) return;
     this.selectedSession.set(session);
     void this.nativeUi.impact('medium');
+  }
+
+  nextSession(session: SessionPresence, direction = 1): SessionPresence {
+    const order: SessionPresence[] = ['matin', 'apres_midi'];
+    const current = Math.max(0, order.indexOf(session));
+    return order[(current + direction + order.length) % order.length];
+  }
+
+  handleCardTap(eleveId: string, event: MouseEvent): void {
+    if (!this.touchQuickTapEnabled || this.isInteractiveTarget(event.target)) return;
+    const current = this.presences()[eleveId] ?? 'present';
+    this.setStatut(eleveId, this.nextStatut(current));
+    void this.nativeUi.impact('light');
+  }
+
+  onCardPointerDown(event: PointerEvent, eleveId: string): void {
+    if (event.pointerType !== 'touch' || this.isInteractiveTarget(event.target)) return;
+    this.touchQuickTapEnabled = true;
+    this.cardPointerStart = { eleveId, x: event.clientX, y: event.clientY };
+  }
+
+  onCardPointerUp(event: PointerEvent, eleveId: string): void {
+    const start = this.cardPointerStart;
+    this.cardPointerStart = null;
+    if (!start || start.eleveId !== eleveId || event.pointerType !== 'touch') return;
+    const dx = event.clientX - start.x;
+    const dy = event.clientY - start.y;
+    if (Math.abs(dx) < 48 || Math.abs(dx) < Math.abs(dy) * 1.5) return;
+    const current = this.presences()[eleveId] ?? 'present';
+    this.setStatut(eleveId, this.nextStatut(current, dx < 0 ? 1 : -1));
+    void this.nativeUi.impact('light');
+  }
+
+  onCardPointerCancel(): void {
+    this.cardPointerStart = null;
+  }
+
+  onSessionPointerDown(event: PointerEvent): void {
+    if (event.pointerType !== 'touch' || this.isInteractiveTarget(event.target)) return;
+    this.sessionPointerStart = { x: event.clientX, y: event.clientY };
+    this.sessionSwipePreview.set(0);
+  }
+
+  onSessionPointerMove(event: PointerEvent): void {
+    const start = this.sessionPointerStart;
+    if (!start || event.pointerType !== 'touch') return;
+    const dx = event.clientX - start.x;
+    const dy = event.clientY - start.y;
+    if (Math.abs(dx) < 24 || Math.abs(dx) < Math.abs(dy) * 1.5) {
+      this.sessionSwipePreview.set(0);
+      return;
+    }
+    this.sessionSwipePreview.set(dx < 0 ? 1 : -1);
+  }
+
+  onSessionPointerUp(event: PointerEvent): void {
+    const start = this.sessionPointerStart;
+    this.sessionPointerStart = null;
+    this.sessionSwipePreview.set(0);
+    if (!start || event.pointerType !== 'touch') return;
+    const dx = event.clientX - start.x;
+    const dy = event.clientY - start.y;
+    if (Math.abs(dx) < 56 || Math.abs(dx) < Math.abs(dy) * 1.5) return;
+    this.setSession(this.nextSession(this.selectedSession(), dx < 0 ? 1 : -1));
+  }
+
+  onSessionPointerCancel(): void {
+    this.sessionPointerStart = null;
+    this.sessionSwipePreview.set(0);
   }
 
   setAllStatut(statut: string, eleveIds?: string[]): void {
@@ -381,6 +468,75 @@ export class PresencesComponent implements OnInit {
       }))
     );
     exportCsv(`stats_presences_${this.statsDateDebut()}_${this.statsDateFin()}.csv`, rows);
+  }
+
+  genererQr(eleve: Eleve): void {
+    this.qrLoading.set(true);
+    this.qrError.set(null);
+    this.qrEleve.set(eleve);
+    this.qrToken.set(null);
+    this.qrExpiresAt.set(null);
+    this.presencesApi.generateQr(eleve._id, this.ecoleId)
+      .pipe(finalize(() => this.qrLoading.set(false)))
+      .subscribe({
+        next: (res) => {
+          this.qrToken.set(res.token);
+          this.qrExpiresAt.set(res.expiresAt);
+        },
+        error: () => this.qrError.set('Impossible de générer le QR de présence.'),
+      });
+  }
+
+  fermerQr(): void {
+    this.qrEleve.set(null);
+    this.qrToken.set(null);
+    this.qrExpiresAt.set(null);
+    this.qrError.set(null);
+  }
+
+  qrImageUrl(token: string): string {
+    return `https://api.qrserver.com/v1/create-qr-code/?size=260x260&data=${encodeURIComponent(token)}`;
+  }
+
+  setQrScanToken(value: string): void {
+    this.qrScanToken.set(value.trim());
+    if (value.trim()) this.qrError.set(null);
+  }
+
+  async scannerQr(): Promise<void> {
+    const token = this.qrScanToken().trim();
+    if (!token) {
+      this.qrError.set('Collez ou scannez un jeton QR avant de valider.');
+      return;
+    }
+    const ok = await this.confirmSvc.confirm({
+      title: 'Pointer par QR code',
+      message: `Enregistrer une présence QR pour le ${this.selectedDate()} (${this.sessionMeta().label}) ?`,
+    });
+    if (!ok) return;
+
+    this.qrLoading.set(true);
+    this.qrError.set(null);
+    this.presencesApi.scanQr(
+      { token, date: this.selectedDate(), session: this.selectedSession(), statut: 'present' },
+      this.ecoleId,
+    )
+      .pipe(finalize(() => this.qrLoading.set(false)))
+      .subscribe({
+        next: (res) => {
+          this.presences.update((p) => ({ ...p, [res.eleve._id]: res.presence.statut }));
+          this.success.set(`Présence QR enregistrée pour ${res.eleve.prenom} ${res.eleve.nom}.`);
+          this.qrScanToken.set('');
+          void this.nativeUi.success();
+          this.loadStats();
+          this.loadHistory(this.selectedDate());
+        },
+        error: (err) => this.qrError.set(err?.error?.message ?? 'QR code refusé ou expiré.'),
+      });
+  }
+
+  private isInteractiveTarget(target: EventTarget | null): boolean {
+    return target instanceof HTMLElement && !!target.closest('button,input,select,textarea,a,label');
   }
 
 }

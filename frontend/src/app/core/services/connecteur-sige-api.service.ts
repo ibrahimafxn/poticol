@@ -47,6 +47,16 @@ export class ConnecteurSigeApiService {
     return this.http.get<ApercuSige>(`${this.base}/apercu`, { params });
   }
 
+  getSchema() {
+    return this.http.get<Record<string, unknown>>(`${this.base}/schema`);
+  }
+
+  getDelta(since?: string) {
+    let params = new HttpParams();
+    if (since) params = params.set('since', since);
+    return this.http.get<Record<string, unknown>>(`${this.base}/delta`, { params });
+  }
+
   /** Renvoie l'URL absolue d'export, à pointer dans une balise <a download>. */
   exportUrl(anneeScol: string, format: 'csv' | 'xml' | 'json'): string {
     return `${this.base}/export?anneeScol=${encodeURIComponent(anneeScol)}&format=${format}`;

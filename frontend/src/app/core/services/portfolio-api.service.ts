@@ -15,6 +15,10 @@ export interface PortfolioItem {
   competenceIds: string[];
   commentaireEnseignant: string | null;
   niveauEleve: number | null;  // 1 | 2 | 3
+  statutValidation?: 'brouillon' | 'en_attente' | 'valide' | 'rejete';
+  commentaireValidation?: string | null;
+  validePar?: string | null;
+  dateValidation?: string | null;
 }
 
 export interface UploadPortfolioPayload {
@@ -49,5 +53,9 @@ export class PortfolioApiService {
 
   deleteItem(id: string) {
     return this.http.delete(`${this.base}/${id}`);
+  }
+
+  validateItem(id: string, statut: 'valide' | 'rejete', commentaire?: string) {
+    return this.http.patch<PortfolioItem>(`${this.base}/${id}/validation`, { statut, commentaire });
   }
 }

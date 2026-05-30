@@ -1,6 +1,8 @@
-import { Injectable, NotFoundException, ForbiddenException } from '@nestjs/common';
+import { Injectable, NotFoundException, ForbiddenException, BadRequestException } from '@nestjs/common';
 import { InjectModel } from '@nestjs/mongoose';
 import { Model, Types } from 'mongoose';
+import { createHmac, timingSafeEqual } from 'crypto';
+import { ConfigService } from '@nestjs/config';
 import { Presence, PresenceDocument, SessionPresence, StatutPresence } from './presence.schema';
 import { User, UserDocument } from '../auth/user.schema';
 import { Eleve, EleveDocument } from '../eleves/eleve.schema';
@@ -21,6 +23,7 @@ export class PresencesService {
     private sectionAccess: SectionAccessService,
     private notifService:  NotificationsService,
     private smsService:    SmsService,
+    private config?:       ConfigService,
   ) {}
 
   /**
@@ -208,6 +211,78 @@ export class PresencesService {
       .lean()
       .exec();
     return presence;
+  }
+
+  async generateQrToken(
+    ecoleId: string,
+    eleveId: string,
+    user: { userId: string; roles: string[] },
+  ) {
+    const eleve = await this.assertEleveAccessible(ecoleId, eleveId, user);
+    const expiresAt = new Date(Date.now() + 24 * 60 * 60 * 1000);
+    const payload = {
+      typ: 'doniso-presence-qr',
+      v: 1,
+      ecoleId,
+      eleveId,
+      exp: expiresAt.getTime(),
+    };
+    const body = this.base64url(JSON.stringify(payload));
+    const signature = this.signQrBody(body);
+    return {
+      token: `${body}.${signature}`,
+      expiresAt: expiresAt.toISOString(),
+      eleve: {
+        _id: eleve._id.toString(),
+        prenom: eleve.prenom,
+        nom: eleve.nom,
+      },
+    };
+  }
+
+  async scanQr(
+    ecoleId: string,
+    token: string,
+    user: { userId: string; roles: string[] },
+    opts: { date?: string; session?: SessionPresence; statut?: StatutPresence } = {},
+  ) {
+    const payload = this.verifyQrToken(token);
+    if (payload.ecoleId !== ecoleId) {
+      throw new ForbiddenException('QR non valide pour cette école');
+    }
+    const eleve = await this.assertEleveAccessible(ecoleId, payload.eleveId, user);
+    const date = new Date(opts.date ?? new Date().toISOString().slice(0, 10));
+    const session = opts.session ?? SessionPresence.MATIN;
+    const statut = opts.statut ?? StatutPresence.PRESENT;
+
+    const presence = await this.presenceModel
+      .findOneAndUpdate(
+        { eleveId: new Types.ObjectId(payload.eleveId), date, session },
+        {
+          $set: {
+            ecoleId: new Types.ObjectId(ecoleId),
+            eleveId: new Types.ObjectId(payload.eleveId),
+            date,
+            session,
+            statut,
+            note: 'Saisie par QR code',
+            saisiPar: user.userId,
+          },
+        },
+        { upsert: true, new: true, returnDocument: 'after' },
+      )
+      .lean()
+      .exec();
+
+    return {
+      presence,
+      eleve: {
+        _id: eleve._id.toString(),
+        prenom: eleve.prenom,
+        nom: eleve.nom,
+      },
+      mode: 'qr',
+    };
   }
 
   async getStats(
@@ -447,5 +522,64 @@ export class PresencesService {
       eleveId: (r._id as Types.ObjectId).toString(),
       absences: r.absences as number,
     }));
+  }
+
+  private async assertEleveAccessible(
+    ecoleId: string,
+    eleveId: string,
+    user: { userId: string; roles: string[] },
+  ) {
+    const eleve = await this.eleveModel
+      .findOne({ _id: new Types.ObjectId(eleveId), ecoleId: new Types.ObjectId(ecoleId), actif: true })
+      .select('_id prenom nom sectionId ecoleId')
+      .lean()
+      .exec();
+    if (!eleve) throw new NotFoundException('Élève introuvable');
+
+    const allowedSectionIds = await this.sectionAccess.getSectionIdsForUser(
+      user.userId, user.roles, ecoleId,
+    );
+    if (allowedSectionIds !== null) {
+      const sid = eleve.sectionId?.toString();
+      if (!sid || !allowedSectionIds.includes(sid)) {
+        throw new ForbiddenException('Accès refusé : élève hors de votre périmètre de section');
+      }
+    }
+    return eleve;
+  }
+
+  private verifyQrToken(token: string): { ecoleId: string; eleveId: string; exp: number } {
+    const [body, signature] = token.split('.');
+    if (!body || !signature) throw new BadRequestException('QR invalide');
+    const expected = this.signQrBody(body);
+    const given = Buffer.from(signature);
+    const ref = Buffer.from(expected);
+    if (given.length !== ref.length || !timingSafeEqual(given, ref)) {
+      throw new BadRequestException('QR invalide');
+    }
+    let payload: { typ?: string; ecoleId?: string; eleveId?: string; exp?: number };
+    try {
+      payload = JSON.parse(Buffer.from(body, 'base64url').toString('utf8'));
+    } catch {
+      throw new BadRequestException('QR invalide');
+    }
+    if (payload.typ !== 'doniso-presence-qr' || !payload.ecoleId || !payload.eleveId || !payload.exp) {
+      throw new BadRequestException('QR invalide');
+    }
+    if (payload.exp < Date.now()) {
+      throw new BadRequestException('QR expiré');
+    }
+    return { ecoleId: payload.ecoleId, eleveId: payload.eleveId, exp: payload.exp };
+  }
+
+  private signQrBody(body: string): string {
+    const secret = this.config?.get<string>('JWT_SECRET') ?? process.env.JWT_SECRET ?? 'doniso-dev-secret';
+    return createHmac('sha256', secret)
+      .update(body)
+      .digest('base64url');
+  }
+
+  private base64url(input: string): string {
+    return Buffer.from(input, 'utf8').toString('base64url');
   }
 }

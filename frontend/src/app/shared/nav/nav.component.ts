@@ -24,6 +24,11 @@ const ROLE_TUTELLE_LABELS: Record<string, string> = {
   SUPERVISEUR_MENA:  'Cabinet Ministériel MENA-CI',
   SUPERVISEUR_DRENA: 'Direction Régionale (DRENA)',
   SUPERVISEUR_IEPP:  'Inspection (IEPP)',
+  MINISTRE:          'Ministre',
+  DGPE:              'DGPE',
+  DPS:               'DPS / STATMEN',
+  DISI:              'DISI',
+  DREN:              'Direction Régionale (DREN)',
   SUPER_ADMIN:       'Administration plateforme Doniso',
 };
 
@@ -111,7 +116,7 @@ export class NavComponent implements OnInit, OnDestroy {
     const roles = this.user?.roles ?? [];
     // Priorité aux rôles institutionnels (un superviseur MENA n'est pas
     // affiché comme "PARENT" même si le label de ce dernier serait techniquement matchable).
-    for (const r of ['SUPER_ADMIN', 'SUPERVISEUR_MENA', 'SUPERVISEUR_DRENA', 'SUPERVISEUR_IEPP']) {
+    for (const r of ['SUPER_ADMIN', 'SUPERVISEUR_MENA', 'SUPERVISEUR_DRENA', 'SUPERVISEUR_IEPP', 'MINISTRE', 'DGPE', 'DPS', 'DISI', 'DREN']) {
       if (roles.includes(r as never)) return ROLE_TUTELLE_LABELS[r];
     }
     for (const r of ['ADMIN', 'DIRECTEUR', 'ENSEIGNANT', 'PARENT']) {
@@ -131,8 +136,8 @@ export class NavComponent implements OnInit, OnDestroy {
   isParent(): boolean           { return this.auth.hasRole('PARENT'); }
   isEnseignant(): boolean       { return this.auth.hasRole('ENSEIGNANT') && !this.isDirecteurOrAdmin(); }
   isStaff(): boolean            { return !this.isParent(); }
-  isSuperviseur(): boolean      { return this.auth.hasRole('SUPERVISEUR_IEPP') || this.auth.hasRole('SUPERVISEUR_DRENA'); }
-  isMena(): boolean             { return this.auth.hasRole('SUPERVISEUR_MENA'); }
+  isSuperviseur(): boolean      { return this.auth.hasRole('SUPERVISEUR_IEPP') || this.auth.hasRole('SUPERVISEUR_DRENA') || this.auth.hasRole('DREN'); }
+  isMena(): boolean             { return this.auth.hasRole('SUPERVISEUR_MENA') || this.auth.hasRole('MINISTRE') || this.auth.hasRole('DGPE') || this.auth.hasRole('DPS') || this.auth.hasRole('DISI'); }
   /** Administration plateforme Doniso — accès console multi-tenant. */
   isSuperAdmin(): boolean       { return this.auth.hasRole('SUPER_ADMIN'); }
   /** Autorité de tutelle ou éditeur — pas attaché à une école. */
@@ -150,14 +155,15 @@ export class NavComponent implements OnInit, OnDestroy {
     const isDir     = has('DIRECTEUR') || isAdmin;
     const isTeacher = has('ENSEIGNANT') && !isDir;
     const isTutelle = has('SUPER_ADMIN') || has('SUPERVISEUR_MENA')
-      || has('SUPERVISEUR_DRENA') || has('SUPERVISEUR_IEPP');
+      || has('MINISTRE') || has('DGPE') || has('DPS') || has('DISI')
+      || has('DREN') || has('SUPERVISEUR_DRENA') || has('SUPERVISEUR_IEPP');
 
     if (isTutelle) {
       const links: NavLink[] = [];
-      if (has('SUPERVISEUR_MENA')) {
+      if (has('SUPERVISEUR_MENA') || has('MINISTRE') || has('DGPE') || has('DPS') || has('DISI')) {
         links.push({ route: '/pilotage-national', icon: '🇨🇮', label: 'Pilotage National MENA-CI' });
       }
-      if (has('SUPERVISEUR_DRENA') || has('SUPERVISEUR_IEPP')) {
+      if (has('DREN') || has('SUPERVISEUR_DRENA') || has('SUPERVISEUR_IEPP')) {
         links.push({ route: '/pilotage-territorial', icon: '🗺️', label: 'Pilotage IEPP / DRENA' });
       }
       if (has('SUPER_ADMIN')) {
@@ -166,11 +172,10 @@ export class NavComponent implements OnInit, OnDestroy {
         links.push({ route: '/utilisateurs',            icon: '👥', label: 'Utilisateurs (transversal)' });
         links.push({ route: '/referentiel-territorial', icon: '🗂️', label: 'Référentiel territorial' });
       }
-      if (has('SUPER_ADMIN') || has('SUPERVISEUR_MENA')) {
+      if (has('SUPER_ADMIN') || has('SUPERVISEUR_MENA') || has('MINISTRE') || has('DGPE') || has('DPS') || has('DISI')) {
         links.push({ route: '/alertes',         icon: '🚨', label: 'Centre de veille' });
         links.push({ route: '/connecteur-sige', icon: '🔄', label: 'Connecteur SIGE' });
       }
-      links.push({ route: '/notifications', icon: '🔔', labelKey: 'nav.notifications', badge: 'notifications' });
       return links;
     }
 
@@ -195,7 +200,8 @@ export class NavComponent implements OnInit, OnDestroy {
     const isTeacher = has('ENSEIGNANT') && !isDir;
     const isParent  = has('PARENT');
     const isTutelle = has('SUPER_ADMIN') || has('SUPERVISEUR_MENA')
-      || has('SUPERVISEUR_DRENA') || has('SUPERVISEUR_IEPP');
+      || has('MINISTRE') || has('DGPE') || has('DPS') || has('DISI')
+      || has('DREN') || has('SUPERVISEUR_DRENA') || has('SUPERVISEUR_IEPP');
 
     if (isTutelle) return [];
 
@@ -281,10 +287,6 @@ export class NavComponent implements OnInit, OnDestroy {
       { route: '/config-ecole',     icon: '🧩', label: 'Programmes & cycles' },
       { route: '/journal',          icon: '📋', labelKey: 'nav.journal' },
     ];
-    if (isAdmin) {
-      administration.push({ route: '/pilotage-territorial', icon: '🗺️', label: 'Pilotage IEPP / DRENA' });
-    }
-
     return [
       {
         id: 'pedagogie', label: 'Pédagogie', icon: '🎓',

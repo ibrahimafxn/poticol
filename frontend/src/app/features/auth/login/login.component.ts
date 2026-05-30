@@ -123,6 +123,8 @@ export class LoginComponent {
    */
   private landingRouteForUser(): string {
     if (this.auth.hasRole('SUPER_ADMIN'))       return '/supervision';
+    if (this.auth.hasRole('MINISTRE') || this.auth.hasRole('DGPE') || this.auth.hasRole('DPS') || this.auth.hasRole('DISI')) return '/pilotage-national';
+    if (this.auth.hasRole('DREN'))              return '/pilotage-territorial';
     if (this.auth.hasRole('SUPERVISEUR_MENA'))  return '/pilotage-national';
     if (this.auth.hasRole('SUPERVISEUR_IEPP'))  return '/pilotage-territorial';
     if (this.auth.hasRole('SUPERVISEUR_DRENA')) return '/pilotage-territorial';

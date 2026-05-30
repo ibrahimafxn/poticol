@@ -32,6 +32,8 @@ export const rolesGuard: CanActivateFn = (route: ActivatedRouteSnapshot) => {
  */
 function landingRouteForCurrentUser(auth: AuthService): string {
   if (auth.hasRole('SUPER_ADMIN'))       return '/supervision';
+  if (auth.hasRole('MINISTRE') || auth.hasRole('DGPE') || auth.hasRole('DPS') || auth.hasRole('DISI')) return '/pilotage-national';
+  if (auth.hasRole('DREN'))              return '/pilotage-territorial';
   if (auth.hasRole('SUPERVISEUR_MENA'))  return '/pilotage-national';
   if (auth.hasRole('SUPERVISEUR_IEPP'))  return '/pilotage-territorial';
   if (auth.hasRole('SUPERVISEUR_DRENA')) return '/pilotage-territorial';

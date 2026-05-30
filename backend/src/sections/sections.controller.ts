@@ -14,7 +14,7 @@ import { CurrentEcole } from '../auth/decorators/current-ecole.decorator';
 import { Role } from '../common/enums/roles.enum';
 import type { AuthRequest } from '../auth/interfaces/auth-request.interface';
 
-@Controller('api/v1/sections')
+@Controller(['api/v1/sections', 'api/v2/sections', 'api/v2/classes'])
 @UseGuards(JwtAuthGuard, RolesGuard, TenantGuard)
 export class SectionsController {
   constructor(private readonly sectionsService: SectionsService) {}

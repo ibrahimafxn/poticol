@@ -29,13 +29,14 @@ export class AuthController {
   @HttpCode(HttpStatus.CREATED)
   register(
     @Body() dto: RegisterDto,
-    @Request() req: { user: { sub: string; ecole_id?: string; realm_access?: { roles: string[] } } },
+    @Request() req: { user: { userId?: string; sub?: string; ecoleId?: string; ecole_id?: string; roles?: string[]; realm_access?: { roles: string[] } } },
   ) {
-    const callerRoles: string[] = req.user.realm_access?.roles ?? [];
+    const callerRoles: string[] = req.user.roles ?? req.user.realm_access?.roles ?? [];
     const isDirecteur = callerRoles.includes(Role.DIRECTEUR) && !callerRoles.includes(Role.ADMIN);
     if (isDirecteur) {
-      if (!req.user.ecole_id) throw new ForbiddenException('ecole_id manquant dans le token');
-      dto.ecoleId = req.user.ecole_id;
+      const ecoleId = req.user.ecoleId ?? req.user.ecole_id;
+      if (!ecoleId) throw new ForbiddenException('ecoleId manquant dans le token');
+      dto.ecoleId = ecoleId;
     }
     return this.authService.register(dto);
   }

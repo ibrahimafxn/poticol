@@ -19,7 +19,7 @@
       <div class="np-section__header">Catégories</div>
       <div class="np-list">
         @for (item of items; track item.key) {
-          <label class="np-row">
+          <label class="np-row pref-row">
             <span class="np-row__icon" [class]="'np-row__icon--' + item.color">{{ item.icon }}</span>
             <div class="np-row__body">
               <span class="np-row__title">{{ item.label }}</span>
@@ -27,6 +27,7 @@
             </div>
             <span class="np-toggle">
               <input
+                class="pref-input"
                 type="checkbox"
                 [checked]="settings()[item.key]"
                 [disabled]="savingKey() === item.key"

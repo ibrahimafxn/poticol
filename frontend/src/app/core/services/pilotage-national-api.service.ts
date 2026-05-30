@@ -85,6 +85,38 @@ export interface CarteScolaire {
   };
 }
 
+export interface CartographieEcole {
+  ecoleId: string;
+  nom: string;
+  ville: string;
+  regionDrena: string | null;
+  codeIepp: string | null;
+  typeEtablissement: string;
+  statut: string;
+  localisation: {
+    latitude: number | null;
+    longitude: number | null;
+    statut: 'non_renseignee' | 'a_verifier' | 'a_valider' | 'validee';
+    source: string | null;
+  };
+  indicateurs: {
+    nbEleves: number;
+    nbEnseignants: number;
+    ratioElevesEnseignant: number | null;
+    totalLocaux: number;
+    locauxDegrades: number;
+    besoinsUrgents: number;
+    capaciteClasses: number;
+  };
+  alertes: string[];
+}
+
+export interface CartographieEcoles {
+  generatedAt: string;
+  ecoles: CartographieEcole[];
+  totaux: { ecoles: number; geolocalisees: number; alertes: number };
+}
+
 // ── Inclusion & vulnérabilité ───────────────────────────────────────────────
 export interface InclusionNationale {
   totalEleves: number;
@@ -132,6 +164,12 @@ export class PilotageNationalApiService {
   getCarteScolaire(anneeScol: string) {
     const params = new HttpParams().set('anneeScol', anneeScol);
     return this.http.get<CarteScolaire>(`${this.base}/carte`, { params });
+  }
+
+  getCartographieEcoles(regionDrena?: string) {
+    let params = new HttpParams();
+    if (regionDrena) params = params.set('regionDrena', regionDrena);
+    return this.http.get<CartographieEcoles>(`${this.base}/cartographie/ecoles`, { params });
   }
 
   getInclusion() {

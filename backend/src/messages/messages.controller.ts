@@ -15,7 +15,7 @@ import { LogsService } from '../logs/logs.service';
 import { ActionLog } from '../logs/journal-acces.schema';
 import type { AuthRequest } from '../auth/interfaces/auth-request.interface';
 
-@Controller('api/v1/messages')
+@Controller(['api/v1/messages', 'api/v2/messages'])
 @UseGuards(JwtAuthGuard, RolesGuard, TenantGuard)
 export class MessagesController {
   constructor(

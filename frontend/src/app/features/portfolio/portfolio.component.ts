@@ -38,6 +38,7 @@ export class PortfolioComponent implements OnInit {
 
   readonly ecoleId  = this.auth.currentUser()?.ecoleId ?? '';
   readonly isParent = computed(() => this.auth.hasRole('PARENT') && !this.auth.hasRole('ENSEIGNANT') && !this.auth.hasRole('DIRECTEUR'));
+  readonly canValidate = computed(() => this.auth.hasRole('DIRECTEUR') || this.auth.hasRole('ADMIN'));
 
   // Données
   eleves    = signal<Eleve[]>([]);
@@ -208,6 +209,33 @@ export class PortfolioComponent implements OnInit {
       next:  () => this.items.update(items => items.filter(i => i._id !== id)),
       error: () => this.error.set("Impossible de supprimer l'élément."),
     });
+  }
+
+  async validateItem(item: PortfolioItem, statut: 'valide' | 'rejete'): Promise<void> {
+    const ok = await this.confirmSvc.confirm({
+      title: statut === 'valide' ? 'Valider la réalisation' : 'Rejeter la réalisation',
+      message: statut === 'valide'
+        ? `Valider "${item.titre}" pour publication dans le journal de vie ?`
+        : `Rejeter "${item.titre}" ?`,
+      confirmLabel: statut === 'valide' ? 'Valider' : 'Rejeter',
+      type: statut === 'valide' ? 'primary' : 'danger',
+    });
+    if (!ok) return;
+    this.portfolioApi.validateItem(item._id, statut).subscribe({
+      next: (updated) => {
+        this.items.update((items) => items.map((current) => current._id === updated._id ? updated : current));
+        this.success.set(statut === 'valide' ? 'Réalisation validée.' : 'Réalisation rejetée.');
+      },
+      error: () => this.error.set('Validation impossible.'),
+    });
+  }
+
+  validationLabel(item: PortfolioItem): string {
+    const statut = item.statutValidation ?? 'en_attente';
+    return statut === 'valide' ? 'Validé direction'
+      : statut === 'rejete' ? 'Rejeté'
+      : statut === 'brouillon' ? 'Brouillon'
+      : 'En attente direction';
   }
 
   domaineInfo(value: string | null) {

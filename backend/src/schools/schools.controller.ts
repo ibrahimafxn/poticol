@@ -38,7 +38,7 @@ const SCHOOL_BRANDING_FILTER = (_: unknown, file: { mimetype: string }, cb: (e: 
 };
 
 // ── Routes publiques (aucun guard) ──────────────────────────────────────────
-@Controller('api/v1/schools')
+@Controller(['api/v1/schools', 'api/v2/schools', 'api/v2/etablissements'])
 export class SchoolsPublicController {
   constructor(private readonly schoolsService: SchoolsService) {}
 
@@ -90,7 +90,7 @@ export class SchoolsPublicController {
 }
 
 // ── Routes authentifiées ─────────────────────────────────────────────────────
-@Controller('api/v1/schools')
+@Controller(['api/v1/schools', 'api/v2/schools', 'api/v2/etablissements'])
 @UseGuards(JwtAuthGuard, RolesGuard, TenantGuard)
 export class SchoolsController {
   constructor(

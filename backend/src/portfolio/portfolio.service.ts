@@ -6,7 +6,7 @@ import {
 } from '@nestjs/common';
 import { InjectModel } from '@nestjs/mongoose';
 import { Model, Types } from 'mongoose';
-import { PortfolioItem, PortfolioItemDocument } from './portfolio-item.schema';
+import { PortfolioItem, PortfolioItemDocument, StatutValidationPortfolio } from './portfolio-item.schema';
 import { Eleve, EleveDocument } from '../eleves/eleve.schema';
 import { UploadService } from '../upload/upload.service';
 import { CreatePortfolioItemDto } from './dto/create-portfolio-item.dto';
@@ -119,6 +119,10 @@ export class PortfolioService {
       competenceIds:          (dto.competenceIds ?? []).map(id => new Types.ObjectId(id)),
       commentaireEnseignant:  dto.commentaireEnseignant ?? null,
       niveauEleve:            dto.niveauEleve ?? null,
+      statutValidation:       StatutValidationPortfolio.EN_ATTENTE,
+      commentaireValidation:  null,
+      validePar:              null,
+      dateValidation:         null,
     });
   }
 
@@ -146,5 +150,25 @@ export class PortfolioService {
 
     await this.itemModel.findByIdAndDelete(id).exec();
     return { message: 'Fichier supprimé' };
+  }
+
+  async validerItem(
+    id: string,
+    ecoleId: string,
+    userId: string,
+    statut: StatutValidationPortfolio,
+    commentaire?: string,
+  ) {
+    const item = await this.itemModel.findById(id).select('ecoleId').exec();
+    if (!item) throw new NotFoundException('Fichier introuvable');
+    if (item.ecoleId.toString() !== ecoleId) {
+      throw new ForbiddenException('Accès refusé : école non autorisée');
+    }
+    item.statutValidation = statut;
+    item.commentaireValidation = commentaire?.trim() || null;
+    item.validePar = userId;
+    item.dateValidation = new Date();
+    await item.save();
+    return item.toObject();
   }
 }

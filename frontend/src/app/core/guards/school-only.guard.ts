@@ -21,6 +21,8 @@ export const schoolOnlyGuard: CanActivateFn = () => {
   const router = inject(Router);
 
   if (auth.hasRole('SUPER_ADMIN'))       return router.createUrlTree(['/supervision']);
+  if (auth.hasRole('MINISTRE') || auth.hasRole('DGPE') || auth.hasRole('DPS') || auth.hasRole('DISI')) return router.createUrlTree(['/pilotage-national']);
+  if (auth.hasRole('DREN'))              return router.createUrlTree(['/pilotage-territorial']);
   if (auth.hasRole('SUPERVISEUR_MENA'))  return router.createUrlTree(['/pilotage-national']);
   if (auth.hasRole('SUPERVISEUR_IEPP'))  return router.createUrlTree(['/pilotage-territorial']);
   if (auth.hasRole('SUPERVISEUR_DRENA')) return router.createUrlTree(['/pilotage-territorial']);

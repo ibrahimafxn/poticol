@@ -18,7 +18,7 @@ import { Role } from '../common/enums/roles.enum';
 import { ParseObjectIdPipe } from '../common/pipes/parse-object-id.pipe';
 import type { AuthRequest } from '../auth/interfaces/auth-request.interface';
 
-@Controller('api/v1/evaluations')
+@Controller(['api/v1/evaluations', 'api/v2/evaluations', 'api/v2/carnet-numerique'])
 @UseGuards(JwtAuthGuard, RolesGuard, TenantGuard)
 export class EvaluationsController {
   constructor(

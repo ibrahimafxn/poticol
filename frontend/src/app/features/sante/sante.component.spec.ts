@@ -4,6 +4,7 @@ import { of, throwError } from 'rxjs';
 import { SanteComponent } from './sante.component';
 import { SanteApiService } from '../../core/services/sante-api.service';
 import { ElevesApiService, Eleve } from '../../core/services/eleves-api.service';
+import { SectionsApiService } from '../../core/services/sections-api.service';
 import { AuthService } from '../../core/auth/auth.service';
 import { ConfirmService } from '../../core/services/confirm.service';
 import { TranslationService } from '../../core/services/translation.service';
@@ -14,17 +15,20 @@ const ELEVES: Eleve[] = [
 ];
 
 describe('SanteComponent', () => {
-  let santeApi:  { getBySante: jest.Mock; getByEleve: jest.Mock; save: jest.Mock };
+  let santeApi:  { getBySante: jest.Mock; getByEleve: jest.Mock; getSante: jest.Mock; save: jest.Mock };
   let elevesApi: { getEleves: jest.Mock };
+  let sectionsApi: { getByEcole: jest.Mock };
   let authService: Partial<AuthService>;
 
   beforeEach(async () => {
     santeApi = {
       getBySante: jest.fn().mockReturnValue(of(null)),
       getByEleve: jest.fn().mockReturnValue(of(null)),
+      getSante:    jest.fn().mockReturnValue(of({ allergies: '', pathologies: '', traitements: '', medecinContact: '' })),
       save:       jest.fn().mockReturnValue(of({})),
     };
     elevesApi = { getEleves: jest.fn().mockReturnValue(of(ELEVES)) };
+    sectionsApi = { getByEcole: jest.fn().mockReturnValue(of([])) };
     authService = {
       currentUser: jest.fn().mockReturnValue({ ecoleId: 'e1', userId: 'u1', roles: ['DIRECTEUR'] }),
       hasRole:     jest.fn().mockReturnValue(false),
@@ -36,6 +40,7 @@ describe('SanteComponent', () => {
         provideRouter([]),
         { provide: SanteApiService,    useValue: santeApi },
         { provide: ElevesApiService,   useValue: elevesApi },
+        { provide: SectionsApiService, useValue: sectionsApi },
         { provide: AuthService,        useValue: authService },
         { provide: ConfirmService,     useValue: { confirm: jest.fn().mockResolvedValue(true) } },
         { provide: TranslationService, useValue: { t: (k: string) => k } },

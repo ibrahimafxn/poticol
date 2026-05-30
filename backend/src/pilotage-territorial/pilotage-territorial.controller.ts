@@ -15,7 +15,7 @@ import type { AuthRequest } from '../auth/interfaces/auth-request.interface';
  * fait via `scopeIepp` / `scopeRegion` sur le user authentifié (vérifié
  * par le service).
  */
-@Controller('api/v1/pilotage-territorial')
+@Controller(['api/v1/pilotage-territorial', 'api/v2/pilotage-territorial'])
 @UseGuards(JwtAuthGuard, RolesGuard)
 export class PilotageTerritorialController {
   constructor(private readonly service: PilotageTerritorialService) {}
@@ -27,7 +27,7 @@ export class PilotageTerritorialController {
   }
 
   @Get('drena/:region')
-  @Roles(Role.SUPERVISEUR_DRENA, Role.SUPER_ADMIN)
+  @Roles(Role.SUPERVISEUR_DRENA, Role.DREN, Role.SUPER_ADMIN)
   getByDrena(@Param('region') region: string, @Request() req: AuthRequest) {
     return this.service.consolidationParDrena(region, req.user.userId);
   }

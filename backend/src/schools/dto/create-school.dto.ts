@@ -3,11 +3,15 @@ import {
   IsEnum,
   IsNotEmpty,
   IsOptional,
+  IsNumber,
   IsString,
   Matches,
   MaxLength,
+  Max,
+  Min,
   MinLength,
 } from 'class-validator';
+import { Type } from 'class-transformer';
 import type { TypeEtablissement } from '../school.schema';
 
 /**
@@ -50,6 +54,20 @@ export class CreateSchoolDto {
   @IsOptional()
   @MaxLength(255)
   adresse?: string;
+
+  @IsOptional()
+  @Type(() => Number)
+  @IsNumber()
+  @Min(-90)
+  @Max(90)
+  latitude?: number;
+
+  @IsOptional()
+  @Type(() => Number)
+  @IsNumber()
+  @Min(-180)
+  @Max(180)
+  longitude?: number;
 
   // ── Référentiel administratif MENA-CI ─────────────────────────────────────
   /** Type de gestion STATMEN — distingue privé/public/communautaire. */
