@@ -56,6 +56,18 @@ export class AdminAudit {
   /** User-Agent. */
   @Prop({ type: String, default: null })
   userAgent: string | null;
+
+  /**
+   * Chaînage append-only de la chaîne globale admin_audit (pas de tenant :
+   * une seule chaîne pour les actions plateforme). `prevHash` = currentHash
+   * de l'entrée précédente, `currentHash` = SHA-256(prevHash || payload).
+   * Les entrées pré-migration ont prevHash/currentHash = null.
+   */
+  @Prop({ type: String, default: null })
+  prevHash: string | null;
+
+  @Prop({ type: String, default: null, index: true })
+  currentHash: string | null;
 }
 
 export const AdminAuditSchema = SchemaFactory.createForClass(AdminAudit);

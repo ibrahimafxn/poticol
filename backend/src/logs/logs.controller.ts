@@ -68,6 +68,25 @@ export class LogsController {
   }
 
   /**
+   * GET /api/v2/logs/verify-chain?ecoleId=<id>&from=<ISO>&to=<ISO>
+   * Vérifie l'intégrité de la chaîne hash de l'audit (V2-S1-01). Détecte
+   * toute mutation a posteriori d'une entrée. Réservé aux rôles DISI.
+   */
+  @Get('verify-chain')
+  @Roles(Role.SUPER_ADMIN, Role.SUPERVISEUR_MENA, Role.MINISTRE, Role.DGPE, Role.DPS, Role.DISI)
+  verifyChain(
+    @Query('ecoleId') ecoleId?: string,
+    @Query('from') from?: string,
+    @Query('to') to?: string,
+  ) {
+    return this.logsService.verifyChain({
+      ecoleId,
+      from: from ? new Date(from) : undefined,
+      to:   to   ? new Date(to)   : undefined,
+    });
+  }
+
+  /**
    * GET /api/v1/logs/:ecoleId?page=1&limit=50&action=CREATE_ELEVE&userId=xxx&from=2026-01-01&to=2026-12-31
    */
   @Get(':ecoleId')

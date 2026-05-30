@@ -105,6 +105,19 @@ describe('V2 route access rules', () => {
     expectNoRoles(roles, [Role.DREN, Role.DIRECTEUR, Role.ADMIN, Role.PARENT]);
   });
 
+  it('réserve la vérification d’intégrité de la chaîne d’audit aux rôles DISI (V2-S1-01)', () => {
+    const roles = methodRoles(LogsController, 'verifyChain');
+    expectRoles(roles, [
+      Role.SUPER_ADMIN,
+      Role.SUPERVISEUR_MENA,
+      Role.MINISTRE,
+      Role.DGPE,
+      Role.DPS,
+      Role.DISI,
+    ]);
+    expectNoRoles(roles, [Role.DREN, Role.DIRECTEUR, Role.ADMIN, Role.PARENT, Role.ENSEIGNANT]);
+  });
+
   it('protège les présences QR par rôle école et tenant', () => {
     expect(controllerPaths(PresencesController)).toContain('api/v2/presences');
     expect(guardNames(PresencesController)).toEqual(
