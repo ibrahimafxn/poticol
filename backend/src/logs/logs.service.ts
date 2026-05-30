@@ -1,7 +1,15 @@
 import { Injectable } from '@nestjs/common';
 import { InjectModel } from '@nestjs/mongoose';
 import { Model, Types } from 'mongoose';
-import { JournalAcces, JournalAccesDocument, ActionLog } from './journal-acces.schema';
+import { createHash } from 'crypto';
+import {
+  JournalAcces,
+  JournalAccesDocument,
+  ActionLog,
+  AuditCategorie,
+  categorieOf,
+  GENESIS_HASH,
+} from './journal-acces.schema';
 import { AdminAudit, AdminAuditDocument } from '../admin/admin-audit.schema';
 
 export interface AuditContext {
@@ -36,9 +44,20 @@ export class LogsService {
     try {
       ecoleObjectId = new Types.ObjectId(ctx.ecoleId);
     } catch {
-      // ecoleId non disponible dans le contexte — on ignore ce log
       return;
     }
+    const timestamp = new Date();
+    const prevHash = await this.getLastHash(ecoleObjectId);
+    const categorie = categorieOf(action);
+    const currentHash = LogsService.computeHash(prevHash, {
+      action,
+      ressource,
+      userId: ctx.userId,
+      ecoleId: ecoleObjectId.toString(),
+      timestamp,
+      resourceId: null,
+      details: null,
+    });
     await this.journalModel.create({
       ecoleId:       ecoleObjectId,
       userId:        ctx.userId,
@@ -48,6 +67,10 @@ export class LogsService {
       ipAddress:     ctx.ipAddress ?? null,
       userAgent:     ctx.userAgent ?? null,
       alerteGeneree: false,
+      timestamp,
+      categorie,
+      prevHash,
+      currentHash,
     });
   }
 
@@ -62,6 +85,18 @@ export class LogsService {
     } catch {
       return;
     }
+    const timestamp = new Date();
+    const prevHash = await this.getLastHash(ecoleObjectId);
+    const categorie = categorieOf(action);
+    const currentHash = LogsService.computeHash(prevHash, {
+      action,
+      ressource,
+      userId: ctx.userId,
+      ecoleId: ecoleObjectId.toString(),
+      timestamp,
+      resourceId: ctx.resourceId ?? null,
+      details: ctx.details ?? null,
+    });
     await this.journalModel.create({
       ecoleId:       ecoleObjectId,
       userId:        ctx.userId,
@@ -73,7 +108,157 @@ export class LogsService {
       ipAddress:     ctx.ipAddress ?? null,
       userAgent:     ctx.userAgent ?? null,
       alerteGeneree: false,
+      timestamp,
+      categorie,
+      prevHash,
+      currentHash,
     });
+  }
+
+  /**
+   * Récupère le `currentHash` de la dernière entrée du tenant (ecoleId) afin
+   * de l'utiliser comme `prevHash` de la nouvelle entrée. Retourne le hash
+   * GENESIS si le tenant n'a pas encore d'entrée ou si la dernière entrée
+   * est pré-migration (currentHash nul).
+   */
+  private async getLastHash(ecoleId: Types.ObjectId): Promise<string> {
+    const findOne = (this.journalModel as unknown as {
+      findOne?: (filter: unknown) => {
+        sort: (s: unknown) => { lean: () => { exec: () => Promise<{ currentHash?: string | null } | null> } };
+      };
+    }).findOne;
+    if (typeof findOne !== 'function') return GENESIS_HASH;
+    const last = await findOne.call(this.journalModel, { ecoleId })
+      .sort({ timestamp: -1 })
+      .lean()
+      .exec();
+    return last?.currentHash ?? GENESIS_HASH;
+  }
+
+  /**
+   * Hash SHA-256 d'un payload d'audit chaîné. Toute mutation a posteriori
+   * d'un champ signifiant casse la chaîne et est détectée par `verifyChain`.
+   */
+  static computeHash(prevHash: string, entry: {
+    action: string;
+    ressource: string;
+    userId: string;
+    ecoleId: string;
+    timestamp: Date;
+    resourceId?: string | null;
+    details?: string | null;
+  }): string {
+    const payload = [
+      prevHash,
+      entry.action,
+      entry.ressource,
+      entry.userId,
+      entry.ecoleId,
+      entry.timestamp.toISOString(),
+      entry.resourceId ?? '',
+      entry.details ?? '',
+    ].join('|');
+    return createHash('sha256').update(payload).digest('hex');
+  }
+
+  /**
+   * Vérifie l'intégrité de la chaîne d'audit d'un tenant (ou globalement).
+   * Pour chaque entrée, recalcule le hash attendu à partir de `prevHash`
+   * et compare au `currentHash` stocké. Détecte aussi les ruptures
+   * (entrée N dont `prevHash` ne correspond pas au `currentHash` de N-1).
+   *
+   * Les entrées pré-migration (currentHash null) sont comptées dans
+   * `legacyEntries` mais n'invalident pas la chaîne — la chaîne reprend
+   * à la première entrée chaînée.
+   */
+  async verifyChain(filters: {
+    ecoleId?: string;
+    from?: Date;
+    to?: Date;
+  } = {}): Promise<{
+    ok: boolean;
+    verifiedAt: string;
+    period: { from: string | null; to: string | null };
+    ecoleId: string | null;
+    totalEntries: number;
+    legacyEntries: number;
+    brokenEntries: Array<{ id: string; reason: string; timestamp: string }>;
+    format: string;
+  }> {
+    const filter: Record<string, unknown> = {};
+    if (filters.ecoleId) filter.ecoleId = new Types.ObjectId(filters.ecoleId);
+    const ts: { $gte?: Date; $lte?: Date } = {};
+    if (filters.from) ts.$gte = filters.from;
+    if (filters.to)   ts.$lte = filters.to;
+    if (filters.from || filters.to) filter.timestamp = ts;
+
+    const entries = await this.journalModel
+      .find(filter)
+      .sort({ ecoleId: 1, timestamp: 1 })
+      .lean<Array<{
+        _id: Types.ObjectId;
+        ecoleId: Types.ObjectId;
+        action: string;
+        ressource: string;
+        userId: string;
+        timestamp: Date;
+        resourceId?: string | null;
+        details?: string | null;
+        prevHash?: string | null;
+        currentHash?: string | null;
+      }>>()
+      .exec();
+
+    const broken: Array<{ id: string; reason: string; timestamp: string }> = [];
+    let legacy = 0;
+    const lastHashByEcole = new Map<string, string>();
+
+    for (const e of entries) {
+      const ecoleKey = e.ecoleId?.toString?.() ?? 'unknown';
+      if (!e.currentHash) {
+        legacy++;
+        continue;
+      }
+      const expectedPrev = lastHashByEcole.get(ecoleKey) ?? GENESIS_HASH;
+      if (e.prevHash && e.prevHash !== expectedPrev && e.prevHash !== GENESIS_HASH) {
+        broken.push({
+          id: e._id.toString(),
+          reason: `prevHash divergent (attendu ${expectedPrev.slice(0, 12)}…, lu ${e.prevHash.slice(0, 12)}…)`,
+          timestamp: e.timestamp.toISOString(),
+        });
+      }
+      const recomputed = LogsService.computeHash(e.prevHash ?? GENESIS_HASH, {
+        action: e.action,
+        ressource: e.ressource,
+        userId: e.userId,
+        ecoleId: ecoleKey,
+        timestamp: e.timestamp,
+        resourceId: e.resourceId ?? null,
+        details: e.details ?? null,
+      });
+      if (recomputed !== e.currentHash) {
+        broken.push({
+          id: e._id.toString(),
+          reason: `currentHash recalculé diverge (attendu ${recomputed.slice(0, 12)}…, lu ${e.currentHash.slice(0, 12)}…)`,
+          timestamp: e.timestamp.toISOString(),
+        });
+      }
+      lastHashByEcole.set(ecoleKey, e.currentHash);
+    }
+
+    return {
+      ok: broken.length === 0,
+      verifiedAt: new Date().toISOString(),
+      period: {
+        from: filters.from?.toISOString() ?? null,
+        to:   filters.to?.toISOString() ?? null,
+      },
+      ecoleId: filters.ecoleId ?? null,
+      totalEntries: entries.length,
+      legacyEntries: legacy,
+      brokenEntries: broken,
+      format: 'DONISO-AUDIT-CHAIN-v1',
+    };
   }
 
   async findAll(

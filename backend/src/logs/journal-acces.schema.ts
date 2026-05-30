@@ -70,6 +70,34 @@ export enum ActionLog {
   DELETE_INFRASTRUCTURE = 'DELETE_INFRASTRUCTURE',
 }
 
+export enum AuditCategorie {
+  STANDARD = 'standard',
+  DISI     = 'disi',
+}
+
+// Actions sensibles classées DISI : accès à des données personnelles,
+// révocations, suppressions et exports. Conservées sans TTL Mongo (la purge
+// applicative gère la rétention longue exigée par la DISI, > 12 mois).
+export const DISI_ACTIONS: ReadonlySet<ActionLog> = new Set<ActionLog>([
+  ActionLog.LOGIN,
+  ActionLog.ACCESS_SANTE, ActionLog.CREATE_SANTE, ActionLog.UPDATE_SANTE,
+  ActionLog.ACCESS_FAMILLE, ActionLog.UPDATE_FAMILLE,
+  ActionLog.ACCESS_CONSENTEMENT, ActionLog.CREATE_CONSENTEMENT, ActionLog.REVOKE_CONSENTEMENT,
+  ActionLog.ACCESS_MESSAGE,
+  ActionLog.EXPORT, ActionLog.DELETE,
+  ActionLog.DELETE_ELEVE, ActionLog.DELETE_SECTION, ActionLog.DELETE_PRESENCE,
+  ActionLog.DELETE_UTILISATEUR, ActionLog.DELETE_INSCRIPTION, ActionLog.DELETE_MESSAGE,
+  ActionLog.DELETE_AGENDA, ActionLog.DELETE_PORTFOLIO, ActionLog.DELETE_COMPETENCE,
+  ActionLog.DELETE_GALERIE, ActionLog.DELETE_EMPLOI_DU_TEMPS, ActionLog.DELETE_INFRASTRUCTURE,
+]);
+
+export function categorieOf(action: ActionLog): AuditCategorie {
+  return DISI_ACTIONS.has(action) ? AuditCategorie.DISI : AuditCategorie.STANDARD;
+}
+
+// Hash genesis (64 zéros) — première entrée d'une chaîne d'un tenant.
+export const GENESIS_HASH = '0'.repeat(64);
+
 @Schema({ collection: 'journal_acces' })
 export class JournalAcces {
   @Prop({ type: Types.ObjectId, required: true, index: true })
@@ -104,12 +132,40 @@ export class JournalAcces {
 
   @Prop({ default: false })
   alerteGeneree: boolean;
+
+  // Classification rétention. `standard` (TTL Mongo 12 mois) vs `disi`
+  // (rétention longue, purge applicative). Calculée à l'insertion à partir
+  // de l'action via `categorieOf(action)`.
+  @Prop({ type: String, enum: AuditCategorie, default: AuditCategorie.STANDARD, index: true })
+  categorie: AuditCategorie;
+
+  // Chaînage append-only. `prevHash` = currentHash de l'entrée précédente
+  // du même tenant ; `currentHash` = SHA-256 du payload signifiant + prevHash.
+  // Permet à `LogsService.verifyChain()` de détecter toute mutation a posteriori.
+  // Les entrées pré-migration ont prevHash/currentHash = null (statut "legacy").
+  @Prop({ type: String, default: null })
+  prevHash: string | null;
+
+  @Prop({ type: String, default: null, index: true })
+  currentHash: string | null;
 }
 
 export const JournalAccesSchema = SchemaFactory.createForClass(JournalAcces);
 
-// TTL : purge automatique après 12 mois
-JournalAccesSchema.index({ timestamp: 1 }, { expireAfterSeconds: 31_536_000 });
+// TTL partiel : purge automatique après 12 mois UNIQUEMENT pour les
+// entrées catégorie `standard`. Les entrées DISI sont conservées
+// indéfiniment côté Mongo (la purge applicative gérera les 5 ans).
+JournalAccesSchema.index(
+  { timestamp: 1 },
+  {
+    expireAfterSeconds: 31_536_000,
+    partialFilterExpression: { categorie: AuditCategorie.STANDARD },
+  },
+);
 // Index de lecture
 JournalAccesSchema.index({ ecoleId: 1, userId: 1, timestamp: -1 });
 JournalAccesSchema.index({ ecoleId: 1, action: 1, timestamp: -1 });
+// Index nécessaire au chaînage : récupérer la dernière entrée d'un tenant
+// (la requête `findOne({ecoleId}).sort({timestamp: -1})` est consommée
+// par `LogsService.appendChained()`).
+JournalAccesSchema.index({ ecoleId: 1, timestamp: -1 });
