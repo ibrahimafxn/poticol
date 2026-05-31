@@ -7,12 +7,15 @@ import {
   Patch,
   Post,
   Request,
+  Res,
   UseGuards,
   HttpCode,
   HttpStatus,
 } from '@nestjs/common';
+import type { Response } from 'express';
 import { ObservationsService } from './observations.service';
 import { CarnetService } from './carnet.service';
+import { CarnetPdfService } from './carnet-pdf.service';
 import { CreateObservationDto } from './dto/create-observation.dto';
 import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
 import { RolesGuard } from '../auth/guards/roles.guard';
@@ -33,6 +36,7 @@ export class ObservationsController {
   constructor(
     private readonly observations: ObservationsService,
     private readonly carnet: CarnetService,
+    private readonly carnetPdf: CarnetPdfService,
   ) {}
 
   /** GET /eleve/:eleveId/dossier — dossier longitudinal unifié (V2-22-02). */
@@ -44,6 +48,22 @@ export class ObservationsController {
     @Request() req: AuthRequest,
   ) {
     return this.carnet.getDossier(eleveId, ecoleId, req.user);
+  }
+
+  /** GET /eleve/:eleveId/dossier/pdf — carnet officiel PDF (V2-22-03). */
+  @Get('eleve/:eleveId/dossier/pdf')
+  @Roles(Role.PARENT, Role.ENSEIGNANT, Role.DIRECTEUR, Role.ADMIN)
+  async getDossierPdf(
+    @Param('eleveId', ParseObjectIdPipe) eleveId: string,
+    @CurrentEcole() ecoleId: string,
+    @Request() req: AuthRequest,
+    @Res() res: Response,
+  ): Promise<void> {
+    const pdf = await this.carnetPdf.generateDossierPdf(eleveId, ecoleId, req.user);
+    res.setHeader('Content-Type', 'application/pdf');
+    res.setHeader('Content-Disposition', `inline; filename="carnet-${eleveId}.pdf"`);
+    res.setHeader('Content-Length', pdf.length);
+    res.end(pdf);
   }
 
   /** POST /observations — saisie par l'enseignant (non visible parent tant que non validée). */
