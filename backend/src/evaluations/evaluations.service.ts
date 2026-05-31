@@ -203,6 +203,43 @@ export class EvaluationsService {
   }
 
   /**
+   * Liste tous les bulletins trimestriels (T1/T2/T3) d'un élève, sur toutes
+   * les années où il a des évaluations. Utilisé par le carnet numérique
+   * (V2-22) pour le registre des notes primaire→Tle.
+   */
+  async listBulletins(
+    eleveId: string,
+    ecoleId: string,
+    user: RequestUser,
+  ): Promise<BulletinTrimestriel[]> {
+    await this.assertAccesEleve(eleveId, ecoleId, user);
+    const evals = await this.evalModel
+      .find({
+        ecoleId:   new Types.ObjectId(ecoleId),
+        eleveId:   new Types.ObjectId(eleveId),
+        trimestre: { $in: [Trimestre.T1, Trimestre.T2, Trimestre.T3] },
+      })
+      .select('anneeScol trimestre')
+      .lean()
+      .exec();
+
+    // Périodes distinctes (anneeScol, trimestre), triées chronologiquement.
+    const keys = new Map<string, { anneeScol: string; trimestre: Trimestre }>();
+    for (const e of evals) {
+      keys.set(`${e.anneeScol}|${e.trimestre}`, { anneeScol: e.anneeScol, trimestre: e.trimestre });
+    }
+    const periodes = [...keys.values()].sort(
+      (a, b) => a.anneeScol.localeCompare(b.anneeScol) || a.trimestre.localeCompare(b.trimestre),
+    );
+
+    return Promise.all(
+      periodes.map((p) =>
+        this.getBulletinTrimestre(eleveId, ecoleId, p.anneeScol, p.trimestre, true, user),
+      ),
+    );
+  }
+
+  /**
    * Classement d'une section pour un trimestre donné.
    * Retourne tous les élèves de la section avec leur moyenne et leur rang.
    * En cas d'ex-aequo, on attribue le même rang (méthode "dense").
