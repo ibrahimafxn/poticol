@@ -123,10 +123,12 @@ describe('V2 route access rules', () => {
     expectRoles(read, [Role.PARENT, Role.ENSEIGNANT, Role.DIRECTEUR, Role.ADMIN]);
     expectNoRoles(read, [Role.MINISTRE, Role.DGPE, Role.DPS, Role.DISI, Role.DREN]);
 
-    // V2-22-02 : le dossier longitudinal suit le même verrou de lecture.
-    const dossier = methodRoles(ObservationsController, 'getDossier');
-    expectRoles(dossier, [Role.PARENT, Role.ENSEIGNANT, Role.DIRECTEUR, Role.ADMIN]);
-    expectNoRoles(dossier, [Role.MINISTRE, Role.DGPE, Role.DPS, Role.DISI, Role.DREN]);
+    // V2-22-02/03 : dossier longitudinal et son PDF suivent le même verrou.
+    for (const method of ['getDossier', 'getDossierPdf']) {
+      const roles = methodRoles(ObservationsController, method);
+      expectRoles(roles, [Role.PARENT, Role.ENSEIGNANT, Role.DIRECTEUR, Role.ADMIN]);
+      expectNoRoles(roles, [Role.MINISTRE, Role.DGPE, Role.DPS, Role.DISI, Role.DREN]);
+    }
   });
 
   it('expose la validation de schéma SIGE (V2-S1-06) sous le même verrou national', () => {
