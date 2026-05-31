@@ -1,5 +1,5 @@
 import 'reflect-metadata';
-import { GUARDS_METADATA, PATH_METADATA } from '@nestjs/common/constants';
+import { GUARDS_METADATA, PATH_METADATA, METHOD_METADATA } from '@nestjs/common/constants';
 import { ROLES_KEY } from '../auth/decorators/roles.decorator';
 import { Role } from '../common/enums/roles.enum';
 import { PilotageNationalController } from '../pilotage-national/pilotage-national.controller';
@@ -12,6 +12,19 @@ import { SchoolsController } from '../schools/schools.controller';
 import { ReferentielCiController } from '../referentiel-ci/referentiel-ci.controller';
 import { UsersListController } from '../famille/famille.controller';
 import { AuthController } from '../auth/auth.controller';
+import { AcquisController } from '../acquis/acquis.controller';
+import { AlertingController } from '../alerting/alerting.controller';
+import { ConsentsController } from '../consentements/consentements.controller';
+import { DashboardController } from '../dashboard/dashboard.controller';
+import { ElevesController } from '../eleves/eleves.controller';
+import { EvaluationsController } from '../evaluations/evaluations.controller';
+import { MessagesController } from '../messages/messages.controller';
+import { NotificationsController } from '../notifications/notifications.controller';
+import { PortfolioController } from '../portfolio/portfolio.controller';
+import { ReferentielTerritorialController } from '../referentiel-territorial/referentiel-territorial.controller';
+import { RgpdController } from '../rgpd/rgpd.controller';
+import { SectionsController } from '../sections/sections.controller';
+import { StatmenController } from '../statmen/statmen.controller';
 
 type ControllerClass = { prototype: Record<string, unknown> };
 
@@ -186,4 +199,145 @@ describe('V2 route access rules', () => {
     expectNoRoles(methodRoles(UsersListController, 'updateUser'), [Role.ENSEIGNANT, Role.ATSEM, Role.PARENT]);
     expectNoRoles(methodRoles(UsersListController, 'deleteUser'), [Role.ENSEIGNANT, Role.ATSEM, Role.PARENT]);
   });
+
+  it('réserve les droits RGPD (registre, effacement) aux ADMIN/DIRECTEUR ; opposition exclusivement parent', () => {
+    expectRoles(methodRoles(RgpdController, 'effacer'), [Role.DIRECTEUR, Role.ADMIN]);
+    expectNoRoles(methodRoles(RgpdController, 'effacer'), [Role.PARENT, Role.ENSEIGNANT, Role.ATSEM]);
+    expectRoles(methodRoles(RgpdController, 'opposition'), [Role.PARENT]);
+    expectNoRoles(methodRoles(RgpdController, 'opposition'), [Role.DIRECTEUR, Role.ADMIN]);
+    expectRoles(methodRoles(RgpdController, 'getRegistre'), [Role.ADMIN]);
+    expectNoRoles(methodRoles(RgpdController, 'getRegistre'), [Role.PARENT, Role.ENSEIGNANT, Role.DIRECTEUR]);
+  });
+
+  it('réserve le retrait de consentement aux DIRECTEUR/ADMIN', () => {
+    expectRoles(methodRoles(ConsentsController, 'revoquerConsentement'), [Role.DIRECTEUR, Role.ADMIN]);
+    expectNoRoles(methodRoles(ConsentsController, 'revoquerConsentement'), [Role.PARENT, Role.ENSEIGNANT, Role.ATSEM]);
+  });
+
+  it('réserve les mutations carnet numérique (V2-22) aux ENSEIGNANT/DIRECTEUR/ADMIN, lecture parent autorisée', () => {
+    expect(controllerPaths(EvaluationsController)).toEqual(
+      expect.arrayContaining(['api/v2/evaluations', 'api/v2/carnet-numerique']),
+    );
+    for (const method of ['create', 'update']) {
+      const roles = methodRoles(EvaluationsController, method);
+      expectRoles(roles, [Role.ENSEIGNANT, Role.DIRECTEUR, Role.ADMIN]);
+      expectNoRoles(roles, [Role.PARENT, Role.ATSEM]);
+    }
+    expectRoles(methodRoles(EvaluationsController, 'remove'), [Role.DIRECTEUR, Role.ADMIN]);
+    expectNoRoles(methodRoles(EvaluationsController, 'remove'), [Role.PARENT, Role.ENSEIGNANT]);
+    expectRoles(methodRoles(EvaluationsController, 'getBulletinPdf'), [Role.PARENT, Role.ENSEIGNANT, Role.DIRECTEUR, Role.ADMIN]);
+  });
+
+  it('réserve le centre de veille (alerting) au concepteur SaaS et aux rôles de tutelle nationale', () => {
+    const roles = classRoles(AlertingController);
+    expectRoles(roles, [
+      Role.SUPER_ADMIN,
+      Role.SUPERVISEUR_MENA,
+      Role.MINISTRE,
+      Role.DGPE,
+      Role.DPS,
+      Role.DISI,
+    ]);
+    expectNoRoles(roles, [Role.PARENT, Role.ENSEIGNANT, Role.ATSEM, Role.DIRECTEUR, Role.ADMIN]);
+  });
+
+  it('réserve les mutations du référentiel territorial (DRENA/IEPP) au SUPER_ADMIN, lecture aux rôles État', () => {
+    for (const method of ['createDrena', 'updateDrena', 'deleteDrena', 'createIepp', 'updateIepp', 'deleteIepp']) {
+      const roles = methodRoles(ReferentielTerritorialController, method);
+      expect(roles).toEqual([Role.SUPER_ADMIN]);
+    }
+    const read = methodRoles(ReferentielTerritorialController, 'getArborescence');
+    expectRoles(read, [Role.SUPER_ADMIN, Role.SUPERVISEUR_MENA, Role.MINISTRE, Role.DGPE, Role.DPS, Role.DISI, Role.DREN]);
+    expectNoRoles(read, [Role.PARENT, Role.ENSEIGNANT, Role.ATSEM]);
+  });
+
+  it('réserve le dashboard école (compteurs / acquis / vue d\'ensemble) aux DIRECTEUR/ADMIN', () => {
+    for (const method of ['getCompteurs', 'getSyntheseAcquis', 'getVueEnsemble']) {
+      const roles = methodRoles(DashboardController, method);
+      expectRoles(roles, [Role.DIRECTEUR, Role.ADMIN]);
+      expectNoRoles(roles, [Role.PARENT, Role.ENSEIGNANT, Role.ATSEM]);
+    }
+  });
+
+  it('réserve les rapports statmen / rapports SIGE aux DIRECTEUR/ADMIN (V2-33 amorce)', () => {
+    expect(controllerPaths(StatmenController)).toEqual(
+      expect.arrayContaining(['api/v2/statmen', 'api/v2/rapports']),
+    );
+    expectRoles(classRoles(StatmenController), [Role.DIRECTEUR, Role.ADMIN]);
+    expectNoRoles(classRoles(StatmenController), [Role.PARENT, Role.ENSEIGNANT, Role.ATSEM]);
+  });
+
+  it('réserve les mutations journal-vie / portfolio (V2-21) aux ENSEIGNANT+, validation aux DIRECTEUR/ADMIN', () => {
+    expect(controllerPaths(PortfolioController)).toEqual(
+      expect.arrayContaining(['api/v2/portfolio', 'api/v2/journal-vie']),
+    );
+    expectRoles(methodRoles(PortfolioController, 'validateItem'), [Role.DIRECTEUR, Role.ADMIN]);
+    expectNoRoles(methodRoles(PortfolioController, 'validateItem'), [Role.PARENT, Role.ENSEIGNANT, Role.ATSEM]);
+  });
+});
+
+/**
+ * Garde générique V2-S1-02 : pour chaque contrôleur exposant une route
+ * `api/v2/*`, toute méthode-route (annotée `@Get/@Post/@Patch/@Put/@Delete`)
+ * doit porter une annotation `@Roles` (au niveau méthode ou classe).
+ * Empêche l'introduction silencieuse d'un endpoint sans contrôle RBAC.
+ */
+const V2_CONTROLLERS: Array<{ name: string; ctrl: ControllerClass }> = [
+  { name: 'AcquisController',                 ctrl: AcquisController },
+  { name: 'AlertingController',               ctrl: AlertingController },
+  { name: 'ConnecteurSigeController',         ctrl: ConnecteurSigeController },
+  { name: 'ConsentsController',          ctrl: ConsentsController },
+  { name: 'DashboardController',              ctrl: DashboardController },
+  { name: 'ElevesController',                 ctrl: ElevesController },
+  { name: 'EvaluationsController',            ctrl: EvaluationsController },
+  { name: 'FacilityController',               ctrl: FacilityController },
+  { name: 'LogsController',                   ctrl: LogsController },
+  { name: 'MessagesController',               ctrl: MessagesController },
+  { name: 'NotificationsController',          ctrl: NotificationsController },
+  { name: 'PilotageNationalController',       ctrl: PilotageNationalController },
+  { name: 'PilotageTerritorialController',    ctrl: PilotageTerritorialController },
+  { name: 'PortfolioController',              ctrl: PortfolioController },
+  { name: 'PresencesController',              ctrl: PresencesController },
+  { name: 'ReferentielTerritorialController', ctrl: ReferentielTerritorialController },
+  { name: 'RgpdController',                   ctrl: RgpdController },
+  { name: 'SchoolsController',                ctrl: SchoolsController },
+  { name: 'SectionsController',               ctrl: SectionsController },
+  { name: 'StatmenController',                ctrl: StatmenController },
+];
+
+function isRouteMethod(ctrl: ControllerClass, methodName: string): boolean {
+  const fn = ctrl.prototype[methodName] as unknown;
+  if (typeof fn !== 'function') return false;
+  // NestJS annote les handlers avec METHOD_METADATA (verb HTTP). Si présent,
+  // c'est un endpoint exposé.
+  return Reflect.getMetadata(METHOD_METADATA, fn) !== undefined;
+}
+
+describe('V2 RBAC coverage — every route method has @Roles', () => {
+  for (const { name, ctrl } of V2_CONTROLLERS) {
+    const paths = controllerPaths(ctrl);
+    if (!paths.some((p) => p.startsWith('api/v2/'))) continue;
+
+    describe(name, () => {
+      const methodNames = Object.getOwnPropertyNames(ctrl.prototype).filter(
+        (m) => m !== 'constructor' && isRouteMethod(ctrl, m),
+      );
+
+      it('expose au moins une route', () => {
+        expect(methodNames.length).toBeGreaterThan(0);
+      });
+
+      for (const methodName of methodNames) {
+        it(`${methodName} porte une annotation @Roles (méthode ou classe)`, () => {
+          const m = methodRoles(ctrl, methodName);
+          const c = classRoles(ctrl);
+          expect(m.length + c.length).toBeGreaterThan(0);
+        });
+      }
+
+      it('protège tous les endpoints par JwtAuthGuard + RolesGuard', () => {
+        expect(guardNames(ctrl)).toEqual(expect.arrayContaining(['JwtAuthGuard', 'RolesGuard']));
+      });
+    });
+  }
 });
