@@ -196,7 +196,7 @@ describe('SchoolsService', () => {
         lean: jest.fn().mockReturnValue({ exec: jest.fn().mockResolvedValue(school) }),
       });
 
-      const result = await service.findById('school-id-1');
+      const result = await service.findById('507f1f77bcf86cd799439011');
       expect(result.nom).toBe('École Test');
     });
 
@@ -204,7 +204,21 @@ describe('SchoolsService', () => {
       schoolModel.findById.mockReturnValue({
         lean: jest.fn().mockReturnValue({ exec: jest.fn().mockResolvedValue(null) }),
       });
-      await expect(service.findById('inexistant')).rejects.toThrow(NotFoundException);
+      await expect(service.findById('507f1f77bcf86cd799439011')).rejects.toThrow(NotFoundException);
+    });
+
+    it('lève NotFoundException sans requêter la base si l\'id n\'est pas un ObjectId (ex. « mena-national »)', async () => {
+      schoolModel.findById.mockClear();
+      await expect(service.findById('mena-national')).rejects.toThrow(NotFoundException);
+      expect(schoolModel.findById).not.toHaveBeenCalled();
+    });
+  });
+
+  describe('getPublicLoginBranding()', () => {
+    it('renvoie 404 sans CastError pour un portail non rattaché (« mena-national »)', async () => {
+      schoolModel.findById.mockClear();
+      await expect(service.getPublicLoginBranding('mena-national')).rejects.toThrow(NotFoundException);
+      expect(schoolModel.findById).not.toHaveBeenCalled();
     });
   });
 
@@ -319,9 +333,9 @@ describe('SchoolsService', () => {
       schoolModel.findById.mockReturnValue({
         lean: jest.fn().mockReturnValue({ exec: jest.fn().mockResolvedValue(mockSchoolDoc()) }),
       });
-      await service.updateMonEcole('school-id-1', {});
+      await service.updateMonEcole('507f1f77bcf86cd799439011', {});
       expect(schoolModel.findByIdAndUpdate).not.toHaveBeenCalled();
-      expect(schoolModel.findById).toHaveBeenCalledWith('school-id-1');
+      expect(schoolModel.findById).toHaveBeenCalledWith('507f1f77bcf86cd799439011');
     });
 
     it('lève NotFoundException si l\'école n\'existe plus', async () => {

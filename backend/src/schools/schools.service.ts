@@ -5,7 +5,7 @@ import {
   BadRequestException,
 } from '@nestjs/common';
 import { InjectModel } from '@nestjs/mongoose';
-import { Model } from 'mongoose';
+import { Model, Types } from 'mongoose';
 import { randomUUID } from 'crypto';
 import { hash } from 'bcryptjs';
 import { School, SchoolDocument, StatutEcole } from './school.schema';
@@ -181,7 +181,20 @@ export class SchoolsService {
     return this.schoolModel.find().sort({ createdAt: -1 }).lean().exec();
   }
 
+  /**
+   * Rejette proprement un identifiant qui n'est pas un ObjectId Mongo valide.
+   * Les portails non rattachés à une école (ex. national « mena-national »)
+   * transmettent un identifiant logique : on renvoie 404 plutôt que de laisser
+   * Mongoose lever un CastError non géré (500).
+   */
+  private ensureValidObjectId(id: string): void {
+    if (!Types.ObjectId.isValid(id)) {
+      throw new NotFoundException('Établissement introuvable');
+    }
+  }
+
   async findById(id: string): Promise<SchoolDocument> {
+    this.ensureValidObjectId(id);
     const school = await this.schoolModel.findById(id).lean().exec();
     if (!school) throw new NotFoundException('Établissement introuvable');
     return this.enrichSchool(school);
@@ -192,6 +205,7 @@ export class SchoolsService {
   }
 
   async getPublicLoginBranding(id: string) {
+    this.ensureValidObjectId(id);
     const school = await this.schoolModel.findById(id).lean().exec();
     if (!school) throw new NotFoundException('Établissement introuvable');
     const enriched = await this.enrichSchool(school);
@@ -206,6 +220,7 @@ export class SchoolsService {
   }
 
   async getPublicManifest(id: string) {
+    this.ensureValidObjectId(id);
     const school = await this.schoolModel.findById(id).lean().exec();
     if (!school) throw new NotFoundException('Établissement introuvable');
     const enriched = await this.enrichSchool(school);
