@@ -12,6 +12,7 @@ import {
   HttpStatus,
 } from '@nestjs/common';
 import { ObservationsService } from './observations.service';
+import { CarnetService } from './carnet.service';
 import { CreateObservationDto } from './dto/create-observation.dto';
 import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
 import { RolesGuard } from '../auth/guards/roles.guard';
@@ -29,7 +30,21 @@ import type { AuthRequest } from '../auth/interfaces/auth-request.interface';
 @Controller('api/v2/carnet-numerique')
 @UseGuards(JwtAuthGuard, RolesGuard, TenantGuard)
 export class ObservationsController {
-  constructor(private readonly observations: ObservationsService) {}
+  constructor(
+    private readonly observations: ObservationsService,
+    private readonly carnet: CarnetService,
+  ) {}
+
+  /** GET /eleve/:eleveId/dossier — dossier longitudinal unifié (V2-22-02). */
+  @Get('eleve/:eleveId/dossier')
+  @Roles(Role.PARENT, Role.ENSEIGNANT, Role.DIRECTEUR, Role.ADMIN)
+  getDossier(
+    @Param('eleveId', ParseObjectIdPipe) eleveId: string,
+    @CurrentEcole() ecoleId: string,
+    @Request() req: AuthRequest,
+  ) {
+    return this.carnet.getDossier(eleveId, ecoleId, req.user);
+  }
 
   /** POST /observations — saisie par l'enseignant (non visible parent tant que non validée). */
   @Post('observations')
