@@ -68,6 +68,10 @@ export enum ActionLog {
   CREATE_INFRASTRUCTURE = 'CREATE_INFRASTRUCTURE',
   UPDATE_INFRASTRUCTURE = 'UPDATE_INFRASTRUCTURE',
   DELETE_INFRASTRUCTURE = 'DELETE_INFRASTRUCTURE',
+  // Carnet numérique — observations enseignant (V2-22)
+  CREATE_OBSERVATION   = 'CREATE_OBSERVATION',
+  VALIDATE_OBSERVATION = 'VALIDATE_OBSERVATION',
+  DELETE_OBSERVATION   = 'DELETE_OBSERVATION',
 }
 
 export enum AuditCategorie {
@@ -89,6 +93,8 @@ export const DISI_ACTIONS: ReadonlySet<ActionLog> = new Set<ActionLog>([
   ActionLog.DELETE_UTILISATEUR, ActionLog.DELETE_INSCRIPTION, ActionLog.DELETE_MESSAGE,
   ActionLog.DELETE_AGENDA, ActionLog.DELETE_PORTFOLIO, ActionLog.DELETE_COMPETENCE,
   ActionLog.DELETE_GALERIE, ActionLog.DELETE_EMPLOI_DU_TEMPS, ActionLog.DELETE_INFRASTRUCTURE,
+  // Carnet numérique — observations = données personnelles enfant
+  ActionLog.CREATE_OBSERVATION, ActionLog.VALIDATE_OBSERVATION, ActionLog.DELETE_OBSERVATION,
 ]);
 
 export function categorieOf(action: ActionLog): AuditCategorie {

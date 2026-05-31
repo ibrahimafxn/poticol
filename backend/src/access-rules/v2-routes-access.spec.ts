@@ -25,6 +25,7 @@ import { ReferentielTerritorialController } from '../referentiel-territorial/ref
 import { RgpdController } from '../rgpd/rgpd.controller';
 import { SectionsController } from '../sections/sections.controller';
 import { StatmenController } from '../statmen/statmen.controller';
+import { ObservationsController } from '../carnet-numerique/observations.controller';
 
 type ControllerClass = { prototype: Record<string, unknown> };
 
@@ -100,6 +101,27 @@ describe('V2 route access rules', () => {
       Role.DISI,
     ]);
     expectNoRoles(roles, [Role.DREN, Role.DIRECTEUR, Role.ADMIN, Role.PARENT]);
+  });
+
+  it('protège les observations du carnet numérique (V2-22) : saisie enseignant, validation/suppression direction, lecture parent', () => {
+    expect(controllerPaths(ObservationsController)).toContain('api/v2/carnet-numerique');
+    expect(guardNames(ObservationsController)).toEqual(
+      expect.arrayContaining(['JwtAuthGuard', 'RolesGuard', 'TenantGuard']),
+    );
+
+    const create = methodRoles(ObservationsController, 'create');
+    expectRoles(create, [Role.ENSEIGNANT, Role.DIRECTEUR, Role.ADMIN]);
+    expectNoRoles(create, [Role.PARENT, Role.ATSEM, Role.MINISTRE, Role.DREN]);
+
+    for (const method of ['validate', 'remove']) {
+      const roles = methodRoles(ObservationsController, method);
+      expectRoles(roles, [Role.DIRECTEUR, Role.ADMIN]);
+      expectNoRoles(roles, [Role.PARENT, Role.ENSEIGNANT, Role.ATSEM]);
+    }
+
+    const read = methodRoles(ObservationsController, 'findByEleve');
+    expectRoles(read, [Role.PARENT, Role.ENSEIGNANT, Role.DIRECTEUR, Role.ADMIN]);
+    expectNoRoles(read, [Role.MINISTRE, Role.DGPE, Role.DPS, Role.DISI, Role.DREN]);
   });
 
   it('expose la validation de schéma SIGE (V2-S1-06) sous le même verrou national', () => {
@@ -312,6 +334,7 @@ const V2_CONTROLLERS: Array<{ name: string; ctrl: ControllerClass }> = [
   { name: 'SchoolsController',                ctrl: SchoolsController },
   { name: 'SectionsController',               ctrl: SectionsController },
   { name: 'StatmenController',                ctrl: StatmenController },
+  { name: 'ObservationsController',           ctrl: ObservationsController },
 ];
 
 function isRouteMethod(ctrl: ControllerClass, methodName: string): boolean {

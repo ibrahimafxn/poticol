@@ -8,6 +8,7 @@ import { AppController } from './app.controller';
 import { AppService } from './app.service';
 import { AuthModule } from './auth/auth.module';
 import { AcquisModule } from './acquis/acquis.module';
+import { CarnetNumeriqueModule } from './carnet-numerique/carnet-numerique.module';
 import { ConsentsModule } from './consentements/consentements.module';
 import { CryptoModule } from './crypto/crypto.module';
 import { ElevesModule } from './eleves/eleves.module';
@@ -99,6 +100,7 @@ import { ScheduleModule } from '@nestjs/schedule';
     ]),
     AuthModule,
     AcquisModule,
+    CarnetNumeriqueModule,
     ConsentsModule,
     CryptoModule,
     ElevesModule,
