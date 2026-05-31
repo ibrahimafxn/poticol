@@ -35,6 +35,16 @@ export class ConnecteurSigeController {
     return this.service.getSchema();
   }
 
+  /**
+   * GET /schema/validate — compare le schéma courant au schéma de référence
+   * cible et renvoie les écarts (V2-S1-06). Tant que le statut reste un
+   * document de travail, aucun export de production ne doit être livré.
+   */
+  @Get('schema/validate')
+  validateSchema() {
+    return this.service.validateSchema();
+  }
+
   /** GET /delta?since=2026-05-01T00:00:00Z — synchronisation incrémentale pilote. */
   @Get('delta')
   delta(@Query('since') since?: string) {

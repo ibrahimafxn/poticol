@@ -97,6 +97,77 @@ export class ConnecteurSigeService {
     };
   }
 
+  /**
+   * Schéma de référence cible attendu par le SIGE/DSPS. Tant que la
+   * convention d'interopérabilité officielle n'est pas signée, cette
+   * référence est une hypothèse de travail (V2-S1-06). Lorsqu'un format
+   * officiel sera communiqué par la DISI/DPS, il suffira de remplacer ce
+   * bloc — `validateSchema()` détectera alors les écarts à corriger.
+   */
+  static readonly REFERENCE_SCHEMA = {
+    objets: {
+      etablissement: [
+        'CODE_ETAB', 'NOM_ETAB', 'VILLE', 'REGION_DRENA', 'CODE_IEPP',
+        'TYPE_GESTION', 'TYPE_ETAB', 'STATUT',
+      ],
+      indicateurs: [
+        'NB_ELEVES_TOTAL', 'NB_ELEVES_G', 'NB_ELEVES_F', 'TAUX_FILLES_PCT',
+        'NB_ENSEIGNANTS', 'RATIO_E_M', 'MOYENNE_GENERALE', 'TAUX_RECOUVREMENT_PCT',
+      ],
+      synchronisation: ['etablissements', 'classes', 'effectifsAgreges'],
+    },
+  } as const;
+
+  /**
+   * Compare le schéma courant au schéma de référence cible et renvoie les
+   * écarts (champs manquants / champs en trop) par objet. Aucun export de
+   * production n'est autorisé tant que `statut` reste un document de travail.
+   */
+  validateSchema() {
+    const courant = this.getSchema();
+    const ref = ConnecteurSigeService.REFERENCE_SCHEMA.objets;
+    const objets = courant.objets as Record<string, readonly string[]>;
+
+    const ecartsDetectes: Array<{
+      objet: string;
+      champsManquants: string[];
+      champsEnTrop: string[];
+    }> = [];
+
+    const objetsKnown = new Set([...Object.keys(ref), ...Object.keys(objets)]);
+    for (const objet of objetsKnown) {
+      const attendus = new Set<string>((ref as Record<string, readonly string[]>)[objet] ?? []);
+      const presents = new Set<string>(objets[objet] ?? []);
+      const champsManquants = [...attendus].filter((champ) => !presents.has(champ));
+      const champsEnTrop = [...presents].filter((champ) => !attendus.has(champ));
+      if (champsManquants.length > 0 || champsEnTrop.length > 0) {
+        ecartsDetectes.push({ objet, champsManquants, champsEnTrop });
+      }
+    }
+
+    const recommandations: string[] = [];
+    if (courant.statut !== 'valide_DISI_DPS') {
+      recommandations.push(
+        'Schéma en document de travail : aucun export de production ne doit être livré au SIGE tant que la convention DISI/DPS n\'est pas signée.',
+      );
+    }
+    if (ecartsDetectes.length > 0) {
+      recommandations.push(
+        'Aligner les champs divergents sur le schéma de référence avant toute remontée officielle.',
+      );
+    }
+
+    return {
+      schemaVersion: 'SIGE-MENA-CI v1',
+      statut: courant.statut,
+      conforme: ecartsDetectes.length === 0,
+      ecartsDetectes,
+      recommandations,
+      validatedAt: new Date().toISOString(),
+      format: 'DONISO-SIGE-SCHEMA-VALIDATION-v1',
+    };
+  }
+
   async getDelta(since = new Date(0)) {
     const schoolFilter = { updatedAt: { $gte: since } };
     const schools = await this.schoolModel

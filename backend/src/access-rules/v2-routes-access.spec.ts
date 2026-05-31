@@ -102,6 +102,15 @@ describe('V2 route access rules', () => {
     expectNoRoles(roles, [Role.DREN, Role.DIRECTEUR, Role.ADMIN, Role.PARENT]);
   });
 
+  it('expose la validation de schéma SIGE (V2-S1-06) sous le même verrou national', () => {
+    expect(typeof ConnecteurSigeController.prototype.validateSchema).toBe('function');
+    // @Roles est posé au niveau classe — la validation hérite du même verrou
+    // que les exports : SUPER_ADMIN + tutelle nationale, jamais DREN/école.
+    const roles = classRoles(ConnecteurSigeController);
+    expectRoles(roles, [Role.SUPER_ADMIN, Role.SUPERVISEUR_MENA, Role.MINISTRE, Role.DGPE, Role.DPS, Role.DISI]);
+    expectNoRoles(roles, [Role.DREN, Role.DIRECTEUR, Role.ADMIN, Role.PARENT, Role.ENSEIGNANT]);
+  });
+
   it('réserve l’export audit DISI aux rôles ministériels autorisés', () => {
     expect(controllerPaths(LogsController)).toContain('api/v2/logs');
     expect(guardNames(LogsController)).toEqual(expect.arrayContaining(['JwtAuthGuard', 'RolesGuard']));
