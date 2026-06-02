@@ -39,6 +39,8 @@
 }
 
 .j-body {
+  width: 100%;
+  min-width: 0;
   padding: 1rem 0 calc(2rem + env(safe-area-inset-bottom));
 }
 
@@ -280,6 +282,7 @@
 }
 
 .j-item {
+  min-width: 0;
   display: flex;
   gap: .75rem;
   position: relative;
@@ -307,6 +310,7 @@
   }
 
   &__card {
+    min-width: 0;
     flex: 1;
     background: #fff;
     border-radius: 16px;
@@ -578,6 +582,38 @@
 
   &:hover { background: rgba(255,255,255,.25); }
   &:active { transform: scale(.88); }
+}
+
+@media (max-width: 420px) {
+  .j-body {
+    padding-inline: .7rem;
+  }
+
+  .j-filters {
+    padding: .75rem;
+  }
+
+  .j-item {
+    gap: .55rem;
+  }
+
+  .j-item__icon-col {
+    width: 32px;
+  }
+
+  .j-item__icon {
+    width: 32px;
+    height: 32px;
+    font-size: .9rem;
+  }
+
+  .j-timeline::before {
+    left: 15px;
+  }
+
+  .j-item__card-inner {
+    padding: .75rem;
+  }
 }
 
 /* ─ Tablette/desktop ≥ 680 px ─ */

@@ -123,7 +123,34 @@
           <input type="text" formControlName="telephone" placeholder="+225 27 00 00 00 00" />
           @if (err('telephone'); as e) { <small class="err">{{ e }}</small> }
         </label>
+
+        <label class="field">
+          <span>Latitude GPS</span>
+          <input type="number" formControlName="latitude" min="-90" max="90" step="0.000001" placeholder="Ex : 5.348404" />
+          @if (err('latitude'); as e) { <small class="err">{{ e }}</small> }
+        </label>
+
+        <label class="field">
+          <span>Longitude GPS</span>
+          <input type="number" formControlName="longitude" min="-180" max="180" step="0.000001" placeholder="Ex : -4.017107" />
+          @if (err('longitude'); as e) { <small class="err">{{ e }}</small> }
+        </label>
       </div>
+      <div class="geo-actions">
+        <button type="button"
+                class="btn-geo"
+                (click)="utiliserPositionActuelle()"
+                [disabled]="geoLocating() || saving()">
+          {{ geoLocating() ? 'Recherche GPS…' : 'Utiliser ma position actuelle' }}
+        </button>
+        <p class="hint">
+          Capturez la position sur place ou saisissez les coordonnées. La
+          supervision devra valider le point avant son exploitation officielle.
+        </p>
+      </div>
+      @if (geoMessage()) {
+        <p class="geo-message">{{ geoMessage() }}</p>
+      }
     </fieldset>
 
     <!-- Section 4 — Administrateur -->

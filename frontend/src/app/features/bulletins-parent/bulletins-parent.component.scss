@@ -61,6 +61,7 @@
 .blp-score {
   display: flex;
   align-items: baseline;
+  flex-wrap: wrap;
   gap: .55rem;
 }
 
@@ -106,5 +107,17 @@
   .blp-grid {
     grid-template-columns: repeat(2, 1fr);
     margin: 0 1rem;
+  }
+}
+
+@media (max-width: 420px) {
+  .blp-periode-wrap,
+  .blp-grid {
+    margin-inline: 0;
+    padding-inline: 0;
+  }
+
+  .blp-actions {
+    grid-template-columns: 1fr;
   }
 }

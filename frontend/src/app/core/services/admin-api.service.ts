@@ -105,6 +105,8 @@ export interface CreateSchoolPayload {
   adminEmail: string;
   telephone?: string;
   adresse?: string;
+  latitude?: number;
+  longitude?: number;
   typeGestion?: 'prive_laic' | 'prive_catholique' | 'prive_protestant' | 'prive_musulman' | 'public' | 'communautaire';
   numeroAgrement?: string;
   codeIepp?: string;

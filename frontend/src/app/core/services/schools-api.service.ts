@@ -1,6 +1,10 @@
 import { Injectable, inject } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
+import { Observable, of } from 'rxjs';
 import { environment } from '../../../environments/environment';
+
+/** Un identifiant d'établissement valide est un ObjectId Mongo (24 hex). */
+const OBJECT_ID_RE = /^[0-9a-fA-F]{24}$/;
 
 export type TypeEtablissement =
   | 'prescolaire'
@@ -12,6 +16,7 @@ export type TypeEtablissement =
   | 'mixte';
 
 export type StatutEcole = 'trial' | 'active' | 'suspended';
+export type StatutGeolocalisation = 'non_renseignee' | 'a_verifier' | 'a_valider' | 'validee';
 
 export interface SchoolProfile {
   _id: string;
@@ -24,6 +29,10 @@ export interface SchoolProfile {
   devise: string;
   telephone: string | null;
   adresse: string | null;
+  latitude?: number | null;
+  longitude?: number | null;
+  statutGeolocalisation?: StatutGeolocalisation;
+  sourceGeolocalisation?: string | null;
   typeGestion?: string;
   numeroAgrement?: string | null;
   codeIepp?: string | null;
@@ -60,6 +69,10 @@ export interface UpdateMonEcoleDto {
   ville?: string;
   telephone?: string;
   adresse?: string;
+  latitude?: number;
+  longitude?: number;
+  statutGeolocalisation?: StatutGeolocalisation;
+  sourceGeolocalisation?: string;
   typeEtablissement?: TypeEtablissement;
   typeGestion?: string;
   numeroAgrement?: string;
@@ -90,8 +103,13 @@ export class SchoolsApiService {
     return this.http.patch<SchoolProfile>(`${this.base}/${id}`, dto);
   }
 
-  getPublicLoginBranding(schoolId: string) {
-    return this.http.get<SchoolLoginBranding>(`${this.base}/public/${schoolId}/login-branding`);
+  getPublicLoginBranding(schoolId: string): Observable<SchoolLoginBranding | null> {
+    // Les portails non rattachés à une école (ex. national « mena-national »)
+    // n'ont pas de branding : on évite un aller-retour HTTP voué à un 404.
+    if (!OBJECT_ID_RE.test(schoolId)) {
+      return of(null);
+    }
+    return this.http.get<SchoolLoginBranding | null>(`${this.base}/public/${schoolId}/login-branding`);
   }
 
   searchPublicDirectory(query: string) {

@@ -117,6 +117,28 @@ export interface CartographieEcoles {
   totaux: { ecoles: number; geolocalisees: number; alertes: number };
 }
 
+// ── Fond cartographique administratif embarqué ─────────────────────────────
+export type GeoJsonPosition = [number, number];
+
+export type AdministrativeGeometry =
+  | { type: 'Polygon'; coordinates: GeoJsonPosition[][] }
+  | { type: 'MultiPolygon'; coordinates: GeoJsonPosition[][][] };
+
+export interface AdministrativeRegionFeature {
+  type: 'Feature';
+  properties: {
+    shapeName: string;
+    shapeID: string;
+    shapeType: 'ADM2';
+  };
+  geometry: AdministrativeGeometry;
+}
+
+export interface AdministrativeRegionsGeoJson {
+  type: 'FeatureCollection';
+  features: AdministrativeRegionFeature[];
+}
+
 // ── Inclusion & vulnérabilité ───────────────────────────────────────────────
 export interface InclusionNationale {
   totalEleves: number;
@@ -170,6 +192,10 @@ export class PilotageNationalApiService {
     let params = new HttpParams();
     if (regionDrena) params = params.set('regionDrena', regionDrena);
     return this.http.get<CartographieEcoles>(`${this.base}/cartographie/ecoles`, { params });
+  }
+
+  getCarteAdministrative() {
+    return this.http.get<AdministrativeRegionsGeoJson>('assets/data/cote-ivoire-regions-adm2.geojson');
   }
 
   getInclusion() {

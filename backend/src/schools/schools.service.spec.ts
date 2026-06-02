@@ -362,6 +362,49 @@ describe('SchoolsService', () => {
       expect($set.typeEtablissement).toBe('lycee');
       expect($set.regionDrena).toBe('Bouaké');
     });
+
+    it('soumet la position du directeur à validation même si le DTO demande validée', async () => {
+      schoolModel.findByIdAndUpdate.mockReturnValue({
+        lean: jest.fn().mockReturnValue({ exec: jest.fn().mockResolvedValue(mockSchoolDoc()) }),
+      });
+
+      await service.updateMonEcole('school-id-1', {
+        latitude: 5.348404,
+        longitude: -4.017107,
+        statutGeolocalisation: 'validee',
+        sourceGeolocalisation: 'gps_navigateur',
+      });
+
+      const $set = (schoolModel.findByIdAndUpdate.mock.calls[0][1] as { $set: Record<string, unknown> }).$set;
+      expect($set).toMatchObject({
+        latitude: 5.348404,
+        longitude: -4.017107,
+        statutGeolocalisation: 'a_valider',
+        sourceGeolocalisation: 'gps_navigateur',
+      });
+    });
+
+    it('rejette une latitude sans longitude', async () => {
+      await expect(service.updateMonEcole('school-id-1', {
+        latitude: 5.348404,
+      })).rejects.toThrow(BadRequestException);
+    });
+
+    it('autorise le SUPER_ADMIN à valider une position', async () => {
+      schoolModel.findByIdAndUpdate.mockReturnValue({
+        lean: jest.fn().mockReturnValue({ exec: jest.fn().mockResolvedValue(mockSchoolDoc()) }),
+      });
+
+      await service.updateById('school-id-1', {
+        latitude: 5.348404,
+        longitude: -4.017107,
+        statutGeolocalisation: 'validee',
+        sourceGeolocalisation: 'releve_terrain',
+      });
+
+      const $set = (schoolModel.findByIdAndUpdate.mock.calls[0][1] as { $set: Record<string, unknown> }).$set;
+      expect($set.statutGeolocalisation).toBe('validee');
+    });
   });
 
   // ── create() ─────────────────────────────────────────────────────────────
@@ -386,6 +429,29 @@ describe('SchoolsService', () => {
         expect.objectContaining({
           typeEtablissement: 'college',
           typeGestion: 'public',
+        }),
+      );
+    });
+
+    it('soumet les coordonnées initiales à validation', async () => {
+      schoolModel.findOne.mockResolvedValue(null);
+      schoolModel.create.mockResolvedValue(mockSchoolDoc());
+
+      await service.create({
+        nom: 'École Pilote',
+        ville: 'Abidjan',
+        typeEtablissement: 'primaire',
+        adminEmail: 'admin.geo@pilote.ci',
+        latitude: 5.348404,
+        longitude: -4.017107,
+      });
+
+      expect(schoolModel.create).toHaveBeenCalledWith(
+        expect.objectContaining({
+          latitude: 5.348404,
+          longitude: -4.017107,
+          statutGeolocalisation: 'a_valider',
+          sourceGeolocalisation: 'saisie_enrolement',
         }),
       );
     });

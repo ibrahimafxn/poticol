@@ -31,6 +31,7 @@ describe('PilotageNationalService', () => {
       const svc = new PilotageNationalService(
         schoolModel as never, makeModel() as never, makeModel() as never,
         makeModel() as never, makeModel() as never, makeModel() as never, makeModel() as never,
+        makeModel() as never,
       );
       const out = await svc.getCouverture();
       expect(out.totalEcoles).toBe(42);
@@ -58,6 +59,7 @@ describe('PilotageNationalService', () => {
       const svc = new PilotageNationalService(
         makeModel() as never, eleveModel as never, makeModel() as never,
         userModel as never, makeModel() as never, makeModel() as never, makeModel() as never,
+        makeModel() as never,
       );
       const out = await svc.getDemographie();
       expect(out.totalEleves).toBe(180);
@@ -80,6 +82,7 @@ describe('PilotageNationalService', () => {
       const svc = new PilotageNationalService(
         makeModel() as never, eleveModel as never, makeModel() as never,
         userModel as never, makeModel() as never, makeModel() as never, makeModel() as never,
+        makeModel() as never,
       );
       const out = await svc.getDemographie();
       expect(out.ratioGlobal).toBeNull();
@@ -110,6 +113,7 @@ describe('PilotageNationalService', () => {
       const svc = new PilotageNationalService(
         schoolModel as never, makeModel() as never, makeModel() as never,
         makeModel() as never, evalModel as never, makeModel() as never, makeModel() as never,
+        makeModel() as never,
       );
       const out = await svc.getResultats('2025-2026');
       expect(out.anneeScol).toBe('2025-2026');
@@ -142,6 +146,7 @@ describe('PilotageNationalService', () => {
       const svc = new PilotageNationalService(
         makeModel() as never, makeModel() as never, makeModel() as never,
         makeModel() as never, makeModel() as never, fraisModel as never, paiementModel as never,
+        makeModel() as never,
       );
       const out = await svc.getFinancier('2025-2026');
       expect(out.totalDu).toBe(10_000_000);
@@ -149,12 +154,28 @@ describe('PilotageNationalService', () => {
       expect(out.tauxRecouvrement).toBe(62);
       expect(out.parMode[0].mode).toBe('ESPECES');
       expect(out.volumeMobileMoney[1]).toEqual({ mois: '2026-05', total: 1_200_000, nbTransactions: 18 });
+      expect(paiementModel.aggregate).toHaveBeenNthCalledWith(1, expect.arrayContaining([
+        expect.objectContaining({
+          $lookup: expect.objectContaining({
+            from: 'frais',
+            localField: 'fraisId',
+            foreignField: '_id',
+          }),
+        }),
+        { $unwind: '$frais' },
+        { $match: { 'frais.anneeScol': '2025-2026' } },
+      ]));
+      expect(paiementModel.aggregate).toHaveBeenNthCalledWith(2, expect.arrayContaining([
+        { $match: expect.objectContaining({ modePaiement: 'MOBILE_MONEY' }) },
+        { $match: { 'frais.anneeScol': '2025-2026' } },
+      ]));
     });
 
     it('tauxRecouvrement = 0 si aucun frais', async () => {
       const svc = new PilotageNationalService(
         makeModel() as never, makeModel() as never, makeModel() as never,
         makeModel() as never, makeModel() as never, makeModel() as never, makeModel() as never,
+        makeModel() as never,
       );
       const out = await svc.getFinancier('2025-2026');
       expect(out.tauxRecouvrement).toBe(0);
@@ -184,6 +205,7 @@ describe('PilotageNationalService', () => {
       const svc = new PilotageNationalService(
         schoolModel as never, eleveModel as never, makeModel() as never,
         userModel as never, evalModel as never, fraisModel as never, makeModel() as never,
+        makeModel() as never,
       );
 
       const out = await svc.getCarteScolaire('2025-2026');
@@ -206,6 +228,90 @@ describe('PilotageNationalService', () => {
             localField: 'ecoleObjectId',
             foreignField: '_id',
           }),
+        }),
+      ]));
+      expect(eleveModel.aggregate).toHaveBeenCalledWith(expect.arrayContaining([
+        expect.objectContaining({
+          $addFields: expect.objectContaining({
+            ecoleObjectId: expect.objectContaining({
+              $convert: expect.objectContaining({
+                input: '$ecoleId',
+                to: 'objectId',
+              }),
+            }),
+          }),
+        }),
+        expect.objectContaining({
+          $lookup: expect.objectContaining({
+            localField: 'ecoleObjectId',
+            foreignField: '_id',
+          }),
+        }),
+      ]));
+    });
+  });
+
+  describe('getCartographieEcoles', () => {
+    it('compte les élèves même si ecoleId est stocké historiquement en chaîne', async () => {
+      const schoolModel = makeModel({
+        find: jest.fn().mockReturnValue({
+          select: jest.fn().mockReturnThis(),
+          lean:   jest.fn().mockReturnThis(),
+          exec:   jest.fn().mockResolvedValue([{
+            _id: ecoleId1,
+            nom: 'La Coccinelle Montessori',
+            ville: 'Abidjan',
+            regionDrena: 'Abidjan 1',
+            codeIepp: 'IEPP-ABJ-01',
+            typeEtablissement: 'maternelle_primaire',
+            statut: 'active',
+            latitude: 5.341125,
+            longitude: -4.022008,
+            statutGeolocalisation: 'a_verifier',
+            sourceGeolocalisation: 'demo_estimee_ville',
+          }]),
+        }),
+      });
+      const eleveModel = makeModel({
+        aggregate: jest.fn().mockResolvedValue([{ _id: ecoleId1.toString(), count: 183 }]),
+      });
+      const userModel = makeModel({
+        aggregate: jest.fn().mockResolvedValue([{ _id: ecoleId1.toString(), count: 12 }]),
+      });
+      const facilityModel = makeModel({
+        aggregate: jest.fn().mockResolvedValue([{
+          _id: ecoleId1,
+          total: 26,
+          degrade: 0,
+          urgents: 0,
+          capaciteClasses: 280,
+        }]),
+      });
+      const svc = new PilotageNationalService(
+        schoolModel as never, eleveModel as never, makeModel() as never,
+        userModel as never, makeModel() as never, makeModel() as never, makeModel() as never,
+        facilityModel as never,
+      );
+
+      const out = await svc.getCartographieEcoles();
+
+      expect(out.ecoles[0].indicateurs).toMatchObject({
+        nbEleves: 183,
+        nbEnseignants: 12,
+        ratioElevesEnseignant: 15.3,
+      });
+      expect(eleveModel.aggregate).toHaveBeenCalledWith(expect.arrayContaining([
+        expect.objectContaining({
+          $match: {
+            ecoleId: { $in: [ecoleId1, ecoleId1.toString()] },
+            actif: true,
+          },
+        }),
+        expect.objectContaining({
+          $group: {
+            _id: { $toString: '$ecoleId' },
+            count: { $sum: 1 },
+          },
         }),
       ]));
     });

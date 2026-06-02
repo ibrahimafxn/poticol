@@ -46,6 +46,7 @@
 .pay-row {
   align-items: center;
   gap: .65rem;
+  min-width: 0;
 
   &.is-selected { background: rgba(0,122,255,.05); }
 }
@@ -74,4 +75,23 @@
   font-size: .72rem;
   color: var(--ios-tertiary);
   margin-top: .15rem;
+  overflow-wrap: anywhere;
+}
+
+@media (max-width: 420px) {
+  .pay-row {
+    flex-wrap: wrap;
+  }
+
+  .pay-row .np-badge {
+    margin-left: calc(22px + .65rem);
+  }
+
+  .pay-total {
+    flex-wrap: nowrap;
+  }
+
+  .pay-total .pay-total__value {
+    margin-left: 0;
+  }
 }

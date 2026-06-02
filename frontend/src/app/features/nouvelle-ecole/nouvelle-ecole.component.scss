@@ -127,6 +127,36 @@ fieldset {
   line-height: 1.4;
 }
 
+.geo-actions {
+  display: flex;
+  align-items: center;
+  gap: .8rem;
+  margin-top: 1rem;
+
+  .hint { margin: 0; }
+}
+
+.btn-geo {
+  flex: none;
+  min-height: 44px;
+  padding: .65rem 1rem;
+  border: 1px solid #93c5fd;
+  border-radius: 8px;
+  background: #eff6ff;
+  color: #0d47a1;
+  cursor: pointer;
+  font-weight: 700;
+
+  &:disabled { opacity: .55; cursor: progress; }
+}
+
+.geo-message {
+  margin: .65rem 0 0;
+  color: #1b5e20;
+  font-size: .85rem;
+  font-weight: 600;
+}
+
 .toggle-row {
   display: flex;
   align-items: center;
@@ -171,5 +201,18 @@ fieldset {
     background: #1b5e20;
     color: #fff;
     &:hover:not(:disabled) { background: #154718; }
+  }
+}
+
+@media (max-width: 640px) {
+  .page.nouvelle-ecole { padding: 1rem; }
+  .form-card { padding: 1rem; }
+  fieldset { padding: .85rem; }
+  .geo-actions { align-items: stretch; flex-direction: column; }
+  .btn-geo { width: 100%; }
+  .actions {
+    flex-direction: column-reverse;
+
+    button { width: 100%; min-height: 44px; }
   }
 }

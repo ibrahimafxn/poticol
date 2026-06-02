@@ -105,6 +105,13 @@ export class PilotageNationalComponent implements OnInit {
 
   ngOnInit(): void { this.charger(); }
 
+  scrollToSection(sectionId: string): void {
+    document.getElementById(sectionId)?.scrollIntoView({
+      behavior: 'smooth',
+      block: 'start',
+    });
+  }
+
   charger(): void {
     this.loading.set(true);
     this.error.set(null);

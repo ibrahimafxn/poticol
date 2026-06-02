@@ -86,6 +86,21 @@ const TYPES_ETAB = [
   { type: 'maternelle', poids: 1 },
 ];
 
+const DRENA_COORDS: Record<string, { lat: number; lng: number }> = {
+  'Abidjan 1':    { lat: 5.32, lng: -4.01 },
+  'Abidjan 2':    { lat: 5.34, lng: -4.09 },
+  'Abidjan 3':    { lat: 5.36, lng: -3.98 },
+  'Abidjan 4':    { lat: 5.29, lng: -3.96 },
+  'Bouaké':       { lat: 7.69, lng: -5.03 },
+  'Korhogo':      { lat: 9.46, lng: -5.63 },
+  'San-Pédro':    { lat: 4.75, lng: -6.64 },
+  'Yamoussoukro': { lat: 6.82, lng: -5.28 },
+  'Daloa':        { lat: 6.88, lng: -6.45 },
+  'Gagnoa':       { lat: 6.13, lng: -5.95 },
+  'Man':          { lat: 7.41, lng: -7.55 },
+  'Bondoukou':    { lat: 8.04, lng: -2.80 },
+};
+
 // ═════════════════════════════════════════════════════════════════════════════
 //  Schemas mongoose (lite, alignés sur la prod)
 // ═════════════════════════════════════════════════════════════════════════════
@@ -96,6 +111,8 @@ const SchoolSchema = new mongoose.Schema({
   statut: { type: String, default: 'active' },
   trialEndsAt: Date, devise: { type: String, default: 'XOF' },
   telephone: String, adresse: String,
+  latitude: Number, longitude: Number,
+  statutGeolocalisation: String, sourceGeolocalisation: String,
   typeGestion: String, numeroAgrement: String, codeIepp: String, regionDrena: String,
   adminCompteActif: { type: Boolean, default: true },
 }, { timestamps: true, collection: 'schools' });
@@ -239,6 +256,21 @@ function gaussian(mean: number, std: number): number {
 }
 function clamp(n: number, min: number, max: number): number {
   return Math.max(min, Math.min(max, n));
+}
+
+function geolocalisationPour(region: string): {
+  latitude: number;
+  longitude: number;
+  statutGeolocalisation: string;
+  sourceGeolocalisation: string;
+} {
+  const centre = DRENA_COORDS[region];
+  return {
+    latitude: Number((centre.lat + (Math.random() - 0.5) * 0.12).toFixed(6)),
+    longitude: Number((centre.lng + (Math.random() - 0.5) * 0.12).toFixed(6)),
+    statutGeolocalisation: 'validee',
+    sourceGeolocalisation: 'seed_demo_mena',
+  };
 }
 
 function niveauxPourType(type: string): string[] {
@@ -479,6 +511,7 @@ async function seed(): Promise<void> {
         devise: 'XOF',
         telephone: `+225 ${range(1, 9)}${range(10, 99)} ${range(100, 999)} ${range(100, 999)}`,
         adresse: `Quartier ${pick(['Centre','Plateau','Belleville','Yopougon-Selmer','Akéikoi'])}, ${ville}`,
+        ...geolocalisationPour(drena.region),
         typeGestion: pick(['prive_laic', 'prive_catholique', 'prive_protestant', 'prive_musulman', 'public']),
         numeroAgrement: `AG-${range(2010, 2024)}-${String(range(1, 9999)).padStart(4, '0')}`,
         codeIepp, regionDrena: drena.region,

@@ -9,6 +9,7 @@ import {
   UpdateMonEcoleDto,
 } from '../../core/services/schools-api.service';
 import { AuthService } from '../../core/auth/auth.service';
+import { getBrowserCoordinates } from '../../shared/utils/browser-geolocation';
 
 const TYPES: Array<{ value: TypeEtablissement; label: string }> = [
   { value: 'prescolaire', label: 'Préscolaire' },
@@ -55,6 +56,8 @@ export class ParametresEcoleComponent implements OnInit {
   saving  = signal(false);
   logoUploading = signal(false);
   visualUploading = signal(false);
+  geoLocating = signal(false);
+  geoMessage = signal<string | null>(null);
   error   = signal<string | null>(null);
   success = signal<string | null>(null);
 
@@ -73,6 +76,10 @@ export class ParametresEcoleComponent implements OnInit {
             ville:             data.ville,
             telephone:         data.telephone ?? '',
             adresse:           data.adresse ?? '',
+            latitude:          data.latitude ?? undefined,
+            longitude:         data.longitude ?? undefined,
+            statutGeolocalisation: data.statutGeolocalisation ?? 'non_renseignee',
+            sourceGeolocalisation: data.sourceGeolocalisation ?? undefined,
             typeEtablissement: data.typeEtablissement ?? DEFAULT_TYPE_ETABLISSEMENT,
             typeGestion:       data.typeGestion ?? DEFAULT_TYPE_GESTION,
             numeroAgrement:    data.numeroAgrement ?? '',
@@ -86,6 +93,40 @@ export class ParametresEcoleComponent implements OnInit {
 
   setField<K extends keyof UpdateMonEcoleDto>(key: K, value: UpdateMonEcoleDto[K]): void {
     this.form.update((f) => ({ ...f, [key]: value }));
+  }
+
+  coordinateValue(value: string): number | undefined {
+    const parsed = Number(value);
+    return value.trim() === '' || Number.isNaN(parsed) ? undefined : parsed;
+  }
+
+  async localiserEcole(): Promise<void> {
+    this.geoLocating.set(true);
+    this.geoMessage.set(null);
+    this.error.set(null);
+    try {
+      const position = await getBrowserCoordinates();
+      this.form.update((form) => ({
+        ...form,
+        latitude: position.latitude,
+        longitude: position.longitude,
+        statutGeolocalisation: 'a_valider',
+        sourceGeolocalisation: 'gps_navigateur',
+      }));
+      this.geoMessage.set(`Position détectée à ${position.accuracy} m près. Enregistrez pour la transmettre.`);
+    } catch (error) {
+      this.error.set(error instanceof Error ? error.message : 'Impossible de récupérer la position GPS.');
+    } finally {
+      this.geoLocating.set(false);
+    }
+  }
+
+  geolocationLabel(): string {
+    const status = this.form().statutGeolocalisation ?? this.ecole()?.statutGeolocalisation;
+    return status === 'validee' ? 'Validée'
+      : status === 'a_valider' ? 'À valider'
+      : status === 'a_verifier' ? 'À vérifier'
+      : 'Non renseignée';
   }
 
   sauvegarder(): void {
@@ -102,7 +143,17 @@ export class ParametresEcoleComponent implements OnInit {
     this.saving.set(true);
     this.error.set(null);
     this.success.set(null);
-    this.api.updateMonEcole(this.cleanForm(data))
+    const payload = this.cleanForm(data);
+    const current = this.ecole();
+    if (current
+      && payload.latitude === (current.latitude ?? undefined)
+      && payload.longitude === (current.longitude ?? undefined)) {
+      delete payload.latitude;
+      delete payload.longitude;
+      delete payload.statutGeolocalisation;
+      delete payload.sourceGeolocalisation;
+    }
+    this.api.updateMonEcole(payload)
       .pipe(finalize(() => this.saving.set(false)))
       .subscribe({
         next: (updated) => {

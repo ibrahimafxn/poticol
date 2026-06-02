@@ -75,8 +75,12 @@
  * ─────────────────────────────────────────────── */
 .np-page {
   min-height: auto;
+  width: 100%;
+  max-width: 100%;
+  min-width: 0;
   background: var(--color-surface);
   color: var(--color-text);
+  padding: 0;
   padding-bottom: calc(1.5rem + env(safe-area-inset-bottom));
   border: 1px solid var(--color-border);
   border-radius: var(--radius-lg);
@@ -90,6 +94,7 @@
   padding: 1.25rem 1.25rem 1rem;
   display: grid;
   gap: 1rem;
+  min-width: 0;
 }
 
 /* ─────────────────────────────────────────────
@@ -235,6 +240,8 @@
 .np-section {
   display: block;
   margin: 0 0 1.35rem;
+  min-width: 0;
+  max-width: 100%;
   background: var(--color-surface-alt);
   border: 1px solid var(--color-border);
   border-radius: var(--radius);
@@ -261,6 +268,8 @@
   background: var(--ios-surface);
   border-radius: var(--ios-radius-md);
   margin: 0 .85rem;
+  min-width: 0;
+  max-width: 100%;
   overflow: hidden;
   list-style: none;
   padding: 0;
@@ -426,6 +435,8 @@
   background: var(--ios-surface);
   border-radius: var(--ios-radius-lg);
   padding: 1rem;
+  min-width: 0;
+  max-width: 100%;
   box-shadow: var(--ios-shadow-card);
 }
 
@@ -693,6 +704,63 @@
   }
 
   textarea { text-align: left; min-height: 5rem; resize: vertical; }
+}
+
+@media (max-width: 768px) {
+  .np-appbar__row {
+    grid-template-columns: minmax(44px, 1fr) minmax(0, auto) minmax(44px, 1fr);
+    padding-inline: .75rem;
+  }
+
+  .np-large-title {
+    padding: 1rem;
+  }
+
+  .np-section {
+    padding: .85rem;
+  }
+
+  .np-list,
+  .np-card--inset {
+    margin-inline: 0;
+  }
+}
+
+@media (max-width: 420px) {
+  button.np-appbar__back {
+    width: var(--ios-tap);
+    padding-inline: 0;
+    font-size: 0;
+  }
+
+  button.np-appbar__back::before {
+    font-size: 1.45rem;
+  }
+
+  .np-appbar__action {
+    max-width: 5.5rem;
+    padding-inline: .55rem;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .np-field {
+    align-items: stretch;
+    flex-direction: column;
+    gap: .35rem;
+  }
+
+  .np-field__label {
+    min-width: 0;
+  }
+
+  .np-field input,
+  .np-field textarea,
+  .np-field select {
+    width: 100%;
+    text-align: left;
+  }
 }
 
 /* ─────────────────────────────────────────────

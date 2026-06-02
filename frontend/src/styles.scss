@@ -844,6 +844,11 @@ button, .btn, .btn-primary, .btn-secondary, .btn-danger, .btn-sm {
   margin-bottom: 1.75rem;
 }
 
+.page-container.np-page {
+  padding: 0;
+  padding-bottom: calc(1.5rem + env(safe-area-inset-bottom));
+}
+
 .page-header {
   display: flex;
   flex-wrap: wrap;
@@ -7788,15 +7793,19 @@ html.dark .blog-album-card { background: var(--color-surface); }
 /* Mobile */
 @media (max-width: 600px) {
   .parent-hero {
-    margin: 0.75rem 0.75rem 0;
+    margin: 0 0 1rem;
     min-height: 140px;
     .hero-title  { font-size: 1.1rem; }
-    .hero-card   { padding: 0.65rem 1.2rem; }
+    .hero-card   {
+      width: 100%;
+      max-width: 100%;
+      padding: 0.65rem 0.85rem;
+    }
     .hero-sun    { font-size: 1.8rem; }
     .cloud-1     { width: 100px; }
     .cloud-2     { width: 75px; }
     .cloud-3     { width: 55px; }
-    .hero-content { padding-bottom: 3.5rem; }
+    .hero-content { padding: 1rem .75rem 3.5rem; }
   }
 }
 
@@ -8529,6 +8538,10 @@ html[dir="rtl"] {
 }
 
 @media (max-width: 768px) {
+  .page-container.np-page {
+    padding-inline: 0;
+  }
+
   .page-container,
   .portfolio-page,
   .agenda,

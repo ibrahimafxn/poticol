@@ -8,6 +8,7 @@ import {
   DrenaAvecIepps,
   ReferentielTerritorialApiService,
 } from '../../core/services/referentiel-territorial-api.service';
+import { getBrowserCoordinates } from '../../shared/utils/browser-geolocation';
 
 /**
  * Formulaire concepteur (SUPER_ADMIN) pour enrôler une école avec tous les
@@ -28,6 +29,8 @@ export class NouvelleEcoleComponent implements OnInit {
   private fb           = inject(FormBuilder);
 
   saving  = signal(false);
+  geoLocating = signal(false);
+  geoMessage = signal<string | null>(null);
   error   = signal<string | null>(null);
   success = signal<string | null>(null);
 
@@ -61,6 +64,8 @@ export class NouvelleEcoleComponent implements OnInit {
     // Coordonnées
     telephone: ['', [Validators.pattern(/^[+0-9 .()-]{6,20}$/)]],
     adresse:   ['', [Validators.maxLength(255)]],
+    latitude:  this.fb.control<number | null>(null, [Validators.min(-90), Validators.max(90)]),
+    longitude: this.fb.control<number | null>(null, [Validators.min(-180), Validators.max(180)]),
 
     // Rattachement territorial — l'IEPP dérive la DRENA + le code IEPP.
     ieppId:         [''],
@@ -132,10 +137,34 @@ export class NouvelleEcoleComponent implements OnInit {
     return 'Valeur invalide';
   }
 
+  async utiliserPositionActuelle(): Promise<void> {
+    this.geoLocating.set(true);
+    this.geoMessage.set(null);
+    this.error.set(null);
+    try {
+      const position = await getBrowserCoordinates();
+      this.form.patchValue({
+        latitude: position.latitude,
+        longitude: position.longitude,
+      });
+      this.geoMessage.set(`Position détectée à ${position.accuracy} m près. Elle sera soumise à validation.`);
+    } catch (error) {
+      this.error.set(error instanceof Error ? error.message : 'Impossible de récupérer la position GPS.');
+    } finally {
+      this.geoLocating.set(false);
+    }
+  }
+
   submit(): void {
     if (this.form.invalid) {
       this.form.markAllAsTouched();
       this.error.set('Corrigez les champs en rouge avant d\'envoyer.');
+      return;
+    }
+    const latitude = this.form.get('latitude')?.value;
+    const longitude = this.form.get('longitude')?.value;
+    if ((latitude === null) !== (longitude === null)) {
+      this.error.set('Renseignez la latitude et la longitude ensemble.');
       return;
     }
     this.saving.set(true);
@@ -143,7 +172,7 @@ export class NouvelleEcoleComponent implements OnInit {
     this.success.set(null);
 
     // On ne transmet pas les champs vides — le backend les laisse à null.
-    const raw = { ...this.form.value } as Record<string, string | null | undefined>;
+    const raw = { ...this.form.value } as Record<string, string | number | null | undefined>;
     // Si la création du compte ADMIN est désactivée, on purge ses champs.
     if (!this.creerCompteAdmin()) {
       delete raw['adminPassword'];

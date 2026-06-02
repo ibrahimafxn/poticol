@@ -68,6 +68,7 @@ export class SchoolsService {
 
     const ecole = await this.schoolModel.create({
       ...ecoleFields,
+      ...this.geolocationFields(dto.latitude, dto.longitude, 'saisie_enrolement'),
       typeEtablissement: ecoleFields.typeEtablissement ?? 'prescolaire',
       typeGestion:       ecoleFields.typeGestion ?? 'prive_laic',
       adminEmail,
@@ -306,13 +307,43 @@ export class SchoolsService {
    * via le DTO et sont donc protégés naturellement.
    */
   async updateMonEcole(ecoleId: string, dto: UpdateMonEcoleDto): Promise<SchoolDocument> {
+    return this.updateSchool(ecoleId, dto, false);
+  }
+
+  /**
+   * Mise à jour d'un établissement par le SUPER_ADMIN.
+   * Les champs sensibles restent hors de portée et sont gérés par des routes dédiées.
+   */
+  async updateById(ecoleId: string, dto: UpdateMonEcoleDto): Promise<SchoolDocument> {
+    return this.updateSchool(ecoleId, dto, true);
+  }
+
+  private async updateSchool(
+    ecoleId: string,
+    dto: UpdateMonEcoleDto,
+    canValidateGeolocation: boolean,
+  ): Promise<SchoolDocument> {
     // Ne pousser que les clés réellement fournies — évite d'écraser un champ
     // existant avec `undefined` quand le directeur n'a modifié qu'une partie
     // du formulaire.
     const $set: Record<string, unknown> = {};
     for (const [k, v] of Object.entries(dto)) {
+      if (['latitude', 'longitude', 'statutGeolocalisation', 'sourceGeolocalisation'].includes(k)) continue;
       if (v !== undefined) $set[k] = v;
     }
+
+    const geolocation = this.geolocationFields(
+      dto.latitude,
+      dto.longitude,
+      dto.sourceGeolocalisation ?? (canValidateGeolocation ? 'saisie_supervision' : 'saisie_ecole'),
+    );
+    Object.assign($set, geolocation);
+
+    if (canValidateGeolocation) {
+      if (dto.statutGeolocalisation !== undefined) $set['statutGeolocalisation'] = dto.statutGeolocalisation;
+      if (dto.sourceGeolocalisation !== undefined) $set['sourceGeolocalisation'] = dto.sourceGeolocalisation;
+    }
+
     if (Object.keys($set).length === 0) {
       return this.findByEcoleId(ecoleId);
     }
@@ -324,12 +355,21 @@ export class SchoolsService {
     return this.enrichSchool(school);
   }
 
-  /**
-   * Mise à jour d'un établissement par le SUPER_ADMIN.
-   * Les champs sensibles restent hors de portée et sont gérés par des routes dédiées.
-   */
-  async updateById(ecoleId: string, dto: UpdateMonEcoleDto): Promise<SchoolDocument> {
-    return this.updateMonEcole(ecoleId, dto);
+  private geolocationFields(
+    latitude: number | undefined,
+    longitude: number | undefined,
+    source: string,
+  ): Record<string, unknown> {
+    if (latitude === undefined && longitude === undefined) return {};
+    if (latitude === undefined || longitude === undefined) {
+      throw new BadRequestException('La latitude et la longitude doivent être renseignées ensemble.');
+    }
+    return {
+      latitude,
+      longitude,
+      statutGeolocalisation: 'a_valider',
+      sourceGeolocalisation: source,
+    };
   }
 
   async uploadBrandingAsset(

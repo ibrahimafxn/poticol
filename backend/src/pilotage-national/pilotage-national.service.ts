@@ -221,9 +221,18 @@ export class PilotageNationalService {
     const totalEncaisse = fraisAgg.reduce((s, x) => s + x.totalPaye, 0);
     const tauxRecouvrement = totalDu > 0 ? Math.round((totalEncaisse / totalDu) * 1000) / 10 : 0;
 
+    // Un paiement ne porte pas directement l'année scolaire : le rattachement
+    // passe par son frais afin que les vues financières suivent le filtre actif.
+    const paiementAnneeScol = [
+      { $lookup: { from: 'frais', localField: 'fraisId', foreignField: '_id', as: 'frais' } },
+      { $unwind: '$frais' },
+      { $match: { 'frais.anneeScol': anneeScol } },
+    ];
+
     const parMode = await this.paiementModel.aggregate<{
       _id: string; count: number; total: number;
     }>([
+      ...paiementAnneeScol,
       { $group: { _id: '$modePaiement', count: { $sum: 1 }, total: { $sum: '$montant' } } },
       { $sort: { total: -1 } },
     ]);
@@ -235,6 +244,7 @@ export class PilotageNationalService {
       _id: string; total: number; count: number;
     }>([
       { $match: { modePaiement: 'MOBILE_MONEY', date: { $gte: sixMonthsAgo } } },
+      ...paiementAnneeScol,
       { $group: {
           _id: { $dateToString: { format: '%Y-%m', date: '$date' } },
           total: { $sum: '$montant' },
@@ -280,8 +290,18 @@ export class PilotageNationalService {
         _id: string | null; nbEleves: number; nbFilles: number;
       }>([
         { $match: { actif: true } },
+        { $addFields: {
+            ecoleObjectId: {
+              $convert: {
+                input: '$ecoleId',
+                to: 'objectId',
+                onError: null,
+                onNull: null,
+              },
+            },
+        } },
         { $lookup: {
-            from: 'schools', localField: 'ecoleId', foreignField: '_id', as: 'ec',
+            from: 'schools', localField: 'ecoleObjectId', foreignField: '_id', as: 'ec',
         } },
         { $unwind: '$ec' },
         { $group: {
@@ -419,9 +439,9 @@ export class PilotageNationalService {
     }
 
     const [eleves, enseignants, facilities] = await Promise.all([
-      this.eleveModel.aggregate<{ _id: Types.ObjectId; count: number }>([
-        { $match: { ecoleId: { $in: schoolIds }, actif: true } },
-        { $group: { _id: '$ecoleId', count: { $sum: 1 } } },
+      this.eleveModel.aggregate<{ _id: string; count: number }>([
+        { $match: { ecoleId: { $in: [...schoolIds, ...schoolIds.map((id) => id.toString())] }, actif: true } },
+        { $group: { _id: { $toString: '$ecoleId' }, count: { $sum: 1 } } },
       ]),
       this.userModel.aggregate<{ _id: string; count: number }>([
         { $match: { ecoleId: { $in: schoolIds.map((id) => id.toString()) }, roles: Role.ENSEIGNANT } },
