@@ -1,0 +1,169 @@
+<div class="page-container np-page cn-page">
+  <header class="np-appbar">
+    <div class="np-appbar__row">
+      <button type="button" class="np-appbar__back" (click)="goBack()">Retour</button>
+      <h1 class="np-appbar__title">Carnet numérique</h1>
+      <span class="np-appbar__action"></span>
+    </div>
+  </header>
+
+  <div class="np-large-title">
+    <h1>Carnet numérique</h1>
+    <p>Parcours, compétences et notes de votre enfant.</p>
+  </div>
+
+  @if (loadingEnfants()) {
+    <p class="np-loading">{{ ts.t('common.loading') }}</p>
+  }
+
+  @if (!loadingEnfants() && enfants().length === 0) {
+    <div class="np-empty">
+      <div class="np-empty__icon">📘</div>
+      <p>Aucun enfant rattaché à votre compte.</p>
+    </div>
+  }
+
+  @if (enfants().length > 1) {
+    <app-child-switcher
+      [enfants]="enfants()"
+      [selectedChildId]="selectedChildId()"
+      (selectedChildIdChange)="selectChild($event)">
+    </app-child-switcher>
+  }
+
+  @if (loadingDossier()) {
+    <p class="np-loading">{{ ts.t('common.loading') }}</p>
+  }
+
+  @if (errorDossier()) {
+    <div class="np-empty">
+      <div class="np-empty__icon">⚠️</div>
+      <p>Impossible de charger le carnet. Réessayez plus tard.</p>
+    </div>
+  }
+
+  @if (dossier(); as d) {
+    <!-- Identité + cycle + export -->
+    <section class="np-section">
+      <article class="np-card cn-head">
+        <div class="cn-head__id">
+          <strong class="cn-head__name">{{ d.eleve.prenom }} {{ d.eleve.nom }}</strong>
+          @if (cycleActuel()) {
+            <span class="cn-head__cycle">Cycle : {{ cycleActuel() }}</span>
+          }
+        </div>
+        <button class="np-btn np-btn--ghost cn-pdf"
+                (click)="exportPdf()"
+                [disabled]="exporting()">
+          @if (exporting()) { ⏳ PDF } @else { ⬇ PDF officiel }
+        </button>
+      </article>
+    </section>
+
+    <!-- Parcours -->
+    @if (d.parcours.length > 0) {
+      <section class="np-section">
+        <div class="np-section__header">Parcours</div>
+        <article class="np-card cn-parcours">
+          @for (p of d.parcours; track p.sectionId) {
+            <div class="cn-parcours__row">
+              <span class="cn-parcours__annee">{{ p.anneeScol ?? '—' }}</span>
+              <span class="cn-parcours__niveau">{{ p.niveau ?? '—' }}</span>
+              @if (p.cycle) { <span class="cn-tag">{{ p.cycle }}</span> }
+            </div>
+          }
+        </article>
+      </section>
+    }
+
+    <!-- Bascule des deux registres adaptatifs -->
+    <section class="np-section">
+      <div class="np-segmented cn-registre-bar">
+        <button type="button"
+                [class.is-active]="registre() === 'competences'"
+                (click)="setRegistre('competences')">
+          Compétences
+        </button>
+        <button type="button"
+                [class.is-active]="registre() === 'notes'"
+                (click)="setRegistre('notes')">
+          Notes
+        </button>
+      </div>
+
+      <!-- Registre A — Compétences (préscolaire) -->
+      @if (registre() === 'competences') {
+        @if (!aCompetences()) {
+          <div class="np-empty cn-empty-inline">
+            <p>Aucune compétence évaluée pour le moment.</p>
+          </div>
+        } @else {
+          @for (per of d.registreCompetences.periodes; track per.periode) {
+            <article class="np-card cn-periode">
+              <header class="cn-periode__head">{{ per.periode }}</header>
+              @for (dom of per.domaines; track dom.domaine) {
+                <div class="cn-domaine">
+                  <div class="cn-domaine__titre">{{ dom.domaine }}</div>
+                  <ul class="cn-comp-list">
+                    @for (c of dom.competences; track c.libelle) {
+                      <li class="cn-comp">
+                        <span class="cn-comp__lib">{{ c.libelle }}</span>
+                        <span class="cn-comp__niveau"
+                              [class.is-acquis]="c.niveau === 'acquis'"
+                              [class.is-encours]="c.niveau === 'en_cours'"
+                              [class.is-nonevalue]="c.niveau === 'non_evalue'">
+                          {{ niveauLabel(c.niveau) }}
+                        </span>
+                      </li>
+                    }
+                  </ul>
+                </div>
+              }
+            </article>
+          }
+        }
+      }
+
+      <!-- Registre B — Notes (primaire → terminale) -->
+      @if (registre() === 'notes') {
+        @if (!aNotes()) {
+          <div class="np-empty cn-empty-inline">
+            <p>Aucun bulletin disponible pour le moment.</p>
+          </div>
+        } @else {
+          <article class="np-card cn-notes">
+            @for (b of d.registreNotes.bulletins; track b.anneeScol + b.trimestre) {
+              <div class="cn-bulletin">
+                <div class="cn-bulletin__info">
+                  <span class="cn-bulletin__annee">{{ b.anneeScol }}</span>
+                  <span class="cn-tag">{{ b.trimestre }}</span>
+                </div>
+                <div class="cn-bulletin__stats">
+                  <span class="cn-moyenne">{{ b.moyenneGenerale.toFixed(2) }}<small>/20</small></span>
+                  <span class="cn-rang">Rang {{ rangLabel(b.rang, b.effectifClasse) }}</span>
+                </div>
+              </div>
+            }
+          </article>
+        }
+      }
+    </section>
+
+    <!-- Observations validées -->
+    @if (d.observations.length > 0) {
+      <section class="np-section">
+        <div class="np-section__header">Observations des enseignants</div>
+        @for (o of d.observations; track o.id) {
+          <article class="np-card cn-obs">
+            <div class="cn-obs__meta">
+              <span>{{ o.periode }}</span>
+              <span class="cn-tag">{{ o.cycle }}</span>
+              @if (o.auteurNom) { <span class="cn-obs__auteur">{{ o.auteurNom }}</span> }
+            </div>
+            <p class="cn-obs__texte">{{ o.texte }}</p>
+          </article>
+        }
+      </section>
+    }
+  }
+</div>
