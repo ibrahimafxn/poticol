@@ -42,6 +42,13 @@ export const routes: Routes = [
       import('./features/parent-cantine-history/parent-cantine-history.component').then((m) => m.ParentCantineHistoryComponent),
   },
   {
+    path: 'parent/carnet',
+    canActivate: [authGuard, schoolOnlyGuard, rolesGuard],
+    data: { roles: ['PARENT'] },
+    loadComponent: () =>
+      import('./features/carnet-numerique/carnet-numerique.component').then((m) => m.CarnetNumeriqueComponent),
+  },
+  {
     path: 'dashboard',
     canActivate: [authGuard, schoolOnlyGuard, rolesGuard],
     data: { roles: ['DIRECTEUR', 'ADMIN'] },

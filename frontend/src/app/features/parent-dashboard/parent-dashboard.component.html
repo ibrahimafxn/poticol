@@ -303,6 +303,9 @@
             <a [routerLink]="['/bulletin', enfant._id]" class="p-action-btn p-action-btn--outline">
               📄 Bulletin
             </a>
+            <a routerLink="/parent/carnet" class="p-action-btn p-action-btn--outline">
+              📘 Carnet
+            </a>
             @if (!isSecondaryChild(enfant._id)) {
               <a routerLink="/acquis" class="p-action-btn p-action-btn--outline">
                 🎯 Compétences

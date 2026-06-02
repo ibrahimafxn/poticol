@@ -1,0 +1,168 @@
+import { Component, OnInit, computed, inject, signal } from '@angular/core';
+import { CommonModule, Location } from '@angular/common';
+import { finalize } from 'rxjs';
+import { AuthService } from '../../core/auth/auth.service';
+import { TranslationService } from '../../core/services/translation.service';
+import { ElevesApiService, Eleve } from '../../core/services/eleves-api.service';
+import {
+  CarnetApiService,
+  DossierCarnet,
+  NiveauMaitrise,
+} from '../../core/services/carnet-api.service';
+import { ChildSwitcherComponent } from '../parent-dashboard/child-switcher.component';
+
+type Registre = 'competences' | 'notes';
+
+/** Cycles affichant prioritairement le registre compétences (préscolaire). */
+const CYCLES_COMPETENCES = new Set(['maternelle', 'prescolaire', 'préscolaire']);
+
+/**
+ * Carnet numérique de l'élève — vue parent (V2-22-04). Mobile-first.
+ *
+ * Deux registres adaptatifs selon le cycle courant de l'enfant :
+ *  - Registre A « Compétences » (maternelle / préscolaire)
+ *  - Registre B « Notes » (primaire → terminale)
+ * Le registre pertinent est sélectionné par défaut ; les observations validées
+ * et le parcours sont toujours affichés. Le changement d'enfant recharge un
+ * dossier dédié (accès ré-asserté côté serveur, aucune fuite inter-enfant).
+ */
+@Component({
+  selector: 'app-carnet-numerique',
+  standalone: true,
+  imports: [CommonModule, ChildSwitcherComponent],
+  templateUrl: './carnet-numerique.component.html',
+  styleUrl: './carnet-numerique.component.scss',
+})
+export class CarnetNumeriqueComponent implements OnInit {
+  readonly auth = inject(AuthService);
+  readonly ts = inject(TranslationService);
+  private elevesApi = inject(ElevesApiService);
+  private carnetApi = inject(CarnetApiService);
+  private location = inject(Location);
+
+  readonly ecoleId = this.auth.currentUser()?.ecoleId ?? '';
+
+  enfants = signal<Eleve[]>([]);
+  selectedChildId = signal<string | null>(null);
+  dossier = signal<DossierCarnet | null>(null);
+  loadingEnfants = signal(true);
+  loadingDossier = signal(false);
+  errorDossier = signal(false);
+  exporting = signal(false);
+  registre = signal<Registre>('notes');
+
+  /** Cycle courant de l'enfant sélectionné (pour l'en-tête et le défaut de registre). */
+  readonly cycleActuel = computed(() => this.dossier()?.eleve.cycleActuel ?? null);
+
+  readonly aCompetences = computed(
+    () => (this.dossier()?.registreCompetences.periodes.length ?? 0) > 0,
+  );
+  readonly aNotes = computed(() => (this.dossier()?.registreNotes.bulletins.length ?? 0) > 0);
+
+  goBack(): void {
+    this.location.back();
+  }
+
+  ngOnInit(): void {
+    if (!this.ecoleId) {
+      this.loadingEnfants.set(false);
+      return;
+    }
+    this.elevesApi
+      .getEleves(this.ecoleId)
+      .pipe(finalize(() => this.loadingEnfants.set(false)))
+      .subscribe({
+        next: (enfants) => {
+          this.enfants.set(enfants);
+          if (enfants.length) this.selectChild(enfants[0]._id);
+        },
+        error: () => this.enfants.set([]),
+      });
+  }
+
+  selectChild(id: string): void {
+    if (id === this.selectedChildId()) return;
+    this.selectedChildId.set(id);
+    // Réinitialise pour éviter d'afficher le dossier de l'enfant précédent.
+    this.dossier.set(null);
+    this.errorDossier.set(false);
+    this.loadDossier(id);
+  }
+
+  private loadDossier(eleveId: string): void {
+    this.loadingDossier.set(true);
+    this.carnetApi
+      .getDossier(eleveId)
+      .pipe(finalize(() => this.loadingDossier.set(false)))
+      .subscribe({
+        next: (dossier) => {
+          // Garde anti-course : ignore une réponse tardive d'un enfant désélectionné.
+          if (eleveId !== this.selectedChildId()) return;
+          this.dossier.set(dossier);
+          this.registre.set(this.registreParDefaut(dossier));
+        },
+        error: () => {
+          if (eleveId !== this.selectedChildId()) return;
+          this.errorDossier.set(true);
+        },
+      });
+  }
+
+  /** Choisit le registre prioritaire selon le cycle, en retombant sur ce qui a des données. */
+  private registreParDefaut(dossier: DossierCarnet): Registre {
+    const cycle = (dossier.eleve.cycleActuel ?? '').toLowerCase();
+    const prefereCompetences = CYCLES_COMPETENCES.has(cycle);
+    if (prefereCompetences) {
+      return dossier.registreCompetences.periodes.length || !dossier.registreNotes.bulletins.length
+        ? 'competences'
+        : 'notes';
+    }
+    return dossier.registreNotes.bulletins.length || !dossier.registreCompetences.periodes.length
+      ? 'notes'
+      : 'competences';
+  }
+
+  setRegistre(r: Registre): void {
+    this.registre.set(r);
+  }
+
+  niveauLabel(niveau: NiveauMaitrise | string): string {
+    switch (niveau) {
+      case 'acquis':
+        return 'Acquis';
+      case 'en_cours':
+        return 'En cours';
+      case 'non_evalue':
+        return 'À évaluer';
+      default:
+        return niveau;
+    }
+  }
+
+  rangLabel(rang: number | null, effectif: number | null): string {
+    if (rang == null) return '—';
+    return effectif ? `${rang}/${effectif}` : `${rang}`;
+  }
+
+  exportPdf(): void {
+    const id = this.selectedChildId();
+    const enfant = this.enfants().find((e) => e._id === id);
+    if (!id || this.exporting()) return;
+    this.exporting.set(true);
+    this.carnetApi
+      .getDossierPdf(id)
+      .pipe(finalize(() => this.exporting.set(false)))
+      .subscribe({
+        next: (blob) => {
+          const url = URL.createObjectURL(blob as Blob);
+          const a = document.createElement('a');
+          a.href = url;
+          const nom = enfant ? enfant.prenom.toLowerCase() : id;
+          a.download = `carnet-${nom}.pdf`;
+          a.click();
+          URL.revokeObjectURL(url);
+        },
+        error: () => {},
+      });
+  }
+}

@@ -1,0 +1,206 @@
+:host {
+  --cn-orange: #ff8400;
+  --cn-vert: #009e60;
+  --cn-gris: #64748b;
+}
+
+.cn-page {
+  padding-bottom: 2rem;
+}
+
+/* En-tête identité + export */
+.cn-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: .75rem;
+  flex-wrap: wrap;
+}
+
+.cn-head__id {
+  display: flex;
+  flex-direction: column;
+  gap: .2rem;
+  min-width: 0;
+}
+
+.cn-head__name {
+  font-size: 1.05rem;
+  font-weight: 800;
+  color: #0f172a;
+}
+
+.cn-head__cycle {
+  font-size: .8rem;
+  color: var(--cn-gris);
+  text-transform: capitalize;
+}
+
+.cn-pdf {
+  flex: 0 0 auto;
+  white-space: nowrap;
+}
+
+/* Tag générique (cycle / trimestre) */
+.cn-tag {
+  display: inline-flex;
+  align-items: center;
+  padding: .1rem .5rem;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--cn-vert) 12%, #fff);
+  color: var(--cn-vert);
+  font-size: .72rem;
+  font-weight: 700;
+  text-transform: capitalize;
+}
+
+/* Parcours */
+.cn-parcours__row {
+  display: flex;
+  align-items: center;
+  gap: .6rem;
+  padding: .35rem 0;
+  border-bottom: 1px solid #f1f5f9;
+}
+.cn-parcours__row:last-child { border-bottom: none; }
+
+.cn-parcours__annee {
+  font-weight: 700;
+  color: #0f172a;
+  min-width: 6rem;
+}
+.cn-parcours__niveau {
+  color: var(--cn-gris);
+  flex: 1;
+}
+
+/* Bascule registres */
+.cn-registre-bar {
+  margin-bottom: .85rem;
+}
+
+/* Registre compétences */
+.cn-periode + .cn-periode { margin-top: .75rem; }
+
+.cn-periode__head {
+  font-weight: 800;
+  color: var(--cn-vert);
+  margin-bottom: .5rem;
+}
+
+.cn-domaine + .cn-domaine { margin-top: .6rem; }
+
+.cn-domaine__titre {
+  font-weight: 700;
+  font-size: .86rem;
+  color: #334155;
+  margin-bottom: .25rem;
+}
+
+.cn-comp-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.cn-comp {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: .6rem;
+  padding: .4rem 0;
+  border-bottom: 1px solid #f1f5f9;
+}
+.cn-comp:last-child { border-bottom: none; }
+
+.cn-comp__lib {
+  font-size: .9rem;
+  color: #0f172a;
+  min-width: 0;
+}
+
+.cn-comp__niveau {
+  flex: 0 0 auto;
+  padding: .12rem .55rem;
+  border-radius: 999px;
+  font-size: .72rem;
+  font-weight: 800;
+  background: #f1f5f9;
+  color: var(--cn-gris);
+  white-space: nowrap;
+}
+.cn-comp__niveau.is-acquis   { background: #dcfce7; color: #15803d; }
+.cn-comp__niveau.is-encours  { background: #fef3c7; color: #b45309; }
+.cn-comp__niveau.is-nonevalue { background: #f1f5f9; color: #64748b; }
+
+/* Registre notes */
+.cn-bulletin {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: .6rem;
+  padding: .55rem 0;
+  border-bottom: 1px solid #f1f5f9;
+}
+.cn-bulletin:last-child { border-bottom: none; }
+
+.cn-bulletin__info {
+  display: flex;
+  align-items: center;
+  gap: .5rem;
+}
+.cn-bulletin__annee {
+  font-weight: 700;
+  color: #0f172a;
+}
+
+.cn-bulletin__stats {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: .1rem;
+}
+.cn-moyenne {
+  font-size: 1.1rem;
+  font-weight: 800;
+  color: var(--cn-vert);
+}
+.cn-moyenne small {
+  font-size: .7rem;
+  font-weight: 600;
+  color: var(--cn-gris);
+}
+.cn-rang {
+  font-size: .74rem;
+  color: var(--cn-gris);
+}
+
+/* Observations */
+.cn-obs + .cn-obs { margin-top: .6rem; }
+
+.cn-obs__meta {
+  display: flex;
+  align-items: center;
+  gap: .5rem;
+  font-size: .76rem;
+  color: var(--cn-gris);
+  margin-bottom: .35rem;
+}
+.cn-obs__auteur {
+  font-weight: 700;
+}
+.cn-obs__texte {
+  margin: 0;
+  font-size: .92rem;
+  color: #0f172a;
+  line-height: 1.45;
+}
+
+.cn-empty-inline {
+  padding: 1.25rem .5rem;
+}
+
+/* Au-delà du mobile : on aère un peu l'en-tête */
+@media (min-width: 600px) {
+  .cn-head__name { font-size: 1.15rem; }
+}
