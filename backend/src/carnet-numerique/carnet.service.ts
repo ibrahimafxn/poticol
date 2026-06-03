@@ -5,7 +5,7 @@ import { Eleve, EleveDocument } from '../eleves/eleve.schema';
 import {
   CycleScolaire,
   NIVEAU_TO_CYCLE,
-  NiveauSection,
+  type NiveauSection,
   Section,
   SectionDocument,
 } from '../sections/section.schema';
