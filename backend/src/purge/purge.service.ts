@@ -1,7 +1,7 @@
 import { Injectable, Logger } from '@nestjs/common';
 import { Cron, CronExpression } from '@nestjs/schedule';
 import { InjectModel } from '@nestjs/mongoose';
-import { Model, Types } from 'mongoose';
+import { Model, type Types } from 'mongoose';
 import { Eleve, EleveDocument } from '../eleves/eleve.schema';
 import { Presence, PresenceDocument } from '../presences/presence.schema';
 import {
