@@ -69,9 +69,7 @@ export class ParentApiService {
   private base = `${environment.apiUrl}/parent`;
 
   getSummary(eleveId: string, annee: number, mois: number) {
-    const params = new HttpParams()
-      .set('annee', annee)
-      .set('mois', mois);
+    const params = new HttpParams().set('annee', annee).set('mois', mois);
     return this.http.get<ParentSummary>(`${this.base}/summary/${eleveId}`, { params });
   }
 }

@@ -39,11 +39,15 @@ export class PilotageTerritorialApiService {
   private base = `${environment.apiUrl}/pilotage-territorial`;
 
   getByIepp(codeIepp: string) {
-    return this.http.get<ConsolidationTerritoriale>(`${this.base}/iepp/${encodeURIComponent(codeIepp)}`);
+    return this.http.get<ConsolidationTerritoriale>(
+      `${this.base}/iepp/${encodeURIComponent(codeIepp)}`,
+    );
   }
 
   getByDrena(region: string) {
-    return this.http.get<ConsolidationTerritoriale>(`${this.base}/drena/${encodeURIComponent(region)}`);
+    return this.http.get<ConsolidationTerritoriale>(
+      `${this.base}/drena/${encodeURIComponent(region)}`,
+    );
   }
 
   listIepps() {

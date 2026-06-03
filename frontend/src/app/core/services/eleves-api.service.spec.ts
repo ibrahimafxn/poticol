@@ -1,9 +1,6 @@
 import { TestBed } from '@angular/core/testing';
 import { provideHttpClient } from '@angular/common/http';
-import {
-  HttpTestingController,
-  provideHttpClientTesting,
-} from '@angular/common/http/testing';
+import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { ElevesApiService, Eleve, CreateElevePayload } from './eleves-api.service';
 
 const MOCK_ELEVE: Eleve = {
@@ -21,11 +18,7 @@ describe('ElevesApiService', () => {
 
   beforeEach(() => {
     TestBed.configureTestingModule({
-      providers: [
-        provideHttpClient(),
-        provideHttpClientTesting(),
-        ElevesApiService,
-      ],
+      providers: [provideHttpClient(), provideHttpClientTesting(), ElevesApiService],
     });
     service = TestBed.inject(ElevesApiService);
     httpMock = TestBed.inject(HttpTestingController);
@@ -37,7 +30,9 @@ describe('ElevesApiService', () => {
     let result: Eleve[] | undefined;
     service.getEleves('ecole1').subscribe((d) => (result = d));
 
-    const req = httpMock.expectOne((r) => r.url.includes('/eleves') && r.params.get('ecoleId') === 'ecole1');
+    const req = httpMock.expectOne(
+      (r) => r.url.includes('/eleves') && r.params.get('ecoleId') === 'ecole1',
+    );
     expect(req.request.method).toBe('GET');
     req.flush([MOCK_ELEVE]);
 
@@ -55,7 +50,7 @@ describe('ElevesApiService', () => {
     expect(result).toEqual(MOCK_ELEVE);
   });
 
-  it('createEleve envoie un POST et retourne l\'élève créé', () => {
+  it("createEleve envoie un POST et retourne l'élève créé", () => {
     const payload: CreateElevePayload = {
       ecoleId: 'ecole1',
       prenom: 'Awa',
@@ -73,7 +68,7 @@ describe('ElevesApiService', () => {
     expect(result).toEqual(MOCK_ELEVE);
   });
 
-  it('updateEleve envoie un PUT et retourne l\'élève mis à jour', () => {
+  it("updateEleve envoie un PUT et retourne l'élève mis à jour", () => {
     let result: Eleve | undefined;
     service.updateEleve('id1', { prenom: 'Awa2' }).subscribe((d) => (result = d));
 

@@ -89,7 +89,7 @@ export class SchoolDetailComponent implements OnInit {
   loadAll(): void {
     const id = this.schoolId();
     if (!id) {
-      this.error.set("Établissement introuvable.");
+      this.error.set('Établissement introuvable.');
       return;
     }
 
@@ -111,7 +111,7 @@ export class SchoolDetailComponent implements OnInit {
           this.syncDraft(school);
         },
         error: () => {
-          this.error.set("Impossible de charger la fiche établissement.");
+          this.error.set('Impossible de charger la fiche établissement.');
           this.school.set(null);
           this.kpis.set(null);
           this.logs.set(null);
@@ -149,7 +149,8 @@ export class SchoolDetailComponent implements OnInit {
     const id = this.schoolId();
     if (!id) return;
     this.logLoading.set(true);
-    this.logsApi.getSchoolLogs(id, { page: this.logPage(), limit: 25 })
+    this.logsApi
+      .getSchoolLogs(id, { page: this.logPage(), limit: 25 })
       .pipe(finalize(() => this.logLoading.set(false)))
       .subscribe({
         next: (logs) => this.logs.set(logs),
@@ -198,9 +199,13 @@ export class SchoolDetailComponent implements OnInit {
         statutGeolocalisation: 'a_valider',
         sourceGeolocalisation: 'gps_navigateur_supervision',
       }));
-      this.geoMessage.set(`Position détectée à ${position.accuracy} m près. Vérifiez puis enregistrez.`);
+      this.geoMessage.set(
+        `Position détectée à ${position.accuracy} m près. Vérifiez puis enregistrez.`,
+      );
     } catch (error) {
-      this.error.set(error instanceof Error ? error.message : 'Impossible de récupérer la position GPS.');
+      this.error.set(
+        error instanceof Error ? error.message : 'Impossible de récupérer la position GPS.',
+      );
     } finally {
       this.geoLocating.set(false);
     }
@@ -242,7 +247,8 @@ export class SchoolDetailComponent implements OnInit {
       sourceGeolocalisation: this.draft().sourceGeolocalisation.trim(),
     };
 
-    this.schoolsApi.updateSchool(id, dto)
+    this.schoolsApi
+      .updateSchool(id, dto)
       .pipe(finalize(() => this.saving.set(false)))
       .subscribe({
         next: (updated) => {
@@ -288,19 +294,20 @@ export class SchoolDetailComponent implements OnInit {
     if (!school) return;
 
     this.actionLoading.set(true);
-    const request = action === 'activate'
-      ? this.adminApi.activateSchool(school._id)
-      : this.adminApi.suspendSchool(school._id);
+    const request =
+      action === 'activate'
+        ? this.adminApi.activateSchool(school._id)
+        : this.adminApi.suspendSchool(school._id);
 
     request.pipe(finalize(() => this.actionLoading.set(false))).subscribe({
       next: (updated) => {
         this.school.set({ ...school, ...updated });
         this.syncDraft({ ...school, ...updated });
-        this.success.set(action === 'activate'
-          ? 'Établissement activé.'
-          : 'Établissement suspendu.');
+        this.success.set(
+          action === 'activate' ? 'Établissement activé.' : 'Établissement suspendu.',
+        );
       },
-      error: () => this.toast.error("Impossible de changer le statut."),
+      error: () => this.toast.error('Impossible de changer le statut.'),
     });
   }
 

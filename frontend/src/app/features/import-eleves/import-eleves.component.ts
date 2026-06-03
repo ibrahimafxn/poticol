@@ -23,16 +23,16 @@ type Etape = 'choix' | 'apercu' | 'termine';
   styleUrls: ['./import-eleves.component.scss'],
 })
 export class ImportElevesComponent {
-  private api    = inject(ElevesImportApiService);
+  private api = inject(ElevesImportApiService);
   private tokens = inject(TokenStorageService);
   private router = inject(Router);
 
-  etape       = signal<Etape>('choix');
-  fichier     = signal<File | null>(null);
-  resultat    = signal<ResultatImport | null>(null);
-  loading     = signal(false);
-  error       = signal<string | null>(null);
-  dragSurvol  = signal(false);
+  etape = signal<Etape>('choix');
+  fichier = signal<File | null>(null);
+  resultat = signal<ResultatImport | null>(null);
+  loading = signal(false);
+  error = signal<string | null>(null);
+  dragSurvol = signal(false);
 
   /** N'affiche d'abord que les lignes en erreur si elles existent. */
   filtreErreurs = signal(false);
@@ -65,7 +65,10 @@ export class ImportElevesComponent {
   // ── Téléchargement du modèle ───────────────────────────────────────────────
   async telechargerModele(): Promise<void> {
     const token = this.tokens.getAccessToken();
-    if (!token) { this.error.set('Session expirée — reconnectez-vous.'); return; }
+    if (!token) {
+      this.error.set('Session expirée — reconnectez-vous.');
+      return;
+    }
     try {
       await this.api.telechargerTemplate(token);
     } catch (e) {
@@ -76,10 +79,14 @@ export class ImportElevesComponent {
   // ── Étape 1 : aperçu (dry-run) ─────────────────────────────────────────────
   analyser(): void {
     const f = this.fichier();
-    if (!f) { this.error.set('Sélectionnez d\'abord un fichier.'); return; }
+    if (!f) {
+      this.error.set("Sélectionnez d'abord un fichier.");
+      return;
+    }
     this.loading.set(true);
     this.error.set(null);
-    this.api.analyser(f, false)
+    this.api
+      .analyser(f, false)
       .pipe(finalize(() => this.loading.set(false)))
       .subscribe({
         next: (r) => {
@@ -87,7 +94,7 @@ export class ImportElevesComponent {
           this.filtreErreurs.set(r.enErreur > 0);
           this.etape.set('apercu');
         },
-        error: (err) => this.error.set(err?.error?.message ?? 'Échec de l\'analyse du fichier.'),
+        error: (err) => this.error.set(err?.error?.message ?? "Échec de l'analyse du fichier."),
       });
   }
 
@@ -97,14 +104,15 @@ export class ImportElevesComponent {
     if (!f) return;
     this.loading.set(true);
     this.error.set(null);
-    this.api.analyser(f, true)
+    this.api
+      .analyser(f, true)
       .pipe(finalize(() => this.loading.set(false)))
       .subscribe({
         next: (r) => {
           this.resultat.set(r);
           this.etape.set('termine');
         },
-        error: (err) => this.error.set(err?.error?.message ?? 'Échec de l\'import.'),
+        error: (err) => this.error.set(err?.error?.message ?? "Échec de l'import."),
       });
   }
 

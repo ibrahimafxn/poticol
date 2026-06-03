@@ -12,7 +12,11 @@ import {
   TYPE_EVAL_LABELS,
 } from '../../core/services/evaluations-api.service';
 import { ElevesApiService, Eleve } from '../../core/services/eleves-api.service';
-import { SectionsApiService, Section, NIVEAU_TO_CYCLE } from '../../core/services/sections-api.service';
+import {
+  SectionsApiService,
+  Section,
+  NIVEAU_TO_CYCLE,
+} from '../../core/services/sections-api.service';
 import {
   MatiereProgramme,
   ReferentielCiApiService,
@@ -33,46 +37,49 @@ import { currentSchoolYear } from '../../shared/utils/school-year';
   styleUrls: ['./evaluations.component.scss'],
 })
 export class EvaluationsComponent implements OnInit {
-  private api          = inject(EvaluationsApiService);
-  private elevesApi    = inject(ElevesApiService);
-  private sectionsApi  = inject(SectionsApiService);
-  private refCiApi     = inject(ReferentielCiApiService);
-  private confirm      = inject(ConfirmService);
-  readonly auth        = inject(AuthService);
+  private api = inject(EvaluationsApiService);
+  private elevesApi = inject(ElevesApiService);
+  private sectionsApi = inject(SectionsApiService);
+  private refCiApi = inject(ReferentielCiApiService);
+  private confirm = inject(ConfirmService);
+  readonly auth = inject(AuthService);
   private readonly alphaSorter = new Intl.Collator('fr', {
     sensitivity: 'base',
     ignorePunctuation: true,
   });
   private readonly dateFormatter = new Intl.DateTimeFormat('fr-FR');
 
-  readonly ecoleId       = this.auth.currentUser()?.ecoleId ?? '';
+  readonly ecoleId = this.auth.currentUser()?.ecoleId ?? '';
   readonly currentUserId = this.auth.currentUser()?.userId ?? '';
 
-  readonly canEdit = computed(() =>
-    this.auth.hasRole('ENSEIGNANT') || this.auth.hasRole('DIRECTEUR') || this.auth.hasRole('ADMIN'),
+  readonly canEdit = computed(
+    () =>
+      this.auth.hasRole('ENSEIGNANT') ||
+      this.auth.hasRole('DIRECTEUR') ||
+      this.auth.hasRole('ADMIN'),
   );
 
   // Référentiels
   sections = signal<Section[]>([]);
-  eleves   = signal<Eleve[]>([]);
+  eleves = signal<Eleve[]>([]);
 
   /** Matières disponibles pour la section courante (résolues école → catalogue). */
   matieresDisponibles = signal<MatiereProgramme[]>([]);
   sourceMatieres = signal<'ecole' | 'catalogue' | null>(null);
 
   // Filtres
-  selectedSection   = signal('');
+  selectedSection = signal('');
   selectedTrimestre = signal<Trimestre>('T1');
-  anneeScol         = signal(currentSchoolYear());
+  anneeScol = signal(currentSchoolYear());
 
   // Données
-  evaluations  = signal<Evaluation[]>([]);
+  evaluations = signal<Evaluation[]>([]);
   selectedEleve = signal<string>('');
 
   // UI
   loading = signal(false);
-  saving  = signal(false);
-  error   = signal<string | null>(null);
+  saving = signal(false);
+  error = signal<string | null>(null);
   success = signal<string | null>(null);
   showForm = signal(false);
 
@@ -96,16 +103,23 @@ export class EvaluationsComponent implements OnInit {
   });
 
   readonly trimestres: Trimestre[] = ['T1', 'T2', 'T3'];
-  readonly types: TypeEvaluation[] = ['interrogation', 'devoir', 'composition', 'participation', 'examen_blanc'];
+  readonly types: TypeEvaluation[] = [
+    'interrogation',
+    'devoir',
+    'composition',
+    'participation',
+    'examen_blanc',
+  ];
   readonly trimestreLabels = TRIMESTRE_LABELS;
   readonly typeLabels = TYPE_EVAL_LABELS;
 
   /** Sections filtrées : un enseignant ne voit que les siennes. */
   visibleSections = computed(() => {
     const all = this.sections();
-    const scoped = this.auth.hasRole('DIRECTEUR') || this.auth.hasRole('ADMIN')
-      ? all
-      : all.filter((s) => s.enseignantId === this.currentUserId);
+    const scoped =
+      this.auth.hasRole('DIRECTEUR') || this.auth.hasRole('ADMIN')
+        ? all
+        : all.filter((s) => s.enseignantId === this.currentUserId);
     return scoped.filter((s) => this.isEvaluationSection(s));
   });
 
@@ -156,8 +170,9 @@ export class EvaluationsComponent implements OnInit {
     this.error.set(null);
     forkJoin({
       sections: this.sectionsApi.getByEcole(this.ecoleId).pipe(catchError(() => of<Section[]>([]))),
-      eleves:   this.elevesApi.getEleves(this.ecoleId).pipe(catchError(() => of<Eleve[]>([]))),
-    }).pipe(finalize(() => this.loading.set(false)))
+      eleves: this.elevesApi.getEleves(this.ecoleId).pipe(catchError(() => of<Eleve[]>([]))),
+    })
+      .pipe(finalize(() => this.loading.set(false)))
       .subscribe({
         next: ({ sections, eleves }) => {
           this.sections.set(sections);
@@ -228,10 +243,11 @@ export class EvaluationsComponent implements OnInit {
     if (!eleveId) return;
     this.loading.set(true);
     this.error.set(null);
-    this.api.findByEleve(eleveId, this.anneeScol(), this.selectedTrimestre())
+    this.api
+      .findByEleve(eleveId, this.anneeScol(), this.selectedTrimestre())
       .pipe(finalize(() => this.loading.set(false)))
       .subscribe({
-        next:  (evals) => this.evaluations.set(evals),
+        next: (evals) => this.evaluations.set(evals),
         error: () => this.error.set('Impossible de charger les évaluations.'),
       });
   }
@@ -282,18 +298,20 @@ export class EvaluationsComponent implements OnInit {
     }
     this.saving.set(true);
     this.error.set(null);
-    this.api.create({
-      eleveId:     f.eleveId,
-      sectionId:   this.selectedSection(),
-      matiere:     f.matiere.trim(),
-      type:        f.type,
-      note:        f.note,
-      bareme:      f.bareme,
-      coefficient: f.coefficient,
-      trimestre:   this.selectedTrimestre(),
-      anneeScol:   this.anneeScol(),
-      commentaire: f.commentaire.trim() || undefined,
-    }).pipe(finalize(() => this.saving.set(false)))
+    this.api
+      .create({
+        eleveId: f.eleveId,
+        sectionId: this.selectedSection(),
+        matiere: f.matiere.trim(),
+        type: f.type,
+        note: f.note,
+        bareme: f.bareme,
+        coefficient: f.coefficient,
+        trimestre: this.selectedTrimestre(),
+        anneeScol: this.anneeScol(),
+        commentaire: f.commentaire.trim() || undefined,
+      })
+      .pipe(finalize(() => this.saving.set(false)))
       .subscribe({
         next: () => {
           this.success.set('Note enregistrée.');
@@ -312,7 +330,10 @@ export class EvaluationsComponent implements OnInit {
     });
     if (!ok) return;
     this.api.remove(ev._id).subscribe({
-      next: () => { this.success.set('Note supprimée.'); this.loadEvaluations(); },
+      next: () => {
+        this.success.set('Note supprimée.');
+        this.loadEvaluations();
+      },
       error: () => this.error.set('Impossible de supprimer la note.'),
     });
   }

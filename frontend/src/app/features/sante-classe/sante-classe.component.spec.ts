@@ -8,32 +8,42 @@ import { SectionsApiService, Section } from '../../core/services/sections-api.se
 import { AuthService } from '../../core/auth/auth.service';
 
 const SECTIONS: Section[] = [
-  { _id: 's1', ecoleId: 'e1', nom: 'Petits', niveau: 'PS', anneeScol: '2025-2026', capacite: 20, active: true },
+  {
+    _id: 's1',
+    ecoleId: 'e1',
+    nom: 'Petits',
+    niveau: 'PS',
+    anneeScol: '2025-2026',
+    capacite: 20,
+    active: true,
+  },
 ];
 
 describe('SanteClasseComponent', () => {
-  let santeApi:   { getSante: jest.Mock };
-  let elevesApi:  { getEleves: jest.Mock };
+  let santeApi: { getSante: jest.Mock };
+  let elevesApi: { getEleves: jest.Mock };
   let sectionsApi: { getByEcole: jest.Mock };
   let authService: Partial<AuthService>;
 
   beforeEach(async () => {
-    santeApi   = { getSante:   jest.fn().mockReturnValue(of(null)) };
-    elevesApi  = { getEleves:  jest.fn().mockReturnValue(of([])) };
+    santeApi = { getSante: jest.fn().mockReturnValue(of(null)) };
+    elevesApi = { getEleves: jest.fn().mockReturnValue(of([])) };
     sectionsApi = { getByEcole: jest.fn().mockReturnValue(of(SECTIONS)) };
     authService = {
-      currentUser: jest.fn().mockReturnValue({ ecoleId: 'e1', userId: 'u1', roles: ['ENSEIGNANT'] }),
-      hasRole:     jest.fn().mockReturnValue(false),
+      currentUser: jest
+        .fn()
+        .mockReturnValue({ ecoleId: 'e1', userId: 'u1', roles: ['ENSEIGNANT'] }),
+      hasRole: jest.fn().mockReturnValue(false),
     };
 
     await TestBed.configureTestingModule({
       imports: [SanteClasseComponent],
       providers: [
         provideRouter([]),
-        { provide: SanteApiService,    useValue: santeApi },
-        { provide: ElevesApiService,   useValue: elevesApi },
+        { provide: SanteApiService, useValue: santeApi },
+        { provide: ElevesApiService, useValue: elevesApi },
         { provide: SectionsApiService, useValue: sectionsApi },
-        { provide: AuthService,        useValue: authService },
+        { provide: AuthService, useValue: authService },
       ],
     }).compileComponents();
   });

@@ -1,5 +1,4 @@
 <div class="frais-page">
-
   <!-- ── En-tête ── -->
   <header class="page-header">
     <div>
@@ -8,7 +7,9 @@
     </div>
     <div class="header-controls">
       <select [ngModel]="anneeScol()" (ngModelChange)="onAnneeChange($event)" class="select-annee">
-        @for (a of ANNEES; track a) { <option [value]="a">{{ a }}</option> }
+        @for (a of ANNEES; track a) {
+          <option [value]="a">{{ a }}</option>
+        }
       </select>
       <button class="btn-primary" (click)="showCreateForm.set(!showCreateForm())">
         {{ showCreateForm() ? '✕ Annuler' : '+ Nouveau frais' }}
@@ -33,18 +34,31 @@
         <div class="form-group">
           <label>Type</label>
           <select [ngModel]="fType()" (ngModelChange)="fType.set($event)">
-            @for (t of TYPES; track t.value) { <option [value]="t.value">{{ t.label }}</option> }
+            @for (t of TYPES; track t.value) {
+              <option [value]="t.value">{{ t.label }}</option>
+            }
           </select>
         </div>
       </div>
       <div class="form-row">
         <div class="form-group fg-2">
           <label>Libellé</label>
-          <input type="text" [ngModel]="fLibelle()" (ngModelChange)="fLibelle.set($event)" placeholder="Ex: Mensualité avril 2026" />
+          <input
+            type="text"
+            [ngModel]="fLibelle()"
+            (ngModelChange)="fLibelle.set($event)"
+            placeholder="Ex: Mensualité avril 2026"
+          />
         </div>
         <div class="form-group">
           <label>Montant (FCFA)</label>
-          <input type="number" min="1" [ngModel]="fMontant()" (ngModelChange)="fMontant.set(+$event)" placeholder="25000" />
+          <input
+            type="number"
+            min="1"
+            [ngModel]="fMontant()"
+            (ngModelChange)="fMontant.set(+$event)"
+            placeholder="25000"
+          />
         </div>
         <div class="form-group">
           <label>Échéance (optionnel)</label>
@@ -52,8 +66,11 @@
         </div>
       </div>
       <div class="form-actions">
-        <button class="btn-primary" (click)="submitCreateFrais()"
-          [disabled]="fSaving() || !fEleveId() || !fLibelle() || !fMontant()">
+        <button
+          class="btn-primary"
+          (click)="submitCreateFrais()"
+          [disabled]="fSaving() || !fEleveId() || !fLibelle() || !fMontant()"
+        >
           {{ fSaving() ? 'Création…' : 'Créer' }}
         </button>
       </div>
@@ -62,9 +79,19 @@
 
   <!-- ── Tabs ── -->
   <div class="tabs">
-    <button class="tab-btn" [class.active]="activeTab() === 'dashboard'" (click)="setTab('dashboard')">📊 Tableau de bord</button>
-    <button class="tab-btn" [class.active]="activeTab() === 'frais'"     (click)="setTab('frais')">📋 Liste des frais</button>
-    <button class="tab-btn" [class.active]="activeTab() === 'impayes'"   (click)="setTab('impayes')">⚠️ Impayés</button>
+    <button
+      class="tab-btn"
+      [class.active]="activeTab() === 'dashboard'"
+      (click)="setTab('dashboard')"
+    >
+      📊 Tableau de bord
+    </button>
+    <button class="tab-btn" [class.active]="activeTab() === 'frais'" (click)="setTab('frais')">
+      📋 Liste des frais
+    </button>
+    <button class="tab-btn" [class.active]="activeTab() === 'impayes'" (click)="setTab('impayes')">
+      ⚠️ Impayés
+    </button>
   </div>
 
   <!-- ══════════ TAB DASHBOARD ══════════ -->
@@ -87,7 +114,9 @@
         <div class="kpi-card kpi-info">
           <div class="kpi-label">Taux de recouvrement</div>
           <div class="kpi-value">{{ d.tauxRecouvrement }}%</div>
-          <div class="kpi-bar-track"><div class="kpi-bar" [style.width.%]="d.tauxRecouvrement"></div></div>
+          <div class="kpi-bar-track">
+            <div class="kpi-bar" [style.width.%]="d.tauxRecouvrement"></div>
+          </div>
         </div>
       </div>
 
@@ -97,21 +126,28 @@
           <span class="statut-dot"></span>
           <div>
             <div class="statut-label">Soldés</div>
-            <div class="statut-count">{{ d.SOLDE.count }} frais — {{ formatFCFA(d.SOLDE.totalPaye) }}</div>
+            <div class="statut-count">
+              {{ d.SOLDE.count }} frais — {{ formatFCFA(d.SOLDE.totalPaye) }}
+            </div>
           </div>
         </div>
         <div class="statut-card statut-partiel">
           <span class="statut-dot"></span>
           <div>
             <div class="statut-label">Partiels</div>
-            <div class="statut-count">{{ d.PARTIEL.count }} frais — {{ formatFCFA(d.PARTIEL.totalPaye) }} / {{ formatFCFA(d.PARTIEL.totalDu) }}</div>
+            <div class="statut-count">
+              {{ d.PARTIEL.count }} frais — {{ formatFCFA(d.PARTIEL.totalPaye) }} /
+              {{ formatFCFA(d.PARTIEL.totalDu) }}
+            </div>
           </div>
         </div>
         <div class="statut-card statut-impaye">
           <span class="statut-dot"></span>
           <div>
             <div class="statut-label">Impayés</div>
-            <div class="statut-count">{{ d.IMPAYE.count }} frais — {{ formatFCFA(d.IMPAYE.totalDu) }}</div>
+            <div class="statut-count">
+              {{ d.IMPAYE.count }} frais — {{ formatFCFA(d.IMPAYE.totalDu) }}
+            </div>
           </div>
         </div>
       </div>
@@ -122,14 +158,30 @@
   @if (activeTab() === 'frais') {
     <div class="filter-row">
       <div class="filter-tabs">
-        @for (s of [{v:'',l:'Tous'},{v:'IMPAYE',l:'Impayés'},{v:'PARTIEL',l:'Partiels'},{v:'SOLDE',l:'Soldés'}]; track s.v) {
-          <button class="tab-btn" [class.active]="filterStatut() === s.v" (click)="filterStatut.set(s.v); loadFrais()">{{ s.l }}</button>
+        @for (
+          s of [
+            { v: '', l: 'Tous' },
+            { v: 'IMPAYE', l: 'Impayés' },
+            { v: 'PARTIEL', l: 'Partiels' },
+            { v: 'SOLDE', l: 'Soldés' },
+          ];
+          track s.v
+        ) {
+          <button
+            class="tab-btn"
+            [class.active]="filterStatut() === s.v"
+            (click)="filterStatut.set(s.v); loadFrais()"
+          >
+            {{ s.l }}
+          </button>
         }
       </div>
       <span class="result-count">{{ filteredFrais().length }} frais</span>
     </div>
 
-    @if (loading()) { <div class="loading">Chargement…</div> }
+    @if (loading()) {
+      <div class="loading">Chargement…</div>
+    }
 
     <div class="frais-table-wrap">
       <table class="frais-table">
@@ -149,10 +201,16 @@
             <tr>
               <td class="td-eleve">{{ f.eleveNom }}</td>
               <td>{{ f.libelle }}</td>
-              <td><span class="type-badge">{{ typeLabel(f.type) }}</span></td>
+              <td>
+                <span class="type-badge">{{ typeLabel(f.type) }}</span>
+              </td>
               <td class="td-montant">{{ formatFCFA(f.montantDu) }}</td>
               <td class="td-montant">{{ formatFCFA(f.montantPaye) }}</td>
-              <td><span class="statut-badge" [class]="'s-' + f.statut">{{ statutLabel(f.statut) }}</span></td>
+              <td>
+                <span class="statut-badge" [class]="'s-' + f.statut">{{
+                  statutLabel(f.statut)
+                }}</span>
+              </td>
               <td class="td-actions">
                 @if (f.statut !== 'SOLDE') {
                   <button class="btn-pay" (click)="openPaiement(f)">💳 Encaisser</button>
@@ -161,7 +219,9 @@
               </td>
             </tr>
           } @empty {
-            <tr><td colspan="7" class="empty">Aucun frais pour cette période.</td></tr>
+            <tr>
+              <td colspan="7" class="empty">Aucun frais pour cette période.</td>
+            </tr>
           }
         </tbody>
       </table>
@@ -174,7 +234,11 @@
       <p class="rappels-desc">
         Envoyez un SMS de rappel à toutes les familles avec un solde impayé pour {{ anneeScol() }}.
       </p>
-      <button class="btn-rappels" (click)="sendRappels()" [disabled]="sendingRappels() || impayes().length === 0">
+      <button
+        class="btn-rappels"
+        (click)="sendRappels()"
+        [disabled]="sendingRappels() || impayes().length === 0"
+      >
         {{ sendingRappels() ? '📤 Envoi en cours…' : '📲 Envoyer les rappels SMS' }}
       </button>
     </div>
@@ -198,14 +262,12 @@
       </div>
     }
   }
-
 </div>
 
 <!-- ══════════ MODAL PAIEMENT ══════════ -->
 @if (selectedFrais(); as f) {
   <div class="modal-backdrop" (click)="closePaiement()">
     <div class="modal" (click)="$event.stopPropagation()">
-
       <div class="modal-header">
         <h3>Encaisser un paiement</h3>
         <button class="modal-close" (click)="closePaiement()">✕</button>
@@ -218,8 +280,12 @@
           <div class="modal-progress-bar" [style.width.%]="pct(f.montantPaye, f.montantDu)"></div>
         </div>
         <div class="modal-amounts">
-          <span>Payé : <strong>{{ formatFCFA(f.montantPaye) }}</strong></span>
-          <span>Restant : <strong class="restant">{{ formatFCFA(restantDu()) }}</strong></span>
+          <span
+            >Payé : <strong>{{ formatFCFA(f.montantPaye) }}</strong></span
+          >
+          <span
+            >Restant : <strong class="restant">{{ formatFCFA(restantDu()) }}</strong></span
+          >
         </div>
       </div>
 
@@ -228,24 +294,38 @@
         <div class="form-row">
           <div class="form-group">
             <label>Montant (FCFA)</label>
-            <input type="number" min="1" [max]="restantDu()"
-              [ngModel]="pMontant()" (ngModelChange)="pMontant.set(+$event)"
-              [placeholder]="restantDu().toString()" />
+            <input
+              type="number"
+              min="1"
+              [max]="restantDu()"
+              [ngModel]="pMontant()"
+              (ngModelChange)="pMontant.set(+$event)"
+              [placeholder]="restantDu().toString()"
+            />
           </div>
           <div class="form-group">
             <label>Mode de paiement</label>
             <select [ngModel]="pMode()" (ngModelChange)="pMode.set($event)">
-              @for (m of MODES; track m.value) { <option [value]="m.value">{{ m.label }}</option> }
+              @for (m of MODES; track m.value) {
+                <option [value]="m.value">{{ m.label }}</option>
+              }
             </select>
           </div>
         </div>
         <div class="form-group">
           <label>Référence (optionnel)</label>
-          <input type="text" [ngModel]="pReference()" (ngModelChange)="pReference.set($event)"
-            placeholder="N° transaction, reçu Wave…" />
+          <input
+            type="text"
+            [ngModel]="pReference()"
+            (ngModelChange)="pReference.set($event)"
+            placeholder="N° transaction, reçu Wave…"
+          />
         </div>
-        <button class="btn-primary btn-full" (click)="submitPaiement()"
-          [disabled]="pSaving() || !pMontant() || pMontant()! > restantDu()">
+        <button
+          class="btn-primary btn-full"
+          (click)="submitPaiement()"
+          [disabled]="pSaving() || !pMontant() || pMontant()! > restantDu()"
+        >
           {{ pSaving() ? 'Enregistrement…' : '✓ Valider le paiement' }}
         </button>
       </div>
@@ -259,19 +339,20 @@
               <div class="history-info">
                 <span class="history-montant">{{ formatFCFA(p.montant) }}</span>
                 <span class="history-mode">{{ p.modePaiement }}</span>
-                <span class="history-date">{{ p.date | date:'dd/MM/yy' }}</span>
+                <span class="history-date">{{ p.date | date: 'dd/MM/yy' }}</span>
                 <span class="history-recu">{{ p.numeroRecu }}</span>
               </div>
-              <button class="btn-recu"
+              <button
+                class="btn-recu"
                 [disabled]="downloadingId() === p._id"
-                (click)="downloadRecu(p)">
+                (click)="downloadRecu(p)"
+              >
                 {{ downloadingId() === p._id ? '…' : '⬇ PDF' }}
               </button>
             </div>
           }
         </div>
       }
-
     </div>
   </div>
 }

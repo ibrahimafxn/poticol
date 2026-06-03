@@ -11,14 +11,24 @@ import { TranslationService } from '../../core/services/translation.service';
 
 const EVENEMENTS: Evenement[] = [
   {
-    _id: 'ev1', ecoleId: 'e1', titre: 'Réunion parents', type: 'REUNION',
-    dateDebut: '2025-11-10T09:00:00Z', dateFin: '2025-11-10T10:00:00Z',
-    destinataires: 'ecole', visibleParents: true,
+    _id: 'ev1',
+    ecoleId: 'e1',
+    titre: 'Réunion parents',
+    type: 'REUNION',
+    dateDebut: '2025-11-10T09:00:00Z',
+    dateFin: '2025-11-10T10:00:00Z',
+    destinataires: 'ecole',
+    visibleParents: true,
   },
   {
-    _id: 'ev2', ecoleId: 'e1', titre: 'Sortie piscine', type: 'SORTIE',
-    dateDebut: '2025-11-17T08:00:00Z', dateFin: '2025-11-17T16:00:00Z',
-    destinataires: 'ecole', visibleParents: true,
+    _id: 'ev2',
+    ecoleId: 'e1',
+    titre: 'Sortie piscine',
+    type: 'SORTIE',
+    dateDebut: '2025-11-17T08:00:00Z',
+    dateFin: '2025-11-17T16:00:00Z',
+    destinataires: 'ecole',
+    visibleParents: true,
   },
 ];
 
@@ -29,23 +39,26 @@ describe('AgendaComponent', () => {
   beforeEach(async () => {
     agendaApi = {
       getByEcole: jest.fn().mockReturnValue(of([])),
-      create:     jest.fn().mockReturnValue(of({})),
-      update:     jest.fn().mockReturnValue(of({})),
-      remove:     jest.fn().mockReturnValue(of({})),
+      create: jest.fn().mockReturnValue(of({})),
+      update: jest.fn().mockReturnValue(of({})),
+      remove: jest.fn().mockReturnValue(of({})),
     };
     authService = {
       currentUser: jest.fn().mockReturnValue({ ecoleId: 'e1', userId: 'u1', roles: ['DIRECTEUR'] }),
-      hasRole:     jest.fn().mockReturnValue(false),
+      hasRole: jest.fn().mockReturnValue(false),
     };
 
     await TestBed.configureTestingModule({
       imports: [AgendaComponent],
       providers: [
         provideRouter([]),
-        { provide: AgendaApiService,   useValue: agendaApi },
-        { provide: SectionsApiService, useValue: { getByEcole: jest.fn().mockReturnValue(of([])) } },
-        { provide: AuthService,        useValue: authService },
-        { provide: ConfirmService,     useValue: { confirm: jest.fn().mockResolvedValue(true) } },
+        { provide: AgendaApiService, useValue: agendaApi },
+        {
+          provide: SectionsApiService,
+          useValue: { getByEcole: jest.fn().mockReturnValue(of([])) },
+        },
+        { provide: AuthService, useValue: authService },
+        { provide: ConfirmService, useValue: { confirm: jest.fn().mockResolvedValue(true) } },
         { provide: AgendaBadgeService, useValue: { refresh: jest.fn() } },
         { provide: TranslationService, useValue: { t: (k: string) => k } },
       ],

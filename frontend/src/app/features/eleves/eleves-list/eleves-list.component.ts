@@ -2,7 +2,12 @@ import { Component, inject, signal, computed, OnInit } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { CommonModule } from '@angular/common';
 import { catchError, finalize, forkJoin, of } from 'rxjs';
-import { ElevesApiService, Eleve, CreateElevePayload, Genre } from '../../../core/services/eleves-api.service';
+import {
+  ElevesApiService,
+  Eleve,
+  CreateElevePayload,
+  Genre,
+} from '../../../core/services/eleves-api.service';
 import { SectionsApiService, Section } from '../../../core/services/sections-api.service';
 import { AuthService } from '../../../core/auth/auth.service';
 import { ConfirmService } from '../../../core/services/confirm.service';
@@ -29,31 +34,34 @@ interface ElevesSectionGroup {
   styleUrls: ['./eleves-list.component.scss'],
 })
 export class ElevesListComponent implements OnInit {
-  private elevesApi   = inject(ElevesApiService);
+  private elevesApi = inject(ElevesApiService);
   private sectionsApi = inject(SectionsApiService);
-  readonly auth       = inject(AuthService);
-  private confirmSvc  = inject(ConfirmService);
-  readonly ts         = inject(TranslationService);
+  readonly auth = inject(AuthService);
+  private confirmSvc = inject(ConfirmService);
+  readonly ts = inject(TranslationService);
 
-  eleves    = signal<Eleve[]>([]);
-  sections  = signal<Section[]>([]);
-  loading   = signal(false);
-  saving    = signal(false);
-  error     = signal<string | null>(null);
-  showForm  = signal(false);
+  eleves = signal<Eleve[]>([]);
+  sections = signal<Section[]>([]);
+  loading = signal(false);
+  saving = signal(false);
+  error = signal<string | null>(null);
+  showForm = signal(false);
   photoErrors = signal<Record<string, true>>({});
 
-  readonly isEnseignant = computed(() =>
-    this.auth.hasRole('ENSEIGNANT') && !this.auth.hasRole('DIRECTEUR') && !this.auth.hasRole('ADMIN')
+  readonly isEnseignant = computed(
+    () =>
+      this.auth.hasRole('ENSEIGNANT') &&
+      !this.auth.hasRole('DIRECTEUR') &&
+      !this.auth.hasRole('ADMIN'),
   );
   voirTousEleves = signal(false);
 
   // Champs du formulaire
-  prenom        = signal('');
-  nom           = signal('');
+  prenom = signal('');
+  nom = signal('');
   dateNaissance = signal('');
-  genre         = signal<Genre>('Garçon');
-  nationalite      = signal('CI');
+  genre = signal<Genre>('Garçon');
+  nationalite = signal('CI');
   nationaliteAutre = signal('');
 
   readonly genreOptions: Genre[] = ['Garçon', 'Fille'];
@@ -72,15 +80,19 @@ export class ElevesListComponent implements OnInit {
   ];
 
   searchQuery = signal('');
-  page        = signal(1);
+  page = signal(1);
   readonly PAGE_SIZE = 12;
 
   elevesActifs = computed(() => {
     const actifs = this.eleves().filter((e) => e.actif);
     if (!this.isEnseignant() || this.voirTousEleves()) return actifs;
     const userId = this.auth.currentUser()?.userId ?? '';
-    const mesSectionIds = new Set(this.sections().filter(s => s.enseignantId === userId).map(s => s._id));
-    return actifs.filter(e => e.sectionId && mesSectionIds.has(e.sectionId));
+    const mesSectionIds = new Set(
+      this.sections()
+        .filter((s) => s.enseignantId === userId)
+        .map((s) => s._id),
+    );
+    return actifs.filter((e) => e.sectionId && mesSectionIds.has(e.sectionId));
   });
 
   // Groupement par section (utilisé quand pas de recherche active)
@@ -89,7 +101,7 @@ export class ElevesListComponent implements OnInit {
     const groups = new Map<string, ElevesSectionGroup>();
 
     for (const eleve of this.elevesActifs()) {
-      const key    = eleve.sectionId ?? '__sans_section__';
+      const key = eleve.sectionId ?? '__sans_section__';
       const section = eleve.sectionId ? (sectionMap.get(eleve.sectionId) ?? null) : null;
       if (!groups.has(key)) groups.set(key, { section, eleves: [] });
       groups.get(key)!.eleves.push(eleve);
@@ -99,15 +111,33 @@ export class ElevesListComponent implements OnInit {
     return [...groups.values()].sort((a, b) => {
       if (!a.section) return 1;
       if (!b.section) return -1;
-      const ordre = ['TPS', 'PS', 'MS', 'GS', 'CP1', 'CP2', 'CE1', 'CE2', 'CM1', 'CM2', '6e', '5e', '4e', '3e', '2nde', '1ere', 'Tle'];
+      const ordre = [
+        'TPS',
+        'PS',
+        'MS',
+        'GS',
+        'CP1',
+        'CP2',
+        'CE1',
+        'CE2',
+        'CM1',
+        'CM2',
+        '6e',
+        '5e',
+        '4e',
+        '3e',
+        '2nde',
+        '1ere',
+        'Tle',
+      ];
       return ordre.indexOf(a.section.niveau) - ordre.indexOf(b.section.niveau);
     });
   });
 
   sectionAccordionGroups = computed((): SectionAccordionGroup<ElevesSectionGroup>[] =>
     this.elevesParSection().map((group) => {
-      const paiCount = group.eleves.filter((eleve) =>
-        eleve.vulnerabilite?.amenagementRequis || eleve.vulnerabilite?.situationHandicap
+      const paiCount = group.eleves.filter(
+        (eleve) => eleve.vulnerabilite?.amenagementRequis || eleve.vulnerabilite?.situationHandicap,
       ).length;
       const id = group.section?._id ?? '__sans_section__';
       const title = group.section?.nom ?? this.ts.t('eleves.sansSection');
@@ -125,13 +155,18 @@ export class ElevesListComponent implements OnInit {
         badges.push({ label: `${paiCount} PAI`, tone: 'warning' });
       }
       return { id, title, subtitle, badge, badges, data: group };
-    })
+    }),
   );
 
-  filtered = computed(() => smartFilter(this.elevesActifs(), this.searchQuery(), ['prenom', 'nom']));
-  paged    = computed(() => paginate(this.filtered(), this.page(), this.PAGE_SIZE));
+  filtered = computed(() =>
+    smartFilter(this.elevesActifs(), this.searchQuery(), ['prenom', 'nom']),
+  );
+  paged = computed(() => paginate(this.filtered(), this.page(), this.PAGE_SIZE));
 
-  onSearch(q: string): void { this.searchQuery.set(q); this.page.set(1); }
+  onSearch(q: string): void {
+    this.searchQuery.set(q);
+    this.page.set(1);
+  }
 
   initiales(e: Eleve): string {
     return `${e.prenom[0] ?? ''}${e.nom[0] ?? ''}`.toUpperCase();
@@ -156,18 +191,18 @@ export class ElevesListComponent implements OnInit {
 
   sectionLabel(e: Eleve): string {
     if (!e.sectionId) return '';
-    const s = this.sections().find(sec => sec._id === e.sectionId);
+    const s = this.sections().find((sec) => sec._id === e.sectionId);
     return s ? s.niveau : '';
   }
 
   exportEleves(): void {
     const sectionMap = new Map(this.sections().map((s) => [s._id, s.nom]));
     const rows = this.elevesActifs().map((e) => ({
-      Prénom:          e.prenom,
-      Nom:             e.nom,
+      Prénom: e.prenom,
+      Nom: e.nom,
       'Date naissance': e.dateNaissance ?? '',
-      Genre:           e.genre ?? '',
-      Section:         e.sectionId ? (sectionMap.get(e.sectionId) ?? '') : '',
+      Genre: e.genre ?? '',
+      Section: e.sectionId ? (sectionMap.get(e.sectionId) ?? '') : '',
     }));
     exportCsv('eleves.csv', rows);
   }
@@ -208,7 +243,9 @@ export class ElevesListComponent implements OnInit {
           } else if (elevesFailed) {
             this.error.set('Impossible de charger la liste des élèves.');
           } else if (sectionsFailed) {
-            this.error.set('Impossible de charger les sections. La liste des élèves reste disponible.');
+            this.error.set(
+              'Impossible de charger les sections. La liste des élèves reste disponible.',
+            );
           }
         },
         error: () => this.error.set('Impossible de charger la liste des élèves.'),
@@ -234,12 +271,15 @@ export class ElevesListComponent implements OnInit {
     if (!ok) return;
     this.saving.set(true);
     const payload: CreateElevePayload = {
-      ecoleId:       this.auth.currentUser()?.ecoleId ?? '',
-      prenom:        this.prenom(),
-      nom:           this.nom(),
+      ecoleId: this.auth.currentUser()?.ecoleId ?? '',
+      prenom: this.prenom(),
+      nom: this.nom(),
       dateNaissance: this.dateNaissance(),
-      genre:         this.genre(),
-      nationalite:   this.nationalite() === 'OTHER' ? this.nationaliteAutre().trim() || 'OTHER' : this.nationalite(),
+      genre: this.genre(),
+      nationalite:
+        this.nationalite() === 'OTHER'
+          ? this.nationaliteAutre().trim() || 'OTHER'
+          : this.nationalite(),
     };
     this.elevesApi
       .createEleve(payload)
@@ -249,7 +289,7 @@ export class ElevesListComponent implements OnInit {
           this.eleves.update((list) => [...list, eleve]);
           this.showForm.set(false);
         },
-        error: () => this.error.set('Erreur lors de la création de l\'élève.'),
+        error: () => this.error.set("Erreur lors de la création de l'élève."),
       });
   }
 }

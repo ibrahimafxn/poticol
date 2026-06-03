@@ -9,11 +9,7 @@ describe('ParentApiService', () => {
 
   beforeEach(() => {
     TestBed.configureTestingModule({
-      providers: [
-        provideHttpClient(),
-        provideHttpClientTesting(),
-        ParentApiService,
-      ],
+      providers: [provideHttpClient(), provideHttpClientTesting(), ParentApiService],
     });
     service = TestBed.inject(ParentApiService);
     httpMock = TestBed.inject(HttpTestingController);
@@ -24,10 +20,11 @@ describe('ParentApiService', () => {
   it('charge le résumé parent pour un enfant et une période', () => {
     service.getSummary('child-1', 2026, 5).subscribe();
 
-    const req = httpMock.expectOne((r) =>
-      r.url.endsWith('/parent/summary/child-1') &&
-      r.params.get('annee') === '2026' &&
-      r.params.get('mois') === '5',
+    const req = httpMock.expectOne(
+      (r) =>
+        r.url.endsWith('/parent/summary/child-1') &&
+        r.params.get('annee') === '2026' &&
+        r.params.get('mois') === '5',
     );
     expect(req.request.method).toBe('GET');
     req.flush({

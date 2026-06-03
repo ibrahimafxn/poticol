@@ -5,13 +5,19 @@
     </div>
     <div class="page-header-actions">
       @if (!auth.hasRole('PARENT')) {
-        <button class="btn-primary" (click)="openForm()">{{ ts.t('agenda.nouvelEvenement') }}</button>
+        <button class="btn-primary" (click)="openForm()">
+          {{ ts.t('agenda.nouvelEvenement') }}
+        </button>
       }
     </div>
   </div>
 
-  @if (error()) { <p class="error">{{ error() }}</p> }
-  @if (success()) { <p class="success">{{ success() }}</p> }
+  @if (error()) {
+    <p class="error">{{ error() }}</p>
+  }
+  @if (success()) {
+    <p class="success">{{ success() }}</p>
+  }
 
   @if (showForm()) {
     <div class="evenement-form">
@@ -20,7 +26,10 @@
       <div class="agenda-creator-intro">
         <div class="agenda-creator-intro__copy">
           <strong>Publiez un événement comme une vraie annonce école-famille</strong>
-          <p>Rédigez avec des repères visuels, des émojis utiles et un aperçu mobile avant publication.</p>
+          <p>
+            Rédigez avec des repères visuels, des émojis utiles et un aperçu mobile avant
+            publication.
+          </p>
         </div>
       </div>
 
@@ -34,9 +43,14 @@
       </div>
 
       <div class="form-row">
-        <div class="form-group" style="flex:2">
+        <div class="form-group" style="flex: 2">
           <label>{{ ts.t('agenda.titre') }}</label>
-          <input type="text" [value]="titre()" (input)="titre.set($any($event.target).value)" [placeholder]="ts.t('agenda.placeholderTitre')" />
+          <input
+            type="text"
+            [value]="titre()"
+            (input)="titre.set($any($event.target).value)"
+            [placeholder]="ts.t('agenda.placeholderTitre')"
+          />
         </div>
         <div class="form-group">
           <label>{{ ts.t('agenda.type') }}</label>
@@ -51,11 +65,19 @@
       <div class="form-row">
         <div class="form-group">
           <label>{{ ts.t('agenda.dateDebut') }}</label>
-          <input type="datetime-local" [value]="dateDebut()" (input)="dateDebut.set($any($event.target).value)" />
+          <input
+            type="datetime-local"
+            [value]="dateDebut()"
+            (input)="dateDebut.set($any($event.target).value)"
+          />
         </div>
         <div class="form-group">
           <label>{{ ts.t('agenda.dateFin') }}</label>
-          <input type="datetime-local" [value]="dateFin()" (input)="dateFin.set($any($event.target).value)" />
+          <input
+            type="datetime-local"
+            [value]="dateFin()"
+            (input)="dateFin.set($any($event.target).value)"
+          />
         </div>
       </div>
 
@@ -81,7 +103,11 @@
         }
         <div class="form-group form-check">
           <label>
-            <input type="checkbox" [checked]="visibleParents()" (change)="visibleParents.set($any($event.target).checked)" />
+            <input
+              type="checkbox"
+              [checked]="visibleParents()"
+              (change)="visibleParents.set($any($event.target).checked)"
+            />
             {{ ts.t('agenda.visibleParents') }}
           </label>
         </div>
@@ -96,23 +122,36 @@
             </button>
           }
         </div>
-        <textarea [value]="description()" (input)="description.set($any($event.target).value)" rows="3" [placeholder]="ts.t('agenda.placeholderDesc')"></textarea>
+        <textarea
+          [value]="description()"
+          (input)="description.set($any($event.target).value)"
+          rows="3"
+          [placeholder]="ts.t('agenda.placeholderDesc')"
+        ></textarea>
       </div>
 
       <div class="form-group">
         <label>Image liée à l’événement</label>
         <div class="agenda-cover-upload">
           <label class="agenda-cover-upload__picker">
-            <input type="file" accept="image/jpeg,image/png,image/webp" (change)="onCoverSelected($event)" />
+            <input
+              type="file"
+              accept="image/jpeg,image/png,image/webp"
+              (change)="onCoverSelected($event)"
+            />
             <span>{{ coverUploading() ? 'Envoi…' : 'Choisir une image' }}</span>
           </label>
           @if (coverPreviewUrl()) {
             <div class="agenda-cover-upload__preview">
               <img [src]="coverPreviewUrl()!" [alt]="previewTitle()" />
-              <button type="button" class="btn-secondary" (click)="removeCover()">Retirer l’image</button>
+              <button type="button" class="btn-secondary" (click)="removeCover()">
+                Retirer l’image
+              </button>
             </div>
           } @else {
-            <p class="agenda-cover-upload__hint">Une belle couverture améliore fortement la lecture du post dans l’agenda parent.</p>
+            <p class="agenda-cover-upload__hint">
+              Une belle couverture améliore fortement la lecture du post dans l’agenda parent.
+            </p>
           }
         </div>
       </div>
@@ -132,38 +171,66 @@
         </div>
         <div class="agenda-preview-card__badges">
           <span class="agenda-preview-badge">{{ typeLabels[type()] }}</span>
-          <span class="agenda-preview-badge agenda-preview-badge--muted">{{ previewAudience() }}</span>
+          <span class="agenda-preview-badge agenda-preview-badge--muted">{{
+            previewAudience()
+          }}</span>
           @if (previewSection()) {
-            <span class="agenda-preview-badge agenda-preview-badge--section">{{ previewSection() }}</span>
+            <span class="agenda-preview-badge agenda-preview-badge--section">{{
+              previewSection()
+            }}</span>
           }
         </div>
         <div class="agenda-preview-card__body">
           @if (previewLines().length > 0) {
             @for (line of previewLines(); track $index) {
-              <p [class.agenda-preview-card__line--lead]="line.startsWith('📅') || line.startsWith('📍') || line.startsWith('🎯') || line.startsWith('🏆') || line.startsWith('📞')">{{ line }}</p>
+              <p
+                [class.agenda-preview-card__line--lead]="
+                  line.startsWith('📅') ||
+                  line.startsWith('📍') ||
+                  line.startsWith('🎯') ||
+                  line.startsWith('🏆') ||
+                  line.startsWith('📞')
+                "
+              >
+                {{ line }}
+              </p>
             }
           } @else {
-            <p class="agenda-preview-card__placeholder">L’aperçu de votre publication apparaîtra ici au fur et à mesure de la saisie.</p>
+            <p class="agenda-preview-card__placeholder">
+              L’aperçu de votre publication apparaîtra ici au fur et à mesure de la saisie.
+            </p>
           }
         </div>
       </div>
 
       <div class="form-actions">
-        <button class="btn-primary" (click)="saveEvenement()" [disabled]="loading() || coverUploading()">
+        <button
+          class="btn-primary"
+          (click)="saveEvenement()"
+          [disabled]="loading() || coverUploading()"
+        >
           {{ editingId() ? ts.t('agenda.enregistrer') : ts.t('agenda.creer') }}
         </button>
-        <button class="btn-secondary" (click)="showForm.set(false)">{{ ts.t('agenda.annuler') }}</button>
+        <button class="btn-secondary" (click)="showForm.set(false)">
+          {{ ts.t('agenda.annuler') }}
+        </button>
       </div>
     </div>
   }
 
-  @if (loading()) { <p class="loading">{{ ts.t('common.loading') }}</p> }
+  @if (loading()) {
+    <p class="loading">{{ ts.t('common.loading') }}</p>
+  }
 
   <!-- Barre de recherche + filtre type -->
   <div class="search-row">
     <div class="search-bar">
-      <input type="text" [value]="searchQuery()" (input)="onSearch($any($event.target).value)"
-        [placeholder]="ts.t('agenda.rechercherEvenement')" />
+      <input
+        type="text"
+        [value]="searchQuery()"
+        (input)="onSearch($any($event.target).value)"
+        [placeholder]="ts.t('agenda.rechercherEvenement')"
+      />
     </div>
     <div class="filter-panel">
       <div class="filter-panel-head">
@@ -171,9 +238,13 @@
         <span class="result-count">{{ agendaTotal }} {{ ts.t('agenda.evenements') }}</span>
       </div>
       <div class="filter-tabs">
-        <button class="tab-btn" [class.active]="filterType() === ''" (click)="onTypeFilter('')">{{ ts.t('agenda.tous') }}</button>
+        <button class="tab-btn" [class.active]="filterType() === ''" (click)="onTypeFilter('')">
+          {{ ts.t('agenda.tous') }}
+        </button>
         @for (t of typeOptions; track t) {
-          <button class="tab-btn" [class.active]="filterType() === t" (click)="onTypeFilter(t)">{{ typeLabels[t] }}</button>
+          <button class="tab-btn" [class.active]="filterType() === t" (click)="onTypeFilter(t)">
+            {{ typeLabels[t] }}
+          </button>
         }
       </div>
     </div>
@@ -193,13 +264,15 @@
               }
               <div class="evenement-left">
                 <div class="evenement-date">
-                  <span class="ev-day">{{ ev.dateDebut | date:'dd' }}</span>
-                  <span class="ev-month">{{ ev.dateDebut | date:'MMM' }}</span>
+                  <span class="ev-day">{{ ev.dateDebut | date: 'dd' }}</span>
+                  <span class="ev-month">{{ ev.dateDebut | date: 'MMM' }}</span>
                 </div>
               </div>
               <div class="evenement-body">
                 <div class="evenement-top">
-                  <span class="evenement-type-badge badge--type-{{ ev.type | lowercase }}">{{ typeLabels[ev.type] }}</span>
+                  <span class="evenement-type-badge badge--type-{{ ev.type | lowercase }}">{{
+                    typeLabels[ev.type]
+                  }}</span>
                   @if (ev.destinataires && ev.destinataires !== 'ecole') {
                     <span class="evenement-dest-badge">{{ destLabels[ev.destinataires] }}</span>
                   }
@@ -212,16 +285,27 @@
                 </div>
                 <div class="evenement-titre">{{ ev.titre }}</div>
                 <div class="evenement-heures">
-                  {{ ev.dateDebut | date:'HH:mm' }} – {{ ev.dateFin | date:'HH:mm' }}
+                  {{ ev.dateDebut | date: 'HH:mm' }} – {{ ev.dateFin | date: 'HH:mm' }}
                 </div>
                 @if (ev.description) {
-                  <div class="evenement-description evenement-description--post" [innerHTML]="smartDescriptionHtml(ev.description)"></div>
+                  <div
+                    class="evenement-description evenement-description--post"
+                    [innerHTML]="smartDescriptionHtml(ev.description)"
+                  ></div>
                 }
               </div>
               @if (!auth.hasRole('PARENT')) {
                 <div class="evenement-actions">
-                  <button class="btn-icon" (click)="startEdit(ev)" [title]="ts.t('common.edit')">✏️</button>
-                  <button class="btn-icon btn-icon--danger" (click)="removeEvenement(ev._id, ev.titre)" [title]="ts.t('common.delete')">🗑️</button>
+                  <button class="btn-icon" (click)="startEdit(ev)" [title]="ts.t('common.edit')">
+                    ✏️
+                  </button>
+                  <button
+                    class="btn-icon btn-icon--danger"
+                    (click)="removeEvenement(ev._id, ev.titre)"
+                    [title]="ts.t('common.delete')"
+                  >
+                    🗑️
+                  </button>
                 </div>
               }
             </div>
@@ -230,11 +314,21 @@
       </div>
     } @empty {
       @if (!loading()) {
-        <p class="empty">{{ searchQuery() || filterType() ? ts.t('agenda.aucunResultat') : ts.t('agenda.aucunEvenement') }}</p>
+        <p class="empty">
+          {{
+            searchQuery() || filterType()
+              ? ts.t('agenda.aucunResultat')
+              : ts.t('agenda.aucunEvenement')
+          }}
+        </p>
       }
     }
   </div>
 
-  <app-pagination [total]="agendaTotal" [page]="agendaPage()" [pageSize]="PAGE_SIZE"
-    (pageChange)="agendaPage.set($event)" />
+  <app-pagination
+    [total]="agendaTotal"
+    [page]="agendaPage()"
+    [pageSize]="PAGE_SIZE"
+    (pageChange)="agendaPage.set($event)"
+  />
 </div>

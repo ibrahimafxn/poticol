@@ -14,10 +14,7 @@ describe('schoolOnlyGuard', () => {
   beforeEach(() => {
     authService = { hasRole: jest.fn() };
     TestBed.configureTestingModule({
-      providers: [
-        provideRouter([]),
-        { provide: AuthService, useValue: authService },
-      ],
+      providers: [provideRouter([]), { provide: AuthService, useValue: authService }],
     });
     router = TestBed.inject(Router);
   });
@@ -25,18 +22,14 @@ describe('schoolOnlyGuard', () => {
   it('autorise les rôles école à rester sur les pages école', () => {
     for (const role of ['PARENT', 'ENSEIGNANT', 'ATSEM', 'DIRECTEUR', 'ADMIN']) {
       mockRoles(authService, [role]);
-      const result = TestBed.runInInjectionContext(() =>
-        schoolOnlyGuard({} as never, {} as never),
-      );
+      const result = TestBed.runInInjectionContext(() => schoolOnlyGuard({} as never, {} as never));
       expect(result).toBe(true);
     }
   });
 
   it('redirige SUPER_ADMIN vers la supervision plateforme', () => {
     mockRoles(authService, ['SUPER_ADMIN']);
-    const result = TestBed.runInInjectionContext(() =>
-      schoolOnlyGuard({} as never, {} as never),
-    );
+    const result = TestBed.runInInjectionContext(() => schoolOnlyGuard({} as never, {} as never));
     expect(result).toEqual(router.createUrlTree(['/supervision']));
   });
 
@@ -44,9 +37,7 @@ describe('schoolOnlyGuard', () => {
     'redirige %s vers le pilotage national',
     (role) => {
       mockRoles(authService, [role]);
-      const result = TestBed.runInInjectionContext(() =>
-        schoolOnlyGuard({} as never, {} as never),
-      );
+      const result = TestBed.runInInjectionContext(() => schoolOnlyGuard({} as never, {} as never));
       expect(result).toEqual(router.createUrlTree(['/pilotage-national']));
     },
   );
@@ -55,9 +46,7 @@ describe('schoolOnlyGuard', () => {
     'redirige %s vers le pilotage territorial',
     (role) => {
       mockRoles(authService, [role]);
-      const result = TestBed.runInInjectionContext(() =>
-        schoolOnlyGuard({} as never, {} as never),
-      );
+      const result = TestBed.runInInjectionContext(() => schoolOnlyGuard({} as never, {} as never));
       expect(result).toEqual(router.createUrlTree(['/pilotage-territorial']));
     },
   );

@@ -24,86 +24,88 @@ interface BeforeInstallPromptEvent extends Event {
       </section>
     }
   `,
-  styles: [`
-    .pwa-install {
-      position: fixed;
-      right: 1rem;
-      bottom: 1rem;
-      left: auto;
-      z-index: 1100;
-      width: min(360px, calc(100vw - 2rem));
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: .9rem;
-      padding: .9rem;
-      border: 1px solid color-mix(in srgb, var(--color-border) 72%, transparent);
-      border-radius: 8px;
-      background: color-mix(in srgb, var(--color-surface) 94%, transparent);
-      box-shadow: 0 18px 48px rgba(15, 23, 42, .18);
-      -webkit-backdrop-filter: blur(18px);
-      backdrop-filter: blur(18px);
-    }
-
-    .pwa-install__copy {
-      min-width: 0;
-      display: grid;
-      gap: .1rem;
-    }
-
-    .pwa-install__copy strong {
-      color: var(--color-text);
-      font-size: .9rem;
-      line-height: 1.25;
-    }
-
-    .pwa-install__copy span {
-      color: var(--color-text-light);
-      font-size: .74rem;
-      line-height: 1.35;
-    }
-
-    .pwa-install__actions {
-      display: flex;
-      align-items: center;
-      gap: .45rem;
-      flex-shrink: 0;
-    }
-
-    .pwa-install__dismiss,
-    .pwa-install__primary {
-      min-height: 38px;
-      padding: .45rem .7rem;
-      border-radius: 8px;
-      font-size: .78rem;
-      font-weight: 700;
-    }
-
-    .pwa-install__dismiss {
-      border: 1px solid var(--color-border);
-      background: transparent;
-      color: var(--color-text-light);
-    }
-
-    .pwa-install__primary {
-      border: 1px solid var(--color-primary);
-      background: var(--color-primary);
-      color: #fff;
-    }
-
-    @media (max-width: 768px) {
+  styles: [
+    `
       .pwa-install {
-        right: .75rem;
-        bottom: calc(var(--mobile-bottom-nav-height) + .85rem + env(safe-area-inset-bottom));
-        left: .75rem;
-        width: auto;
+        position: fixed;
+        right: 1rem;
+        bottom: 1rem;
+        left: auto;
+        z-index: 1100;
+        width: min(360px, calc(100vw - 2rem));
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 0.9rem;
+        padding: 0.9rem;
+        border: 1px solid color-mix(in srgb, var(--color-border) 72%, transparent);
+        border-radius: 8px;
+        background: color-mix(in srgb, var(--color-surface) 94%, transparent);
+        box-shadow: 0 18px 48px rgba(15, 23, 42, 0.18);
+        -webkit-backdrop-filter: blur(18px);
+        backdrop-filter: blur(18px);
+      }
+
+      .pwa-install__copy {
+        min-width: 0;
+        display: grid;
+        gap: 0.1rem;
+      }
+
+      .pwa-install__copy strong {
+        color: var(--color-text);
+        font-size: 0.9rem;
+        line-height: 1.25;
+      }
+
+      .pwa-install__copy span {
+        color: var(--color-text-light);
+        font-size: 0.74rem;
+        line-height: 1.35;
       }
 
       .pwa-install__actions {
-        gap: .35rem;
+        display: flex;
+        align-items: center;
+        gap: 0.45rem;
+        flex-shrink: 0;
       }
-    }
-  `],
+
+      .pwa-install__dismiss,
+      .pwa-install__primary {
+        min-height: 38px;
+        padding: 0.45rem 0.7rem;
+        border-radius: 8px;
+        font-size: 0.78rem;
+        font-weight: 700;
+      }
+
+      .pwa-install__dismiss {
+        border: 1px solid var(--color-border);
+        background: transparent;
+        color: var(--color-text-light);
+      }
+
+      .pwa-install__primary {
+        border: 1px solid var(--color-primary);
+        background: var(--color-primary);
+        color: #fff;
+      }
+
+      @media (max-width: 768px) {
+        .pwa-install {
+          right: 0.75rem;
+          bottom: calc(var(--mobile-bottom-nav-height) + 0.85rem + env(safe-area-inset-bottom));
+          left: 0.75rem;
+          width: auto;
+        }
+
+        .pwa-install__actions {
+          gap: 0.35rem;
+        }
+      }
+    `,
+  ],
 })
 export class PwaInstallPromptComponent {
   private readonly dismissedKey = 'doniso-pwa-install-dismissed';
@@ -157,7 +159,9 @@ export class PwaInstallPromptComponent {
   }
 
   private isStandalone(): boolean {
-    return window.matchMedia('(display-mode: standalone)').matches
-      || ('standalone' in window.navigator && window.navigator.standalone === true);
+    return (
+      window.matchMedia('(display-mode: standalone)').matches ||
+      ('standalone' in window.navigator && window.navigator.standalone === true)
+    );
   }
 }

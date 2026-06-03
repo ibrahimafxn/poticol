@@ -17,14 +17,20 @@ import { AuthService } from '../auth/auth.service';
  * /presences, /acquis, /pointage, /bulletins, etc.
  */
 export const schoolOnlyGuard: CanActivateFn = () => {
-  const auth   = inject(AuthService);
+  const auth = inject(AuthService);
   const router = inject(Router);
 
-  if (auth.hasRole('SUPER_ADMIN'))       return router.createUrlTree(['/supervision']);
-  if (auth.hasRole('MINISTRE') || auth.hasRole('DGPE') || auth.hasRole('DPS') || auth.hasRole('DISI')) return router.createUrlTree(['/pilotage-national']);
-  if (auth.hasRole('DREN'))              return router.createUrlTree(['/pilotage-territorial']);
-  if (auth.hasRole('SUPERVISEUR_MENA'))  return router.createUrlTree(['/pilotage-national']);
-  if (auth.hasRole('SUPERVISEUR_IEPP'))  return router.createUrlTree(['/pilotage-territorial']);
+  if (auth.hasRole('SUPER_ADMIN')) return router.createUrlTree(['/supervision']);
+  if (
+    auth.hasRole('MINISTRE') ||
+    auth.hasRole('DGPE') ||
+    auth.hasRole('DPS') ||
+    auth.hasRole('DISI')
+  )
+    return router.createUrlTree(['/pilotage-national']);
+  if (auth.hasRole('DREN')) return router.createUrlTree(['/pilotage-territorial']);
+  if (auth.hasRole('SUPERVISEUR_MENA')) return router.createUrlTree(['/pilotage-national']);
+  if (auth.hasRole('SUPERVISEUR_IEPP')) return router.createUrlTree(['/pilotage-territorial']);
   if (auth.hasRole('SUPERVISEUR_DRENA')) return router.createUrlTree(['/pilotage-territorial']);
 
   return true;

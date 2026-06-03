@@ -19,7 +19,6 @@
   }
 
   @switch (step()) {
-
     @case ('idle') {
       <section class="np-section">
         <div class="np-section__header">Préparation</div>
@@ -50,9 +49,7 @@
 
       <section class="np-section">
         <div class="np-body">
-          <button class="np-btn np-btn--primary"
-                  (click)="demarrer()"
-                  [disabled]="loading()">
+          <button class="np-btn np-btn--primary" (click)="demarrer()" [disabled]="loading()">
             {{ loading() ? 'Préparation…' : 'Générer mon code secret' }}
           </button>
         </div>
@@ -92,7 +89,8 @@
               placeholder="000000"
               maxlength="6"
               inputmode="numeric"
-              autocomplete="one-time-code" />
+              autocomplete="one-time-code"
+            />
           </div>
         </div>
         <div class="np-section__footer">Code à 6 chiffres affiché par votre app authenticator.</div>
@@ -100,9 +98,7 @@
 
       <section class="np-section">
         <div class="np-body">
-          <button class="np-btn np-btn--success"
-                  (click)="valider()"
-                  [disabled]="loading()">
+          <button class="np-btn np-btn--success" (click)="valider()" [disabled]="loading()">
             {{ loading() ? 'Validation…' : 'Activer la MFA' }}
           </button>
         </div>
@@ -120,7 +116,8 @@
 
   <section class="np-section">
     <div class="np-section__footer mfa-warning">
-      <strong>Conservez votre application authenticator.</strong> Sans elle, vous ne pourrez plus accéder à votre compte. En cas de perte, contactez le concepteur Doniso.
+      <strong>Conservez votre application authenticator.</strong> Sans elle, vous ne pourrez plus
+      accéder à votre compte. En cas de perte, contactez le concepteur Doniso.
     </div>
   </section>
 </div>

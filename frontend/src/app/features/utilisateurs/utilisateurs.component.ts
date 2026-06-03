@@ -2,7 +2,11 @@ import { Component, inject, signal, computed, OnInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { RouterLink } from '@angular/router';
 import { finalize } from 'rxjs';
-import { UtilisateursApiService, UtilisateurStaff, RoleStaff } from '../../core/services/utilisateurs-api.service';
+import {
+  UtilisateursApiService,
+  UtilisateurStaff,
+  RoleStaff,
+} from '../../core/services/utilisateurs-api.service';
 import { AuthService } from '../../core/auth/auth.service';
 import { ConfirmService } from '../../core/services/confirm.service';
 import { PaginationComponent } from '../../shared/pagination/pagination.component';
@@ -17,33 +21,34 @@ import { TranslationService } from '../../core/services/translation.service';
   styleUrl: './utilisateurs.component.scss',
 })
 export class UtilisateursComponent implements OnInit {
-  private api       = inject(UtilisateursApiService);
-  readonly auth     = inject(AuthService);
-  readonly ts       = inject(TranslationService);
+  private api = inject(UtilisateursApiService);
+  readonly auth = inject(AuthService);
+  readonly ts = inject(TranslationService);
   private confirmSvc = inject(ConfirmService);
 
   readonly ecoleId = this.auth.currentUser()?.ecoleId ?? '';
 
-  users      = signal<UtilisateurStaff[]>([]);
-  loading    = signal(false);
-  error      = signal<string | null>(null);
-  success    = signal<string | null>(null);
-  showForm   = signal(false);
-  saving     = signal(false);
+  users = signal<UtilisateurStaff[]>([]);
+  loading = signal(false);
+  error = signal<string | null>(null);
+  success = signal<string | null>(null);
+  showForm = signal(false);
+  saving = signal(false);
 
   // Filtre par rôle + recherche
-  filterRole  = signal<string>('');
+  filterRole = signal<string>('');
   searchQuery = signal('');
-  page        = signal(1);
+  page = signal(1);
   readonly PAGE_SIZE = 12;
 
   filteredUsers = computed(() => {
     const role = this.filterRole();
-    const byRole = role === 'PARENT'
-      ? this.users().filter((u) => u.roles.includes('PARENT'))
-      : role
-        ? this.users().filter((u) => u.roles.includes(role) && !u.roles.includes('PARENT'))
-        : this.users().filter((u) => !u.roles.includes('PARENT'));
+    const byRole =
+      role === 'PARENT'
+        ? this.users().filter((u) => u.roles.includes('PARENT'))
+        : role
+          ? this.users().filter((u) => u.roles.includes(role) && !u.roles.includes('PARENT'))
+          : this.users().filter((u) => !u.roles.includes('PARENT'));
     return smartFilter(byRole, this.searchQuery(), ['prenom', 'nom', 'email']);
   });
 
@@ -56,12 +61,18 @@ export class UtilisateursComponent implements OnInit {
 
   pagedUsers = computed(() => paginate(this.filteredUsers(), this.page(), this.PAGE_SIZE));
 
-  onSearch(q: string): void  { this.searchQuery.set(q); this.page.set(1); }
-  onRoleFilter(r: string): void { this.filterRole.set(r); this.page.set(1); }
+  onSearch(q: string): void {
+    this.searchQuery.set(q);
+    this.page.set(1);
+  }
+  onRoleFilter(r: string): void {
+    this.filterRole.set(r);
+    this.page.set(1);
+  }
 
   // Réinitialisation mot de passe
   resetPasswordId = signal<string | null>(null);
-  newPassword     = signal('');
+  newPassword = signal('');
 
   openResetPassword(u: UtilisateurStaff): void {
     this.resetPasswordId.set(u._id);
@@ -70,58 +81,72 @@ export class UtilisateursComponent implements OnInit {
     this.error.set(null);
   }
 
-  cancelResetPassword(): void { this.resetPasswordId.set(null); this.newPassword.set(''); }
+  cancelResetPassword(): void {
+    this.resetPasswordId.set(null);
+    this.newPassword.set('');
+  }
 
   async saveResetPassword(): Promise<void> {
     const id = this.resetPasswordId();
     if (!id || this.newPassword().length < 8) return;
-    const ok = await this.confirmSvc.confirm({ title: 'Réinitialiser le mot de passe', message: 'Confirmer la réinitialisation du mot de passe ?' });
+    const ok = await this.confirmSvc.confirm({
+      title: 'Réinitialiser le mot de passe',
+      message: 'Confirmer la réinitialisation du mot de passe ?',
+    });
     if (!ok) return;
     this.saving.set(true);
-    this.api.resetPassword(id, this.newPassword())
+    this.api
+      .resetPassword(id, this.newPassword())
       .pipe(finalize(() => this.saving.set(false)))
       .subscribe({
-        next: () => { this.success.set('Mot de passe réinitialisé.'); this.cancelResetPassword(); },
+        next: () => {
+          this.success.set('Mot de passe réinitialisé.');
+          this.cancelResetPassword();
+        },
         error: (err) => this.error.set(err.error?.message ?? 'Erreur lors de la réinitialisation.'),
       });
   }
 
   // Formulaire création / édition
-  editingId    = signal<string | null>(null);
-  formPrenom   = signal('');
-  formNom      = signal('');
-  formEmail    = signal('');
+  editingId = signal<string | null>(null);
+  formPrenom = signal('');
+  formNom = signal('');
+  formEmail = signal('');
   formPassword = signal('');
-  formRole     = signal<RoleStaff>('ENSEIGNANT');
+  formRole = signal<RoleStaff>('ENSEIGNANT');
 
   readonly roleOptions: { value: RoleStaff; label: string }[] = [
     { value: 'ENSEIGNANT', label: 'Enseignant(e)' },
-    { value: 'ATSEM',      label: 'ATSEM' },
-    { value: 'DIRECTEUR',  label: 'Directeur / Directrice' },
-    { value: 'ADMIN',      label: 'Administrateur' },
+    { value: 'ATSEM', label: 'ATSEM' },
+    { value: 'DIRECTEUR', label: 'Directeur / Directrice' },
+    { value: 'ADMIN', label: 'Administrateur' },
   ];
 
   readonly roleFilterOptions = [
-    { value: '',           label: 'Tous le staff' },
+    { value: '', label: 'Tous le staff' },
     { value: 'ENSEIGNANT', label: 'Enseignants' },
-    { value: 'ATSEM',      label: 'ATSEM' },
-    { value: 'DIRECTEUR',  label: 'Directeurs' },
-    { value: 'ADMIN',      label: 'Admins' },
-    { value: 'PARENT',     label: 'Parents' },
+    { value: 'ATSEM', label: 'ATSEM' },
+    { value: 'DIRECTEUR', label: 'Directeurs' },
+    { value: 'ADMIN', label: 'Admins' },
+    { value: 'PARENT', label: 'Parents' },
   ];
 
   roleLabel(roles: string[]): string {
     const map: Record<string, string> = {
-      ADMIN: 'Admin', DIRECTEUR: 'Directeur', ENSEIGNANT: 'Enseignant', ATSEM: 'ATSEM', PARENT: 'Parent',
+      ADMIN: 'Admin',
+      DIRECTEUR: 'Directeur',
+      ENSEIGNANT: 'Enseignant',
+      ATSEM: 'ATSEM',
+      PARENT: 'Parent',
     };
     return roles.map((r) => map[r] ?? r).join(', ');
   }
 
   roleColor(roles: string[]): string {
-    if (roles.includes('ADMIN'))      return '#c62828';
-    if (roles.includes('DIRECTEUR'))  return '#1565c0';
+    if (roles.includes('ADMIN')) return '#c62828';
+    if (roles.includes('DIRECTEUR')) return '#1565c0';
     if (roles.includes('ENSEIGNANT')) return '#2e7d32';
-    if (roles.includes('ATSEM'))      return '#6a1b9a';
+    if (roles.includes('ATSEM')) return '#6a1b9a';
     return '#546e7a';
   }
 
@@ -136,10 +161,13 @@ export class UtilisateursComponent implements OnInit {
 
   loadUsers(): void {
     this.loading.set(true);
-    this.api.list().pipe(finalize(() => this.loading.set(false))).subscribe({
-      next: (data) => this.users.set(data),
-      error: () => this.error.set('Impossible de charger les utilisateurs.'),
-    });
+    this.api
+      .list()
+      .pipe(finalize(() => this.loading.set(false)))
+      .subscribe({
+        next: (data) => this.users.set(data),
+        error: () => this.error.set('Impossible de charger les utilisateurs.'),
+      });
   }
 
   startEdit(u: UtilisateurStaff): void {
@@ -148,7 +176,9 @@ export class UtilisateursComponent implements OnInit {
     this.formNom.set(u.nom ?? '');
     this.formEmail.set(u.email);
     this.formPassword.set('');
-    const staffRole = u.roles.find((r): r is RoleStaff => ['ENSEIGNANT','ATSEM','DIRECTEUR','ADMIN'].includes(r));
+    const staffRole = u.roles.find((r): r is RoleStaff =>
+      ['ENSEIGNANT', 'ATSEM', 'DIRECTEUR', 'ADMIN'].includes(r),
+    );
     this.formRole.set(staffRole ?? 'ENSEIGNANT');
     this.showForm.set(false);
     this.error.set(null);
@@ -165,47 +195,53 @@ export class UtilisateursComponent implements OnInit {
     if (!id || !this.formEmail()) return;
     this.saving.set(true);
     this.error.set(null);
-    this.api.update(id, {
-      prenom: this.formPrenom() || undefined,
-      nom:    this.formNom()    || undefined,
-      email:  this.formEmail(),
-      ...(!this.isEditingParent() && { roles: [this.formRole()] }),
-    }).pipe(finalize(() => this.saving.set(false))).subscribe({
-      next: (updated) => {
-        this.users.update((list) => list.map((u) => u._id === updated._id ? updated : u));
-        this.success.set('Compte mis à jour.');
-        this.editingId.set(null);
-        this.resetForm();
-      },
-      error: (err) => this.error.set(err.error?.message ?? 'Erreur lors de la mise à jour.'),
-    });
+    this.api
+      .update(id, {
+        prenom: this.formPrenom() || undefined,
+        nom: this.formNom() || undefined,
+        email: this.formEmail(),
+        ...(!this.isEditingParent() && { roles: [this.formRole()] }),
+      })
+      .pipe(finalize(() => this.saving.set(false)))
+      .subscribe({
+        next: (updated) => {
+          this.users.update((list) => list.map((u) => (u._id === updated._id ? updated : u)));
+          this.success.set('Compte mis à jour.');
+          this.editingId.set(null);
+          this.resetForm();
+        },
+        error: (err) => this.error.set(err.error?.message ?? 'Erreur lors de la mise à jour.'),
+      });
   }
 
   async createUser(): Promise<void> {
     if (!this.formEmail() || !this.formPassword()) return;
     const ok = await this.confirmSvc.confirm({
       title: 'Créer le compte',
-      message: `Créer le compte ${this.roleOptions.find(r => r.value === this.formRole())?.label} pour ${this.formEmail()} ?`,
+      message: `Créer le compte ${this.roleOptions.find((r) => r.value === this.formRole())?.label} pour ${this.formEmail()} ?`,
     });
     if (!ok) return;
 
     this.saving.set(true);
-    this.api.create({
-      email:    this.formEmail(),
-      password: this.formPassword(),
-      nom:      this.formNom() || undefined,
-      prenom:   this.formPrenom() || undefined,
-      roles:    [this.formRole()],
-      ecoleId:  this.ecoleId,
-    }).pipe(finalize(() => this.saving.set(false))).subscribe({
-      next: () => {
-        this.success.set('Compte créé avec succès.');
-        this.showForm.set(false);
-        this.resetForm();
-        this.loadUsers();
-      },
-      error: (err) => this.error.set(err.error?.message ?? 'Erreur lors de la création.'),
-    });
+    this.api
+      .create({
+        email: this.formEmail(),
+        password: this.formPassword(),
+        nom: this.formNom() || undefined,
+        prenom: this.formPrenom() || undefined,
+        roles: [this.formRole()],
+        ecoleId: this.ecoleId,
+      })
+      .pipe(finalize(() => this.saving.set(false)))
+      .subscribe({
+        next: () => {
+          this.success.set('Compte créé avec succès.');
+          this.showForm.set(false);
+          this.resetForm();
+          this.loadUsers();
+        },
+        error: (err) => this.error.set(err.error?.message ?? 'Erreur lors de la création.'),
+      });
   }
 
   async deleteUser(u: UtilisateurStaff): Promise<void> {
@@ -226,8 +262,10 @@ export class UtilisateursComponent implements OnInit {
   }
 
   private resetForm(): void {
-    this.formPrenom.set(''); this.formNom.set('');
-    this.formEmail.set(''); this.formPassword.set('');
+    this.formPrenom.set('');
+    this.formNom.set('');
+    this.formEmail.set('');
+    this.formPassword.set('');
     this.formRole.set('ENSEIGNANT');
   }
 }

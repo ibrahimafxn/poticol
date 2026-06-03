@@ -127,7 +127,10 @@
   background: color-mix(in srgb, var(--color-surface) 92%, var(--color-bg));
   color: var(--color-text);
   cursor: pointer;
-  transition: border-color 0.16s ease, background 0.16s ease, box-shadow 0.16s ease;
+  transition:
+    border-color 0.16s ease,
+    background 0.16s ease,
+    box-shadow 0.16s ease;
 
   span,
   small {
@@ -205,9 +208,15 @@
   background: var(--color-primary);
   box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.12);
 
-  &[data-accent='school'] { background: #0f766e; }
-  &[data-accent='family'] { background: #7c3aed; }
-  &[data-accent='ministere'] { background: #0f5132; }
+  &[data-accent='school'] {
+    background: #0f766e;
+  }
+  &[data-accent='family'] {
+    background: #7c3aed;
+  }
+  &[data-accent='ministere'] {
+    background: #0f5132;
+  }
 }
 
 .preferences-toggle {

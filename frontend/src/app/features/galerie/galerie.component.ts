@@ -1,22 +1,38 @@
-import { Component, inject, signal, computed, OnInit, OnDestroy, HostListener } from '@angular/core';
+import {
+  Component,
+  inject,
+  signal,
+  computed,
+  OnInit,
+  OnDestroy,
+  HostListener,
+} from '@angular/core';
 import { CommonModule, Location } from '@angular/common';
 import { firstValueFrom, finalize } from 'rxjs';
 import { GalerieApiService, GaleriePhoto } from '../../core/services/galerie-api.service';
-import { NIVEAU_TO_CYCLE, SectionsApiService, Section } from '../../core/services/sections-api.service';
+import {
+  NIVEAU_TO_CYCLE,
+  SectionsApiService,
+  Section,
+} from '../../core/services/sections-api.service';
 import { ElevesApiService, Eleve } from '../../core/services/eleves-api.service';
 import { AuthService } from '../../core/auth/auth.service';
 import { ConfirmService } from '../../core/services/confirm.service';
 import { TranslationService } from '../../core/services/translation.service';
 
-interface FileItem { file: File; legende: string; preview: string }
+interface FileItem {
+  file: File;
+  legende: string;
+  preview: string;
+}
 
 const POLAROID_ANGLES = [-6, -4, -2, 0, 2, 4, 6, -5, 3, -3, 5, -1, 1];
 
 interface Saison {
-  key:    string;
-  label:  string;
-  icon:   string;
-  grad:   string;   // gradient CSS
+  key: string;
+  label: string;
+  icon: string;
+  grad: string; // gradient CSS
   months: number[]; // numéros de mois (1-12)
 }
 
@@ -30,28 +46,55 @@ interface NiveauPhotoGroup {
 
 const SAISONS: Saison[] = [
   {
-    key: 'rentree', label: 'Rentrée & Automne', icon: '🍂',
+    key: 'rentree',
+    label: 'Rentrée & Automne',
+    icon: '🍂',
     grad: 'linear-gradient(135deg,#d4611a 0%,#e8a45a 50%,#f5d89a 100%)',
     months: [9, 10, 11],
   },
   {
-    key: 'hiver', label: 'Hiver', icon: '❄️',
+    key: 'hiver',
+    label: 'Hiver',
+    icon: '❄️',
     grad: 'linear-gradient(135deg,#1a4a7a 0%,#4a90c8 50%,#c0dff5 100%)',
     months: [12, 1, 2],
   },
   {
-    key: 'printemps', label: 'Printemps', icon: '🌸',
+    key: 'printemps',
+    label: 'Printemps',
+    icon: '🌸',
     grad: 'linear-gradient(135deg,#9b2d6e 0%,#e86fa8 50%,#fce4f0 100%)',
     months: [3, 4],
   },
   {
-    key: 'finannee', label: "Fin d'année", icon: '☀️',
+    key: 'finannee',
+    label: "Fin d'année",
+    icon: '☀️',
     grad: 'linear-gradient(135deg,#c8a400 0%,#f5d020 50%,#fff7a0 100%)',
     months: [5, 6, 7, 8],
   },
 ];
 
-const NIVEAU_ORDER = ['ecole', 'TPS', 'PS', 'MS', 'GS', 'CP1', 'CP2', 'CE1', 'CE2', 'CM1', 'CM2', '6e', '5e', '4e', '3e', '2nde', '1ere', 'Tle'];
+const NIVEAU_ORDER = [
+  'ecole',
+  'TPS',
+  'PS',
+  'MS',
+  'GS',
+  'CP1',
+  'CP2',
+  'CE1',
+  'CE2',
+  'CM1',
+  'CM2',
+  '6e',
+  '5e',
+  '4e',
+  '3e',
+  '2nde',
+  '1ere',
+  'Tle',
+];
 const CYCLE_LABELS: Record<string, string> = {
   ecole: 'Toute ecole',
   maternelle: 'Maternelle',
@@ -68,28 +111,33 @@ const CYCLE_LABELS: Record<string, string> = {
   styleUrls: ['./galerie.component.scss'],
 })
 export class GalerieComponent implements OnInit, OnDestroy {
-  private galerieApi  = inject(GalerieApiService);
+  private galerieApi = inject(GalerieApiService);
   private sectionsApi = inject(SectionsApiService);
-  private elevesApi   = inject(ElevesApiService);
-  readonly auth       = inject(AuthService);
-  private confirmSvc  = inject(ConfirmService);
-  readonly ts         = inject(TranslationService);
-  private location    = inject(Location);
+  private elevesApi = inject(ElevesApiService);
+  readonly auth = inject(AuthService);
+  private confirmSvc = inject(ConfirmService);
+  readonly ts = inject(TranslationService);
+  private location = inject(Location);
 
-  goBack(): void { this.location.back(); }
+  goBack(): void {
+    this.location.back();
+  }
 
-  readonly ecoleId  = this.auth.currentUser()?.ecoleId ?? '';
-  readonly isEditor = computed(() =>
-    this.auth.hasRole('DIRECTEUR') || this.auth.hasRole('ADMIN') || this.auth.hasRole('ENSEIGNANT')
+  readonly ecoleId = this.auth.currentUser()?.ecoleId ?? '';
+  readonly isEditor = computed(
+    () =>
+      this.auth.hasRole('DIRECTEUR') ||
+      this.auth.hasRole('ADMIN') ||
+      this.auth.hasRole('ENSEIGNANT'),
   );
   readonly isParent = computed(() => this.auth.hasRole('PARENT'));
 
-  photos    = signal<GaleriePhoto[]>([]);
-  sections  = signal<Section[]>([]);
-  eleves    = signal<Eleve[]>([]);
-  loading   = signal(false);
+  photos = signal<GaleriePhoto[]>([]);
+  sections = signal<Section[]>([]);
+  eleves = signal<Eleve[]>([]);
+  loading = signal(false);
   uploading = signal(false);
-  error     = signal<string | null>(null);
+  error = signal<string | null>(null);
 
   // Vue : 'grille', 'blog', 'polaroid' ou 'saisons'
   viewMode = signal<'grille' | 'blog' | 'polaroid' | 'saisons'>('grille');
@@ -98,19 +146,19 @@ export class GalerieComponent implements OnInit, OnDestroy {
   readonly saisons = SAISONS;
 
   readonly photosBySaison = computed(() => {
-    return SAISONS.map(s => ({
+    return SAISONS.map((s) => ({
       ...s,
-      photos: this.filteredPhotos().filter(p => {
+      photos: this.filteredPhotos().filter((p) => {
         const m = new Date(p.createdAt).getMonth() + 1;
         return s.months.includes(m);
       }),
-    })).filter(s => s.photos.length > 0);
+    })).filter((s) => s.photos.length > 0);
   });
 
   // Polaroid : favoris stockés en localStorage
-  favorites = signal<Set<string>>(new Set(
-    JSON.parse(localStorage.getItem('galerie-favorites') ?? '[]') as string[]
-  ));
+  favorites = signal<Set<string>>(
+    new Set(JSON.parse(localStorage.getItem('galerie-favorites') ?? '[]') as string[]),
+  );
 
   // Blog : album ouvert en détail
   selectedAlbum = signal<string | null>(null);
@@ -123,27 +171,27 @@ export class GalerieComponent implements OnInit, OnDestroy {
   lightboxIndex = signal<number>(-1);
 
   // Form
-  showForm    = signal(false);
-  formAlbum   = signal('');
+  showForm = signal(false);
+  formAlbum = signal('');
   formSection = signal('');
-  formEleve   = signal('');
+  formEleve = signal('');
 
   // Sélection multiple de fichiers
-  selectedFiles  = signal<FileItem[]>([]);
+  selectedFiles = signal<FileItem[]>([]);
   uploadProgress = signal<{ done: number; total: number } | null>(null);
 
   // Filtres
-  filterAlbum   = signal('');
+  filterAlbum = signal('');
   filterSection = signal('');
-  filterEleve   = signal('');
+  filterEleve = signal('');
 
   albums = computed(() => [...new Set(this.photos().map((p) => p.album))].sort());
 
   filteredPhotos = computed(() => {
     let list = this.photos();
-    if (this.filterAlbum())   list = list.filter((p) => p.album === this.filterAlbum());
+    if (this.filterAlbum()) list = list.filter((p) => p.album === this.filterAlbum());
     if (this.filterSection()) list = list.filter((p) => p.sectionId === this.filterSection());
-    if (this.filterEleve())   list = list.filter((p) => p.eleveId === this.filterEleve());
+    if (this.filterEleve()) list = list.filter((p) => p.eleveId === this.filterEleve());
     return list;
   });
 
@@ -179,26 +227,26 @@ export class GalerieComponent implements OnInit, OnDestroy {
 
   // Blog : reste des albums (après le premier)
   blogAlbums = computed(() =>
-    this.photosByAlbum().slice(1).map(g => ({
-      album: g.album,
-      cover: g.photos[0],
-      count: g.photos.length,
-    }))
+    this.photosByAlbum()
+      .slice(1)
+      .map((g) => ({
+        album: g.album,
+        cover: g.photos[0],
+        count: g.photos.length,
+      })),
   );
 
   // Blog : photos de l'album sélectionné
   albumDetailPhotos = computed(() => {
     const album = this.selectedAlbum();
     if (!album) return [];
-    return this.filteredPhotos().filter(p => p.album === album);
+    return this.filteredPhotos().filter((p) => p.album === album);
   });
 
   // Contexte de navigation lightbox
   lightboxContext = computed(() => {
     const album = this.selectedAlbum();
-    return album
-      ? this.filteredPhotos().filter(p => p.album === album)
-      : this.filteredPhotos();
+    return album ? this.filteredPhotos().filter((p) => p.album === album) : this.filteredPhotos();
   });
 
   lightboxPhoto = computed(() => {
@@ -214,10 +262,12 @@ export class GalerieComponent implements OnInit, OnDestroy {
     return POLAROID_ANGLES[hash % POLAROID_ANGLES.length];
   }
 
-  isFavorite(photoId: string): boolean { return this.favorites().has(photoId); }
+  isFavorite(photoId: string): boolean {
+    return this.favorites().has(photoId);
+  }
 
   toggleFavorite(photoId: string): void {
-    this.favorites.update(set => {
+    this.favorites.update((set) => {
       const next = new Set(set);
       next.has(photoId) ? next.delete(photoId) : next.add(photoId);
       localStorage.setItem('galerie-favorites', JSON.stringify([...next]));
@@ -226,13 +276,13 @@ export class GalerieComponent implements OnInit, OnDestroy {
   }
 
   readonly favoritePhotos = computed(() =>
-    this.filteredPhotos().filter(p => this.favorites().has(p._id))
+    this.filteredPhotos().filter((p) => this.favorites().has(p._id)),
   );
 
   // ── Rewind de l'année ─────────────────────────────────────────────────────
-  rewindActive      = signal(false);
-  rewindIndex       = signal(0);
-  rewindPlaying     = signal(false);
+  rewindActive = signal(false);
+  rewindIndex = signal(0);
+  rewindPlaying = signal(false);
   rewindAlbumFilter = signal<string | null>(null);
   private rewindTimer: ReturnType<typeof setInterval> | null = null;
 
@@ -241,9 +291,7 @@ export class GalerieComponent implements OnInit, OnDestroy {
     let list = [...this.photos()];
     const album = this.rewindAlbumFilter();
     if (album) list = list.filter((p) => p.album === album);
-    return list.sort((a, b) =>
-      new Date(a.createdAt).getTime() - new Date(b.createdAt).getTime()
-    );
+    return list.sort((a, b) => new Date(a.createdAt).getTime() - new Date(b.createdAt).getTime());
   });
 
   // Mois courant dans le rewind
@@ -257,7 +305,7 @@ export class GalerieComponent implements OnInit, OnDestroy {
   readonly rewindIsNewChapter = computed(() => {
     const idx = this.rewindIndex();
     if (idx === 0) return true;
-    const cur  = new Date(this.rewindPhotos()[idx]?.createdAt ?? '');
+    const cur = new Date(this.rewindPhotos()[idx]?.createdAt ?? '');
     const prev = new Date(this.rewindPhotos()[idx - 1]?.createdAt ?? '');
     return cur.getMonth() !== prev.getMonth() || cur.getFullYear() !== prev.getFullYear();
   });
@@ -268,19 +316,19 @@ export class GalerieComponent implements OnInit, OnDestroy {
     if (!p) return 0;
     const m = new Date(p.createdAt).getMonth();
     const y = new Date(p.createdAt).getFullYear();
-    return this.rewindPhotos().filter(x => {
+    return this.rewindPhotos().filter((x) => {
       const d = new Date(x.createdAt);
       return d.getMonth() === m && d.getFullYear() === y;
     }).length;
   });
 
   // ── Partage sécurisé ─────────────────────────────────────────────────────
-  partageModal  = signal(false);
-  partageLink   = signal('');
+  partageModal = signal(false);
+  partageLink = signal('');
   partageExpiry = signal('');
-  partageAlbum  = signal('');
+  partageAlbum = signal('');
   partageLoading = signal(false);
-  partagecopied  = signal(false);
+  partagecopied = signal(false);
 
   openPartageModal(album: string): void {
     if (this.partageLoading()) return;
@@ -290,7 +338,13 @@ export class GalerieComponent implements OnInit, OnDestroy {
       next: ({ token, expiresAt }) => {
         const base = window.location.origin;
         this.partageLink.set(`${base}/partage-album/${token}`);
-        this.partageExpiry.set(new Date(expiresAt).toLocaleDateString('fr-FR', { day: 'numeric', month: 'long', year: 'numeric' }));
+        this.partageExpiry.set(
+          new Date(expiresAt).toLocaleDateString('fr-FR', {
+            day: 'numeric',
+            month: 'long',
+            year: 'numeric',
+          }),
+        );
         this.partageLoading.set(false);
         this.partageModal.set(true);
       },
@@ -298,13 +352,19 @@ export class GalerieComponent implements OnInit, OnDestroy {
     });
   }
 
-  closePartageModal(): void { this.partageModal.set(false); this.partagecopied.set(false); }
+  closePartageModal(): void {
+    this.partageModal.set(false);
+    this.partagecopied.set(false);
+  }
 
   copyPartageLink(): void {
-    navigator.clipboard.writeText(this.partageLink()).then(() => {
-      this.partagecopied.set(true);
-      setTimeout(() => this.partagecopied.set(false), 2500);
-    }).catch(() => {});
+    navigator.clipboard
+      .writeText(this.partageLink())
+      .then(() => {
+        this.partagecopied.set(true);
+        setTimeout(() => this.partagecopied.set(false), 2500);
+      })
+      .catch(() => {});
   }
 
   openRewind(): void {
@@ -335,23 +395,26 @@ export class GalerieComponent implements OnInit, OnDestroy {
         this.stopRewind();
         return;
       }
-      this.rewindIndex.update(i => i + 1);
+      this.rewindIndex.update((i) => i + 1);
     }, 3200);
   }
 
   stopRewind(): void {
-    if (this.rewindTimer) { clearInterval(this.rewindTimer); this.rewindTimer = null; }
+    if (this.rewindTimer) {
+      clearInterval(this.rewindTimer);
+      this.rewindTimer = null;
+    }
     this.rewindPlaying.set(false);
   }
 
   rewindNext(): void {
     const n = this.rewindPhotos().length;
-    if (this.rewindIndex() < n - 1) this.rewindIndex.update(i => i + 1);
+    if (this.rewindIndex() < n - 1) this.rewindIndex.update((i) => i + 1);
     this.startRewind();
   }
 
   rewindPrev(): void {
-    if (this.rewindIndex() > 0) this.rewindIndex.update(i => i - 1);
+    if (this.rewindIndex() > 0) this.rewindIndex.update((i) => i - 1);
     this.startRewind();
   }
 
@@ -360,7 +423,10 @@ export class GalerieComponent implements OnInit, OnDestroy {
     this.loadData();
   }
 
-  ngOnDestroy(): void { this.stopSlideshow(); this.stopRewind(); }
+  ngOnDestroy(): void {
+    this.stopSlideshow();
+    this.stopRewind();
+  }
 
   loadData(): void {
     this.loading.set(true);
@@ -368,7 +434,8 @@ export class GalerieComponent implements OnInit, OnDestroy {
     if (this.isEditor() || this.isParent()) {
       this.elevesApi.getEleves(this.ecoleId).subscribe({ next: (e) => this.eleves.set(e) });
     }
-    this.galerieApi.getByEcole(this.ecoleId)
+    this.galerieApi
+      .getByEcole(this.ecoleId)
       .pipe(finalize(() => this.loading.set(false)))
       .subscribe({
         next: (photos) => this.photos.set(photos),
@@ -382,12 +449,15 @@ export class GalerieComponent implements OnInit, OnDestroy {
     this.stopSlideshow();
     this.slideshowTimer = setInterval(() => {
       const n = this.albumDetailPhotos().length;
-      if (n > 1) this.slideshowIndex.update(i => (i + 1) % n);
+      if (n > 1) this.slideshowIndex.update((i) => (i + 1) % n);
     }, 4000);
   }
 
   stopSlideshow(): void {
-    if (this.slideshowTimer) { clearInterval(this.slideshowTimer); this.slideshowTimer = null; }
+    if (this.slideshowTimer) {
+      clearInterval(this.slideshowTimer);
+      this.slideshowTimer = null;
+    }
   }
 
   goToSlide(i: number): void {
@@ -397,13 +467,13 @@ export class GalerieComponent implements OnInit, OnDestroy {
 
   nextSlide(): void {
     const n = this.albumDetailPhotos().length;
-    this.slideshowIndex.update(i => (i + 1) % n);
+    this.slideshowIndex.update((i) => (i + 1) % n);
     this.startSlideshow();
   }
 
   prevSlide(): void {
     const n = this.albumDetailPhotos().length;
-    this.slideshowIndex.update(i => (i - 1 + n) % n);
+    this.slideshowIndex.update((i) => (i - 1 + n) % n);
     this.startSlideshow();
   }
 
@@ -424,17 +494,17 @@ export class GalerieComponent implements OnInit, OnDestroy {
 
   onFileSelect(event: Event): void {
     const files = Array.from((event.target as HTMLInputElement).files ?? []);
-    const items: FileItem[] = files.map(file => ({
+    const items: FileItem[] = files.map((file) => ({
       file,
       legende: '',
       preview: URL.createObjectURL(file),
     }));
-    this.selectedFiles.update(existing => [...existing, ...items]);
+    this.selectedFiles.update((existing) => [...existing, ...items]);
     (event.target as HTMLInputElement).value = '';
   }
 
   updateLegende(index: number, value: string): void {
-    this.selectedFiles.update(list => {
+    this.selectedFiles.update((list) => {
       const copy = [...list];
       copy[index] = { ...copy[index], legende: value };
       return copy;
@@ -442,7 +512,7 @@ export class GalerieComponent implements OnInit, OnDestroy {
   }
 
   removeFile(index: number): void {
-    this.selectedFiles.update(list => {
+    this.selectedFiles.update((list) => {
       URL.revokeObjectURL(list[index].preview);
       return list.filter((_, i) => i !== index);
     });
@@ -456,14 +526,14 @@ export class GalerieComponent implements OnInit, OnDestroy {
     this.uploadProgress.set({ done: 0, total: files.length });
     const added: GaleriePhoto[] = [];
 
-    const album  = this.formAlbum().trim();
+    const album = this.formAlbum().trim();
     const section = this.formSection();
-    const secNom  = this.sectionNom(section || null);
+    const secNom = this.sectionNom(section || null);
 
     for (let i = 0; i < files.length; i++) {
       const { file, legende } = files[i];
-      const legendeFinale = legende.trim() ||
-        [album, secNom, `Photo ${i + 1}`].filter(Boolean).join(' · ');
+      const legendeFinale =
+        legende.trim() || [album, secNom, `Photo ${i + 1}`].filter(Boolean).join(' · ');
 
       const fd = new FormData();
       fd.append('photo', file);
@@ -482,7 +552,7 @@ export class GalerieComponent implements OnInit, OnDestroy {
       this.uploadProgress.set({ done: i + 1, total: files.length });
     }
 
-    if (added.length) this.photos.update(list => [...added.reverse(), ...list]);
+    if (added.length) this.photos.update((list) => [...added.reverse(), ...list]);
     this.showForm.set(false);
     this.formAlbum.set('');
     this.formSection.set('');
@@ -510,36 +580,38 @@ export class GalerieComponent implements OnInit, OnDestroy {
   }
 
   openLightbox(p: GaleriePhoto): void {
-    const idx = this.lightboxContext().findIndex(x => x._id === p._id);
+    const idx = this.lightboxContext().findIndex((x) => x._id === p._id);
     this.lightboxIndex.set(idx >= 0 ? idx : 0);
   }
 
-  closeLightbox(): void { this.lightboxIndex.set(-1); }
+  closeLightbox(): void {
+    this.lightboxIndex.set(-1);
+  }
 
   prevPhoto(): void {
     const n = this.lightboxContext().length;
     if (n === 0) return;
-    this.lightboxIndex.update(i => (i - 1 + n) % n);
+    this.lightboxIndex.update((i) => (i - 1 + n) % n);
   }
 
   nextPhoto(): void {
     const n = this.lightboxContext().length;
     if (n === 0) return;
-    this.lightboxIndex.update(i => (i + 1) % n);
+    this.lightboxIndex.update((i) => (i + 1) % n);
   }
 
   @HostListener('document:keydown', ['$event'])
   onKeyDown(e: KeyboardEvent): void {
     if (this.lightboxIndex() >= 0) {
       if (e.key === 'ArrowRight') this.nextPhoto();
-      if (e.key === 'ArrowLeft')  this.prevPhoto();
-      if (e.key === 'Escape')     this.closeLightbox();
+      if (e.key === 'ArrowLeft') this.prevPhoto();
+      if (e.key === 'Escape') this.closeLightbox();
       return;
     }
     if (this.selectedAlbum()) {
       if (e.key === 'ArrowRight') this.nextSlide();
-      if (e.key === 'ArrowLeft')  this.prevSlide();
-      if (e.key === 'Escape')     this.closeAlbum();
+      if (e.key === 'ArrowLeft') this.prevSlide();
+      if (e.key === 'Escape') this.closeAlbum();
     }
   }
 

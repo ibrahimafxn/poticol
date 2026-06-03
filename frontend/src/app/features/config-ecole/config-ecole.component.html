@@ -2,9 +2,9 @@
   <header class="page-header">
     <h1>⚙️ Configuration de l'école</h1>
     <p class="hint">
-      Pré-remplissez les programmes officiels MENA-CI pour les cycles enseignés
-      par votre établissement, puis personnalisez librement les matières et
-      coefficients selon votre projet pédagogique.
+      Pré-remplissez les programmes officiels MENA-CI pour les cycles enseignés par votre
+      établissement, puis personnalisez librement les matières et coefficients selon votre projet
+      pédagogique.
     </p>
   </header>
 
@@ -19,24 +19,20 @@
   <section class="card">
     <h2>1. Cycles enseignés</h2>
     <p class="muted">
-      Cochez les cycles correspondant à votre école. Le bouton initialise les
-      programmes officiels associés.
+      Cochez les cycles correspondant à votre école. Le bouton initialise les programmes officiels
+      associés.
     </p>
 
     <div class="cycles-grid">
       @for (c of cycles(); track c) {
         <label class="cycle-card" [class.active]="cycleEstActif(c)">
-          <input
-            type="checkbox"
-            [checked]="cycleEstActif(c)"
-            (change)="toggleCycle(c)"
-          />
+          <input type="checkbox" [checked]="cycleEstActif(c)" (change)="toggleCycle(c)" />
           <span class="cycle-label">{{ cycleLabels[c] }}</span>
         </label>
       }
     </div>
     @if (cycles().length < 4) {
-      <p class="muted" style="margin-top:.6rem">
+      <p class="muted" style="margin-top: 0.6rem">
         Seuls les cycles correspondant au type d'établissement choisi en
         <em>Paramètres école</em> sont affichés.
       </p>
@@ -65,8 +61,8 @@
       <p class="muted">Chargement…</p>
     } @else if (programmes().length === 0) {
       <p class="muted">
-        Aucun programme configuré. Sélectionnez les cycles ci-dessus puis
-        cliquez sur « Initialiser ».
+        Aucun programme configuré. Sélectionnez les cycles ci-dessus puis cliquez sur « Initialiser
+        ».
       </p>
     } @else {
       @for (cycle of cycles(); track cycle) {
@@ -83,9 +79,14 @@
               </tr>
             </thead>
             <tbody>
-              @for (p of programmesByCycle()[cycle]; track p._id ?? (p.niveau + '-' + (p.serie ?? ''))) {
+              @for (
+                p of programmesByCycle()[cycle];
+                track p._id ?? p.niveau + '-' + (p.serie ?? '')
+              ) {
                 <tr>
-                  <td><strong>{{ classeLabel(p) }}</strong></td>
+                  <td>
+                    <strong>{{ classeLabel(p) }}</strong>
+                  </td>
                   <td class="col-num">{{ p.matieres.length }}</td>
                   <td class="col-num">{{ totalCoefficients(p) }}</td>
                   <td class="col-status">
@@ -98,7 +99,9 @@
                   <td class="col-actions">
                     <button class="btn btn-sm" (click)="editerProgramme(p)">✏️ Éditer</button>
                     @if (p.customise) {
-                      <button class="btn btn-sm btn-danger" (click)="reinitialiser(p)">↺ Réinitialiser</button>
+                      <button class="btn btn-sm btn-danger" (click)="reinitialiser(p)">
+                        ↺ Réinitialiser
+                      </button>
                     }
                   </td>
                 </tr>
@@ -137,12 +140,51 @@
             <tbody>
               @for (m of editMatieres(); track $index) {
                 <tr>
-                  <td><input type="text" [value]="m.code" (input)="setMatiere($index, 'code', $any($event.target).value)" /></td>
-                  <td><input type="text" [value]="m.libelle" (input)="setMatiere($index, 'libelle', $any($event.target).value)" /></td>
-                  <td class="col-num"><input type="number" min="0" max="20" step="0.5" [value]="m.coefficient" (input)="setMatiere($index, 'coefficient', +$any($event.target).value)" /></td>
-                  <td class="col-num"><input type="number" min="0" max="40" [value]="m.horaireHebdo ?? 0" (input)="setMatiere($index, 'horaireHebdo', +$any($event.target).value)" /></td>
-                  <td class="col-bool"><input type="checkbox" [checked]="m.obligatoire" (change)="setMatiere($index, 'obligatoire', $any($event.target).checked)" /></td>
-                  <td><button class="btn btn-sm btn-danger" (click)="supprimerMatiere($index)">✕</button></td>
+                  <td>
+                    <input
+                      type="text"
+                      [value]="m.code"
+                      (input)="setMatiere($index, 'code', $any($event.target).value)"
+                    />
+                  </td>
+                  <td>
+                    <input
+                      type="text"
+                      [value]="m.libelle"
+                      (input)="setMatiere($index, 'libelle', $any($event.target).value)"
+                    />
+                  </td>
+                  <td class="col-num">
+                    <input
+                      type="number"
+                      min="0"
+                      max="20"
+                      step="0.5"
+                      [value]="m.coefficient"
+                      (input)="setMatiere($index, 'coefficient', +$any($event.target).value)"
+                    />
+                  </td>
+                  <td class="col-num">
+                    <input
+                      type="number"
+                      min="0"
+                      max="40"
+                      [value]="m.horaireHebdo ?? 0"
+                      (input)="setMatiere($index, 'horaireHebdo', +$any($event.target).value)"
+                    />
+                  </td>
+                  <td class="col-bool">
+                    <input
+                      type="checkbox"
+                      [checked]="m.obligatoire"
+                      (change)="setMatiere($index, 'obligatoire', $any($event.target).checked)"
+                    />
+                  </td>
+                  <td>
+                    <button class="btn btn-sm btn-danger" (click)="supprimerMatiere($index)">
+                      ✕
+                    </button>
+                  </td>
                 </tr>
               }
             </tbody>

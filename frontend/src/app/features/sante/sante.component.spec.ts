@@ -10,12 +10,31 @@ import { ConfirmService } from '../../core/services/confirm.service';
 import { TranslationService } from '../../core/services/translation.service';
 
 const ELEVES: Eleve[] = [
-  { _id: 'el1', ecoleId: 'e1', prenom: 'Awa', nom: 'Diallo', dateNaissance: '2020-01-01', actif: true },
-  { _id: 'el2', ecoleId: 'e1', prenom: 'Moussa', nom: 'Keita', dateNaissance: '2021-05-10', actif: true },
+  {
+    _id: 'el1',
+    ecoleId: 'e1',
+    prenom: 'Awa',
+    nom: 'Diallo',
+    dateNaissance: '2020-01-01',
+    actif: true,
+  },
+  {
+    _id: 'el2',
+    ecoleId: 'e1',
+    prenom: 'Moussa',
+    nom: 'Keita',
+    dateNaissance: '2021-05-10',
+    actif: true,
+  },
 ];
 
 describe('SanteComponent', () => {
-  let santeApi:  { getBySante: jest.Mock; getByEleve: jest.Mock; getSante: jest.Mock; save: jest.Mock };
+  let santeApi: {
+    getBySante: jest.Mock;
+    getByEleve: jest.Mock;
+    getSante: jest.Mock;
+    save: jest.Mock;
+  };
   let elevesApi: { getEleves: jest.Mock };
   let sectionsApi: { getByEcole: jest.Mock };
   let authService: Partial<AuthService>;
@@ -24,25 +43,29 @@ describe('SanteComponent', () => {
     santeApi = {
       getBySante: jest.fn().mockReturnValue(of(null)),
       getByEleve: jest.fn().mockReturnValue(of(null)),
-      getSante:    jest.fn().mockReturnValue(of({ allergies: '', pathologies: '', traitements: '', medecinContact: '' })),
-      save:       jest.fn().mockReturnValue(of({})),
+      getSante: jest
+        .fn()
+        .mockReturnValue(
+          of({ allergies: '', pathologies: '', traitements: '', medecinContact: '' }),
+        ),
+      save: jest.fn().mockReturnValue(of({})),
     };
     elevesApi = { getEleves: jest.fn().mockReturnValue(of(ELEVES)) };
     sectionsApi = { getByEcole: jest.fn().mockReturnValue(of([])) };
     authService = {
       currentUser: jest.fn().mockReturnValue({ ecoleId: 'e1', userId: 'u1', roles: ['DIRECTEUR'] }),
-      hasRole:     jest.fn().mockReturnValue(false),
+      hasRole: jest.fn().mockReturnValue(false),
     };
 
     await TestBed.configureTestingModule({
       imports: [SanteComponent],
       providers: [
         provideRouter([]),
-        { provide: SanteApiService,    useValue: santeApi },
-        { provide: ElevesApiService,   useValue: elevesApi },
+        { provide: SanteApiService, useValue: santeApi },
+        { provide: ElevesApiService, useValue: elevesApi },
         { provide: SectionsApiService, useValue: sectionsApi },
-        { provide: AuthService,        useValue: authService },
-        { provide: ConfirmService,     useValue: { confirm: jest.fn().mockResolvedValue(true) } },
+        { provide: AuthService, useValue: authService },
+        { provide: ConfirmService, useValue: { confirm: jest.fn().mockResolvedValue(true) } },
         { provide: TranslationService, useValue: { t: (k: string) => k } },
       ],
     }).compileComponents();

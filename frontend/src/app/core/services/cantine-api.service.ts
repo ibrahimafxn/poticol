@@ -3,7 +3,13 @@ import { HttpClient, HttpParams } from '@angular/common/http';
 import { environment } from '../../../environments/environment';
 
 export type StatutCantineMenu = 'brouillon' | 'publie' | 'archive';
-export type ActionHistoriqueCantine = 'create' | 'update' | 'delete' | 'publish' | 'archive' | 'restore';
+export type ActionHistoriqueCantine =
+  | 'create'
+  | 'update'
+  | 'delete'
+  | 'publish'
+  | 'archive'
+  | 'restore';
 
 export interface CantineMenu {
   _id: string;

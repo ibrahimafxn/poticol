@@ -22,8 +22,8 @@ export class ToastComponent {
   readonly toastService = inject(ToastService);
   readonly icons: Record<string, string> = {
     success: '✅',
-    error:   '❌',
-    info:    'ℹ️',
+    error: '❌',
+    info: 'ℹ️',
     warning: '⚠️',
   };
 }

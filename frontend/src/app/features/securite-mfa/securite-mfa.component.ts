@@ -20,19 +20,21 @@ import { AuthService } from '../../core/auth/auth.service';
   styleUrls: ['./securite-mfa.component.scss'],
 })
 export class SecuriteMfaComponent {
-  private api    = inject(MfaApiService);
-  private auth   = inject(AuthService);
+  private api = inject(MfaApiService);
+  private auth = inject(AuthService);
   private router = inject(Router);
   private location = inject(Location);
 
-  goBack(): void { this.location.back(); }
+  goBack(): void {
+    this.location.back();
+  }
 
-  step       = signal<'idle' | 'enroll' | 'activate' | 'done'>('idle');
+  step = signal<'idle' | 'enroll' | 'activate' | 'done'>('idle');
   otpauthUrl = signal<string | null>(null);
-  manualKey  = signal<string | null>(null);
-  code       = signal('');
-  loading    = signal(false);
-  error      = signal<string | null>(null);
+  manualKey = signal<string | null>(null);
+  code = signal('');
+  loading = signal(false);
+  error = signal<string | null>(null);
 
   /** URL d'un QR code SVG pour l'otpauth — gen côté navigateur via service tiers. */
   qrUrl(): string | null {
@@ -46,7 +48,8 @@ export class SecuriteMfaComponent {
     this.step.set('enroll');
     this.loading.set(true);
     this.error.set(null);
-    this.api.enroll()
+    this.api
+      .enroll()
       .pipe(finalize(() => this.loading.set(false)))
       .subscribe({
         next: (r) => {
@@ -55,7 +58,7 @@ export class SecuriteMfaComponent {
           this.step.set('activate');
         },
         error: (err) => {
-          this.error.set(err?.error?.message ?? 'Impossible de démarrer l\'enrôlement.');
+          this.error.set(err?.error?.message ?? "Impossible de démarrer l'enrôlement.");
           this.step.set('idle');
         },
       });
@@ -63,10 +66,14 @@ export class SecuriteMfaComponent {
 
   valider(): void {
     const c = this.code().trim();
-    if (!/^\d{6}$/.test(c)) { this.error.set('Le code doit comporter 6 chiffres.'); return; }
+    if (!/^\d{6}$/.test(c)) {
+      this.error.set('Le code doit comporter 6 chiffres.');
+      return;
+    }
     this.loading.set(true);
     this.error.set(null);
-    this.api.activate(c)
+    this.api
+      .activate(c)
       .pipe(finalize(() => this.loading.set(false)))
       .subscribe({
         next: () => {

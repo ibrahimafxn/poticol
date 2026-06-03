@@ -34,20 +34,22 @@ type SortField = 'nom' | 'section' | 'risques';
   styleUrls: ['./sante.component.scss'],
 })
 export class SanteComponent implements OnInit {
-  private santeApi   = inject(SanteApiService);
-  private elevesApi  = inject(ElevesApiService);
+  private santeApi = inject(SanteApiService);
+  private elevesApi = inject(ElevesApiService);
   private sectionsApi = inject(SectionsApiService);
-  readonly auth      = inject(AuthService);
+  readonly auth = inject(AuthService);
   private confirmSvc = inject(ConfirmService);
-  readonly ts        = inject(TranslationService);
-  private location   = inject(Location);
+  readonly ts = inject(TranslationService);
+  private location = inject(Location);
 
-  goBack(): void { this.location.back(); }
+  goBack(): void {
+    this.location.back();
+  }
 
   readonly ecoleId = this.auth.currentUser()?.ecoleId ?? '';
 
   // ── Données chargées ─────────────────────────────────────
-  rows     = signal<SanteRow[]>([]);
+  rows = signal<SanteRow[]>([]);
   sections = signal<Section[]>([]);
   readonly eleves = computed(() => this.rows().map((row) => row.eleve));
 
@@ -56,26 +58,26 @@ export class SanteComponent implements OnInit {
   selectedEleveId = signal('');
 
   // ── Filtres avancés ─────────────────────────────────────
-  search          = signal('');
-  filterSection   = signal('');
-  filterAllergies   = signal<Tristate>('all');
+  search = signal('');
+  filterSection = signal('');
+  filterAllergies = signal<Tristate>('all');
   filterPathologies = signal<Tristate>('all');
   filterTraitements = signal<Tristate>('all');
-  filterMedecin     = signal<Tristate>('all');
+  filterMedecin = signal<Tristate>('all');
   sortField = signal<SortField>('nom');
-  sortAsc   = signal(true);
+  sortAsc = signal(true);
 
   // ── Édition fiche ──────────────────────────────────────
-  allergies      = signal('');
-  pathologies    = signal('');
-  traitements    = signal('');
+  allergies = signal('');
+  pathologies = signal('');
+  traitements = signal('');
   medecinContact = signal('');
-  editMode       = signal(false);
+  editMode = signal(false);
 
   // ── États UI ───────────────────────────────────────────
   loading = signal(false);
-  saving  = signal(false);
-  error   = signal<string | null>(null);
+  saving = signal(false);
+  error = signal<string | null>(null);
   success = signal<string | null>(null);
 
   // ── Vue dérivée ────────────────────────────────────────
@@ -86,12 +88,12 @@ export class SanteComponent implements OnInit {
   });
 
   readonly filtered = computed<SanteRow[]>(() => {
-    const q       = this.search().trim().toLowerCase();
-    const secId   = this.filterSection();
-    const fA      = this.filterAllergies();
-    const fP      = this.filterPathologies();
-    const fT      = this.filterTraitements();
-    const fM      = this.filterMedecin();
+    const q = this.search().trim().toLowerCase();
+    const secId = this.filterSection();
+    const fA = this.filterAllergies();
+    const fP = this.filterPathologies();
+    const fT = this.filterTraitements();
+    const fM = this.filterMedecin();
 
     let list = this.rows();
 
@@ -107,16 +109,24 @@ export class SanteComponent implements OnInit {
     }
 
     const field = this.sortField();
-    const asc   = this.sortAsc() ? 1 : -1;
+    const asc = this.sortAsc() ? 1 : -1;
     return [...list].sort((a, b) => {
       if (field === 'nom') {
-        return (`${a.eleve.nom} ${a.eleve.prenom}`).localeCompare(`${b.eleve.nom} ${b.eleve.prenom}`) * asc;
+        return (
+          `${a.eleve.nom} ${a.eleve.prenom}`.localeCompare(`${b.eleve.nom} ${b.eleve.prenom}`) * asc
+        );
       }
       if (field === 'section') {
         const sa = a.section?.niveau ?? '';
         const sb = b.section?.niveau ?? '';
         const cmp = sa.localeCompare(sb);
-        return (cmp !== 0 ? cmp : (`${a.eleve.nom} ${a.eleve.prenom}`).localeCompare(`${b.eleve.nom} ${b.eleve.prenom}`)) * asc;
+        return (
+          (cmp !== 0
+            ? cmp
+            : `${a.eleve.nom} ${a.eleve.prenom}`.localeCompare(
+                `${b.eleve.nom} ${b.eleve.prenom}`,
+              )) * asc
+        );
       }
       // risques : tri descendant par défaut (plus de risques en haut)
       return (b.risques - a.risques) * asc;
@@ -127,20 +137,21 @@ export class SanteComponent implements OnInit {
     const all = this.rows();
     return {
       total: all.length,
-      avecAllergies:   all.filter((r) => r.hasAllergies).length,
+      avecAllergies: all.filter((r) => r.hasAllergies).length,
       avecPathologies: all.filter((r) => r.hasPathologies).length,
       avecTraitements: all.filter((r) => r.hasTraitements).length,
-      avecMedecin:     all.filter((r) => r.hasMedecin).length,
+      avecMedecin: all.filter((r) => r.hasMedecin).length,
     };
   });
 
-  readonly hasActiveFilters = computed(() =>
-    !!this.search().trim() ||
-    !!this.filterSection() ||
-    this.filterAllergies()   !== 'all' ||
-    this.filterPathologies() !== 'all' ||
-    this.filterTraitements() !== 'all' ||
-    this.filterMedecin()     !== 'all'
+  readonly hasActiveFilters = computed(
+    () =>
+      !!this.search().trim() ||
+      !!this.filterSection() ||
+      this.filterAllergies() !== 'all' ||
+      this.filterPathologies() !== 'all' ||
+      this.filterTraitements() !== 'all' ||
+      this.filterMedecin() !== 'all',
   );
 
   // ── Cycle de vie ───────────────────────────────────────
@@ -153,7 +164,7 @@ export class SanteComponent implements OnInit {
     this.error.set(null);
 
     forkJoin({
-      eleves:   this.elevesApi.getEleves(this.ecoleId),
+      eleves: this.elevesApi.getEleves(this.ecoleId),
       sections: this.sectionsApi.getByEcole(this.ecoleId).pipe(catchError(() => of<Section[]>([]))),
     }).subscribe({
       next: ({ eleves, sections }) => {
@@ -168,9 +179,18 @@ export class SanteComponent implements OnInit {
 
         forkJoin(
           eleves.map((e) =>
-            this.santeApi.getSante(e._id).pipe(
-              catchError(() => of<SanteDto>({ allergies: '', pathologies: '', traitements: '', medecinContact: '' })),
-            ),
+            this.santeApi
+              .getSante(e._id)
+              .pipe(
+                catchError(() =>
+                  of<SanteDto>({
+                    allergies: '',
+                    pathologies: '',
+                    traitements: '',
+                    medecinContact: '',
+                  }),
+                ),
+              ),
           ),
         )
           .pipe(finalize(() => this.loading.set(false)))
@@ -193,9 +213,18 @@ export class SanteComponent implements OnInit {
                   hasMedecin: hasM,
                   risques: [hasA, hasP, hasT].filter(Boolean).length,
                   searchBlob: [
-                    eleve.prenom, eleve.nom, section?.nom, section?.niveau,
-                    sante.allergies, sante.pathologies, sante.traitements, sante.medecinContact,
-                  ].filter(Boolean).join(' ').toLowerCase(),
+                    eleve.prenom,
+                    eleve.nom,
+                    section?.nom,
+                    section?.niveau,
+                    sante.allergies,
+                    sante.pathologies,
+                    sante.traitements,
+                    sante.medecinContact,
+                  ]
+                    .filter(Boolean)
+                    .join(' ')
+                    .toLowerCase(),
                 };
               });
               this.rows.set(rows);
@@ -212,7 +241,7 @@ export class SanteComponent implements OnInit {
 
   // ── Helpers filtre ─────────────────────────────────────
   private applyTristate(list: SanteRow[], f: Tristate, pred: (r: SanteRow) => boolean): SanteRow[] {
-    if (f === 'with')    return list.filter(pred);
+    if (f === 'with') return list.filter(pred);
     if (f === 'without') return list.filter((r) => !pred(r));
     return list;
   }
@@ -222,7 +251,11 @@ export class SanteComponent implements OnInit {
   }
 
   tristateLabel(t: Tristate, withLabel: string): string {
-    return t === 'with' ? `${withLabel}` : t === 'without' ? `Sans ${withLabel.toLowerCase()}` : `${withLabel} ?`;
+    return t === 'with'
+      ? `${withLabel}`
+      : t === 'without'
+        ? `Sans ${withLabel.toLowerCase()}`
+        : `${withLabel} ?`;
   }
 
   toggleSort(field: SortField): void {
@@ -288,41 +321,53 @@ export class SanteComponent implements OnInit {
     this.success.set(null);
 
     const dto: SanteDto = {
-      allergies:      this.allergies(),
-      pathologies:    this.pathologies(),
-      traitements:    this.traitements(),
+      allergies: this.allergies(),
+      pathologies: this.pathologies(),
+      traitements: this.traitements(),
       medecinContact: this.medecinContact(),
     };
 
-    this.santeApi.updateSante(eleveId, dto)
+    this.santeApi
+      .updateSante(eleveId, dto)
       .pipe(finalize(() => this.saving.set(false)))
       .subscribe({
         next: (data) => {
           // Mise à jour locale de la row sans recharger toute la liste
-          this.rows.update((list) => list.map((r) => {
-            if (r.eleve._id !== eleveId) return r;
-            const hasA = !!data.allergies?.trim();
-            const hasP = !!data.pathologies?.trim();
-            const hasT = !!data.traitements?.trim();
-            const hasM = !!data.medecinContact?.trim();
-            return {
-              ...r,
-              sante: data,
-              hasAllergies: hasA,
-              hasPathologies: hasP,
-              hasTraitements: hasT,
-              hasMedecin: hasM,
-              risques: [hasA, hasP, hasT].filter(Boolean).length,
-              searchBlob: [
-                r.eleve.prenom, r.eleve.nom, r.section?.nom, r.section?.niveau,
-                data.allergies, data.pathologies, data.traitements, data.medecinContact,
-              ].filter(Boolean).join(' ').toLowerCase(),
-            };
-          }));
+          this.rows.update((list) =>
+            list.map((r) => {
+              if (r.eleve._id !== eleveId) return r;
+              const hasA = !!data.allergies?.trim();
+              const hasP = !!data.pathologies?.trim();
+              const hasT = !!data.traitements?.trim();
+              const hasM = !!data.medecinContact?.trim();
+              return {
+                ...r,
+                sante: data,
+                hasAllergies: hasA,
+                hasPathologies: hasP,
+                hasTraitements: hasT,
+                hasMedecin: hasM,
+                risques: [hasA, hasP, hasT].filter(Boolean).length,
+                searchBlob: [
+                  r.eleve.prenom,
+                  r.eleve.nom,
+                  r.section?.nom,
+                  r.section?.niveau,
+                  data.allergies,
+                  data.pathologies,
+                  data.traitements,
+                  data.medecinContact,
+                ]
+                  .filter(Boolean)
+                  .join(' ')
+                  .toLowerCase(),
+              };
+            }),
+          );
           this.success.set('Informations de santé sauvegardées.');
           this.editMode.set(false);
         },
-        error: () => this.error.set("Impossible de sauvegarder les informations de santé."),
+        error: () => this.error.set('Impossible de sauvegarder les informations de santé.'),
       });
   }
 }

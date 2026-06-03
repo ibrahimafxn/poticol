@@ -13,13 +13,18 @@
           <span>{{ displaySubtext() }}</span>
         </div>
 
-        <div class="school-login-audience" role="tablist" [attr.aria-label]="ts.t('login.audienceLabel')">
+        <div
+          class="school-login-audience"
+          role="tablist"
+          [attr.aria-label]="ts.t('login.audienceLabel')"
+        >
           <button
             type="button"
             role="tab"
             [class.active]="!audienceIsFamily()"
             [attr.aria-selected]="!audienceIsFamily()"
-            (click)="setAudience('institution')">
+            (click)="setAudience('institution')"
+          >
             <strong>Équipe école</strong>
             <span>Direction, administration, enseignants</span>
           </button>
@@ -28,7 +33,8 @@
             role="tab"
             [class.active]="audienceIsFamily()"
             [attr.aria-selected]="audienceIsFamily()"
-            (click)="setAudience('family')">
+            (click)="setAudience('family')"
+          >
             <strong>Parents et élèves</strong>
             <span>Familles rattachées à cette école</span>
           </button>
@@ -80,15 +86,30 @@
                 type="button"
                 class="auth-password-toggle"
                 (click)="showPassword.set(!showPassword())"
-                [attr.aria-label]="showPassword() ? ts.t('login.hidePassword') : ts.t('login.showPassword')">
+                [attr.aria-label]="
+                  showPassword() ? ts.t('login.hidePassword') : ts.t('login.showPassword')
+                "
+              >
                 @if (showPassword()) {
                   <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
-                    <path d="M17.9 17.9A9.9 9.9 0 0 1 12 20C5 20 1 12 1 12a18.6 18.6 0 0 1 5.1-5.9M9.9 4.2A9.5 9.5 0 0 1 12 4c7 0 11 8 11 8a18.9 18.9 0 0 1-2.2 3.2M1 1l22 22" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+                    <path
+                      d="M17.9 17.9A9.9 9.9 0 0 1 12 20C5 20 1 12 1 12a18.6 18.6 0 0 1 5.1-5.9M9.9 4.2A9.5 9.5 0 0 1 12 4c7 0 11 8 11 8a18.9 18.9 0 0 1-2.2 3.2M1 1l22 22"
+                      stroke="currentColor"
+                      stroke-width="2"
+                      stroke-linecap="round"
+                      stroke-linejoin="round"
+                    />
                   </svg>
                 } @else {
                   <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
-                    <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8S1 12 1 12z" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
-                    <circle cx="12" cy="12" r="3" stroke="currentColor" stroke-width="2"/>
+                    <path
+                      d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8S1 12 1 12z"
+                      stroke="currentColor"
+                      stroke-width="2"
+                      stroke-linecap="round"
+                      stroke-linejoin="round"
+                    />
+                    <circle cx="12" cy="12" r="3" stroke="currentColor" stroke-width="2" />
                   </svg>
                 }
               </button>
@@ -109,9 +130,7 @@
   </div>
 } @else {
   <div class="ministry-page">
-    <div class="ministry-flag-bar" aria-hidden="true">
-      <span></span><span></span><span></span>
-    </div>
+    <div class="ministry-flag-bar" aria-hidden="true"><span></span><span></span><span></span></div>
 
     <header class="ministry-republic" role="banner">
       <p class="ministry-republic__title">République de Côte d'Ivoire</p>
@@ -124,9 +143,7 @@
           <img src="assets/icons/doniso-symbol.svg" alt="" class="ministry-arms__img" />
         </div>
         <p class="ministry-kicker">Ministère</p>
-        <h1 id="ministry-title">
-          Éducation Nationale<br />et de l'Alphabétisation
-        </h1>
+        <h1 id="ministry-title">Éducation Nationale<br />et de l'Alphabétisation</h1>
         <p class="ministry-subtitle">Portail national de pilotage et de supervision</p>
       </section>
 
@@ -181,15 +198,30 @@
                 type="button"
                 class="auth-password-toggle"
                 (click)="showPassword.set(!showPassword())"
-                [attr.aria-label]="showPassword() ? ts.t('login.hidePassword') : ts.t('login.showPassword')">
+                [attr.aria-label]="
+                  showPassword() ? ts.t('login.hidePassword') : ts.t('login.showPassword')
+                "
+              >
                 @if (showPassword()) {
                   <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
-                    <path d="M17.9 17.9A9.9 9.9 0 0 1 12 20C5 20 1 12 1 12a18.6 18.6 0 0 1 5.1-5.9M9.9 4.2A9.5 9.5 0 0 1 12 4c7 0 11 8 11 8a18.9 18.9 0 0 1-2.2 3.2M1 1l22 22" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+                    <path
+                      d="M17.9 17.9A9.9 9.9 0 0 1 12 20C5 20 1 12 1 12a18.6 18.6 0 0 1 5.1-5.9M9.9 4.2A9.5 9.5 0 0 1 12 4c7 0 11 8 11 8a18.9 18.9 0 0 1-2.2 3.2M1 1l22 22"
+                      stroke="currentColor"
+                      stroke-width="2"
+                      stroke-linecap="round"
+                      stroke-linejoin="round"
+                    />
                   </svg>
                 } @else {
                   <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
-                    <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8S1 12 1 12z" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
-                    <circle cx="12" cy="12" r="3" stroke="currentColor" stroke-width="2"/>
+                    <path
+                      d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8S1 12 1 12z"
+                      stroke="currentColor"
+                      stroke-width="2"
+                      stroke-linecap="round"
+                      stroke-linejoin="round"
+                    />
+                    <circle cx="12" cy="12" r="3" stroke="currentColor" stroke-width="2" />
                   </svg>
                 }
               </button>

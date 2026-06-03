@@ -22,7 +22,7 @@ export class LoginComponent {
   private route = inject(ActivatedRoute);
   private schoolsApi = inject(SchoolsApiService);
   private pwaBranding = inject(PwaBrandingService);
-  readonly ts    = inject(TranslationService);
+  readonly ts = inject(TranslationService);
 
   email = signal('');
   password = signal('');
@@ -36,7 +36,7 @@ export class LoginComponent {
   readonly schoolId = this.route.snapshot.paramMap.get('schoolId');
   readonly isSchoolLogin = computed(() => !!this.schoolBranding() || !!this.schoolId);
   readonly isMinistryLogin = computed(() => !this.isSchoolLogin());
-  readonly loginPageClass = computed(() => this.isSchoolLogin() ? 'school' : 'platform');
+  readonly loginPageClass = computed(() => (this.isSchoolLogin() ? 'school' : 'platform'));
 
   constructor() {
     this.loadSchoolBranding();
@@ -62,9 +62,7 @@ export class LoginComponent {
   }
 
   displayKicker(): string {
-    return this.isSchoolLogin()
-      ? 'Portail école'
-      : 'Portail ministère / supervision';
+    return this.isSchoolLogin() ? 'Portail école' : 'Portail ministère / supervision';
   }
 
   displaySubtext(): string {
@@ -122,19 +120,30 @@ export class LoginComponent {
    * administratif /eleves (qui renvoie 403 à l'API pour ce rôle).
    */
   private landingRouteForUser(): string {
-    if (this.auth.hasRole('SUPER_ADMIN'))       return '/supervision';
-    if (this.auth.hasRole('MINISTRE') || this.auth.hasRole('DGPE') || this.auth.hasRole('DPS') || this.auth.hasRole('DISI')) return '/pilotage-national';
-    if (this.auth.hasRole('DREN'))              return '/pilotage-territorial';
-    if (this.auth.hasRole('SUPERVISEUR_MENA'))  return '/pilotage-national';
-    if (this.auth.hasRole('SUPERVISEUR_IEPP'))  return '/pilotage-territorial';
+    if (this.auth.hasRole('SUPER_ADMIN')) return '/supervision';
+    if (
+      this.auth.hasRole('MINISTRE') ||
+      this.auth.hasRole('DGPE') ||
+      this.auth.hasRole('DPS') ||
+      this.auth.hasRole('DISI')
+    )
+      return '/pilotage-national';
+    if (this.auth.hasRole('DREN')) return '/pilotage-territorial';
+    if (this.auth.hasRole('SUPERVISEUR_MENA')) return '/pilotage-national';
+    if (this.auth.hasRole('SUPERVISEUR_IEPP')) return '/pilotage-territorial';
     if (this.auth.hasRole('SUPERVISEUR_DRENA')) return '/pilotage-territorial';
     if (this.auth.hasRole('DIRECTEUR') || this.auth.hasRole('ADMIN')) return '/eleves';
-    if (this.auth.hasRole('ENSEIGNANT') || this.auth.hasRole('ATSEM')) return '/tableau-de-bord-enseignant';
-    if (this.auth.hasRole('PARENT'))            return '/parent/dashboard';
+    if (this.auth.hasRole('ENSEIGNANT') || this.auth.hasRole('ATSEM'))
+      return '/tableau-de-bord-enseignant';
+    if (this.auth.hasRole('PARENT')) return '/parent/dashboard';
     return '/eleves';
   }
 
-  private loginContext(): { portal: 'ministere' | 'ecole'; schoolId?: string; audience?: 'institution' | 'family' } {
+  private loginContext(): {
+    portal: 'ministere' | 'ecole';
+    schoolId?: string;
+    audience?: 'institution' | 'family';
+  } {
     return this.schoolId
       ? { portal: 'ecole', schoolId: this.schoolId, audience: this.audience() }
       : { portal: 'ministere' };
@@ -187,12 +196,13 @@ export class LoginComponent {
       message?: unknown;
     };
 
-    const directMessage =
-      typeof maybeError.message === 'string' ? maybeError.message.trim() : '';
+    const directMessage = typeof maybeError.message === 'string' ? maybeError.message.trim() : '';
     if (directMessage) return directMessage;
 
     const nestedMessage =
-      typeof maybeError.error === 'object' && maybeError.error !== null && 'message' in maybeError.error
+      typeof maybeError.error === 'object' &&
+      maybeError.error !== null &&
+      'message' in maybeError.error
         ? String((maybeError.error as { message?: unknown }).message ?? '').trim()
         : '';
 
@@ -235,7 +245,13 @@ export class LoginComponent {
 
   private readAudienceFromRoute(): 'institution' | 'family' {
     const rawAudience = this.route.snapshot.queryParamMap.get('audience')?.toLowerCase();
-    if (rawAudience === 'family' || rawAudience === 'parent' || rawAudience === 'parents' || rawAudience === 'eleve' || rawAudience === 'student') {
+    if (
+      rawAudience === 'family' ||
+      rawAudience === 'parent' ||
+      rawAudience === 'parents' ||
+      rawAudience === 'eleve' ||
+      rawAudience === 'student'
+    ) {
       return 'family';
     }
     return 'institution';
@@ -244,7 +260,8 @@ export class LoginComponent {
   private loadSchoolBranding(): void {
     if (!this.schoolId) return;
     this.brandingLoading.set(true);
-    this.schoolsApi.getPublicLoginBranding(this.schoolId)
+    this.schoolsApi
+      .getPublicLoginBranding(this.schoolId)
       .pipe(finalize(() => this.brandingLoading.set(false)))
       .subscribe({
         next: (branding) => {

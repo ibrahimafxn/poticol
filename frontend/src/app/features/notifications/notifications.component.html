@@ -3,7 +3,9 @@
     <div class="np-appbar__row">
       <button type="button" class="np-appbar__back" (click)="goBack()">Retour</button>
       <h1 class="np-appbar__title">{{ ts.t('notifications.title') }}</h1>
-      <a class="np-appbar__action" routerLink="/notifications/preferences" aria-label="Préférences">⚙</a>
+      <a class="np-appbar__action" routerLink="/notifications/preferences" aria-label="Préférences"
+        >⚙</a
+      >
     </div>
   </header>
 
@@ -16,7 +18,9 @@
     }
   </div>
 
-  @if (loading()) { <p class="np-loading">{{ ts.t('common.loading') }}</p> }
+  @if (loading()) {
+    <p class="np-loading">{{ ts.t('common.loading') }}</p>
+  }
 
   @if (!loading() && notifications().length === 0) {
     <div class="np-empty">
@@ -33,17 +37,22 @@
             type="button"
             class="np-row notif-item"
             [class.notif-item--unread]="!n.lue"
-            (click)="markRead(n)">
-            <span class="np-row__icon"
-                  [class.np-row__icon--blue]="n.priorite === 'NORMALE'"
-                  [class.np-row__icon--orange]="n.priorite === 'IMPORTANTE'"
-                  [class.np-row__icon--red]="n.priorite === 'URGENTE'">
+            (click)="markRead(n)"
+          >
+            <span
+              class="np-row__icon"
+              [class.np-row__icon--blue]="n.priorite === 'NORMALE'"
+              [class.np-row__icon--orange]="n.priorite === 'IMPORTANTE'"
+              [class.np-row__icon--red]="n.priorite === 'URGENTE'"
+            >
               {{ icon(n.type) }}
             </span>
             <div class="np-row__body">
               <div class="notif-title-line">
                 <span class="np-row__title" [class.notif-title-strong]="!n.lue">{{ n.titre }}</span>
-                @if (!n.lue) { <span class="notif-dot" aria-label="Non lu"></span> }
+                @if (!n.lue) {
+                  <span class="notif-dot" aria-label="Non lu"></span>
+                }
               </div>
               <span class="np-row__subtitle">{{ n.corps }}</span>
               <span class="notif-date">{{ formatDate(n.createdAt) }}</span>
@@ -60,11 +69,17 @@
   @if (total() > LIMIT) {
     <section class="np-section">
       <div class="notif-pagination">
-        <button class="np-btn np-btn--ghost notif-pager"
-                (click)="prev()" [disabled]="page() === 1">‹</button>
+        <button class="np-btn np-btn--ghost notif-pager" (click)="prev()" [disabled]="page() === 1">
+          ‹
+        </button>
         <span class="notif-page-label">{{ page() }} / {{ Math.ceil(total() / LIMIT) }}</span>
-        <button class="np-btn np-btn--ghost notif-pager"
-                (click)="next()" [disabled]="page() * LIMIT >= total()">›</button>
+        <button
+          class="np-btn np-btn--ghost notif-pager"
+          (click)="next()"
+          [disabled]="page() * LIMIT >= total()"
+        >
+          ›
+        </button>
       </div>
     </section>
   }

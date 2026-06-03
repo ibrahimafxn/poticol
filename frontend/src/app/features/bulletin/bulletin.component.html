@@ -2,10 +2,13 @@
   <div class="np-appbar__row">
     <button type="button" class="np-appbar__back" (click)="goBack()">Retour</button>
     <h1 class="np-appbar__title">{{ ts.t('bulletin.title') }}</h1>
-    <button type="button" class="np-appbar__action np-appbar__action--bold"
-            (click)="canEdit ? openExportModal() : print()"
-            [disabled]="loading() || printingPdf()">
-      {{ printingPdf() ? '⏳' : (canEdit ? 'PDF' : '🖨') }}
+    <button
+      type="button"
+      class="np-appbar__action np-appbar__action--bold"
+      (click)="canEdit ? openExportModal() : print()"
+      [disabled]="loading() || printingPdf()"
+    >
+      {{ printingPdf() ? '⏳' : canEdit ? 'PDF' : '🖨' }}
     </button>
   </div>
 </header>
@@ -21,7 +24,12 @@
         <option value="2026-2027">2026-2027</option>
       </select>
     </label>
-    <button class="np-row np-row--centered" type="button" (click)="print()" [disabled]="loading() || printingPdf()">
+    <button
+      class="np-row np-row--centered"
+      type="button"
+      (click)="print()"
+      [disabled]="loading() || printingPdf()"
+    >
       {{ printingPdf() ? '⏳ Préparation…' : '🖨 ' + ts.t('bulletin.imprimer') }}
     </button>
   </div>
@@ -34,27 +42,38 @@
     <div class="np-sheet__grabber"></div>
     <h3 class="np-sheet__title">{{ ts.t('bulletin.modalTitreAppreciation') }}</h3>
     <p class="bulletin-sheet-hint">{{ ts.t('bulletin.modalHintAppreciation') }}</p>
-    <textarea class="bulletin-sheet-textarea"
-              rows="5"
-              [placeholder]="ts.t('bulletin.placeholderAppreciationModal')"
-              [ngModel]="modalApprec()"
-              (ngModelChange)="modalApprec.set($event)">
+    <textarea
+      class="bulletin-sheet-textarea"
+      rows="5"
+      [placeholder]="ts.t('bulletin.placeholderAppreciationModal')"
+      [ngModel]="modalApprec()"
+      (ngModelChange)="modalApprec.set($event)"
+    >
     </textarea>
     <div class="bulletin-sheet-actions">
-      <button class="np-btn np-btn--gray" (click)="showExportModal.set(false)">{{ ts.t('common.cancel') }}</button>
-      <button class="np-btn np-btn--primary" (click)="confirmExportPdf()" [disabled]="exportingPdf()">
+      <button class="np-btn np-btn--gray" (click)="showExportModal.set(false)">
+        {{ ts.t('common.cancel') }}
+      </button>
+      <button
+        class="np-btn np-btn--primary"
+        (click)="confirmExportPdf()"
+        [disabled]="exportingPdf()"
+      >
         {{ exportingPdf() ? ts.t('bulletin.generationEnCours') : ts.t('bulletin.genererPdf') }}
       </button>
     </div>
   </div>
 }
 
-@if (loading()) { <p class="loading no-print">{{ ts.t('bulletin.chargement') }}</p> }
-@if (error())   { <p class="error-message no-print">{{ error() }}</p> }
+@if (loading()) {
+  <p class="loading no-print">{{ ts.t('bulletin.chargement') }}</p>
+}
+@if (error()) {
+  <p class="error-message no-print">{{ error() }}</p>
+}
 
 @if (!loading() && eleve()) {
-<div class="page-container bulletin-page">
-
+  <div class="page-container bulletin-page">
     <!-- En-tête -->
     <header class="bulletin-header">
       <div class="bulletin-school">
@@ -65,9 +84,7 @@
         <h1>{{ ts.t('bulletin.title') }}</h1>
         <span class="bulletin-periode">{{ ts.t('bulletin.annee') }} {{ periode() }}</span>
       </div>
-      <div class="bulletin-date">
-        {{ ts.t('bulletin.edite') }} {{ today }}
-      </div>
+      <div class="bulletin-date">{{ ts.t('bulletin.edite') }} {{ today }}</div>
     </header>
 
     <hr class="bulletin-hr" />
@@ -80,11 +97,13 @@
       </div>
       <div class="bulletin-identity-row">
         <span class="bulletin-label">{{ ts.t('bulletin.sectionLabel') }}</span>
-        <span class="bulletin-value">{{ section()?.nom ?? '—' }} ({{ section()?.niveau ?? '—' }})</span>
+        <span class="bulletin-value"
+          >{{ section()?.nom ?? '—' }} ({{ section()?.niveau ?? '—' }})</span
+        >
       </div>
       <div class="bulletin-identity-row">
         <span class="bulletin-label">{{ ts.t('bulletin.naissanceLabel') }}</span>
-        <span class="bulletin-value">{{ eleve()!.dateNaissance | date:'dd/MM/yyyy' }}</span>
+        <span class="bulletin-value">{{ eleve()!.dateNaissance | date: 'dd/MM/yyyy' }}</span>
       </div>
     </section>
 
@@ -118,7 +137,8 @@
     <!-- Acquis par domaine -->
     <section class="bulletin-section">
       <h2 class="bulletin-section-title">
-        {{ ts.t('bulletin.competences') }} — {{ totalAcquis() }}/{{ totalItems() }} {{ ts.t('bulletin.acquises') }} ({{ pct() }}%)
+        {{ ts.t('bulletin.competences') }} — {{ totalAcquis() }}/{{ totalItems() }}
+        {{ ts.t('bulletin.acquises') }} ({{ pct() }}%)
       </h2>
 
       @if (totalItems() === 0) {
@@ -156,15 +176,20 @@
       <h2 class="bulletin-section-title">{{ ts.t('bulletin.appreciation') }}</h2>
       @if (canEdit) {
         <div class="bulletin-apprec-edit no-print">
-          <textarea class="bulletin-apprec-textarea"
-                    rows="3"
-                    [placeholder]="ts.t('bulletin.placeholderAppreciation')"
-                    [(ngModel)]="appreciationTexte"
-                    [ngModel]="appreciationTexte()"
-                    (ngModelChange)="appreciationTexte.set($event)">
+          <textarea
+            class="bulletin-apprec-textarea"
+            rows="3"
+            [placeholder]="ts.t('bulletin.placeholderAppreciation')"
+            [(ngModel)]="appreciationTexte"
+            [ngModel]="appreciationTexte()"
+            (ngModelChange)="appreciationTexte.set($event)"
+          >
           </textarea>
-          <button class="btn-primary btn-sm" (click)="saveApprec()"
-                  [disabled]="savingApprec() || !appreciationTexte().trim()">
+          <button
+            class="btn-primary btn-sm"
+            (click)="saveApprec()"
+            [disabled]="savingApprec() || !appreciationTexte().trim()"
+          >
             {{ savingApprec() ? '⏳' : '💾' }} {{ ts.t('bulletin.enregistrer') }}
           </button>
         </div>
@@ -184,6 +209,5 @@
         </div>
       </div>
     </footer>
-
   </div>
 }

@@ -12,9 +12,9 @@ export interface CouvertureNationale {
    * effectivement présents — une clé absente est undefined.
    */
   parStatut: Record<string, number | undefined>;
-  parType:    Array<{ type: string; count: number }>;
-  parRegion:  Array<{ region: string; count: number }>;
-  adoption:   Array<{ mois: string; count: number }>;
+  parType: Array<{ type: string; count: number }>;
+  parRegion: Array<{ region: string; count: number }>;
+  adoption: Array<{ mois: string; count: number }>;
 }
 
 export interface DemographieNationale {
@@ -30,9 +30,16 @@ export interface DemographieNationale {
 
 export interface ResultatsNationaux {
   anneeScol: string;
-  parMatiere:   Array<{ matiere: string; moyenne: number; nbNotes: number }>;
+  parMatiere: Array<{ matiere: string; moyenne: number; nbNotes: number }>;
   distribution: Array<{ mention: string; count: number }>;
-  topEcoles:    Array<{ ecoleId: string; nom: string; ville: string; region: string; moyenne: number; nbNotes: number }>;
+  topEcoles: Array<{
+    ecoleId: string;
+    nom: string;
+    ville: string;
+    region: string;
+    moyenne: number;
+    nbNotes: number;
+  }>;
 }
 
 export interface FinancierNational {
@@ -41,15 +48,15 @@ export interface FinancierNational {
   totalEncaisse: number;
   tauxRecouvrement: number;
   parStatut: Array<{ statut: string; count: number; totalDu: number; totalPaye: number }>;
-  parMode:   Array<{ mode: string; count: number; total: number }>;
+  parMode: Array<{ mode: string; count: number; total: number }>;
   volumeMobileMoney: Array<{ mois: string; total: number; nbTransactions: number }>;
 }
 
 export interface SyntheseNationale {
-  couverture:  CouvertureNationale;
+  couverture: CouvertureNationale;
   demographie: DemographieNationale;
-  resultats:   ResultatsNationaux;
-  financier:   FinancierNational;
+  resultats: ResultatsNationaux;
+  financier: FinancierNational;
 }
 
 // ── Carte scolaire ──────────────────────────────────────────────────────────
@@ -195,7 +202,9 @@ export class PilotageNationalApiService {
   }
 
   getCarteAdministrative() {
-    return this.http.get<AdministrativeRegionsGeoJson>('assets/data/cote-ivoire-regions-adm2.geojson');
+    return this.http.get<AdministrativeRegionsGeoJson>(
+      'assets/data/cote-ivoire-regions-adm2.geojson',
+    );
   }
 
   getInclusion() {

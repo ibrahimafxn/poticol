@@ -15,10 +15,10 @@ export class UnreadMessagesService {
   }
 
   increment(): void {
-    this.count.update(n => n + 1);
+    this.count.update((n) => n + 1);
   }
 
   decrement(): void {
-    this.count.update(n => Math.max(0, n - 1));
+    this.count.update((n) => Math.max(0, n - 1));
   }
 }

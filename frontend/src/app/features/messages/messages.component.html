@@ -1,6 +1,8 @@
 <div class="messages">
   <div class="messages-header">
-    <h1>{{ ts.t('messages.title') }} <span class="badge">{{ unreadCount() }}</span></h1>
+    <h1>
+      {{ ts.t('messages.title') }} <span class="badge">{{ unreadCount() }}</span>
+    </h1>
     <button class="btn-primary" (click)="openCompose()">
       {{ showCompose() ? ts.t('messages.annuler') : ts.t('messages.nouveauMessage') }}
     </button>
@@ -21,7 +23,10 @@
       @if (isParentOnly()) {
         <div class="parent-compose-rules">
           <strong>Contacts école autorisés</strong>
-          <span>Vous ne pouvez écrire qu’aux contacts liés au suivi scolaire de votre enfant. Aucun envoi libre vers d’autres parents, élèves ou comptes d’administration générale.</span>
+          <span
+            >Vous ne pouvez écrire qu’aux contacts liés au suivi scolaire de votre enfant. Aucun
+            envoi libre vers d’autres parents, élèves ou comptes d’administration générale.</span
+          >
         </div>
       } @else {
         <!-- Sélection du groupe -->
@@ -29,8 +34,13 @@
           <label>{{ ts.t('messages.destinataire') }}</label>
           <div class="dest-mode-tabs">
             @for (opt of destModeOptions; track opt.value) {
-              <button class="tab-btn" [class.active]="destMode() === opt.value"
-                (click)="setDestMode(opt.value)">{{ opt.label }}</button>
+              <button
+                class="tab-btn"
+                [class.active]="destMode() === opt.value"
+                (click)="setDestMode(opt.value)"
+              >
+                {{ opt.label }}
+              </button>
             }
           </div>
         </div>
@@ -38,12 +48,16 @@
 
       <!-- Recherche dans la liste -->
       <div class="form-group">
-        <input type="text" [value]="destSearch()" (input)="destSearch.set($any($event.target).value)"
-          [placeholder]="ts.t('messages.rechercherNomEmail')" />
+        <input
+          type="text"
+          [value]="destSearch()"
+          (input)="destSearch.set($any($event.target).value)"
+          [placeholder]="ts.t('messages.rechercherNomEmail')"
+        />
       </div>
 
       @if (usersLoading()) {
-        <p class="loading" style="font-size:0.85rem">{{ ts.t('common.loading') }}</p>
+        <p class="loading" style="font-size: 0.85rem">{{ ts.t('common.loading') }}</p>
       } @else {
         @if (isParentOnly()) {
           <div class="parent-groups">
@@ -59,10 +73,15 @@
 
                 <div class="parent-picker">
                   @for (u of group.items; track u._id) {
-                    <div class="parent-pick-item" [class.selected]="newDestinataire() === u._id"
+                    <div
+                      class="parent-pick-item"
+                      [class.selected]="newDestinataire() === u._id"
                       [class.multi-selected]="newDestinataires().includes(u._id)"
-                      (click)="toggleDestinataire(u._id)">
-                      <span class="recipient-check">{{ newDestinataires().includes(u._id) ? '✓' : '+' }}</span>
+                      (click)="toggleDestinataire(u._id)"
+                    >
+                      <span class="recipient-check">{{
+                        newDestinataires().includes(u._id) ? '✓' : '+'
+                      }}</span>
                       <span class="recipient-main">
                         <span class="parent-name">{{ u.prenom }} {{ u.nom }}</span>
                         @if (u.reason) {
@@ -75,16 +94,23 @@
                 </div>
               </section>
             } @empty {
-              <div class="parent-pick-item" style="color:var(--color-text-light);cursor:default">{{ ts.t('messages.aucunUtilisateur') }}</div>
+              <div class="parent-pick-item" style="color: var(--color-text-light); cursor: default">
+                {{ ts.t('messages.aucunUtilisateur') }}
+              </div>
             }
           </div>
         } @else {
-          <div class="parent-picker" style="max-height:180px">
+          <div class="parent-picker" style="max-height: 180px">
             @for (u of filteredUsers(); track u._id) {
-              <div class="parent-pick-item" [class.selected]="newDestinataire() === u._id"
+              <div
+                class="parent-pick-item"
+                [class.selected]="newDestinataire() === u._id"
                 [class.multi-selected]="newDestinataires().includes(u._id)"
-                (click)="toggleDestinataire(u._id)">
-                <span class="recipient-check">{{ newDestinataires().includes(u._id) ? '✓' : '+' }}</span>
+                (click)="toggleDestinataire(u._id)"
+              >
+                <span class="recipient-check">{{
+                  newDestinataires().includes(u._id) ? '✓' : '+'
+                }}</span>
                 <span class="recipient-main">
                   <span class="parent-name">{{ u.prenom }} {{ u.nom }}</span>
                   @if (u.reason) {
@@ -94,34 +120,58 @@
                 </span>
               </div>
             } @empty {
-              <div class="parent-pick-item" style="color:var(--color-text-light);cursor:default">{{ ts.t('messages.aucunUtilisateur') }}</div>
+              <div class="parent-pick-item" style="color: var(--color-text-light); cursor: default">
+                {{ ts.t('messages.aucunUtilisateur') }}
+              </div>
             }
           </div>
         }
       }
 
       @if (selectedUsers().length > 0) {
-        <p style="font-size:0.85rem;color:var(--color-secondary);margin-top:0.35rem">
+        <p style="font-size: 0.85rem; color: var(--color-secondary); margin-top: 0.35rem">
           {{ selectedUsers().length }} destinataire(s) choisi(s) :
-          <strong>{{ selectedUsers().map(u => (u.prenom || '') + ' ' + (u.nom || '')).join(', ') }}</strong>
+          <strong
+            >{{ selectedUsers().map(u => (u.prenom || '') + ' ' + (u.nom || '')).join(', ') }}</strong
+          >
         </p>
       }
 
-      <div class="form-group" style="margin-top:0.75rem">
+      <div class="form-group" style="margin-top: 0.75rem">
         <label>{{ ts.t('messages.sujet') }}</label>
-        <input type="text" [value]="newSujet()" (input)="newSujet.set($any($event.target).value)" [placeholder]="ts.t('messages.placeholderSujet')" />
+        <input
+          type="text"
+          [value]="newSujet()"
+          (input)="newSujet.set($any($event.target).value)"
+          [placeholder]="ts.t('messages.placeholderSujet')"
+        />
       </div>
       <div class="form-group">
         <label>{{ ts.t('messages.messageLabel') }}</label>
-        <textarea [value]="newCorps()" (input)="newCorps.set($any($event.target).value)" rows="5" [placeholder]="ts.t('messages.placeholderMessage')"></textarea>
+        <textarea
+          [value]="newCorps()"
+          (input)="newCorps.set($any($event.target).value)"
+          rows="5"
+          [placeholder]="ts.t('messages.placeholderMessage')"
+        ></textarea>
       </div>
-      <button class="btn-primary" (click)="sendMessage()" [disabled]="loading() || newDestinataires().length === 0 || !newSujet() || !newCorps()">{{ ts.t('messages.envoyer') }}</button>
+      <button
+        class="btn-primary"
+        (click)="sendMessage()"
+        [disabled]="loading() || newDestinataires().length === 0 || !newSujet() || !newCorps()"
+      >
+        {{ ts.t('messages.envoyer') }}
+      </button>
     </div>
   }
 
   <div class="tabs">
-    <button class="tab-btn" [class.active]="activeTab() === 'inbox'" (click)="switchTab('inbox')">{{ ts.t('messages.boiteReception') }}</button>
-    <button class="tab-btn" [class.active]="activeTab() === 'sent'" (click)="switchTab('sent')">{{ ts.t('messages.envoyes') }}</button>
+    <button class="tab-btn" [class.active]="activeTab() === 'inbox'" (click)="switchTab('inbox')">
+      {{ ts.t('messages.boiteReception') }}
+    </button>
+    <button class="tab-btn" [class.active]="activeTab() === 'sent'" (click)="switchTab('sent')">
+      {{ ts.t('messages.envoyes') }}
+    </button>
   </div>
 
   @if (loading()) {
@@ -131,10 +181,16 @@
   @if (activeTab() === 'inbox') {
     <div class="search-row">
       <div class="search-bar">
-        <input type="text" [value]="searchInbox()" (input)="onSearchInbox($any($event.target).value)"
-          [placeholder]="ts.t('messages.rechercherInbox')" />
+        <input
+          type="text"
+          [value]="searchInbox()"
+          (input)="onSearchInbox($any($event.target).value)"
+          [placeholder]="ts.t('messages.rechercherInbox')"
+        />
       </div>
-      <span class="result-count">{{ filteredInbox().length }} {{ ts.t('messages.messageCount') }}</span>
+      <span class="result-count"
+        >{{ filteredInbox().length }} {{ ts.t('messages.messageCount') }}</span
+      >
     </div>
     <div class="message-list">
       @for (msg of pagedInbox(); track msg._id) {
@@ -151,56 +207,81 @@
                 }
               }
             </span>
-            <span class="message-date">{{ msg.createdAt | date:'dd/MM/yyyy HH:mm' }}</span>
+            <span class="message-date">{{ msg.createdAt | date: 'dd/MM/yyyy HH:mm' }}</span>
           </div>
           <div class="message-subject">{{ msg.sujet }}</div>
           <div class="message-body">{{ msg.corps }}</div>
           <div class="message-actions">
             @if (!msg.lu) {
-              <button class="btn-sm" (click)="markRead(msg._id)">{{ ts.t('messages.marquerLu') }}</button>
+              <button class="btn-sm" (click)="markRead(msg._id)">
+                {{ ts.t('messages.marquerLu') }}
+              </button>
             }
-            <button class="btn-sm btn-danger" (click)="deleteMsg(msg._id)">{{ ts.t('messages.supprimer') }}</button>
+            <button class="btn-sm btn-danger" (click)="deleteMsg(msg._id)">
+              {{ ts.t('messages.supprimer') }}
+            </button>
           </div>
         </div>
       } @empty {
-        <p class="empty">{{ searchInbox() ? ts.t('messages.aucunResultat') : ts.t('messages.aucunMessageInbox') }}</p>
+        <p class="empty">
+          {{ searchInbox() ? ts.t('messages.aucunResultat') : ts.t('messages.aucunMessageInbox') }}
+        </p>
       }
     </div>
-    <app-pagination [total]="filteredInbox().length" [page]="inboxPage()" [pageSize]="PAGE_SIZE"
-      (pageChange)="inboxPage.set($event)" />
+    <app-pagination
+      [total]="filteredInbox().length"
+      [page]="inboxPage()"
+      [pageSize]="PAGE_SIZE"
+      (pageChange)="inboxPage.set($event)"
+    />
   }
 
   @if (activeTab() === 'sent') {
     <div class="search-row">
       <div class="search-bar">
-        <input type="text" [value]="searchSent()" (input)="onSearchSent($any($event.target).value)"
-          [placeholder]="ts.t('messages.rechercherEnvoyes')" />
+        <input
+          type="text"
+          [value]="searchSent()"
+          (input)="onSearchSent($any($event.target).value)"
+          [placeholder]="ts.t('messages.rechercherEnvoyes')"
+        />
       </div>
-      <span class="result-count">{{ filteredSent().length }} {{ ts.t('messages.messageCount') }}</span>
+      <span class="result-count"
+        >{{ filteredSent().length }} {{ ts.t('messages.messageCount') }}</span
+      >
     </div>
     <div class="message-list">
       @for (msg of pagedSent(); track msg._id) {
         <div class="message-item">
           <div class="message-meta">
             <span class="message-to">
-              {{ ts.t('messages.a') }} <strong>{{ msg.destinataireEmail ?? msg.destinataireId }}</strong>
+              {{ ts.t('messages.a') }}
+              <strong>{{ msg.destinataireEmail ?? msg.destinataireId }}</strong>
               @if (msg.destinataireRole) {
                 <span class="role-badge">{{ msg.destinataireRole }}</span>
               }
             </span>
-            <span class="message-date">{{ msg.createdAt | date:'dd/MM/yyyy HH:mm' }}</span>
+            <span class="message-date">{{ msg.createdAt | date: 'dd/MM/yyyy HH:mm' }}</span>
           </div>
           <div class="message-subject">{{ msg.sujet }}</div>
           <div class="message-body">{{ msg.corps }}</div>
           <div class="message-actions">
-            <button class="btn-sm btn-danger" (click)="deleteMsg(msg._id)">{{ ts.t('messages.supprimer') }}</button>
+            <button class="btn-sm btn-danger" (click)="deleteMsg(msg._id)">
+              {{ ts.t('messages.supprimer') }}
+            </button>
           </div>
         </div>
       } @empty {
-        <p class="empty">{{ searchSent() ? ts.t('messages.aucunResultat') : ts.t('messages.aucunMessageEnvoye') }}</p>
+        <p class="empty">
+          {{ searchSent() ? ts.t('messages.aucunResultat') : ts.t('messages.aucunMessageEnvoye') }}
+        </p>
       }
     </div>
-    <app-pagination [total]="filteredSent().length" [page]="sentPage()" [pageSize]="PAGE_SIZE"
-      (pageChange)="sentPage.set($event)" />
+    <app-pagination
+      [total]="filteredSent().length"
+      [page]="sentPage()"
+      [pageSize]="PAGE_SIZE"
+      (pageChange)="sentPage.set($event)"
+    />
   }
 </div>

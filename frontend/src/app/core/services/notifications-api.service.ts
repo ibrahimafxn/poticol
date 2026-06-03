@@ -21,7 +21,13 @@ export interface NotifPage {
   limit: number;
 }
 
-export type NotificationSettingKey = 'presence' | 'absence' | 'photo' | 'message' | 'evenement' | 'devoir';
+export type NotificationSettingKey =
+  | 'presence'
+  | 'absence'
+  | 'photo'
+  | 'message'
+  | 'evenement'
+  | 'devoir';
 
 export type NotificationSettings = Record<NotificationSettingKey, boolean>;
 

@@ -33,10 +33,7 @@ export class ElevesImportApiService {
   analyser(fichier: File, commit: boolean) {
     const form = new FormData();
     form.append('fichier', fichier);
-    return this.http.post<ResultatImport>(
-      `${this.base}/import?commit=${commit}`,
-      form,
-    );
+    return this.http.post<ResultatImport>(`${this.base}/import?commit=${commit}`, form);
   }
 
   /** Récupère l'URL du modèle Excel (à ouvrir via fetch authentifié). */
@@ -50,8 +47,8 @@ export class ElevesImportApiService {
     });
     if (!res.ok) throw new Error(`Téléchargement refusé : ${res.status}`);
     const blob = await res.blob();
-    const url  = URL.createObjectURL(blob);
-    const a    = document.createElement('a');
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
     a.href = url;
     a.download = 'modele-import-eleves.xlsx';
     document.body.appendChild(a);

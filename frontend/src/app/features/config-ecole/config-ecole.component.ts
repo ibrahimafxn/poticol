@@ -22,13 +22,13 @@ import { SchoolsApiService, type TypeEtablissement } from '../../core/services/s
 type CycleSel = Record<CycleScolaire, boolean>;
 
 const CYCLES_PAR_TYPE: Record<TypeEtablissement, CycleScolaire[]> = {
-  prescolaire:          ['maternelle'],
-  maternelle:           ['maternelle'],
-  maternelle_primaire:  ['maternelle', 'primaire'],
-  primaire:             ['primaire'],
-  college:              ['college'],
-  lycee:                ['lycee'],
-  mixte:                ['maternelle', 'primaire', 'college', 'lycee'],
+  prescolaire: ['maternelle'],
+  maternelle: ['maternelle'],
+  maternelle_primaire: ['maternelle', 'primaire'],
+  primaire: ['primaire'],
+  college: ['college'],
+  lycee: ['lycee'],
+  mixte: ['maternelle', 'primaire', 'college', 'lycee'],
 };
 
 @Component({
@@ -57,9 +57,9 @@ export class ConfigEcoleComponent implements OnInit {
 
   cyclesSel = signal<CycleSel>({
     maternelle: false,
-    primaire:   false,
-    college:    false,
-    lycee:      false,
+    primaire: false,
+    college: false,
+    lycee: false,
   });
 
   bootstrapLoading = signal(false);
@@ -67,10 +67,10 @@ export class ConfigEcoleComponent implements OnInit {
 
   // ── Étape 2 : visualisation / édition des programmes ───────────────
   programmes = signal<EcoleProgramme[]>([]);
-  catalogue  = signal<ProgrammeOfficiel[]>([]);
-  loading    = signal(false);
-  error      = signal<string | null>(null);
-  success    = signal<string | null>(null);
+  catalogue = signal<ProgrammeOfficiel[]>([]);
+  loading = signal(false);
+  error = signal<string | null>(null);
+  success = signal<string | null>(null);
 
   /** Programme actuellement édité (modal). */
   editing = signal<EcoleProgramme | null>(null);
@@ -79,7 +79,10 @@ export class ConfigEcoleComponent implements OnInit {
   /** Group programmes par cycle pour l'affichage. */
   programmesByCycle = computed(() => {
     const out: Record<CycleScolaire, EcoleProgramme[]> = {
-      maternelle: [], primaire: [], college: [], lycee: [],
+      maternelle: [],
+      primaire: [],
+      college: [],
+      lycee: [],
     };
     for (const p of this.programmes()) {
       const cycle = this.cycleFromNiveau(p.niveau);
@@ -90,9 +93,9 @@ export class ConfigEcoleComponent implements OnInit {
 
   private cycleFromNiveau(niveau: NiveauSection): CycleScolaire | null {
     if (NIVEAUX_PAR_CYCLE.maternelle.includes(niveau)) return 'maternelle';
-    if (NIVEAUX_PAR_CYCLE.primaire.includes(niveau))   return 'primaire';
-    if (NIVEAUX_PAR_CYCLE.college.includes(niveau))    return 'college';
-    if (NIVEAUX_PAR_CYCLE.lycee.includes(niveau))      return 'lycee';
+    if (NIVEAUX_PAR_CYCLE.primaire.includes(niveau)) return 'primaire';
+    if (NIVEAUX_PAR_CYCLE.college.includes(niveau)) return 'college';
+    if (NIVEAUX_PAR_CYCLE.lycee.includes(niveau)) return 'lycee';
     return null;
   }
 
@@ -119,10 +122,13 @@ export class ConfigEcoleComponent implements OnInit {
 
   loadAll(): void {
     this.loading.set(true);
-    this.api.list().pipe(finalize(() => this.loading.set(false))).subscribe({
-      next: (list) => this.programmes.set(list),
-      error: () => this.error.set('Impossible de charger les programmes.'),
-    });
+    this.api
+      .list()
+      .pipe(finalize(() => this.loading.set(false)))
+      .subscribe({
+        next: (list) => this.programmes.set(list),
+        error: () => this.error.set('Impossible de charger les programmes.'),
+      });
   }
 
   toggleCycle(c: CycleScolaire): void {
@@ -154,17 +160,18 @@ export class ConfigEcoleComponent implements OnInit {
     this.bootstrapMessage.set(null);
     this.error.set(null);
 
-    this.api.bootstrap({ cycles: choisis }).pipe(
-      finalize(() => this.bootstrapLoading.set(false)),
-    ).subscribe({
-      next: (res) => {
-        this.bootstrapMessage.set(
-          `${res.crees} programme(s) initialisé(s), ${res.ignores} ignoré(s) (déjà customisés).`,
-        );
-        this.loadAll();
-      },
-      error: () => this.error.set('Bootstrap échoué.'),
-    });
+    this.api
+      .bootstrap({ cycles: choisis })
+      .pipe(finalize(() => this.bootstrapLoading.set(false)))
+      .subscribe({
+        next: (res) => {
+          this.bootstrapMessage.set(
+            `${res.crees} programme(s) initialisé(s), ${res.ignores} ignoré(s) (déjà customisés).`,
+          );
+          this.loadAll();
+        },
+        error: () => this.error.set('Bootstrap échoué.'),
+      });
   }
 
   // ── Édition matières ──────────────────────────────────────────────
@@ -185,7 +192,9 @@ export class ConfigEcoleComponent implements OnInit {
   }
 
   setMatiere(i: number, field: keyof MatiereProgramme, value: string | number | boolean): void {
-    this.editMatieres.update((arr) => arr.map((m, idx) => idx === i ? { ...m, [field]: value } : m));
+    this.editMatieres.update((arr) =>
+      arr.map((m, idx) => (idx === i ? { ...m, [field]: value } : m)),
+    );
   }
 
   fermerEdition(): void {
@@ -204,23 +213,28 @@ export class ConfigEcoleComponent implements OnInit {
     if (!ok) return;
 
     this.loading.set(true);
-    this.api.upsert({
-      niveau:   p.niveau,
-      serie:    p.serie ?? null,
-      matieres: this.editMatieres(),
-      domaines: p.domaines,
-    }).pipe(finalize(() => this.loading.set(false))).subscribe({
-      next: (updated) => {
-        this.programmes.update((list) =>
-          list.map((it) => it.niveau === updated.niveau && (it.serie ?? null) === (updated.serie ?? null)
-            ? updated : it,
-          ),
-        );
-        this.success.set('Programme enregistré.');
-        this.fermerEdition();
-      },
-      error: () => this.error.set('Sauvegarde échouée.'),
-    });
+    this.api
+      .upsert({
+        niveau: p.niveau,
+        serie: p.serie ?? null,
+        matieres: this.editMatieres(),
+        domaines: p.domaines,
+      })
+      .pipe(finalize(() => this.loading.set(false)))
+      .subscribe({
+        next: (updated) => {
+          this.programmes.update((list) =>
+            list.map((it) =>
+              it.niveau === updated.niveau && (it.serie ?? null) === (updated.serie ?? null)
+                ? updated
+                : it,
+            ),
+          );
+          this.success.set('Programme enregistré.');
+          this.fermerEdition();
+        },
+        error: () => this.error.set('Sauvegarde échouée.'),
+      });
   }
 
   async reinitialiser(p: EcoleProgramme): Promise<void> {

@@ -25,9 +25,11 @@
       <div class="pay-chips-wrap">
         <div class="pay-chips">
           @for (e of eleves(); track e._id) {
-            <button class="pay-chip"
-                    [class.is-active]="selectedEleve() === e._id"
-                    (click)="onSelectEleve(e._id)">
+            <button
+              class="pay-chip"
+              [class.is-active]="selectedEleve() === e._id"
+              (click)="onSelectEleve(e._id)"
+            >
               {{ e.prenom }} {{ e.nom }}
             </button>
           }
@@ -37,7 +39,6 @@
   }
 
   @if (selectedEleve()) {
-
     <section class="np-section">
       <div class="np-section__header">Frais à régler — {{ eleveLabel(selectedEleve()) }}</div>
 
@@ -52,20 +53,24 @@
         <div class="np-list">
           @for (f of fraisAPayer(); track f._id) {
             <label class="np-row pay-row" [class.is-selected]="selectedFraisIds().has(f._id)">
-              <input type="checkbox"
-                     class="pay-check"
-                     [checked]="selectedFraisIds().has(f._id)"
-                     (change)="toggleFrais(f._id)" />
+              <input
+                type="checkbox"
+                class="pay-check"
+                [checked]="selectedFraisIds().has(f._id)"
+                (change)="toggleFrais(f._id)"
+              />
               <div class="np-row__body">
                 <span class="np-row__title">{{ f.libelle }}</span>
                 <span class="np-row__subtitle">
                   {{ f.type }} · Restant
-                  <strong>{{ (f.montantDu - f.montantPaye) | number:'1.0-0' }} FCFA</strong>
+                  <strong>{{ f.montantDu - f.montantPaye | number: '1.0-0' }} FCFA</strong>
                 </span>
               </div>
-              <span class="np-badge"
-                    [class.np-badge--red]="f.statut === 'IMPAYE'"
-                    [class.np-badge--orange]="f.statut === 'PARTIEL'">
+              <span
+                class="np-badge"
+                [class.np-badge--red]="f.statut === 'IMPAYE'"
+                [class.np-badge--orange]="f.statut === 'PARTIEL'"
+              >
                 {{ f.statut }}
               </span>
             </label>
@@ -80,22 +85,28 @@
         <div class="np-list">
           <div class="np-field">
             <span class="np-field__label">Téléphone</span>
-            <input type="tel" inputmode="tel" placeholder="07 07 07 07 07"
-                   [value]="telephone()"
-                   (input)="telephone.set($any($event.target).value)" />
+            <input
+              type="tel"
+              inputmode="tel"
+              placeholder="07 07 07 07 07"
+              [value]="telephone()"
+              (input)="telephone.set($any($event.target).value)"
+            />
           </div>
           <div class="np-row pay-total">
             <div class="np-row__body">
               <span class="np-row__title">Total à payer</span>
             </div>
-            <span class="pay-total__value">{{ totalSelectionne() | number:'1.0-0' }} FCFA</span>
+            <span class="pay-total__value">{{ totalSelectionne() | number: '1.0-0' }} FCFA</span>
           </div>
         </div>
 
         <div class="np-body pay-cta">
-          <button class="np-btn np-btn--success"
-                  [disabled]="initLoading() || totalSelectionne() === 0"
-                  (click)="payerMobile()">
+          <button
+            class="np-btn np-btn--success"
+            [disabled]="initLoading() || totalSelectionne() === 0"
+            (click)="payerMobile()"
+          >
             {{ initLoading() ? 'Redirection…' : '📱 Payer en Mobile Money' }}
           </button>
         </div>
@@ -116,8 +127,8 @@
         @for (h of historique(); track h._id) {
           <div class="np-row">
             <div class="np-row__body">
-              <span class="np-row__title">{{ h.montant | number:'1.0-0' }} FCFA</span>
-              <span class="np-row__subtitle">{{ h.createdAt | date:'short' }} · {{ h.mode }}</span>
+              <span class="np-row__title">{{ h.montant | number: '1.0-0' }} FCFA</span>
+              <span class="np-row__subtitle">{{ h.createdAt | date: 'short' }} · {{ h.mode }}</span>
               <span class="pay-ref">{{ h.transactionId }}</span>
             </div>
             <span class="np-badge" [class]="statutBadge(h.statut)">

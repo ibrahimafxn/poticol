@@ -70,9 +70,9 @@ export class EmploiDuTempsApiService {
   }
 
   create(dto: CreateCreneauDto) {
-    return this.http.post<Creneau>(this.base, dto).pipe(
-      tap(() => this.invalidateSection(dto.ecoleId, dto.sectionId)),
-    );
+    return this.http
+      .post<Creneau>(this.base, dto)
+      .pipe(tap(() => this.invalidateSection(dto.ecoleId, dto.sectionId)));
   }
 
   update(id: string, dto: Partial<CreateCreneauDto>) {
@@ -85,9 +85,7 @@ export class EmploiDuTempsApiService {
   }
 
   delete(id: string) {
-    return this.http.delete(`${this.base}/${id}`).pipe(
-      tap(() => this.cache.clear()),
-    );
+    return this.http.delete(`${this.base}/${id}`).pipe(tap(() => this.cache.clear()));
   }
 
   /** Invalide toutes les semaines en cache pour une section. */

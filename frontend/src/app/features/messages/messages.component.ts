@@ -4,7 +4,11 @@ import { ActivatedRoute } from '@angular/router';
 import { finalize, Subscription } from 'rxjs';
 import { PaginationComponent } from '../../shared/pagination/pagination.component';
 import { smartFilter, paginate } from '../../shared/utils/smart-filter';
-import { MessageRecipient, MessagesApiService, Message } from '../../core/services/messages-api.service';
+import {
+  MessageRecipient,
+  MessagesApiService,
+  Message,
+} from '../../core/services/messages-api.service';
 import { FamilleApiService } from '../../core/services/famille-api.service';
 import { AuthService } from '../../core/auth/auth.service';
 import { ConfirmService } from '../../core/services/confirm.service';
@@ -40,14 +44,14 @@ type ParentRecipientGroup = {
   styleUrls: ['./messages.component.scss'],
 })
 export class MessagesComponent implements OnInit, OnDestroy {
-  private messagesApi    = inject(MessagesApiService);
-  private familleApi     = inject(FamilleApiService);
-  readonly auth          = inject(AuthService);
-  private confirmSvc     = inject(ConfirmService);
+  private messagesApi = inject(MessagesApiService);
+  private familleApi = inject(FamilleApiService);
+  readonly auth = inject(AuthService);
+  private confirmSvc = inject(ConfirmService);
   private unreadMessages = inject(UnreadMessagesService);
-  private chatSocket     = inject(ChatSocketService);
-  private route          = inject(ActivatedRoute);
-  readonly ts            = inject(TranslationService);
+  private chatSocket = inject(ChatSocketService);
+  private route = inject(ActivatedRoute);
+  readonly ts = inject(TranslationService);
 
   private socketSubs: Subscription[] = [];
 
@@ -55,8 +59,10 @@ export class MessagesComponent implements OnInit, OnDestroy {
   readonly currentRoles = computed(() => this.auth.currentUser()?.roles ?? []);
   readonly isParentOnly = computed(() => {
     const roles = this.currentRoles();
-    return roles.includes('PARENT') &&
-      !roles.some((role) => ['ENSEIGNANT', 'DIRECTEUR', 'ADMIN', 'ATSEM'].includes(role));
+    return (
+      roles.includes('PARENT') &&
+      !roles.some((role) => ['ENSEIGNANT', 'DIRECTEUR', 'ADMIN', 'ATSEM'].includes(role))
+    );
   });
 
   activeTab = signal<'inbox' | 'sent'>('inbox');
@@ -65,32 +71,33 @@ export class MessagesComponent implements OnInit, OnDestroy {
   unreadCount = signal(0);
   showCompose = signal(false);
 
-  newSujet        = signal('');
-  newCorps        = signal('');
-  newDestinataire = signal('');   // userId sélectionné
+  newSujet = signal('');
+  newCorps = signal('');
+  newDestinataire = signal(''); // userId sélectionné
   newDestinataires = signal<string[]>([]);
 
   // Sélecteur de destinataire
-  destMode    = signal<DestMode>('PARENT');
-  destSearch  = signal('');
-  usersList   = signal<RecipientOption[]>([]);
+  destMode = signal<DestMode>('PARENT');
+  destSearch = signal('');
+  usersList = signal<RecipientOption[]>([]);
   usersLoading = signal(false);
 
   readonly destModeOptions: { value: DestMode; label: string }[] = [
-    { value: 'PARENT',     label: 'Parents' },
+    { value: 'PARENT', label: 'Parents' },
     { value: 'ENSEIGNANT', label: 'Enseignants' },
-    { value: 'tous',       label: 'Tous les utilisateurs' },
+    { value: 'tous', label: 'Tous les utilisateurs' },
   ];
 
   filteredUsers = computed(() => {
     const q = this.destSearch().toLowerCase();
     const myId = this.auth.currentUser()?.userId;
-    return this.usersList().filter((u) =>
-      u._id !== myId &&
-      (!q ||
-        u.email.toLowerCase().includes(q) ||
-        (u.nom ?? '').toLowerCase().includes(q) ||
-        (u.prenom ?? '').toLowerCase().includes(q)),
+    return this.usersList().filter(
+      (u) =>
+        u._id !== myId &&
+        (!q ||
+          u.email.toLowerCase().includes(q) ||
+          (u.nom ?? '').toLowerCase().includes(q) ||
+          (u.prenom ?? '').toLowerCase().includes(q)),
     );
   });
   parentRecipientGroups = computed<ParentRecipientGroup[]>(() => {
@@ -124,8 +131,8 @@ export class MessagesComponent implements OnInit, OnDestroy {
       .filter((group) => group.items.length > 0);
   });
 
-  selectedUser = computed(() =>
-    this.usersList().find((u) => u._id === this.newDestinataire()) ?? null,
+  selectedUser = computed(
+    () => this.usersList().find((u) => u._id === this.newDestinataire()) ?? null,
   );
   selectedUsers = computed(() => {
     const ids = new Set(this.newDestinataires());
@@ -137,22 +144,32 @@ export class MessagesComponent implements OnInit, OnDestroy {
   }
 
   loading = signal(false);
-  error   = signal<string | null>(null);
+  error = signal<string | null>(null);
   success = signal<string | null>(null);
 
   searchInbox = signal('');
-  searchSent  = signal('');
-  inboxPage   = signal(1);
-  sentPage    = signal(1);
+  searchSent = signal('');
+  inboxPage = signal(1);
+  sentPage = signal(1);
   readonly PAGE_SIZE = 10;
 
-  filteredInbox = computed(() => smartFilter(this.inbox(), this.searchInbox(), ['sujet', 'expediteurEmail', 'expediteurId']));
-  filteredSent  = computed(() => smartFilter(this.sent(),  this.searchSent(),  ['sujet', 'destinataireEmail', 'destinataireId']));
-  pagedInbox    = computed(() => paginate(this.filteredInbox(), this.inboxPage(), this.PAGE_SIZE));
-  pagedSent     = computed(() => paginate(this.filteredSent(),  this.sentPage(),  this.PAGE_SIZE));
+  filteredInbox = computed(() =>
+    smartFilter(this.inbox(), this.searchInbox(), ['sujet', 'expediteurEmail', 'expediteurId']),
+  );
+  filteredSent = computed(() =>
+    smartFilter(this.sent(), this.searchSent(), ['sujet', 'destinataireEmail', 'destinataireId']),
+  );
+  pagedInbox = computed(() => paginate(this.filteredInbox(), this.inboxPage(), this.PAGE_SIZE));
+  pagedSent = computed(() => paginate(this.filteredSent(), this.sentPage(), this.PAGE_SIZE));
 
-  onSearchInbox(q: string): void { this.searchInbox.set(q); this.inboxPage.set(1); }
-  onSearchSent(q: string): void  { this.searchSent.set(q);  this.sentPage.set(1); }
+  onSearchInbox(q: string): void {
+    this.searchInbox.set(q);
+    this.inboxPage.set(1);
+  }
+  onSearchSent(q: string): void {
+    this.searchSent.set(q);
+    this.sentPage.set(1);
+  }
 
   ngOnInit(): void {
     this.loadInbox();
@@ -179,7 +196,7 @@ export class MessagesComponent implements OnInit, OnDestroy {
       next: (users) => {
         this.usersList.set(users);
         this.usersLoading.set(false);
-        const found = users.find(u => u._id === selectUserId);
+        const found = users.find((u) => u._id === selectUserId);
         if (found) {
           this.newDestinataire.set(found._id);
           this.newDestinataires.set([found._id]);
@@ -199,24 +216,22 @@ export class MessagesComponent implements OnInit, OnDestroy {
       if (msg.destinataireId !== myId) return;
       // Ajout en tête de boîte de réception sans recharger
       const asMessage: Message = {
-        _id:             msg._id,
-        sujet:           msg.sujet,
-        corps:           msg.corps,
-        expediteurId:    msg.expediteurId,
+        _id: msg._id,
+        sujet: msg.sujet,
+        corps: msg.corps,
+        expediteurId: msg.expediteurId,
         expediteurEmail: msg.expediteurEmail,
-        expediteurRole:  msg.expediteurRole,
-        destinataireId:  msg.destinataireId,
-        lu:              false,
-        createdAt:       msg.createdAt,
+        expediteurRole: msg.expediteurRole,
+        destinataireId: msg.destinataireId,
+        lu: false,
+        createdAt: msg.createdAt,
       };
       this.inbox.update((msgs) => [asMessage, ...msgs]);
       this.unreadMessages.increment();
     });
 
     const readSub = this.chatSocket.messageRead$.subscribe(({ messageId }) => {
-      this.sent.update((msgs) =>
-        msgs.map((m) => m._id === messageId ? { ...m, lu: true } : m)
-      );
+      this.sent.update((msgs) => msgs.map((m) => (m._id === messageId ? { ...m, lu: true } : m)));
     });
 
     this.socketSubs.push(newMsgSub, readSub);
@@ -264,7 +279,7 @@ export class MessagesComponent implements OnInit, OnDestroy {
       next: (data) => {
         this.usersList.set(data);
         this.usersLoading.set(false);
-        const found = data.find(u => u._id === selectUserId);
+        const found = data.find((u) => u._id === selectUserId);
         if (found) {
           this.newDestinataire.set(found._id);
           this.newDestinataires.set([found._id]);
@@ -316,11 +331,18 @@ export class MessagesComponent implements OnInit, OnDestroy {
   }
 
   async sendMessage(): Promise<void> {
-    const destinataireIds = this.newDestinataires().length ? this.newDestinataires() : this.newDestinataire() ? [this.newDestinataire()] : [];
+    const destinataireIds = this.newDestinataires().length
+      ? this.newDestinataires()
+      : this.newDestinataire()
+        ? [this.newDestinataire()]
+        : [];
     if (destinataireIds.length === 0 || !this.newSujet() || !this.newCorps()) {
       return;
     }
-    const ok = await this.confirmSvc.confirm({ title: 'Envoyer le message', message: `Envoyer "${this.newSujet()}" à ${destinataireIds.length} destinataire(s) ?` });
+    const ok = await this.confirmSvc.confirm({
+      title: 'Envoyer le message',
+      message: `Envoyer "${this.newSujet()}" à ${destinataireIds.length} destinataire(s) ?`,
+    });
     if (!ok) return;
 
     this.loading.set(true);
@@ -350,20 +372,25 @@ export class MessagesComponent implements OnInit, OnDestroy {
   }
 
   markRead(id: string): void {
-    const msg = this.inbox().find(m => m._id === id);
-    if (!msg || msg.lu) return;  // déjà lu, rien à faire
+    const msg = this.inbox().find((m) => m._id === id);
+    if (!msg || msg.lu) return; // déjà lu, rien à faire
 
     this.messagesApi.markAsRead(id).subscribe({
       next: () => {
-        this.inbox.update(msgs => msgs.map(m => m._id === id ? { ...m, lu: true } : m));
-        this.unreadMessages.decrement();  // mise à jour immédiate du badge nav
+        this.inbox.update((msgs) => msgs.map((m) => (m._id === id ? { ...m, lu: true } : m)));
+        this.unreadMessages.decrement(); // mise à jour immédiate du badge nav
       },
       error: () => {},
     });
   }
 
   async deleteMsg(id: string): Promise<void> {
-    const ok = await this.confirmSvc.confirm({ title: 'Supprimer le message', message: 'Supprimer définitivement ce message ?', confirmLabel: 'Supprimer', type: 'danger' });
+    const ok = await this.confirmSvc.confirm({
+      title: 'Supprimer le message',
+      message: 'Supprimer définitivement ce message ?',
+      confirmLabel: 'Supprimer',
+      type: 'danger',
+    });
     if (!ok) return;
     this.messagesApi.deleteMessage(id).subscribe({
       next: () => {

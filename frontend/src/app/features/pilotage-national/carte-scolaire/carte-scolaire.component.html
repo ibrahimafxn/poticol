@@ -4,8 +4,8 @@
       <span class="eyebrow"><span class="live-dot"></span> Observatoire territorial</span>
       <h2>Carte scolaire de Côte d'Ivoire</h2>
       <p>
-        Localisez les établissements, identifiez les zones prioritaires et
-        analysez les indicateurs DRENA depuis une vue nationale unifiée.
+        Localisez les établissements, identifiez les zones prioritaires et analysez les indicateurs
+        DRENA depuis une vue nationale unifiée.
       </p>
       @if (cartographie(); as geo) {
         <span class="updated-at">Données consolidées le {{ formatDateTime(geo.generatedAt) }}</span>
@@ -15,12 +15,14 @@
     <div class="annee-pick">
       <label for="annee-carte">Année scolaire</label>
       <div class="annee-pick__row">
-        <input id="annee-carte"
-               type="text"
-               [ngModel]="anneeScol()"
-               (ngModelChange)="anneeScol.set($event)"
-               (blur)="charger()"
-               placeholder="2025-2026" />
+        <input
+          id="annee-carte"
+          type="text"
+          [ngModel]="anneeScol()"
+          (ngModelChange)="anneeScol.set($event)"
+          (blur)="charger()"
+          placeholder="2025-2026"
+        />
         <button class="btn-recharger" (click)="charger()" [disabled]="loading()">
           <span class="refresh-icon" [class.spinning]="loading()">↻</span>
           {{ loading() ? 'Actualisation' : 'Actualiser' }}
@@ -42,7 +44,9 @@
         <article class="metric">
           <span class="metric__icon">✓</span>
           <div>
-            <strong>{{ geo.totaux.geolocalisees }}<small>/{{ geo.totaux.ecoles }}</small></strong>
+            <strong
+              >{{ geo.totaux.geolocalisees }}<small>/{{ geo.totaux.ecoles }}</small></strong
+            >
             <span>Points GPS disponibles</span>
           </div>
         </article>
@@ -67,17 +71,21 @@
       <section class="map-workspace">
         <header class="map-toolbar">
           <nav class="view-switch" role="tablist" aria-label="Niveau de lecture de la carte">
-            <button role="tab"
-                    [attr.aria-selected]="vue() === 'ecoles'"
-                    [class.active]="vue() === 'ecoles'"
-                    (click)="changerVue('ecoles')">
+            <button
+              role="tab"
+              [attr.aria-selected]="vue() === 'ecoles'"
+              [class.active]="vue() === 'ecoles'"
+              (click)="changerVue('ecoles')"
+            >
               <span class="tab-icon">⌖</span>
               Établissements
             </button>
-            <button role="tab"
-                    [attr.aria-selected]="vue() === 'regions'"
-                    [class.active]="vue() === 'regions'"
-                    (click)="changerVue('regions')">
+            <button
+              role="tab"
+              [attr.aria-selected]="vue() === 'regions'"
+              [class.active]="vue() === 'regions'"
+              (click)="changerVue('regions')"
+            >
               <span class="tab-icon">◉</span>
               Vue DRENA
             </button>
@@ -87,15 +95,21 @@
             <label class="search-box">
               <span class="search-icon">⌕</span>
               <span class="sr-only">Rechercher une école</span>
-              <input type="search"
-                     [ngModel]="recherche()"
-                     (ngModelChange)="recherche.set($event)"
-                     placeholder="École, ville, DRENA ou IEPP" />
+              <input
+                type="search"
+                [ngModel]="recherche()"
+                (ngModelChange)="recherche.set($event)"
+                placeholder="École, ville, DRENA ou IEPP"
+              />
               @if (recherche()) {
-                <button type="button"
-                        class="search-clear"
-                        aria-label="Effacer la recherche"
-                        (click)="recherche.set('')">×</button>
+                <button
+                  type="button"
+                  class="search-clear"
+                  aria-label="Effacer la recherche"
+                  (click)="recherche.set('')"
+                >
+                  ×
+                </button>
               }
             </label>
           }
@@ -103,11 +117,30 @@
 
         @if (vue() === 'regions') {
           <nav class="indicator-scroller" aria-label="Indicateur territorial">
-            <button [class.active]="indicateur() === 'effectifs'" (click)="indicateur.set('effectifs')">Effectifs</button>
-            <button [class.active]="indicateur() === 'performance'" (click)="indicateur.set('performance')">Performance</button>
-            <button [class.active]="indicateur() === 'ratio'" (click)="indicateur.set('ratio')">Ratio élèves/maître</button>
-            <button [class.active]="indicateur() === 'recouvrement'" (click)="indicateur.set('recouvrement')">Recouvrement</button>
-            <button [class.active]="indicateur() === 'alertes'" (click)="indicateur.set('alertes')">Alertes</button>
+            <button
+              [class.active]="indicateur() === 'effectifs'"
+              (click)="indicateur.set('effectifs')"
+            >
+              Effectifs
+            </button>
+            <button
+              [class.active]="indicateur() === 'performance'"
+              (click)="indicateur.set('performance')"
+            >
+              Performance
+            </button>
+            <button [class.active]="indicateur() === 'ratio'" (click)="indicateur.set('ratio')">
+              Ratio élèves/maître
+            </button>
+            <button
+              [class.active]="indicateur() === 'recouvrement'"
+              (click)="indicateur.set('recouvrement')"
+            >
+              Recouvrement
+            </button>
+            <button [class.active]="indicateur() === 'alertes'" (click)="indicateur.set('alertes')">
+              Alertes
+            </button>
           </nav>
         }
 
@@ -120,7 +153,9 @@
                 {{ c.regions.length }} DRENA consolidée(s)
               }
             </span>
-            <span class="map-help">Survolez une région ou sélectionnez un point pour afficher sa fiche</span>
+            <span class="map-help"
+              >Survolez une région ou sélectionnez un point pour afficher sa fiche</span
+            >
             <span class="administrative-badge">
               {{ administrativeRegions().length || 33 }} territoires administratifs réels
             </span>
@@ -165,22 +200,49 @@
                   <stop offset="100%" stop-color="#d0f1e8" stop-opacity=".2" />
                 </linearGradient>
                 <pattern id="map-weave" width="42" height="42" patternUnits="userSpaceOnUse">
-                  <path d="M0 10 H42 M0 31 H42 M10 0 V42 M31 0 V42"
-                        fill="none" stroke="#fff7df" stroke-opacity=".16" stroke-width="2" />
-                  <path d="M10 10 L31 31 M31 10 L10 31"
-                        fill="none" stroke="#75521b" stroke-opacity=".12" stroke-width="1.4" />
+                  <path
+                    d="M0 10 H42 M0 31 H42 M10 0 V42 M31 0 V42"
+                    fill="none"
+                    stroke="#fff7df"
+                    stroke-opacity=".16"
+                    stroke-width="2"
+                  />
+                  <path
+                    d="M10 10 L31 31 M31 10 L10 31"
+                    fill="none"
+                    stroke="#75521b"
+                    stroke-opacity=".12"
+                    stroke-width="1.4"
+                  />
                   <circle cx="10" cy="10" r="2.4" fill="#f6b64b" fill-opacity=".22" />
                   <circle cx="31" cy="31" r="2.4" fill="#f6b64b" fill-opacity=".22" />
                 </pattern>
                 <pattern id="ocean-wave" width="52" height="24" patternUnits="userSpaceOnUse">
-                  <path d="M0 12 Q13 2 26 12 T52 12"
-                        fill="none" stroke="#d5f5f1" stroke-opacity=".24" stroke-width="1.3" />
+                  <path
+                    d="M0 12 Q13 2 26 12 T52 12"
+                    fill="none"
+                    stroke="#d5f5f1"
+                    stroke-opacity=".24"
+                    stroke-width="1.3"
+                  />
                 </pattern>
                 <filter id="country-shadow" x="-20%" y="-20%" width="150%" height="150%">
-                  <feDropShadow dx="0" dy="18" stdDeviation="15" flood-color="#062f35" flood-opacity=".34" />
+                  <feDropShadow
+                    dx="0"
+                    dy="18"
+                    stdDeviation="15"
+                    flood-color="#062f35"
+                    flood-opacity=".34"
+                  />
                 </filter>
                 <filter id="marker-shadow" x="-80%" y="-80%" width="260%" height="260%">
-                  <feDropShadow dx="0" dy="3" stdDeviation="3" flood-color="#123b38" flood-opacity=".34" />
+                  <feDropShadow
+                    dx="0"
+                    dy="3"
+                    stdDeviation="3"
+                    flood-color="#123b38"
+                    flood-opacity=".34"
+                  />
                 </filter>
                 <clipPath id="country-clip">
                   @if (administrativeRegions().length > 0) {
@@ -228,9 +290,18 @@
               }
 
               <g clip-path="url(#country-clip)" aria-hidden="true">
-                <path class="savanna-wash" d="M-30 70 H850 V315 C690 370 560 320 430 355 C260 400 145 335 -30 390 Z" />
-                <path class="forest-wash" d="M-20 415 C170 350 290 438 438 392 C590 348 704 410 850 368 V810 H-20 Z" />
-                <path class="coast-wash" d="M-25 725 C155 676 300 758 452 705 C594 658 720 706 860 670 V920 H-25 Z" />
+                <path
+                  class="savanna-wash"
+                  d="M-30 70 H850 V315 C690 370 560 320 430 355 C260 400 145 335 -30 390 Z"
+                />
+                <path
+                  class="forest-wash"
+                  d="M-20 415 C170 350 290 438 438 392 C590 348 704 410 850 368 V810 H-20 Z"
+                />
+                <path
+                  class="coast-wash"
+                  d="M-25 725 C155 676 300 758 452 705 C594 658 720 706 860 670 V920 H-25 Z"
+                />
 
                 <g class="topography">
                   <path d="M-15 208 C155 148, 302 225, 470 167 S716 185, 855 120" />
@@ -246,9 +317,15 @@
                 </g>
 
                 <g class="hydrography">
-                  <path d="M287 56 C282 150 318 214 306 305 C295 394 341 457 330 548 C324 615 303 676 322 754" />
-                  <path d="M430 72 C428 161 446 238 439 322 C433 411 469 475 458 565 C451 635 471 691 486 762" />
-                  <path d="M601 116 C600 190 622 245 616 324 C609 407 630 481 624 560 C621 630 650 689 662 741" />
+                  <path
+                    d="M287 56 C282 150 318 214 306 305 C295 394 341 457 330 548 C324 615 303 676 322 754"
+                  />
+                  <path
+                    d="M430 72 C428 161 446 238 439 322 C433 411 469 475 458 565 C451 635 471 691 486 762"
+                  />
+                  <path
+                    d="M601 116 C600 190 622 245 616 324 C609 407 630 481 624 560 C621 630 650 689 662 741"
+                  />
                   <path d="M174 348 C202 393 219 444 211 510 C203 573 224 622 246 685" />
                 </g>
 
@@ -266,24 +343,35 @@
               </g>
 
               @if (administrativeRegions().length > 0) {
-                <g class="administrative-regions" aria-label="Limites administratives des régions ivoiriennes">
+                <g
+                  class="administrative-regions"
+                  aria-label="Limites administratives des régions ivoiriennes"
+                >
                   @for (region of administrativeRegions(); track region.id) {
-                    <path class="administrative-region"
-                          [attr.d]="region.path"
-                          [style.--region-fill]="region.fill"
-                          [class.administrative-region--autonomous]="region.autonomous"
-                          [class.administrative-region--selected]="selectionRegionAdministrativeId() === region.id"
-                          [class.administrative-region--hovered]="survolRegionAdministrativeId() === region.id"
-                          role="button"
-                          tabindex="0"
-                          [attr.aria-label]="'Afficher la synthèse de la région ' + region.name"
-                          (mouseenter)="survolerRegionAdministrative(region.id)"
-                          (mouseleave)="survolerRegionAdministrative(null)"
-                          (focus)="survolerRegionAdministrative(region.id)"
-                          (blur)="survolerRegionAdministrative(null)"
-                          (click)="selectionnerRegionAdministrative(region.id)"
-                          (keydown.enter)="selectionnerRegionAdministrative(region.id)"
-                          (keydown.space)="selectionnerRegionAdministrative(region.id); $event.preventDefault()" />
+                    <path
+                      class="administrative-region"
+                      [attr.d]="region.path"
+                      [style.--region-fill]="region.fill"
+                      [class.administrative-region--autonomous]="region.autonomous"
+                      [class.administrative-region--selected]="
+                        selectionRegionAdministrativeId() === region.id
+                      "
+                      [class.administrative-region--hovered]="
+                        survolRegionAdministrativeId() === region.id
+                      "
+                      role="button"
+                      tabindex="0"
+                      [attr.aria-label]="'Afficher la synthèse de la région ' + region.name"
+                      (mouseenter)="survolerRegionAdministrative(region.id)"
+                      (mouseleave)="survolerRegionAdministrative(null)"
+                      (focus)="survolerRegionAdministrative(region.id)"
+                      (blur)="survolerRegionAdministrative(null)"
+                      (click)="selectionnerRegionAdministrative(region.id)"
+                      (keydown.enter)="selectionnerRegionAdministrative(region.id)"
+                      (keydown.space)="
+                        selectionnerRegionAdministrative(region.id); $event.preventDefault()
+                      "
+                    />
                   }
                 </g>
               } @else {
@@ -301,16 +389,26 @@
               @if (administrativeRegions().length > 0) {
                 <g class="administrative-region-labels" aria-hidden="true">
                   @for (region of administrativeRegions(); track region.id) {
-                    <text [attr.x]="region.labelX"
-                          [attr.y]="region.labelY"
-                          [class.administrative-region-label--autonomous]="region.autonomous"
-                          text-anchor="middle">{{ region.name }}</text>
+                    <text
+                      [attr.x]="region.labelX"
+                      [attr.y]="region.labelY"
+                      [class.administrative-region-label--autonomous]="region.autonomous"
+                      text-anchor="middle"
+                    >
+                      {{ region.name }}
+                    </text>
                   }
                 </g>
               }
 
-              <g class="map-scale" transform="translate(56 844)" aria-label="Échelle cartographique : 100 kilomètres">
-                <path [attr.d]="'M0,0 V-8 M0,-4 H' + scaleBarWidth + ' M' + scaleBarWidth + ',0 V-8'" />
+              <g
+                class="map-scale"
+                transform="translate(56 844)"
+                aria-label="Échelle cartographique : 100 kilomètres"
+              >
+                <path
+                  [attr.d]="'M0,0 V-8 M0,-4 H' + scaleBarWidth + ' M' + scaleBarWidth + ',0 V-8'"
+                />
                 <text [attr.x]="scaleBarWidth / 2" y="-13" text-anchor="middle">100 km</text>
               </g>
 
@@ -328,66 +426,98 @@
                 </g>
 
                 @for (b of bulles(); track b.region.region) {
-                  <g class="bulle"
-                     role="button"
-                     tabindex="0"
-                     [attr.aria-label]="'Afficher la DRENA ' + b.region.region"
-                     [class.selected]="selection()?.region === b.region.region"
-                     (click)="selectionner(b.region)"
-                     (keydown.enter)="selectionner(b.region)">
-                    <circle class="bulle__halo"
-                            [attr.cx]="b.cx"
-                            [attr.cy]="b.cy"
-                            [attr.r]="b.r + 8" />
-                    <circle class="bulle__core"
-                            [attr.cx]="b.cx"
-                            [attr.cy]="b.cy"
-                            [attr.r]="b.r"
-                            [attr.fill]="b.color" />
-                    <text [attr.x]="b.cx"
-                          [attr.y]="b.cy + 5"
-                          text-anchor="middle"
-                          class="bulle__value">{{ b.region.nbEcoles }}</text>
-                    <text [attr.x]="b.cx"
-                          [attr.y]="b.cy + b.r + 18"
-                          text-anchor="middle"
-                          class="bulle__label">{{ b.label }}</text>
+                  <g
+                    class="bulle"
+                    role="button"
+                    tabindex="0"
+                    [attr.aria-label]="'Afficher la DRENA ' + b.region.region"
+                    [class.selected]="selection()?.region === b.region.region"
+                    (click)="selectionner(b.region)"
+                    (keydown.enter)="selectionner(b.region)"
+                  >
+                    <circle
+                      class="bulle__halo"
+                      [attr.cx]="b.cx"
+                      [attr.cy]="b.cy"
+                      [attr.r]="b.r + 8"
+                    />
+                    <circle
+                      class="bulle__core"
+                      [attr.cx]="b.cx"
+                      [attr.cy]="b.cy"
+                      [attr.r]="b.r"
+                      [attr.fill]="b.color"
+                    />
+                    <text
+                      [attr.x]="b.cx"
+                      [attr.y]="b.cy + 5"
+                      text-anchor="middle"
+                      class="bulle__value"
+                    >
+                      {{ b.region.nbEcoles }}
+                    </text>
+                    <text
+                      [attr.x]="b.cx"
+                      [attr.y]="b.cy + b.r + 18"
+                      text-anchor="middle"
+                      class="bulle__label"
+                    >
+                      {{ b.label }}
+                    </text>
                     @if (b.region.alertes.length > 0) {
-                      <circle class="bulle__alert"
-                              [attr.cx]="b.cx + b.r * 0.72"
-                              [attr.cy]="b.cy - b.r * 0.72"
-                              r="8" />
+                      <circle
+                        class="bulle__alert"
+                        [attr.cx]="b.cx + b.r * 0.72"
+                        [attr.cy]="b.cy - b.r * 0.72"
+                        r="8"
+                      />
                     }
                   </g>
                 }
               } @else {
                 @for (p of pointsEcoles(); track p.ecole.ecoleId) {
-                  <g class="point-ecole"
-                     role="button"
-                     tabindex="0"
-                     [attr.aria-label]="'Afficher ' + p.ecole.nom"
-                     [class.selected]="selectionEcole()?.ecoleId === p.ecole.ecoleId"
-                     [class.has-alert]="p.ecole.alertes.length > 0"
-                     (click)="selectionnerEcole(p.ecole)"
-                     (keydown.enter)="selectionnerEcole(p.ecole)">
+                  <g
+                    class="point-ecole"
+                    role="button"
+                    tabindex="0"
+                    [attr.aria-label]="'Afficher ' + p.ecole.nom"
+                    [class.selected]="selectionEcole()?.ecoleId === p.ecole.ecoleId"
+                    [class.has-alert]="p.ecole.alertes.length > 0"
+                    (click)="selectionnerEcole(p.ecole)"
+                    (keydown.enter)="selectionnerEcole(p.ecole)"
+                  >
                     <circle class="point-ecole__hit" [attr.cx]="p.cx" [attr.cy]="p.cy" r="18" />
-                    <circle class="point-ecole__pulse" [attr.cx]="p.cx" [attr.cy]="p.cy" [attr.r]="p.r + 6" />
-                    <circle class="point-ecole__ring" [attr.cx]="p.cx" [attr.cy]="p.cy" [attr.r]="p.r + 2" />
-                    <circle class="point-ecole__core"
-                            [attr.cx]="p.cx"
-                            [attr.cy]="p.cy"
-                            [attr.r]="p.r"
-                            [attr.fill]="p.color" />
+                    <circle
+                      class="point-ecole__pulse"
+                      [attr.cx]="p.cx"
+                      [attr.cy]="p.cy"
+                      [attr.r]="p.r + 6"
+                    />
+                    <circle
+                      class="point-ecole__ring"
+                      [attr.cx]="p.cx"
+                      [attr.cy]="p.cy"
+                      [attr.r]="p.r + 2"
+                    />
+                    <circle
+                      class="point-ecole__core"
+                      [attr.cx]="p.cx"
+                      [attr.cy]="p.cy"
+                      [attr.r]="p.r"
+                      [attr.fill]="p.color"
+                    />
                   </g>
                 }
               }
             </svg>
 
             @if (survolRegionAdministrative(); as region) {
-              <article class="region-tooltip"
-                       role="status"
-                       [style.left.%]="region.tooltipLeft"
-                       [style.top.%]="region.tooltipTop">
+              <article
+                class="region-tooltip"
+                role="status"
+                [style.left.%]="region.tooltipLeft"
+                [style.top.%]="region.tooltipTop"
+              >
                 <span>{{ region.autonomous ? 'District autonome' : 'Région administrative' }}</span>
                 <strong>{{ region.name }}</strong>
                 <div>
@@ -400,51 +530,57 @@
           </div>
 
           <footer class="map-legend">
-            <span class="legend-note">Survolez une région administrative, puis cliquez pour ouvrir sa synthèse.</span>
+            <span class="legend-note"
+              >Survolez une région administrative, puis cliquez pour ouvrir sa synthèse.</span
+            >
             @if (administrativeRegions().length > 0) {
               <span class="legend-note">Couverture scolaire :</span>
-              <span><i style="--dot:rgba(255,252,229,.5)"></i> Désert</span>
-              <span><i style="--dot:#fde047"></i> Faible</span>
-              <span><i style="--dot:#fb923c"></i> Moyenne</span>
-              <span><i style="--dot:#c2410c"></i> Forte</span>
+              <span><i style="--dot: rgba(255, 252, 229, 0.5)"></i> Désert</span>
+              <span><i style="--dot: #fde047"></i> Faible</span>
+              <span><i style="--dot: #fb923c"></i> Moyenne</span>
+              <span><i style="--dot: #c2410c"></i> Forte</span>
             }
             @if (vue() === 'regions') {
-              <span><i style="--dot:#f4b94c"></i> 41 sièges DRENA officiels</span>
+              <span><i style="--dot: #f4b94c"></i> 41 sièges DRENA officiels</span>
               @switch (indicateur()) {
                 @case ('effectifs') {
-                  <span class="legend-note">La taille des cercles représente le nombre d'élèves.</span>
+                  <span class="legend-note"
+                    >La taille des cercles représente le nombre d'élèves.</span
+                  >
                 }
                 @case ('performance') {
-                  <span><i style="--dot:#dc2626"></i> &lt; 8/20</span>
-                  <span><i style="--dot:#f59e0b"></i> Intermédiaire</span>
-                  <span><i style="--dot:#16a34a"></i> ≥ 16/20</span>
+                  <span><i style="--dot: #dc2626"></i> &lt; 8/20</span>
+                  <span><i style="--dot: #f59e0b"></i> Intermédiaire</span>
+                  <span><i style="--dot: #16a34a"></i> ≥ 16/20</span>
                 }
                 @case ('ratio') {
-                  <span><i style="--dot:#16a34a"></i> ≤ 30</span>
-                  <span><i style="--dot:#f59e0b"></i> Intermédiaire</span>
-                  <span><i style="--dot:#dc2626"></i> ≥ 60 élèves/maître</span>
+                  <span><i style="--dot: #16a34a"></i> ≤ 30</span>
+                  <span><i style="--dot: #f59e0b"></i> Intermédiaire</span>
+                  <span><i style="--dot: #dc2626"></i> ≥ 60 élèves/maître</span>
                 }
                 @case ('recouvrement') {
-                  <span><i style="--dot:#dc2626"></i> &lt; 30 %</span>
-                  <span><i style="--dot:#f59e0b"></i> Intermédiaire</span>
-                  <span><i style="--dot:#16a34a"></i> ≥ 90 %</span>
+                  <span><i style="--dot: #dc2626"></i> &lt; 30 %</span>
+                  <span><i style="--dot: #f59e0b"></i> Intermédiaire</span>
+                  <span><i style="--dot: #16a34a"></i> ≥ 90 %</span>
                 }
                 @case ('alertes') {
-                  <span><i style="--dot:#16a34a"></i> Aucune</span>
-                  <span><i style="--dot:#f59e0b"></i> 1 alerte</span>
-                  <span><i style="--dot:#dc2626"></i> 2 alertes ou plus</span>
+                  <span><i style="--dot: #16a34a"></i> Aucune</span>
+                  <span><i style="--dot: #f59e0b"></i> 1 alerte</span>
+                  <span><i style="--dot: #dc2626"></i> 2 alertes ou plus</span>
                 }
               }
             } @else {
-              <span><i style="--dot:#166534"></i> Validée</span>
-              <span><i style="--dot:#d97706"></i> À vérifier</span>
-              <span><i style="--dot:#f59e0b"></i> Vigilance</span>
-              <span><i style="--dot:#dc2626"></i> Priorité forte</span>
+              <span><i style="--dot: #166534"></i> Validée</span>
+              <span><i style="--dot: #d97706"></i> À vérifier</span>
+              <span><i style="--dot: #f59e0b"></i> Vigilance</span>
+              <span><i style="--dot: #dc2626"></i> Priorité forte</span>
             }
-            <a class="map-source"
-               [href]="administrativeSourceUrl"
-               target="_blank"
-               rel="noopener noreferrer">
+            <a
+              class="map-source"
+              [href]="administrativeSourceUrl"
+              target="_blank"
+              rel="noopener noreferrer"
+            >
               Limites administratives : World Bank 2016 via geoBoundaries · CC BY 4.0
             </a>
           </footer>
@@ -460,21 +596,47 @@
                 <h3>{{ ecole.nom }}</h3>
                 <p>{{ ecole.ville }} · {{ ecole.regionDrena ?? 'DRENA non renseignée' }}</p>
               </div>
-              <button class="close-button" (click)="selectionnerEcole(null)" aria-label="Fermer la fiche">×</button>
+              <button
+                class="close-button"
+                (click)="selectionnerEcole(null)"
+                aria-label="Fermer la fiche"
+              >
+                ×
+              </button>
             </header>
 
             <div class="status-line">
-              <span class="status-chip" [ngClass]="localisationClass(ecole)">{{ localisationLabel(ecole) }}</span>
+              <span class="status-chip" [ngClass]="localisationClass(ecole)">{{
+                localisationLabel(ecole)
+              }}</span>
               <span class="source">{{ sourceLabel(ecole) }}</span>
             </div>
 
             <dl class="stats-grid">
-              <div><dt>Élèves</dt><dd>{{ formatCompact(ecole.indicateurs.nbEleves) }}</dd></div>
-              <div><dt>Enseignants</dt><dd>{{ ecole.indicateurs.nbEnseignants }}</dd></div>
-              <div><dt>Ratio E/M</dt><dd>{{ ecole.indicateurs.ratioElevesEnseignant ?? '—' }}</dd></div>
-              <div><dt>Locaux</dt><dd>{{ ecole.indicateurs.totalLocaux }}</dd></div>
-              <div><dt>Dégradés</dt><dd>{{ ecole.indicateurs.locauxDegrades }}</dd></div>
-              <div><dt>Urgents</dt><dd>{{ ecole.indicateurs.besoinsUrgents }}</dd></div>
+              <div>
+                <dt>Élèves</dt>
+                <dd>{{ formatCompact(ecole.indicateurs.nbEleves) }}</dd>
+              </div>
+              <div>
+                <dt>Enseignants</dt>
+                <dd>{{ ecole.indicateurs.nbEnseignants }}</dd>
+              </div>
+              <div>
+                <dt>Ratio E/M</dt>
+                <dd>{{ ecole.indicateurs.ratioElevesEnseignant ?? '—' }}</dd>
+              </div>
+              <div>
+                <dt>Locaux</dt>
+                <dd>{{ ecole.indicateurs.totalLocaux }}</dd>
+              </div>
+              <div>
+                <dt>Dégradés</dt>
+                <dd>{{ ecole.indicateurs.locauxDegrades }}</dd>
+              </div>
+              <div>
+                <dt>Urgents</dt>
+                <dd>{{ ecole.indicateurs.besoinsUrgents }}</dd>
+              </div>
             </dl>
 
             <div class="location-box">
@@ -493,7 +655,9 @@
                 <h4>Points d'attention</h4>
                 <ul>
                   @for (a of ecole.alertes; track a) {
-                    <li><i [style.background]="alerteCouleur(a)"></i>{{ alerteEcoleLibelle(a) }}</li>
+                    <li>
+                      <i [style.background]="alerteCouleur(a)"></i>{{ alerteEcoleLibelle(a) }}
+                    </li>
                   }
                 </ul>
               </section>
@@ -503,13 +667,22 @@
           <section class="selection-card selection-card--administrative">
             <header class="selection-card__header">
               <div>
-                <span class="selection-kicker">{{ region.autonomous ? 'District autonome' : 'Région administrative' }}</span>
+                <span class="selection-kicker">{{
+                  region.autonomous ? 'District autonome' : 'Région administrative'
+                }}</span>
                 <h3>{{ region.name }}</h3>
-                <p>Données scolaires calculées à partir des établissements géolocalisés dans ce périmètre.</p>
+                <p>
+                  Données scolaires calculées à partir des établissements géolocalisés dans ce
+                  périmètre.
+                </p>
               </div>
-              <button class="close-button"
-                      (click)="selectionnerRegionAdministrative(null)"
-                      aria-label="Fermer la fiche régionale">×</button>
+              <button
+                class="close-button"
+                (click)="selectionnerRegionAdministrative(null)"
+                aria-label="Fermer la fiche régionale"
+              >
+                ×
+              </button>
             </header>
 
             <div class="territorial-status">
@@ -519,14 +692,38 @@
             </div>
 
             <dl class="stats-grid">
-              <div><dt>Écoles GPS</dt><dd>{{ region.stats.nbEcoles }}</dd></div>
-              <div><dt>Élèves</dt><dd>{{ formatCompact(region.stats.nbEleves) }}</dd></div>
-              <div><dt>Enseignants</dt><dd>{{ region.stats.nbEnseignants }}</dd></div>
-              <div><dt>Ratio E/M</dt><dd>{{ region.stats.ratioElevesEnseignant ?? '—' }}</dd></div>
-              <div><dt>Locaux</dt><dd>{{ region.stats.totalLocaux }}</dd></div>
-              <div><dt>Dégradés</dt><dd>{{ region.stats.locauxDegrades }}</dd></div>
-              <div><dt>Besoins urgents</dt><dd>{{ region.stats.besoinsUrgents }}</dd></div>
-              <div><dt>Écoles en alerte</dt><dd>{{ region.stats.nbAlertes }}</dd></div>
+              <div>
+                <dt>Écoles GPS</dt>
+                <dd>{{ region.stats.nbEcoles }}</dd>
+              </div>
+              <div>
+                <dt>Élèves</dt>
+                <dd>{{ formatCompact(region.stats.nbEleves) }}</dd>
+              </div>
+              <div>
+                <dt>Enseignants</dt>
+                <dd>{{ region.stats.nbEnseignants }}</dd>
+              </div>
+              <div>
+                <dt>Ratio E/M</dt>
+                <dd>{{ region.stats.ratioElevesEnseignant ?? '—' }}</dd>
+              </div>
+              <div>
+                <dt>Locaux</dt>
+                <dd>{{ region.stats.totalLocaux }}</dd>
+              </div>
+              <div>
+                <dt>Dégradés</dt>
+                <dd>{{ region.stats.locauxDegrades }}</dd>
+              </div>
+              <div>
+                <dt>Besoins urgents</dt>
+                <dd>{{ region.stats.besoinsUrgents }}</dd>
+              </div>
+              <div>
+                <dt>Écoles en alerte</dt>
+                <dd>{{ region.stats.nbAlertes }}</dd>
+              </div>
             </dl>
 
             @if (region.stats.drenas.length > 0) {
@@ -550,7 +747,9 @@
                 </div>
               </section>
             } @else {
-              <p class="territorial-empty">Aucun établissement géolocalisé n'est encore rattaché à ce périmètre.</p>
+              <p class="territorial-empty">
+                Aucun établissement géolocalisé n'est encore rattaché à ce périmètre.
+              </p>
             }
           </section>
         } @else if (selection(); as region) {
@@ -561,17 +760,46 @@
                 <h3>DRENA {{ region.region }}</h3>
                 <p>{{ region.nbEcoles }} établissement(s) raccordé(s)</p>
               </div>
-              <button class="close-button" (click)="selectionner(null)" aria-label="Fermer la fiche">×</button>
+              <button
+                class="close-button"
+                (click)="selectionner(null)"
+                aria-label="Fermer la fiche"
+              >
+                ×
+              </button>
             </header>
 
             <dl class="stats-grid">
-              <div><dt>Écoles</dt><dd>{{ region.nbEcoles }}</dd></div>
-              <div><dt>Élèves</dt><dd>{{ formatCompact(region.nbEleves) }}</dd></div>
-              <div><dt>Filles</dt><dd>{{ region.tauxFilles !== null ? region.tauxFilles + ' %' : '—' }}</dd></div>
-              <div><dt>Enseignants</dt><dd>{{ region.nbEnseignants }}</dd></div>
-              <div><dt>Ratio E/M</dt><dd>{{ region.ratioElevesEnseignant ?? '—' }}</dd></div>
-              <div><dt>Moyenne</dt><dd>{{ region.moyenneAcademique ?? '—' }}<small>/20</small></dd></div>
-              <div><dt>Recouvrement</dt><dd>{{ region.tauxRecouvrement !== null ? region.tauxRecouvrement + ' %' : '—' }}</dd></div>
+              <div>
+                <dt>Écoles</dt>
+                <dd>{{ region.nbEcoles }}</dd>
+              </div>
+              <div>
+                <dt>Élèves</dt>
+                <dd>{{ formatCompact(region.nbEleves) }}</dd>
+              </div>
+              <div>
+                <dt>Filles</dt>
+                <dd>{{ region.tauxFilles !== null ? region.tauxFilles + ' %' : '—' }}</dd>
+              </div>
+              <div>
+                <dt>Enseignants</dt>
+                <dd>{{ region.nbEnseignants }}</dd>
+              </div>
+              <div>
+                <dt>Ratio E/M</dt>
+                <dd>{{ region.ratioElevesEnseignant ?? '—' }}</dd>
+              </div>
+              <div>
+                <dt>Moyenne</dt>
+                <dd>{{ region.moyenneAcademique ?? '—' }}<small>/20</small></dd>
+              </div>
+              <div>
+                <dt>Recouvrement</dt>
+                <dd>
+                  {{ region.tauxRecouvrement !== null ? region.tauxRecouvrement + ' %' : '—' }}
+                </dd>
+              </div>
             </dl>
 
             @if (region.alertes.length > 0) {
@@ -599,16 +827,31 @@
             <span class="selection-kicker">Lecture rapide</span>
             <h3>{{ vue() === 'ecoles' ? 'Couverture GPS nationale' : 'Analyse par DRENA' }}</h3>
             @if (vue() === 'ecoles') {
-              <p>Sélectionnez un établissement sur la carte ou dans la liste pour consulter sa fiche détaillée.</p>
+              <p>
+                Sélectionnez un établissement sur la carte ou dans la liste pour consulter sa fiche
+                détaillée.
+              </p>
               <div class="overview-grid">
-                <div><strong>{{ ecolesGeolocalisees().length }}</strong><span>Points GPS</span></div>
-                <div><strong>{{ ecolesAValider().length }}</strong><span>À vérifier</span></div>
+                <div>
+                  <strong>{{ ecolesGeolocalisees().length }}</strong
+                  ><span>Points GPS</span>
+                </div>
+                <div>
+                  <strong>{{ ecolesAValider().length }}</strong
+                  ><span>À vérifier</span>
+                </div>
               </div>
             } @else {
               <p>Sélectionnez une bulle régionale pour analyser ses indicateurs consolidés.</p>
               <div class="overview-grid">
-                <div><strong>{{ c.regions.length }}</strong><span>DRENA</span></div>
-                <div><strong>{{ c.totaux.nbAlertes }}</strong><span>Alertes</span></div>
+                <div>
+                  <strong>{{ c.regions.length }}</strong
+                  ><span>DRENA</span>
+                </div>
+                <div>
+                  <strong>{{ c.totaux.nbAlertes }}</strong
+                  ><span>Alertes</span>
+                </div>
               </div>
             }
           </section>
@@ -620,7 +863,9 @@
               <span class="selection-kicker">Explorateur</span>
               <h4>{{ vue() === 'ecoles' ? 'Établissements' : 'Territoires DRENA' }}</h4>
             </div>
-            <span class="count-badge">{{ vue() === 'ecoles' ? ecolesAffichees().length : c.regions.length }}</span>
+            <span class="count-badge">{{
+              vue() === 'ecoles' ? ecolesAffichees().length : c.regions.length
+            }}</span>
           </header>
 
           <ol>
@@ -631,7 +876,10 @@
                     <span class="list-dot list-dot--region"></span>
                     <span class="list-copy">
                       <strong>{{ region.region }}</strong>
-                      <small>{{ region.nbEcoles }} écoles · {{ formatCompact(region.nbEleves) }} élèves</small>
+                      <small
+                        >{{ region.nbEcoles }} écoles ·
+                        {{ formatCompact(region.nbEleves) }} élèves</small
+                      >
                     </span>
                     @if (region.alertes.length > 0) {
                       <span class="alert-badge">{{ region.alertes.length }}</span>
@@ -640,7 +888,10 @@
                 </li>
               }
               @if (regionsExplorerRestantes() > 0) {
-                <li class="list-summary">+ {{ regionsExplorerRestantes() }} territoire(s) à consulter via la carte ou la recherche.</li>
+                <li class="list-summary">
+                  + {{ regionsExplorerRestantes() }} territoire(s) à consulter via la carte ou la
+                  recherche.
+                </li>
               }
             } @else {
               @for (ecole of ecolesExplorer(); track ecole.ecoleId) {
@@ -649,7 +900,10 @@
                     <span class="list-dot" [ngClass]="localisationClass(ecole)"></span>
                     <span class="list-copy">
                       <strong>{{ ecole.nom }}</strong>
-                      <small>{{ ecole.ville }} · {{ formatCompact(ecole.indicateurs.nbEleves) }} élèves</small>
+                      <small
+                        >{{ ecole.ville }} ·
+                        {{ formatCompact(ecole.indicateurs.nbEleves) }} élèves</small
+                      >
                     </span>
                     @if (ecole.alertes.length > 0) {
                       <span class="alert-badge">{{ ecole.alertes.length }}</span>
@@ -660,7 +914,10 @@
                 <li class="no-result">Aucun établissement ne correspond à votre recherche.</li>
               }
               @if (ecolesExplorerRestantes() > 0) {
-                <li class="list-summary">+ {{ ecolesExplorerRestantes() }} établissement(s) visibles sur la carte. Affinez la recherche pour les isoler.</li>
+                <li class="list-summary">
+                  + {{ ecolesExplorerRestantes() }} établissement(s) visibles sur la carte. Affinez
+                  la recherche pour les isoler.
+                </li>
               }
             }
           </ol>

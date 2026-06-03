@@ -19,18 +19,18 @@ interface EleveAvecPersonnes extends Eleve {
   styleUrl: './gestion-sorties.component.scss',
 })
 export class GestionSortiesComponent implements OnInit {
-  private auth       = inject(AuthService);
-  private elevesApi  = inject(ElevesApiService);
+  private auth = inject(AuthService);
+  private elevesApi = inject(ElevesApiService);
   private sectionsApi = inject(SectionsApiService);
 
-  sections         = signal<Section[]>([]);
+  sections = signal<Section[]>([]);
   selectedSectionId = signal<string | null>(null);
-  eleves           = signal<EleveAvecPersonnes[]>([]);
-  loading          = signal(false);
-  error            = signal<string | null>(null);
+  eleves = signal<EleveAvecPersonnes[]>([]);
+  loading = signal(false);
+  error = signal<string | null>(null);
 
-  selectedSection = computed(() =>
-    this.sections().find(s => s._id === this.selectedSectionId()) ?? null
+  selectedSection = computed(
+    () => this.sections().find((s) => s._id === this.selectedSectionId()) ?? null,
   );
 
   ngOnInit(): void {
@@ -38,7 +38,7 @@ export class GestionSortiesComponent implements OnInit {
     if (!ecoleId) return;
     this.sectionsApi.getByEcole(ecoleId).subscribe({
       next: (list) => {
-        this.sections.set(list.filter(s => s.active));
+        this.sections.set(list.filter((s) => s.active));
         if (list.length > 0) this.selectSection(list[0]._id);
       },
       error: () => this.error.set('Impossible de charger les sections.'),
@@ -53,27 +53,33 @@ export class GestionSortiesComponent implements OnInit {
     this.elevesApi.getEleves(ecoleId).subscribe({
       next: (all) => {
         const sectionEleves = all
-          .filter(e => e.sectionId === sectionId && e.actif)
-          .map(e => ({ ...e, personnesAutorisees: [], loadingPersonnes: true } as EleveAvecPersonnes));
+          .filter((e) => e.sectionId === sectionId && e.actif)
+          .map(
+            (e) =>
+              ({ ...e, personnesAutorisees: [], loadingPersonnes: true }) as EleveAvecPersonnes,
+          );
         this.eleves.set(sectionEleves);
         this.loading.set(false);
         this.loadAllPersonnes(sectionEleves);
       },
-      error: () => { this.error.set('Impossible de charger les élèves.'); this.loading.set(false); },
+      error: () => {
+        this.error.set('Impossible de charger les élèves.');
+        this.loading.set(false);
+      },
     });
   }
 
   private loadAllPersonnes(eleves: EleveAvecPersonnes[]): void {
     if (eleves.length === 0) return;
-    const calls = eleves.map(e => this.elevesApi.getPersonnesAutorisees(e._id));
+    const calls = eleves.map((e) => this.elevesApi.getPersonnesAutorisees(e._id));
     forkJoin(calls).subscribe({
       next: (results) => {
-        this.eleves.update(list =>
-          list.map((e, i) => ({ ...e, personnesAutorisees: results[i], loadingPersonnes: false }))
+        this.eleves.update((list) =>
+          list.map((e, i) => ({ ...e, personnesAutorisees: results[i], loadingPersonnes: false })),
         );
       },
       error: () => {
-        this.eleves.update(list => list.map(e => ({ ...e, loadingPersonnes: false })));
+        this.eleves.update((list) => list.map((e) => ({ ...e, loadingPersonnes: false })));
       },
     });
   }

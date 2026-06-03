@@ -3,7 +3,13 @@ import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { AuthService } from '../../core/auth/auth.service';
 import { TranslationService } from '../../core/services/translation.service';
-import { VieQuotidienneApiService, VieQuotidienne, Repas, Sieste, Humeur } from '../../core/services/vie-quotidienne-api.service';
+import {
+  VieQuotidienneApiService,
+  VieQuotidienne,
+  Repas,
+  Sieste,
+  Humeur,
+} from '../../core/services/vie-quotidienne-api.service';
 import { ToastService } from '../../core/services/toast.service';
 
 @Component({
@@ -17,40 +23,40 @@ export class VieQuotidienneComponent implements OnInit {
   @Input() eleveId!: string;
   @Input() elevePrenom = '';
 
-  private auth   = inject(AuthService);
-  readonly ts    = inject(TranslationService);
-  private api    = inject(VieQuotidienneApiService);
-  private toast  = inject(ToastService);
+  private auth = inject(AuthService);
+  readonly ts = inject(TranslationService);
+  private api = inject(VieQuotidienneApiService);
+  private toast = inject(ToastService);
 
   readonly ecoleId = this.auth.currentUser()?.ecoleId ?? '';
-  readonly today   = new Date().toISOString().slice(0, 10);
+  readonly today = new Date().toISOString().slice(0, 10);
 
-  vq        = signal<VieQuotidienne | null>(null);
-  loading   = signal(true);
-  saving    = signal(false);
+  vq = signal<VieQuotidienne | null>(null);
+  loading = signal(true);
+  saving = signal(false);
 
-  repas       = signal<Repas | null>(null);
-  sieste      = signal<Sieste | null>(null);
-  humeur      = signal<Humeur | null>(null);
+  repas = signal<Repas | null>(null);
+  sieste = signal<Sieste | null>(null);
+  humeur = signal<Humeur | null>(null);
   commentaire = signal('');
 
-  readonly REPAS_OPTIONS:  { value: Repas;  icon: string }[] = [
+  readonly REPAS_OPTIONS: { value: Repas; icon: string }[] = [
     { value: 'rien', icon: '😞' },
-    { value: 'peu',  icon: '😐' },
+    { value: 'peu', icon: '😐' },
     { value: 'bien', icon: '😊' },
     { value: 'tout', icon: '😄' },
   ];
   readonly SIESTE_OPTIONS: { value: Sieste; icon: string }[] = [
-    { value: 'aucune',  icon: '😵' },
-    { value: 'courte',  icon: '😴' },
+    { value: 'aucune', icon: '😵' },
+    { value: 'courte', icon: '😴' },
     { value: 'normale', icon: '😌' },
-    { value: 'longue',  icon: '💤' },
+    { value: 'longue', icon: '💤' },
   ];
   readonly HUMEUR_OPTIONS: { value: Humeur; icon: string }[] = [
-    { value: 'triste',  icon: '😢' },
-    { value: 'neutre',  icon: '😐' },
+    { value: 'triste', icon: '😢' },
+    { value: 'neutre', icon: '😐' },
     { value: 'heureux', icon: '😊' },
-    { value: 'excite',  icon: '🤩' },
+    { value: 'excite', icon: '🤩' },
     { value: 'fatigue', icon: '😪' },
   ];
 
@@ -72,24 +78,26 @@ export class VieQuotidienneComponent implements OnInit {
 
   save(): void {
     this.saving.set(true);
-    this.api.upsert({
-      ecoleId:     this.ecoleId,
-      eleveId:     this.eleveId,
-      date:        this.today,
-      repas:       this.repas(),
-      sieste:      this.sieste(),
-      humeur:      this.humeur(),
-      commentaire: this.commentaire() || null,
-    }).subscribe({
-      next: (saved) => {
-        this.vq.set(saved);
-        this.saving.set(false);
-        this.toast.success(this.ts.t('vieQuotidienne.succes'));
-      },
-      error: () => {
-        this.saving.set(false);
-        this.toast.error(this.ts.t('vieQuotidienne.erreur'));
-      },
-    });
+    this.api
+      .upsert({
+        ecoleId: this.ecoleId,
+        eleveId: this.eleveId,
+        date: this.today,
+        repas: this.repas(),
+        sieste: this.sieste(),
+        humeur: this.humeur(),
+        commentaire: this.commentaire() || null,
+      })
+      .subscribe({
+        next: (saved) => {
+          this.vq.set(saved);
+          this.saving.set(false);
+          this.toast.success(this.ts.t('vieQuotidienne.succes'));
+        },
+        error: () => {
+          this.saving.set(false);
+          this.toast.error(this.ts.t('vieQuotidienne.erreur'));
+        },
+      });
   }
 }

@@ -8,22 +8,22 @@ export type { SerieLycee };
 export const SERIE_LABELS: Record<SerieLycee, string> = {
   A1: 'A1 — Lettres-Maths',
   A2: 'A2 — Lettres-Langues',
-  C:  'C — Maths-Physique',
-  D:  'D — Sciences Expérimentales',
-  E:  'E — Maths-Technique',
+  C: 'C — Maths-Physique',
+  D: 'D — Sciences Expérimentales',
+  E: 'E — Maths-Technique',
   TI: 'T — Industriel',
   TG: 'T — Gestion',
-  PRO_COMPTA:      'Pro — Comptabilité',
-  PRO_COMMERCE:    'Pro — Commerce',
+  PRO_COMPTA: 'Pro — Comptabilité',
+  PRO_COMMERCE: 'Pro — Commerce',
   PRO_SECRETARIAT: 'Pro — Secrétariat',
-  PRO_INDUSTRIEL:  'Pro — Industriel',
+  PRO_INDUSTRIEL: 'Pro — Industriel',
 };
 
 export const CYCLE_LABELS: Record<CycleScolaire, string> = {
   maternelle: 'Préscolaire / Maternelle',
-  primaire:   'Primaire (CP1 → CM2)',
-  college:    'Collège (6e → 3e)',
-  lycee:      'Lycée (2nde → Tle)',
+  primaire: 'Primaire (CP1 → CM2)',
+  college: 'Collège (6e → 3e)',
+  lycee: 'Lycée (2nde → Tle)',
 };
 
 export interface MatiereProgramme {

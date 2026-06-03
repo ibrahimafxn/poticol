@@ -25,26 +25,40 @@ describe('EleveDetailComponent', () => {
 
   beforeEach(async () => {
     elevesApi = {
-      getEleve:     jest.fn().mockReturnValue(of(MOCK_ELEVE)),
-      updateEleve:  jest.fn().mockReturnValue(of(MOCK_ELEVE)),
+      getEleve: jest.fn().mockReturnValue(of(MOCK_ELEVE)),
+      updateEleve: jest.fn().mockReturnValue(of(MOCK_ELEVE)),
       toggleCantine: jest.fn().mockReturnValue(of(MOCK_ELEVE)),
     };
     authService = {
-      currentUser: jest.fn().mockReturnValue({ ecoleId: 'ecole1', userId: 'u1', roles: ['DIRECTEUR'] }),
-      hasRole:     jest.fn().mockReturnValue(false),
+      currentUser: jest
+        .fn()
+        .mockReturnValue({ ecoleId: 'ecole1', userId: 'u1', roles: ['DIRECTEUR'] }),
+      hasRole: jest.fn().mockReturnValue(false),
     };
 
     await TestBed.configureTestingModule({
       imports: [EleveDetailComponent],
       providers: [
         provideRouter([]),
-        { provide: ElevesApiService,       useValue: elevesApi },
-        { provide: FamilleApiService,      useValue: { getResponsables: jest.fn().mockReturnValue(of([])), listUsers: jest.fn().mockReturnValue(of([])) } },
-        { provide: ConsentsApiService,     useValue: { getByEleve: jest.fn().mockReturnValue(of(null)) } },
-        { provide: AppreciationsApiService, useValue: { getByEleve: jest.fn().mockReturnValue(of([])) } },
-        { provide: AuthService,            useValue: authService },
-        { provide: ConfirmService,         useValue: { confirm: jest.fn().mockResolvedValue(true) } },
-        { provide: TranslationService,     useValue: { t: (k: string) => k } },
+        { provide: ElevesApiService, useValue: elevesApi },
+        {
+          provide: FamilleApiService,
+          useValue: {
+            getResponsables: jest.fn().mockReturnValue(of([])),
+            listUsers: jest.fn().mockReturnValue(of([])),
+          },
+        },
+        {
+          provide: ConsentsApiService,
+          useValue: { getByEleve: jest.fn().mockReturnValue(of(null)) },
+        },
+        {
+          provide: AppreciationsApiService,
+          useValue: { getByEleve: jest.fn().mockReturnValue(of([])) },
+        },
+        { provide: AuthService, useValue: authService },
+        { provide: ConfirmService, useValue: { confirm: jest.fn().mockResolvedValue(true) } },
+        { provide: TranslationService, useValue: { t: (k: string) => k } },
       ],
     }).compileComponents();
   });
@@ -54,7 +68,7 @@ describe('EleveDetailComponent', () => {
     expect(fixture.componentInstance).toBeTruthy();
   });
 
-  it('charge l\'élève au démarrage si un id est fourni', () => {
+  it("charge l'élève au démarrage si un id est fourni", () => {
     const fixture = TestBed.createComponent(EleveDetailComponent);
     fixture.componentInstance.id = 'id1';
     fixture.detectChanges();

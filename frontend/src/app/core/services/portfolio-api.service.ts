@@ -14,7 +14,7 @@ export interface PortfolioItem {
   domaine: string | null;
   competenceIds: string[];
   commentaireEnseignant: string | null;
-  niveauEleve: number | null;  // 1 | 2 | 3
+  niveauEleve: number | null; // 1 | 2 | 3
   statutValidation?: 'brouillon' | 'en_attente' | 'valide' | 'rejete';
   commentaireValidation?: string | null;
   validePar?: string | null;
@@ -44,10 +44,11 @@ export class PortfolioApiService {
     formData.append('eleveId', eleveId);
     formData.append('ecoleId', ecoleId);
     formData.append('titre', payload.titre);
-    if (payload.domaine)               formData.append('domaine', payload.domaine);
-    if (payload.commentaireEnseignant) formData.append('commentaireEnseignant', payload.commentaireEnseignant);
-    if (payload.niveauEleve != null)   formData.append('niveauEleve', String(payload.niveauEleve));
-    (payload.competenceIds ?? []).forEach(id => formData.append('competenceIds', id));
+    if (payload.domaine) formData.append('domaine', payload.domaine);
+    if (payload.commentaireEnseignant)
+      formData.append('commentaireEnseignant', payload.commentaireEnseignant);
+    if (payload.niveauEleve != null) formData.append('niveauEleve', String(payload.niveauEleve));
+    (payload.competenceIds ?? []).forEach((id) => formData.append('competenceIds', id));
     return this.http.post<PortfolioItem>(this.base, formData);
   }
 

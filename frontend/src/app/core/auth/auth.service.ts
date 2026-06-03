@@ -95,14 +95,14 @@ export class AuthService {
     try {
       const payload = jwtDecode<JwtPayload>(token);
       return {
-        userId:           payload.sub,
-        email:            payload.email,
-        prenom:           payload.prenom ?? null,
-        nom:              payload.nom ?? null,
-        roles:            (payload.realm_access?.roles ?? []) as User['roles'],
-        mfaVerified:      payload.mfa_verified ?? false,
+        userId: payload.sub,
+        email: payload.email,
+        prenom: payload.prenom ?? null,
+        nom: payload.nom ?? null,
+        roles: (payload.realm_access?.roles ?? []) as User['roles'],
+        mfaVerified: payload.mfa_verified ?? false,
         mfaSetupRequired: payload.mfa_setup_required ?? false,
-        ecoleId:          payload.ecole_id ?? '',
+        ecoleId: payload.ecole_id ?? '',
       };
     } catch {
       return null;

@@ -1,6 +1,4 @@
-import {
-  Component, inject, signal, Input, OnInit, OnChanges, SimpleChanges,
-} from '@angular/core';
+import { Component, inject, signal, Input, OnInit, OnChanges, SimpleChanges } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { AuthService } from '../../core/auth/auth.service';
@@ -16,24 +14,26 @@ import { ToastService } from '../../core/services/toast.service';
 })
 export class PostDuJourWidgetComponent implements OnInit, OnChanges {
   @Input() sectionId!: string;
-  @Input() readonly = false;  // true = mode parent (lecture seule)
+  @Input() readonly = false; // true = mode parent (lecture seule)
 
-  private auth    = inject(AuthService);
-  private api     = inject(PostsDuJourApiService);
-  private toast   = inject(ToastService);
+  private auth = inject(AuthService);
+  private api = inject(PostsDuJourApiService);
+  private toast = inject(ToastService);
 
   readonly ecoleId = this.auth.currentUser()?.ecoleId ?? '';
-  readonly today   = new Date().toISOString().slice(0, 10);
+  readonly today = new Date().toISOString().slice(0, 10);
 
-  postDuJour  = signal<PostDuJour | null>(null);
-  loading     = signal(true);
-  uploading   = signal(false);
-  legende     = signal('');
-  preview     = signal<string | null>(null);
+  postDuJour = signal<PostDuJour | null>(null);
+  loading = signal(true);
+  uploading = signal(false);
+  legende = signal('');
+  preview = signal<string | null>(null);
   selectedFile = signal<File | null>(null);
-  confirmDel  = signal(false);
+  confirmDel = signal(false);
 
-  ngOnInit(): void { this.charger(); }
+  ngOnInit(): void {
+    this.charger();
+  }
 
   ngOnChanges(changes: SimpleChanges): void {
     if (changes['sectionId'] && !changes['sectionId'].firstChange) this.charger();

@@ -9,7 +9,9 @@
         @if (p === '…') {
           <span class="pg-ellipsis">…</span>
         } @else {
-          <button class="pg-btn" [class.pg-btn--active]="p === page" (click)="go(p)">{{ p }}</button>
+          <button class="pg-btn" [class.pg-btn--active]="p === page" (click)="go(p)">
+            {{ p }}
+          </button>
         }
       }
 

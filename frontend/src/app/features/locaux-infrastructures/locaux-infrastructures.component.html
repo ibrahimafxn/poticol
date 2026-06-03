@@ -4,17 +4,21 @@
       <p class="locaux-kicker">Saisie établissement</p>
       <h1>Locaux &amp; infrastructures</h1>
       <p class="locaux-subtitle">
-        Saisissez chaque local, ses équipements et l’état général. Le préremplissage peut créer les salles de classe à partir des sections déjà ouvertes.
+        Saisissez chaque local, ses équipements et l’état général. Le préremplissage peut créer les
+        salles de classe à partir des sections déjà ouvertes.
       </p>
     </div>
 
     <div class="locaux-actions">
-      <button type="button" class="btn-secondary" (click)="prefillFromSections()" [disabled]="saving()">
+      <button
+        type="button"
+        class="btn-secondary"
+        (click)="prefillFromSections()"
+        [disabled]="saving()"
+      >
         Préremplir les classes
       </button>
-      <button type="button" class="btn-primary" (click)="openCreate()">
-        + Nouveau local
-      </button>
+      <button type="button" class="btn-primary" (click)="openCreate()">+ Nouveau local</button>
     </div>
   </header>
 
@@ -51,18 +55,51 @@
   <section class="locaux-toolbar">
     <div class="search-box">
       <span class="search-icon">🔎</span>
-      <input type="search" [value]="search()" (input)="search.set($any($event.target).value)" placeholder="Rechercher un local, un site, un commentaire" />
+      <input
+        type="search"
+        [value]="search()"
+        (input)="search.set($any($event.target).value)"
+        placeholder="Rechercher un local, un site, un commentaire"
+      />
     </div>
     <div class="chips">
-      <button type="button" class="chip" [class.active]="filterType() === 'all'" (click)="filterType.set('all')">Tous les types</button>
+      <button
+        type="button"
+        class="chip"
+        [class.active]="filterType() === 'all'"
+        (click)="filterType.set('all')"
+      >
+        Tous les types
+      </button>
       @for (opt of typeOptions; track opt.value) {
-        <button type="button" class="chip" [class.active]="filterType() === opt.value" (click)="filterType.set(opt.value)">{{ opt.label }}</button>
+        <button
+          type="button"
+          class="chip"
+          [class.active]="filterType() === opt.value"
+          (click)="filterType.set(opt.value)"
+        >
+          {{ opt.label }}
+        </button>
       }
     </div>
     <div class="chips chips--soft">
-      <button type="button" class="chip" [class.active]="filterEtat() === 'all'" (click)="filterEtat.set('all')">Tous les états</button>
+      <button
+        type="button"
+        class="chip"
+        [class.active]="filterEtat() === 'all'"
+        (click)="filterEtat.set('all')"
+      >
+        Tous les états
+      </button>
       @for (opt of etatOptions; track opt.value) {
-        <button type="button" class="chip" [class.active]="filterEtat() === opt.value" (click)="filterEtat.set(opt.value)">{{ opt.label }}</button>
+        <button
+          type="button"
+          class="chip"
+          [class.active]="filterEtat() === opt.value"
+          (click)="filterEtat.set(opt.value)"
+        >
+          {{ opt.label }}
+        </button>
       }
     </div>
   </section>
@@ -80,7 +117,11 @@
       <div class="form-grid">
         <label>
           <span>Nom du local</span>
-          <input type="text" [value]="draft().nom" (input)="draft.update((d) => ({ ...d, nom: $any($event.target).value }))" />
+          <input
+            type="text"
+            [value]="draft().nom"
+            (input)="draft.update((d) => ({ ...d, nom: $any($event.target).value }))"
+          />
         </label>
         <label>
           <span>Type</span>
@@ -92,7 +133,10 @@
         </label>
         <label>
           <span>Sous-type</span>
-          <select [value]="draft().sousType" (change)="draft.update((d) => ({ ...d, sousType: $any($event.target).value }))">
+          <select
+            [value]="draft().sousType"
+            (change)="draft.update((d) => ({ ...d, sousType: $any($event.target).value }))"
+          >
             @for (opt of sousTypeOptions; track opt.value) {
               <option [value]="opt.value">{{ opt.label }}</option>
             }
@@ -100,7 +144,10 @@
         </label>
         <label>
           <span>Usage</span>
-          <select [value]="draft().usage" (change)="draft.update((d) => ({ ...d, usage: $any($event.target).value }))">
+          <select
+            [value]="draft().usage"
+            (change)="draft.update((d) => ({ ...d, usage: $any($event.target).value }))"
+          >
             @for (opt of usageOptions; track opt.value) {
               <option [value]="opt.value">{{ opt.label }}</option>
             }
@@ -108,15 +155,28 @@
         </label>
         <label>
           <span>Capacité</span>
-          <input type="number" min="1" [value]="draft().capacite" (input)="draft.update((d) => ({ ...d, capacite: $any($event.target).value }))" />
+          <input
+            type="number"
+            min="1"
+            [value]="draft().capacite"
+            (input)="draft.update((d) => ({ ...d, capacite: $any($event.target).value }))"
+          />
         </label>
         <label>
           <span>Superficie m²</span>
-          <input type="number" min="0" [value]="draft().superficie" (input)="draft.update((d) => ({ ...d, superficie: $any($event.target).value }))" />
+          <input
+            type="number"
+            min="0"
+            [value]="draft().superficie"
+            (input)="draft.update((d) => ({ ...d, superficie: $any($event.target).value }))"
+          />
         </label>
         <label>
           <span>État</span>
-          <select [value]="draft().etat" (change)="draft.update((d) => ({ ...d, etat: $any($event.target).value }))">
+          <select
+            [value]="draft().etat"
+            (change)="draft.update((d) => ({ ...d, etat: $any($event.target).value }))"
+          >
             @for (opt of etatOptions; track opt.value) {
               <option [value]="opt.value">{{ opt.label }}</option>
             }
@@ -124,27 +184,47 @@
         </label>
         <label>
           <span>Niveau d'urgence</span>
-          <select [value]="draft().niveauUrgence" (change)="draft.update((d) => ({ ...d, niveauUrgence: $any($event.target).value }))">
+          <select
+            [value]="draft().niveauUrgence"
+            (change)="draft.update((d) => ({ ...d, niveauUrgence: $any($event.target).value }))"
+          >
             @for (opt of urgenceOptions; track opt.value) {
               <option [value]="opt.value">{{ opt.label }}</option>
             }
           </select>
         </label>
         <label class="checkbox-field">
-          <input type="checkbox" [checked]="draft().besoinUrgent" (change)="draft.update((d) => ({ ...d, besoinUrgent: $any($event.target).checked }))" />
+          <input
+            type="checkbox"
+            [checked]="draft().besoinUrgent"
+            (change)="draft.update((d) => ({ ...d, besoinUrgent: $any($event.target).checked }))"
+          />
           <span>Besoin urgent à remonter</span>
         </label>
         <label>
           <span>Site</span>
-          <input type="text" [value]="draft().site" (input)="draft.update((d) => ({ ...d, site: $any($event.target).value }))" />
+          <input
+            type="text"
+            [value]="draft().site"
+            (input)="draft.update((d) => ({ ...d, site: $any($event.target).value }))"
+          />
         </label>
         <label class="field-wide">
           <span>Photos justificatives</span>
-          <textarea rows="2" [value]="draft().photosJustificatives" (input)="draft.update((d) => ({ ...d, photosJustificatives: $any($event.target).value }))" placeholder="Une URL ou référence photo par ligne"></textarea>
+          <textarea
+            rows="2"
+            [value]="draft().photosJustificatives"
+            (input)="draft.update((d) => ({ ...d, photosJustificatives: $any($event.target).value }))"
+            placeholder="Une URL ou référence photo par ligne"
+          ></textarea>
         </label>
         <label class="field-wide">
           <span>Commentaires</span>
-          <textarea rows="3" [value]="draft().commentaires" (input)="draft.update((d) => ({ ...d, commentaires: $any($event.target).value }))"></textarea>
+          <textarea
+            rows="3"
+            [value]="draft().commentaires"
+            (input)="draft.update((d) => ({ ...d, commentaires: $any($event.target).value }))"
+          ></textarea>
         </label>
       </div>
 
@@ -153,20 +233,43 @@
           <p class="section-label">Équipements</p>
           <h3>Liste par local</h3>
         </div>
-        <button type="button" class="btn-secondary" (click)="addEquipement()">+ Ajouter un équipement</button>
+        <button type="button" class="btn-secondary" (click)="addEquipement()">
+          + Ajouter un équipement
+        </button>
       </div>
 
       <div class="equipements-list">
         @for (item of draft().equipementsDetails; track $index) {
           <div class="equipement-row">
-            <input type="text" [value]="item.nom" (input)="setEquipement($index, 'nom', $any($event.target).value)" placeholder="Nom" />
-            <input type="number" min="1" [value]="item.quantite" (input)="setEquipement($index, 'quantite', $any($event.target).value)" placeholder="Qté" />
-            <select [value]="item.etat" (change)="setEquipement($index, 'etat', $any($event.target).value)">
+            <input
+              type="text"
+              [value]="item.nom"
+              (input)="setEquipement($index, 'nom', $any($event.target).value)"
+              placeholder="Nom"
+            />
+            <input
+              type="number"
+              min="1"
+              [value]="item.quantite"
+              (input)="setEquipement($index, 'quantite', $any($event.target).value)"
+              placeholder="Qté"
+            />
+            <select
+              [value]="item.etat"
+              (change)="setEquipement($index, 'etat', $any($event.target).value)"
+            >
               @for (opt of etatOptions; track opt.value) {
                 <option [value]="opt.value">{{ opt.label }}</option>
               }
             </select>
-            <button type="button" class="icon-btn icon-btn--danger" (click)="removeEquipement($index)" aria-label="Supprimer">✕</button>
+            <button
+              type="button"
+              class="icon-btn icon-btn--danger"
+              (click)="removeEquipement($index)"
+              aria-label="Supprimer"
+            >
+              ✕
+            </button>
           </div>
         }
       </div>
@@ -186,7 +289,9 @@
     } @else if (filteredFacilities().length === 0) {
       <div class="empty-state">
         <p>Aucun local trouvé.</p>
-        <button type="button" class="btn-primary" (click)="openCreate()">Créer le premier local</button>
+        <button type="button" class="btn-primary" (click)="openCreate()">
+          Créer le premier local
+        </button>
       </div>
     } @else {
       @for (item of filteredFacilities(); track item._id) {
@@ -208,7 +313,11 @@
             <span>Urgence : {{ urgenceLabel(item.niveauUrgence) }}</span>
           </div>
 
-          @if (item.besoinUrgent || item.niveauUrgence === 'urgent' || item.niveauUrgence === 'critique') {
+          @if (
+            item.besoinUrgent ||
+            item.niveauUrgence === 'urgent' ||
+            item.niveauUrgence === 'critique'
+          ) {
             <p class="local-alert">Besoin urgent signalé à la DREN / tutelle.</p>
           }
 
@@ -238,8 +347,12 @@
           </div>
 
           <footer class="local-actions">
-            <button type="button" class="btn-secondary" (click)="editFacility(item)">Modifier</button>
-            <button type="button" class="btn-danger" (click)="deleteFacility(item)">Supprimer</button>
+            <button type="button" class="btn-secondary" (click)="editFacility(item)">
+              Modifier
+            </button>
+            <button type="button" class="btn-danger" (click)="deleteFacility(item)">
+              Supprimer
+            </button>
           </footer>
         </article>
       }

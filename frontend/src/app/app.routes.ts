@@ -8,7 +8,9 @@ export const routes: Routes = [
   {
     path: 'login',
     loadComponent: () =>
-      import('./features/auth/access-portal/access-portal.component').then((m) => m.AccessPortalComponent),
+      import('./features/auth/access-portal/access-portal.component').then(
+        (m) => m.AccessPortalComponent,
+      ),
   },
   {
     path: 'login/ministere',
@@ -25,28 +27,36 @@ export const routes: Routes = [
     canActivate: [authGuard, schoolOnlyGuard, rolesGuard],
     data: { roles: ['PARENT'] },
     loadComponent: () =>
-      import('./features/parent-dashboard/parent-dashboard.component').then((m) => m.ParentDashboardComponent),
+      import('./features/parent-dashboard/parent-dashboard.component').then(
+        (m) => m.ParentDashboardComponent,
+      ),
   },
   {
     path: 'parent-dashboard',
     canActivate: [authGuard, schoolOnlyGuard, rolesGuard],
     data: { roles: ['PARENT'] },
     loadComponent: () =>
-      import('./features/parent-dashboard/parent-dashboard.component').then((m) => m.ParentDashboardComponent),
+      import('./features/parent-dashboard/parent-dashboard.component').then(
+        (m) => m.ParentDashboardComponent,
+      ),
   },
   {
     path: 'parent/cantine',
     canActivate: [authGuard, schoolOnlyGuard, rolesGuard],
     data: { roles: ['PARENT'] },
     loadComponent: () =>
-      import('./features/parent-cantine-history/parent-cantine-history.component').then((m) => m.ParentCantineHistoryComponent),
+      import('./features/parent-cantine-history/parent-cantine-history.component').then(
+        (m) => m.ParentCantineHistoryComponent,
+      ),
   },
   {
     path: 'parent/carnet',
     canActivate: [authGuard, schoolOnlyGuard, rolesGuard],
     data: { roles: ['PARENT'] },
     loadComponent: () =>
-      import('./features/carnet-numerique/carnet-numerique.component').then((m) => m.CarnetNumeriqueComponent),
+      import('./features/carnet-numerique/carnet-numerique.component').then(
+        (m) => m.CarnetNumeriqueComponent,
+      ),
   },
   {
     path: 'dashboard',
@@ -67,7 +77,9 @@ export const routes: Routes = [
     canActivate: [authGuard, schoolOnlyGuard, rolesGuard],
     data: { roles: ['DIRECTEUR', 'ADMIN'] },
     loadComponent: () =>
-      import('./features/locaux-infrastructures/locaux-infrastructures.component').then((m) => m.LocauxInfrastructuresComponent),
+      import('./features/locaux-infrastructures/locaux-infrastructures.component').then(
+        (m) => m.LocauxInfrastructuresComponent,
+      ),
   },
   {
     path: 'supervision/ecoles/:id',
@@ -88,14 +100,18 @@ export const routes: Routes = [
     canActivate: [authGuard, rolesGuard],
     data: { roles: ['SUPER_ADMIN'] },
     loadComponent: () =>
-      import('./features/nouvelle-ecole/nouvelle-ecole.component').then((m) => m.NouvelleEcoleComponent),
+      import('./features/nouvelle-ecole/nouvelle-ecole.component').then(
+        (m) => m.NouvelleEcoleComponent,
+      ),
   },
   {
     path: 'referentiel-territorial',
     canActivate: [authGuard, rolesGuard],
     data: { roles: ['SUPER_ADMIN'] },
     loadComponent: () =>
-      import('./features/referentiel-territorial/referentiel-territorial.component').then((m) => m.ReferentielTerritorialComponent),
+      import('./features/referentiel-territorial/referentiel-territorial.component').then(
+        (m) => m.ReferentielTerritorialComponent,
+      ),
   },
   {
     path: 'alertes',
@@ -117,13 +133,17 @@ export const routes: Routes = [
     path: 'notifications/preferences',
     canActivate: [authGuard, schoolOnlyGuard],
     loadComponent: () =>
-      import('./features/notification-settings/notification-settings.component').then((m) => m.NotificationSettingsComponent),
+      import('./features/notification-settings/notification-settings.component').then(
+        (m) => m.NotificationSettingsComponent,
+      ),
   },
   {
     path: 'notifications',
     canActivate: [authGuard, schoolOnlyGuard],
     loadComponent: () =>
-      import('./features/notifications/notifications.component').then((m) => m.NotificationsComponent),
+      import('./features/notifications/notifications.component').then(
+        (m) => m.NotificationsComponent,
+      ),
   },
   {
     path: 'messages',
@@ -155,7 +175,9 @@ export const routes: Routes = [
     path: 'bulletin-trimestre',
     canActivate: [authGuard, schoolOnlyGuard],
     loadComponent: () =>
-      import('./features/bulletin-trimestre/bulletin-trimestre.component').then((m) => m.BulletinTrimestreComponent),
+      import('./features/bulletin-trimestre/bulletin-trimestre.component').then(
+        (m) => m.BulletinTrimestreComponent,
+      ),
   },
   // Portfolio temporairement désactivé (S9-02) — composant conservé pour réactivation
   // { path: 'portfolio', canActivate: [authGuard], loadComponent: () => import('./features/portfolio/portfolio.component').then((m) => m.PortfolioComponent) },
@@ -177,30 +199,31 @@ export const routes: Routes = [
     canActivate: [authGuard, schoolOnlyGuard, rolesGuard],
     data: { roles: ['DIRECTEUR', 'ADMIN'] },
     loadComponent: () =>
-      import('./features/inscriptions/inscriptions.component').then(
-        (m) => m.InscriptionsComponent,
-      ),
+      import('./features/inscriptions/inscriptions.component').then((m) => m.InscriptionsComponent),
   },
   {
     path: 'sante',
     canActivate: [authGuard, schoolOnlyGuard, rolesGuard],
     data: { roles: ['ENSEIGNANT', 'DIRECTEUR', 'ADMIN'] },
-    loadComponent: () =>
-      import('./features/sante/sante.component').then((m) => m.SanteComponent),
+    loadComponent: () => import('./features/sante/sante.component').then((m) => m.SanteComponent),
   },
   {
     path: 'import-eleves',
     canActivate: [authGuard, schoolOnlyGuard, rolesGuard],
     data: { roles: ['DIRECTEUR', 'ADMIN'] },
     loadComponent: () =>
-      import('./features/import-eleves/import-eleves.component').then((m) => m.ImportElevesComponent),
+      import('./features/import-eleves/import-eleves.component').then(
+        (m) => m.ImportElevesComponent,
+      ),
   },
   {
     path: 'import-enseignants',
     canActivate: [authGuard, schoolOnlyGuard, rolesGuard],
     data: { roles: ['DIRECTEUR', 'ADMIN'] },
     loadComponent: () =>
-      import('./features/import-enseignants/import-enseignants.component').then((m) => m.ImportEnseignantsComponent),
+      import('./features/import-enseignants/import-enseignants.component').then(
+        (m) => m.ImportEnseignantsComponent,
+      ),
   },
   {
     path: 'eleves',
@@ -241,28 +264,36 @@ export const routes: Routes = [
     canActivate: [authGuard, schoolOnlyGuard, rolesGuard],
     data: { roles: ['DIRECTEUR', 'ADMIN'] },
     loadComponent: () =>
-      import('./features/parametres-ecole/parametres-ecole.component').then((m) => m.ParametresEcoleComponent),
+      import('./features/parametres-ecole/parametres-ecole.component').then(
+        (m) => m.ParametresEcoleComponent,
+      ),
   },
   {
     path: 'pilotage-territorial',
     canActivate: [authGuard, rolesGuard],
     data: { roles: ['SUPER_ADMIN', 'SUPERVISEUR_IEPP', 'SUPERVISEUR_DRENA', 'DREN'] },
     loadComponent: () =>
-      import('./features/pilotage-territorial/pilotage-territorial.component').then((m) => m.PilotageTerritorialComponent),
+      import('./features/pilotage-territorial/pilotage-territorial.component').then(
+        (m) => m.PilotageTerritorialComponent,
+      ),
   },
   {
     path: 'pilotage-national',
     canActivate: [authGuard, rolesGuard],
     data: { roles: ['SUPER_ADMIN', 'SUPERVISEUR_MENA', 'MINISTRE', 'DGPE', 'DPS', 'DISI'] },
     loadComponent: () =>
-      import('./features/pilotage-national/pilotage-national.component').then((m) => m.PilotageNationalComponent),
+      import('./features/pilotage-national/pilotage-national.component').then(
+        (m) => m.PilotageNationalComponent,
+      ),
   },
   {
     path: 'connecteur-sige',
     canActivate: [authGuard, rolesGuard],
     data: { roles: ['SUPER_ADMIN', 'SUPERVISEUR_MENA', 'MINISTRE', 'DGPE', 'DPS', 'DISI'] },
     loadComponent: () =>
-      import('./features/connecteur-sige/connecteur-sige.component').then((m) => m.ConnecteurSigeComponent),
+      import('./features/connecteur-sige/connecteur-sige.component').then(
+        (m) => m.ConnecteurSigeComponent,
+      ),
   },
   {
     path: 'securite/mfa',
@@ -275,13 +306,17 @@ export const routes: Routes = [
     canActivate: [authGuard, schoolOnlyGuard, rolesGuard],
     data: { roles: ['PARENT'] },
     loadComponent: () =>
-      import('./features/mes-paiements/mes-paiements.component').then((m) => m.MesPaiementsComponent),
+      import('./features/mes-paiements/mes-paiements.component').then(
+        (m) => m.MesPaiementsComponent,
+      ),
   },
   {
     path: 'paiements/retour',
     canActivate: [authGuard],
     loadComponent: () =>
-      import('./features/paiement-retour/paiement-retour.component').then((m) => m.PaiementRetourComponent),
+      import('./features/paiement-retour/paiement-retour.component').then(
+        (m) => m.PaiementRetourComponent,
+      ),
   },
   {
     path: 'utilisateurs',
@@ -307,8 +342,7 @@ export const routes: Routes = [
     path: 'frais',
     canActivate: [authGuard, schoolOnlyGuard, rolesGuard],
     data: { roles: ['DIRECTEUR', 'ADMIN'] },
-    loadComponent: () =>
-      import('./features/frais/frais.component').then((m) => m.FraisComponent),
+    loadComponent: () => import('./features/frais/frais.component').then((m) => m.FraisComponent),
   },
   {
     path: 'cantine',
@@ -321,7 +355,9 @@ export const routes: Routes = [
     path: 'emploi-du-temps',
     canActivate: [authGuard, schoolOnlyGuard],
     loadComponent: () =>
-      import('./features/emploi-du-temps/emploi-du-temps.component').then((m) => m.EmploiDuTempsComponent),
+      import('./features/emploi-du-temps/emploi-du-temps.component').then(
+        (m) => m.EmploiDuTempsComponent,
+      ),
   },
   {
     path: 'galerie',
@@ -334,7 +370,9 @@ export const routes: Routes = [
     canActivate: [authGuard, schoolOnlyGuard, rolesGuard],
     data: { roles: ['PARENT'] },
     loadComponent: () =>
-      import('./features/bulletins-parent/bulletins-parent.component').then((m) => m.BulletinsParentComponent),
+      import('./features/bulletins-parent/bulletins-parent.component').then(
+        (m) => m.BulletinsParentComponent,
+      ),
   },
   {
     path: 'bulletin/:eleveId',
@@ -367,7 +405,9 @@ export const routes: Routes = [
     canActivate: [authGuard, schoolOnlyGuard, rolesGuard],
     data: { roles: ['PARENT'] },
     loadComponent: () =>
-      import('./features/parent-timeline/parent-timeline.component').then((m) => m.ParentTimelineComponent),
+      import('./features/parent-timeline/parent-timeline.component').then(
+        (m) => m.ParentTimelineComponent,
+      ),
   },
   {
     path: 'consentements',
@@ -379,21 +419,27 @@ export const routes: Routes = [
     path: 'vie-quotidienne',
     canActivate: [authGuard, schoolOnlyGuard],
     loadComponent: () =>
-      import('./features/vie-quotidienne/vie-quotidienne-page.component').then((m) => m.VieQuotidiennePageComponent),
+      import('./features/vie-quotidienne/vie-quotidienne-page.component').then(
+        (m) => m.VieQuotidiennePageComponent,
+      ),
   },
   {
     path: 'suivi-journalier',
     canActivate: [authGuard, schoolOnlyGuard, rolesGuard],
     data: { roles: ['ENSEIGNANT', 'ATSEM', 'DIRECTEUR', 'ADMIN'] },
     loadComponent: () =>
-      import('./features/suivi-journalier/suivi-journalier.component').then((m) => m.SuiviJournalierComponent),
+      import('./features/suivi-journalier/suivi-journalier.component').then(
+        (m) => m.SuiviJournalierComponent,
+      ),
   },
   {
     path: 'gestion-sorties',
     canActivate: [authGuard, schoolOnlyGuard, rolesGuard],
     data: { roles: ['ENSEIGNANT', 'ATSEM', 'DIRECTEUR', 'ADMIN'] },
     loadComponent: () =>
-      import('./features/gestion-sorties/gestion-sorties.component').then((m) => m.GestionSortiesComponent),
+      import('./features/gestion-sorties/gestion-sorties.component').then(
+        (m) => m.GestionSortiesComponent,
+      ),
   },
   {
     path: 'pointage',
@@ -414,14 +460,18 @@ export const routes: Routes = [
     canActivate: [authGuard, schoolOnlyGuard, rolesGuard],
     data: { roles: ['ENSEIGNANT', 'DIRECTEUR', 'ADMIN'] },
     loadComponent: () =>
-      import('./features/bulletins-section/bulletins-section.component').then((m) => m.BulletinsSectionComponent),
+      import('./features/bulletins-section/bulletins-section.component').then(
+        (m) => m.BulletinsSectionComponent,
+      ),
   },
   {
     path: 'annee-en-chiffres',
     canActivate: [authGuard, schoolOnlyGuard, rolesGuard],
     data: { roles: ['PARENT'] },
     loadComponent: () =>
-      import('./features/annee-en-chiffres/annee-en-chiffres.component').then((m) => m.AnneeEnChiffresComponent),
+      import('./features/annee-en-chiffres/annee-en-chiffres.component').then(
+        (m) => m.AnneeEnChiffresComponent,
+      ),
   },
   {
     path: 'animations',
@@ -433,7 +483,9 @@ export const routes: Routes = [
     path: 'partage-album/:token',
     // Route publique — pas de canActivate
     loadComponent: () =>
-      import('./features/galerie-partage/galerie-partage.component').then((m) => m.GaleriePartageComponent),
+      import('./features/galerie-partage/galerie-partage.component').then(
+        (m) => m.GaleriePartageComponent,
+      ),
   },
   {
     path: 'confidentialite',
@@ -455,7 +507,9 @@ export const routes: Routes = [
     canActivate: [authGuard, schoolOnlyGuard, rolesGuard],
     data: { roles: ['DIRECTEUR', 'ADMIN'] },
     loadComponent: () =>
-      import('./features/abonnement-confirmation/abonnement-confirmation.component').then((m) => m.AbonnementConfirmationComponent),
+      import('./features/abonnement-confirmation/abonnement-confirmation.component').then(
+        (m) => m.AbonnementConfirmationComponent,
+      ),
   },
   { path: '**', redirectTo: 'parent/dashboard' },
 ];

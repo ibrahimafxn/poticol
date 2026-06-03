@@ -37,8 +37,10 @@ import { VieQuotidienneComponent } from './vie-quotidienne.component';
             @for (eleve of eleves(); track eleve._id) {
               <section class="np-section">
                 <div class="np-section__header vqp-eleve-header">
-                  <span class="vqp-eleve-avatar"
-                        [class.vqp-eleve-avatar--fille]="eleve.genre === 'Fille'">
+                  <span
+                    class="vqp-eleve-avatar"
+                    [class.vqp-eleve-avatar--fille]="eleve.genre === 'Fille'"
+                  >
                     {{ initiales(eleve) }}
                   </span>
                   <span class="vqp-eleve-name">{{ eleve.prenom }} {{ eleve.nom }}</span>
@@ -51,73 +53,82 @@ import { VieQuotidienneComponent } from './vie-quotidienne.component';
       </div>
     </div>
   `,
-  styles: [`
-    .vqp-page {
-      background: var(--color-surface);
-    }
-
-    .vqp-body {
-      padding: .25rem 0 2rem;
-    }
-
-    .vqp-grid {
-      display: grid;
-      gap: 1rem;
-    }
-
-    .vqp-eleve-header {
-      display: flex;
-      align-items: center;
-      gap: .65rem;
-      text-transform: none !important;
-      letter-spacing: 0;
-      padding-left: 1rem;
-      padding-right: 1rem;
-    }
-
-    .vqp-eleve-avatar {
-      width: 32px;
-      height: 32px;
-      border-radius: 50%;
-      background: linear-gradient(135deg, var(--ios-blue), var(--ios-indigo));
-      color: #fff;
-      font-weight: 800;
-      font-size: .82rem;
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      flex-shrink: 0;
-    }
-    .vqp-eleve-avatar--fille { background: linear-gradient(135deg, var(--ios-pink), var(--ios-purple)); }
-
-    .vqp-eleve-name {
-      font-size: .95rem;
-      font-weight: 700;
-      color: var(--ios-label);
-      text-transform: none;
-    }
-
-    @media (min-width: 720px) {
-      .vqp-grid {
-        grid-template-columns: repeat(auto-fill, minmax(340px, 1fr));
+  styles: [
+    `
+      .vqp-page {
+        background: var(--color-surface);
       }
-    }
-  `],
+
+      .vqp-body {
+        padding: 0.25rem 0 2rem;
+      }
+
+      .vqp-grid {
+        display: grid;
+        gap: 1rem;
+      }
+
+      .vqp-eleve-header {
+        display: flex;
+        align-items: center;
+        gap: 0.65rem;
+        text-transform: none !important;
+        letter-spacing: 0;
+        padding-left: 1rem;
+        padding-right: 1rem;
+      }
+
+      .vqp-eleve-avatar {
+        width: 32px;
+        height: 32px;
+        border-radius: 50%;
+        background: linear-gradient(135deg, var(--ios-blue), var(--ios-indigo));
+        color: #fff;
+        font-weight: 800;
+        font-size: 0.82rem;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        flex-shrink: 0;
+      }
+      .vqp-eleve-avatar--fille {
+        background: linear-gradient(135deg, var(--ios-pink), var(--ios-purple));
+      }
+
+      .vqp-eleve-name {
+        font-size: 0.95rem;
+        font-weight: 700;
+        color: var(--ios-label);
+        text-transform: none;
+      }
+
+      @media (min-width: 720px) {
+        .vqp-grid {
+          grid-template-columns: repeat(auto-fill, minmax(340px, 1fr));
+        }
+      }
+    `,
+  ],
 })
 export class VieQuotidiennePageComponent implements OnInit {
-  private auth     = inject(AuthService);
+  private auth = inject(AuthService);
   private elevesApi = inject(ElevesApiService);
-  private location  = inject(Location);
+  private location = inject(Location);
 
-  goBack(): void { this.location.back(); }
+  goBack(): void {
+    this.location.back();
+  }
 
   readonly ecoleId = this.auth.currentUser()?.ecoleId ?? '';
-  eleves  = signal<Eleve[]>([]);
+  eleves = signal<Eleve[]>([]);
   loading = signal(true);
 
   ngOnInit(): void {
     this.elevesApi.getEleves(this.ecoleId).subscribe({
-      next: (list) => { this.eleves.set(list); this.loading.set(false); },
+      next: (list) => {
+        this.eleves.set(list);
+        this.loading.set(false);
+      },
       error: () => this.loading.set(false),
     });
   }

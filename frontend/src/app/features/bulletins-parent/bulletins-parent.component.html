@@ -18,9 +18,9 @@
     <div class="blp-periode-wrap">
       <div class="np-segmented blp-periode-bar">
         @for (p of PERIODES; track p) {
-          <button type="button"
-                  [class.is-active]="periode() === p"
-                  (click)="changePeriode(p)">{{ p }}</button>
+          <button type="button" [class.is-active]="periode() === p" (click)="changePeriode(p)">
+            {{ p }}
+          </button>
         }
       </div>
     </div>
@@ -58,21 +58,30 @@
               } @else {
                 <div class="blp-score">
                   <span class="blp-score-nb">{{ pct(row) }}%</span>
-                  <span class="blp-score-label">{{ totalAcquis(row) }}/{{ row.acquis.length }} {{ ts.t('bulletins.acquises') }}</span>
+                  <span class="blp-score-label"
+                    >{{ totalAcquis(row) }}/{{ row.acquis.length }}
+                    {{ ts.t('bulletins.acquises') }}</span
+                  >
                 </div>
-                <div class="blp-bar"><div class="blp-bar-fill" [style.width]="pct(row) + '%'"></div></div>
+                <div class="blp-bar">
+                  <div class="blp-bar-fill" [style.width]="pct(row) + '%'"></div>
+                </div>
               }
             </div>
 
             <div class="blp-actions">
-              <a class="np-btn np-btn--primary"
-                 [routerLink]="['/bulletin', row.enfant._id]"
-                 [queryParams]="{ periode: periode() }">
+              <a
+                class="np-btn np-btn--primary"
+                [routerLink]="['/bulletin', row.enfant._id]"
+                [queryParams]="{ periode: periode() }"
+              >
                 {{ ts.t('bulletins.voir') }}
               </a>
-              <button class="np-btn np-btn--ghost"
-                      (click)="exportPdf(row.enfant)"
-                      [disabled]="exportingId() === row.enfant._id">
+              <button
+                class="np-btn np-btn--ghost"
+                (click)="exportPdf(row.enfant)"
+                [disabled]="exportingId() === row.enfant._id"
+              >
                 @if (exportingId() === row.enfant._id) {
                   ⏳ PDF
                 } @else {

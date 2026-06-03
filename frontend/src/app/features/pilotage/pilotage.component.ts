@@ -2,8 +2,16 @@ import { Component, OnInit, computed, inject, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { RouterLink } from '@angular/router';
 import { finalize } from 'rxjs';
-import { SchoolsApiService, SchoolProfile, TypeEtablissement } from '../../core/services/schools-api.service';
-import { StatmenApiService, StatmenPreview, StatmenLigneLocal } from '../../core/services/statmen-api.service';
+import {
+  SchoolsApiService,
+  SchoolProfile,
+  TypeEtablissement,
+} from '../../core/services/schools-api.service';
+import {
+  StatmenApiService,
+  StatmenPreview,
+  StatmenLigneLocal,
+} from '../../core/services/statmen-api.service';
 import { currentSchoolYear } from '../../shared/utils/school-year';
 
 @Component({
@@ -65,7 +73,7 @@ export class PilotageComponent implements OnInit {
         done();
       },
       error: () => {
-        this.error.set("Impossible de charger la fiche établissement.");
+        this.error.set('Impossible de charger la fiche établissement.');
         done();
       },
     });
@@ -108,7 +116,8 @@ export class PilotageComponent implements OnInit {
     this.exportError.set(null);
     this.exportSuccess.set(null);
 
-    this.statmenApi.export(this.anneeScol())
+    this.statmenApi
+      .export(this.anneeScol())
       .pipe(finalize(() => this.exporting.set(false)))
       .subscribe({
         next: (blob) => {
@@ -129,7 +138,8 @@ export class PilotageComponent implements OnInit {
     this.exportError.set(null);
     this.exportSuccess.set(null);
 
-    this.statmenApi.exportSigeLocaux(this.anneeScol())
+    this.statmenApi
+      .exportSigeLocaux(this.anneeScol())
       .pipe(finalize(() => this.exportingSigeLocaux.set(false)))
       .subscribe({
         next: (blob) => {
@@ -141,7 +151,8 @@ export class PilotageComponent implements OnInit {
           URL.revokeObjectURL(url);
           this.exportSuccess.set('Export SIGE Locaux & Infrastructures généré.');
         },
-        error: () => this.exportError.set("Impossible d'exporter le fichier SIGE Locaux & Infrastructures."),
+        error: () =>
+          this.exportError.set("Impossible d'exporter le fichier SIGE Locaux & Infrastructures."),
       });
   }
 

@@ -14,7 +14,9 @@ class StubComponent {}
 // JWT minimal encodé (payload: { sub: 'uid1', email: 'test@test.com', realm_access: { roles: ['DIRECTEUR'] } })
 const MOCK_JWT =
   'eyJhbGciOiJIUzI1NiJ9.' +
-  btoa(JSON.stringify({ sub: 'uid1', email: 'test@test.com', realm_access: { roles: ['DIRECTEUR'] } })).replace(/=/g, '') +
+  btoa(
+    JSON.stringify({ sub: 'uid1', email: 'test@test.com', realm_access: { roles: ['DIRECTEUR'] } }),
+  ).replace(/=/g, '') +
   '.signature';
 
 describe('AuthService', () => {
@@ -38,7 +40,10 @@ describe('AuthService', () => {
       providers: [
         provideHttpClient(),
         provideHttpClientTesting(),
-        provideRouter([{ path: 'login', component: StubComponent }, { path: 'eleves', component: StubComponent }]),
+        provideRouter([
+          { path: 'login', component: StubComponent },
+          { path: 'eleves', component: StubComponent },
+        ]),
         AuthService,
         TokenStorageService,
         { provide: ChatSocketService, useValue: chatSocket },
@@ -79,7 +84,7 @@ describe('AuthService', () => {
       expect(notificationsSocket.connect).toHaveBeenCalled();
     });
 
-    it("ne fait pas échouer le login si la socket WebSocket lève une erreur", () => {
+    it('ne fait pas échouer le login si la socket WebSocket lève une erreur', () => {
       chatSocket.connect.mockImplementation(() => {
         throw new Error('socket failed');
       });
@@ -132,7 +137,7 @@ describe('AuthService', () => {
       expect(tokenStorage.getAccessToken()).toBe(MOCK_JWT);
     });
 
-    it('appelle logout et propage l\'erreur si le refresh échoue', (done) => {
+    it("appelle logout et propage l'erreur si le refresh échoue", (done) => {
       tokenStorage.setTokens(MOCK_JWT, 'ref-token');
       service.refreshToken().subscribe({
         error: () => {
@@ -151,14 +156,14 @@ describe('AuthService', () => {
   });
 
   describe('hasRole', () => {
-    it('retourne true si l\'utilisateur a le rôle', () => {
+    it("retourne true si l'utilisateur a le rôle", () => {
       tokenStorage.setTokens(MOCK_JWT, 'ref');
       // Recharger le service avec le token en place
       service['_currentUser'].set(service['decodeUser'](MOCK_JWT));
       expect(service.hasRole('DIRECTEUR')).toBe(true);
     });
 
-    it('retourne false si l\'utilisateur n\'a pas le rôle', () => {
+    it("retourne false si l'utilisateur n'a pas le rôle", () => {
       tokenStorage.setTokens(MOCK_JWT, 'ref');
       service['_currentUser'].set(service['decodeUser'](MOCK_JWT));
       expect(service.hasRole('ADMIN')).toBe(false);

@@ -123,9 +123,11 @@ describe('ParentDashboardComponent', () => {
     };
     parentApi = {
       getSummary: jest.fn((childId: string) =>
-        of(makeSummary(ENFANTS.find((e) => e._id === childId) ?? ENFANTS[0], {
-          notificationCount: childId === 'child-b' ? 7 : 2,
-        })),
+        of(
+          makeSummary(ENFANTS.find((e) => e._id === childId) ?? ENFANTS[0], {
+            notificationCount: childId === 'child-b' ? 7 : 2,
+          }),
+        ),
       ),
     };
     await TestBed.configureTestingModule({
@@ -140,13 +142,28 @@ describe('ParentDashboardComponent', () => {
           },
         },
         { provide: ElevesApiService, useValue: elevesApi },
-        { provide: SectionsApiService, useValue: { getByEcole: jest.fn().mockReturnValue(of(SECTIONS)) } },
+        {
+          provide: SectionsApiService,
+          useValue: { getByEcole: jest.fn().mockReturnValue(of(SECTIONS)) },
+        },
         { provide: AgendaApiService, useValue: { getByEcole: jest.fn().mockReturnValue(of([])) } },
-        { provide: MessagesApiService, useValue: { countUnread: jest.fn().mockReturnValue(of({ nonLus: 0 })) } },
+        {
+          provide: MessagesApiService,
+          useValue: { countUnread: jest.fn().mockReturnValue(of({ nonLus: 0 })) },
+        },
         { provide: ParentApiService, useValue: parentApi },
-        { provide: NotificationsApiService, useValue: { unreadCount: signal(0), refresh: jest.fn() } },
-        { provide: AnimationsApiService, useValue: { getByEcole: jest.fn().mockReturnValue(of([])) } },
-        { provide: TranslationService, useValue: { lang: jest.fn().mockReturnValue('fr'), t: (key: string) => key } },
+        {
+          provide: NotificationsApiService,
+          useValue: { unreadCount: signal(0), refresh: jest.fn() },
+        },
+        {
+          provide: AnimationsApiService,
+          useValue: { getByEcole: jest.fn().mockReturnValue(of([])) },
+        },
+        {
+          provide: TranslationService,
+          useValue: { lang: jest.fn().mockReturnValue('fr'), t: (key: string) => key },
+        },
       ],
     }).compileComponents();
 

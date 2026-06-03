@@ -4,7 +4,8 @@
       <p class="cantine-kicker">Gestion scolaire</p>
       <h1>Cantine</h1>
       <p class="cantine-subtitle">
-        Création, modification et suivi historique des menus cantine avec une saisie pensée pour le mobile.
+        Création, modification et suivi historique des menus cantine avec une saisie pensée pour le
+        mobile.
       </p>
     </div>
 
@@ -41,9 +42,30 @@
   </section>
 
   <div class="tabs">
-    <button type="button" class="tab-btn" [class.active]="activeTab() === 'list'" (click)="setTab('list')">Liste</button>
-    <button type="button" class="tab-btn" [class.active]="activeTab() === 'editor'" (click)="setTab('editor')">Éditeur</button>
-    <button type="button" class="tab-btn" [class.active]="activeTab() === 'history'" (click)="setTab('history')">Historique</button>
+    <button
+      type="button"
+      class="tab-btn"
+      [class.active]="activeTab() === 'list'"
+      (click)="setTab('list')"
+    >
+      Liste
+    </button>
+    <button
+      type="button"
+      class="tab-btn"
+      [class.active]="activeTab() === 'editor'"
+      (click)="setTab('editor')"
+    >
+      Éditeur
+    </button>
+    <button
+      type="button"
+      class="tab-btn"
+      [class.active]="activeTab() === 'history'"
+      (click)="setTab('history')"
+    >
+      Historique
+    </button>
   </div>
 
   @if (activeTab() === 'editor') {
@@ -53,21 +75,35 @@
           <p class="card-kicker">{{ editingId() ? 'Modification' : 'Création' }}</p>
           <h2>{{ editingId() ? 'Éditer le menu' : 'Créer un menu cantine' }}</h2>
         </div>
-        <span class="status-pill status-pill--{{ draft().statut }}">{{ statusLabel(draft().statut) }}</span>
+        <span class="status-pill status-pill--{{ draft().statut }}">{{
+          statusLabel(draft().statut)
+        }}</span>
       </div>
 
       <div class="form-grid">
         <label class="field">
           <span>Date</span>
-          <input type="date" [ngModel]="draft().date" (ngModelChange)="draft.update(d => ({ ...d, date: $event }))" />
+          <input
+            type="date"
+            [ngModel]="draft().date"
+            (ngModelChange)="draft.update(d => ({ ...d, date: $event }))"
+          />
         </label>
         <label class="field">
           <span>Titre</span>
-          <input type="text" [ngModel]="draft().titre" (ngModelChange)="draft.update(d => ({ ...d, titre: $event }))" placeholder="Menu du mardi 24 mai 2026" />
+          <input
+            type="text"
+            [ngModel]="draft().titre"
+            (ngModelChange)="draft.update(d => ({ ...d, titre: $event }))"
+            placeholder="Menu du mardi 24 mai 2026"
+          />
         </label>
         <label class="field">
           <span>Statut</span>
-          <select [ngModel]="draft().statut" (ngModelChange)="draft.update(d => ({ ...d, statut: $event }))">
+          <select
+            [ngModel]="draft().statut"
+            (ngModelChange)="draft.update(d => ({ ...d, statut: $event }))"
+          >
             @for (option of statusOptions; track option.value) {
               <option [value]="option.value">{{ option.label }}</option>
             }
@@ -75,11 +111,23 @@
         </label>
         <label class="field">
           <span>Score nutritionnel</span>
-          <input type="number" min="0" max="100" [ngModel]="draft().nutritionScore" (ngModelChange)="draft.update(d => ({ ...d, nutritionScore: $event }))" />
+          <input
+            type="number"
+            min="0"
+            max="100"
+            [ngModel]="draft().nutritionScore"
+            (ngModelChange)="draft.update(d => ({ ...d, nutritionScore: $event }))"
+          />
         </label>
         <label class="field">
           <span>Portions</span>
-          <input type="number" min="1" [ngModel]="draft().portions" (ngModelChange)="draft.update(d => ({ ...d, portions: $event }))" placeholder="Ex. 120" />
+          <input
+            type="number"
+            min="1"
+            [ngModel]="draft().portions"
+            (ngModelChange)="draft.update(d => ({ ...d, portions: $event }))"
+            placeholder="Ex. 120"
+          />
         </label>
       </div>
 
@@ -91,8 +139,20 @@
         <div class="tag-list">
           @for (item of draft().menuCantine; track $index; let i = $index) {
             <div class="tag-row">
-              <input type="text" [ngModel]="item.value" (ngModelChange)="setMenuItem(i, $event)" placeholder="Riz sauce tomate" />
-              <button type="button" class="icon-btn" (click)="removeMenuItem(i)" [disabled]="draft().menuCantine.length === 1">✕</button>
+              <input
+                type="text"
+                [ngModel]="item.value"
+                (ngModelChange)="setMenuItem(i, $event)"
+                placeholder="Riz sauce tomate"
+              />
+              <button
+                type="button"
+                class="icon-btn"
+                (click)="removeMenuItem(i)"
+                [disabled]="draft().menuCantine.length === 1"
+              >
+                ✕
+              </button>
             </div>
           }
         </div>
@@ -101,19 +161,35 @@
       <div class="grid-2">
         <label class="field">
           <span>Plat principal</span>
-          <input type="text" [ngModel]="draft().platPrincipal" (ngModelChange)="draft.update(d => ({ ...d, platPrincipal: $event }))" />
+          <input
+            type="text"
+            [ngModel]="draft().platPrincipal"
+            (ngModelChange)="draft.update(d => ({ ...d, platPrincipal: $event }))"
+          />
         </label>
         <label class="field">
           <span>Accompagnement</span>
-          <input type="text" [ngModel]="draft().accompagnement" (ngModelChange)="draft.update(d => ({ ...d, accompagnement: $event }))" />
+          <input
+            type="text"
+            [ngModel]="draft().accompagnement"
+            (ngModelChange)="draft.update(d => ({ ...d, accompagnement: $event }))"
+          />
         </label>
         <label class="field">
           <span>Dessert</span>
-          <input type="text" [ngModel]="draft().dessert" (ngModelChange)="draft.update(d => ({ ...d, dessert: $event }))" />
+          <input
+            type="text"
+            [ngModel]="draft().dessert"
+            (ngModelChange)="draft.update(d => ({ ...d, dessert: $event }))"
+          />
         </label>
         <label class="field">
           <span>Boisson</span>
-          <input type="text" [ngModel]="draft().boisson" (ngModelChange)="draft.update(d => ({ ...d, boisson: $event }))" />
+          <input
+            type="text"
+            [ngModel]="draft().boisson"
+            (ngModelChange)="draft.update(d => ({ ...d, boisson: $event }))"
+          />
         </label>
       </div>
 
@@ -125,8 +201,20 @@
         <div class="tag-list">
           @for (item of draft().allergenes; track $index; let i = $index) {
             <div class="tag-row">
-              <input type="text" [ngModel]="item.value" (ngModelChange)="setAllergene(i, $event)" placeholder="Gluten, arachide..." />
-              <button type="button" class="icon-btn" (click)="removeAllergene(i)" [disabled]="draft().allergenes.length === 1">✕</button>
+              <input
+                type="text"
+                [ngModel]="item.value"
+                (ngModelChange)="setAllergene(i, $event)"
+                placeholder="Gluten, arachide..."
+              />
+              <button
+                type="button"
+                class="icon-btn"
+                (click)="removeAllergene(i)"
+                [disabled]="draft().allergenes.length === 1"
+              >
+                ✕
+              </button>
             </div>
           }
         </div>
@@ -134,12 +222,21 @@
 
       <label class="field">
         <span>Notes</span>
-        <textarea rows="3" [ngModel]="draft().notes" (ngModelChange)="draft.update(d => ({ ...d, notes: $event }))" placeholder="Observations, commandes fournisseurs, contraintes alimentaires..."></textarea>
+        <textarea
+          rows="3"
+          [ngModel]="draft().notes"
+          (ngModelChange)="draft.update(d => ({ ...d, notes: $event }))"
+          placeholder="Observations, commandes fournisseurs, contraintes alimentaires..."
+        ></textarea>
       </label>
 
       <div class="editor-actions">
-        <button type="button" class="btn-secondary" (click)="setTab('list')">Retour à la liste</button>
-        <button type="button" class="btn-primary" (click)="save()" [disabled]="saving()">{{ saving() ? 'Enregistrement…' : 'Enregistrer' }}</button>
+        <button type="button" class="btn-secondary" (click)="setTab('list')">
+          Retour à la liste
+        </button>
+        <button type="button" class="btn-primary" (click)="save()" [disabled]="saving()">
+          {{ saving() ? 'Enregistrement…' : 'Enregistrer' }}
+        </button>
       </div>
     </section>
   }
@@ -148,7 +245,12 @@
     <section class="toolbar">
       <label class="search-box">
         <span>Recherche</span>
-        <input type="search" [ngModel]="search()" (ngModelChange)="search.set($event)" placeholder="Titre, plat, boisson, note..." />
+        <input
+          type="search"
+          [ngModel]="search()"
+          (ngModelChange)="search.set($event)"
+          placeholder="Titre, plat, boisson, note..."
+        />
       </label>
       <label class="field field--inline">
         <span>Début</span>
@@ -185,7 +287,9 @@
                 <p class="menu-date">{{ formatIsoDate(menu.date) }}</p>
                 <h2>{{ menu.titre }}</h2>
               </div>
-              <span class="status-pill status-pill--{{ statusTone(menu.statut) }}">{{ statusLabel(menu.statut) }}</span>
+              <span class="status-pill status-pill--{{ statusTone(menu.statut) }}">{{
+                statusLabel(menu.statut)
+              }}</span>
             </header>
 
             <p class="menu-summary">{{ menuSummary(menu) }}</p>
@@ -200,12 +304,30 @@
             </div>
 
             <dl class="details-grid">
-              <div><dt>Plat principal</dt><dd>{{ menu.platPrincipal || '—' }}</dd></div>
-              <div><dt>Accompagnement</dt><dd>{{ menu.accompagnement || '—' }}</dd></div>
-              <div><dt>Dessert</dt><dd>{{ menu.dessert || '—' }}</dd></div>
-              <div><dt>Boisson</dt><dd>{{ menu.boisson || '—' }}</dd></div>
-              <div><dt>Score</dt><dd>{{ menu.nutritionScore }}/100</dd></div>
-              <div><dt>Portions</dt><dd>{{ menu.portions ?? '—' }}</dd></div>
+              <div>
+                <dt>Plat principal</dt>
+                <dd>{{ menu.platPrincipal || '—' }}</dd>
+              </div>
+              <div>
+                <dt>Accompagnement</dt>
+                <dd>{{ menu.accompagnement || '—' }}</dd>
+              </div>
+              <div>
+                <dt>Dessert</dt>
+                <dd>{{ menu.dessert || '—' }}</dd>
+              </div>
+              <div>
+                <dt>Boisson</dt>
+                <dd>{{ menu.boisson || '—' }}</dd>
+              </div>
+              <div>
+                <dt>Score</dt>
+                <dd>{{ menu.nutritionScore }}/100</dd>
+              </div>
+              <div>
+                <dt>Portions</dt>
+                <dd>{{ menu.portions ?? '—' }}</dd>
+              </div>
             </dl>
 
             @if (menu.allergenes.length > 0) {
@@ -226,10 +348,18 @@
             <div class="menu-actions">
               <button type="button" class="btn-mini" (click)="edit(menu)">Modifier</button>
               @if (menu.statut !== 'publie') {
-                <button type="button" class="btn-mini btn-mini--primary" (click)="setStatut(menu, 'publie')">Publier</button>
+                <button
+                  type="button"
+                  class="btn-mini btn-mini--primary"
+                  (click)="setStatut(menu, 'publie')"
+                >
+                  Publier
+                </button>
               }
               @if (menu.statut !== 'archive') {
-                <button type="button" class="btn-mini btn-mini--danger" (click)="remove(menu)">Archiver</button>
+                <button type="button" class="btn-mini btn-mini--danger" (click)="remove(menu)">
+                  Archiver
+                </button>
               }
             </div>
           </article>
@@ -242,9 +372,16 @@
     <section class="toolbar">
       <label class="field field--inline">
         <span>Rechercher</span>
-        <input type="search" [ngModel]="historySearch()" (ngModelChange)="historySearch.set($event)" placeholder="Création, modification, auteur..." />
+        <input
+          type="search"
+          [ngModel]="historySearch()"
+          (ngModelChange)="historySearch.set($event)"
+          placeholder="Création, modification, auteur..."
+        />
       </label>
-      <button type="button" class="btn-secondary" (click)="loadHistory()">Rafraîchir l'historique</button>
+      <button type="button" class="btn-secondary" (click)="loadHistory()">
+        Rafraîchir l'historique
+      </button>
     </section>
 
     @if (loadingHistory()) {

@@ -8,14 +8,20 @@ import { CommonModule } from '@angular/common';
   templateUrl: './pagination.component.html',
 })
 export class PaginationComponent {
-  @Input() total    = 0;
-  @Input() page     = 1;
+  @Input() total = 0;
+  @Input() page = 1;
   @Input() pageSize = 10;
   @Output() pageChange = new EventEmitter<number>();
 
-  get totalPages(): number { return Math.max(1, Math.ceil(this.total / this.pageSize)); }
-  get from(): number       { return Math.min(this.total, (this.page - 1) * this.pageSize + 1); }
-  get to(): number         { return Math.min(this.total, this.page * this.pageSize); }
+  get totalPages(): number {
+    return Math.max(1, Math.ceil(this.total / this.pageSize));
+  }
+  get from(): number {
+    return Math.min(this.total, (this.page - 1) * this.pageSize + 1);
+  }
+  get to(): number {
+    return Math.min(this.total, this.page * this.pageSize);
+  }
 
   get pageNumbers(): (number | '…')[] {
     const t = this.totalPages;
@@ -32,6 +38,10 @@ export class PaginationComponent {
   go(p: number | '…'): void {
     if (typeof p === 'number' && p !== this.page) this.pageChange.emit(p);
   }
-  prev(): void { if (this.page > 1) this.pageChange.emit(this.page - 1); }
-  next(): void { if (this.page < this.totalPages) this.pageChange.emit(this.page + 1); }
+  prev(): void {
+    if (this.page > 1) this.pageChange.emit(this.page - 1);
+  }
+  next(): void {
+    if (this.page < this.totalPages) this.pageChange.emit(this.page + 1);
+  }
 }

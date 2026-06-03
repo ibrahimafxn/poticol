@@ -1,9 +1,20 @@
 import { Component, inject, signal, computed, OnInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { finalize } from 'rxjs';
-import { EmploiDuTempsApiService, Creneau, CreateCreneauDto } from '../../core/services/emploi-du-temps-api.service';
-import { SectionsApiService, Section, NIVEAU_TO_CYCLE } from '../../core/services/sections-api.service';
-import { UtilisateursApiService, UtilisateurStaff } from '../../core/services/utilisateurs-api.service';
+import {
+  EmploiDuTempsApiService,
+  Creneau,
+  CreateCreneauDto,
+} from '../../core/services/emploi-du-temps-api.service';
+import {
+  SectionsApiService,
+  Section,
+  NIVEAU_TO_CYCLE,
+} from '../../core/services/sections-api.service';
+import {
+  UtilisateursApiService,
+  UtilisateurStaff,
+} from '../../core/services/utilisateurs-api.service';
 import { AuthService } from '../../core/auth/auth.service';
 import { ConfirmService } from '../../core/services/confirm.service';
 import { TranslationService } from '../../core/services/translation.service';
@@ -11,30 +22,30 @@ import { TranslationService } from '../../core/services/translation.service';
 const JOURS_KEYS = ['lundi', 'mardi', 'mercredi', 'jeudi', 'vendredi'];
 
 const MATIERES_COULEURS: Record<string, string> = {
-  'Langage':             '#1565c0',
-  'Français':            '#2563eb',
-  'Dictée classique':     '#9333ea',
-  'Animation lecture':   '#0f766e',
-  'TICE':                '#0ea5e9',
-  'Technologie':         '#2563eb',
-  'Mathématiques':       '#2e7d32',
-  'Sciences':            '#16a34a',
+  Langage: '#1565c0',
+  Français: '#2563eb',
+  'Dictée classique': '#9333ea',
+  'Animation lecture': '#0f766e',
+  TICE: '#0ea5e9',
+  Technologie: '#2563eb',
+  Mathématiques: '#2e7d32',
+  Sciences: '#16a34a',
   'Sciences et Technologie': '#0f766e',
   'Histoire-Géographie': '#f59e0b',
   'Éducation aux Droits de l’Homme et à la Citoyenneté': '#db2777',
-  'Arts plastiques':     '#ad1457',
-  'Éducation physique':  '#e65100',
+  'Arts plastiques': '#ad1457',
+  'Éducation physique': '#e65100',
   'Découverte du monde': '#00838f',
-  'Musique':             '#6a1b9a',
-  'Vie de classe':       '#546e7a',
-  'Autre':               '#757575',
+  Musique: '#6a1b9a',
+  'Vie de classe': '#546e7a',
+  Autre: '#757575',
 };
 
 // Créneaux de 30 min de 7h30 à 17h30
 const SLOTS: string[] = [];
 for (let h = 7; h < 18; h++) {
-  SLOTS.push(`${String(h).padStart(2,'0')}:00`);
-  SLOTS.push(`${String(h).padStart(2,'0')}:30`);
+  SLOTS.push(`${String(h).padStart(2, '0')}:00`);
+  SLOTS.push(`${String(h).padStart(2, '0')}:30`);
 }
 SLOTS.push('18:00');
 
@@ -66,9 +77,9 @@ function parseIso(iso: string): Date {
 }
 
 interface JourSemaine {
-  key: string;       // clé i18n du jour
-  iso: string;       // date 'YYYY-MM-DD'
-  dayNum: number;    // quantième
+  key: string; // clé i18n du jour
+  iso: string; // date 'YYYY-MM-DD'
+  dayNum: number; // quantième
   monthShort: string;
   isToday: boolean;
 }
@@ -81,29 +92,32 @@ interface JourSemaine {
   styleUrl: './emploi-du-temps.component.scss',
 })
 export class EmploiDuTempsComponent implements OnInit {
-  private edtApi    = inject(EmploiDuTempsApiService);
+  private edtApi = inject(EmploiDuTempsApiService);
   private sectionsApi = inject(SectionsApiService);
-  private usersApi  = inject(UtilisateursApiService);
-  readonly auth     = inject(AuthService);
+  private usersApi = inject(UtilisateursApiService);
+  readonly auth = inject(AuthService);
   private confirmSvc = inject(ConfirmService);
-  readonly ts       = inject(TranslationService);
+  readonly ts = inject(TranslationService);
 
-  readonly ecoleId   = this.auth.currentUser()?.ecoleId ?? '';
-  readonly isEditor  = computed(() =>
-    this.auth.hasRole('DIRECTEUR') || this.auth.hasRole('ADMIN') || this.auth.hasRole('ENSEIGNANT')
+  readonly ecoleId = this.auth.currentUser()?.ecoleId ?? '';
+  readonly isEditor = computed(
+    () =>
+      this.auth.hasRole('DIRECTEUR') ||
+      this.auth.hasRole('ADMIN') ||
+      this.auth.hasRole('ENSEIGNANT'),
   );
 
   readonly JOURS_KEYS = JOURS_KEYS;
-  readonly SLOTS   = SLOTS;
+  readonly SLOTS = SLOTS;
   readonly MATIERES = Object.keys(MATIERES_COULEURS);
 
-  sections       = signal<Section[]>([]);
+  sections = signal<Section[]>([]);
   selectedSection = signal<Section | null>(null);
-  creneaux       = signal<Creneau[]>([]);
-  enseignants    = signal<UtilisateurStaff[]>([]);
-  loading        = signal(false);
-  saving         = signal(false);
-  error          = signal<string | null>(null);
+  creneaux = signal<Creneau[]>([]);
+  enseignants = signal<UtilisateurStaff[]>([]);
+  loading = signal(false);
+  saving = signal(false);
+  error = signal<string | null>(null);
 
   // Semaine affichée — lundi ISO 'YYYY-MM-DD'.
   currentMonday = signal<string>(mondayOf(new Date()));
@@ -112,15 +126,15 @@ export class EmploiDuTempsComponent implements OnInit {
   // courant si on est en semaine, sinon lundi.
   mobileDayIndex = signal<number>(this.initialMobileDay());
 
-  showForm   = signal(false);
-  editingId  = signal<string | null>(null);
-  formJour   = signal(0);
-  formDebut  = signal('08:00');
-  formFin    = signal('09:00');
+  showForm = signal(false);
+  editingId = signal<string | null>(null);
+  formJour = signal(0);
+  formDebut = signal('08:00');
+  formFin = signal('09:00');
   formMatiere = signal('Langage');
   formEnseignantId = signal('');
-  formSalle  = signal('');
-  formDesc   = signal('');
+  formSalle = signal('');
+  formDesc = signal('');
   formCouleur = signal('#1565c0');
   // false = créneau récurrent (modèle) ; true = séance propre à la semaine affichée.
   formExceptionnel = signal(false);
@@ -149,7 +163,11 @@ export class EmploiDuTempsComponent implements OnInit {
     const friday = new Date(monday);
     friday.setDate(friday.getDate() + 4);
     const debut = monday.toLocaleDateString(undefined, { day: 'numeric', month: 'long' });
-    const fin   = friday.toLocaleDateString(undefined, { day: 'numeric', month: 'long', year: 'numeric' });
+    const fin = friday.toLocaleDateString(undefined, {
+      day: 'numeric',
+      month: 'long',
+      year: 'numeric',
+    });
     return `${debut} – ${fin}`;
   });
 
@@ -166,7 +184,7 @@ export class EmploiDuTempsComponent implements OnInit {
   /** Créneaux d'un jour, triés par heure de début (pour la vue mobile). */
   creneauxOfDay(jour: number): Creneau[] {
     return this.creneaux()
-      .filter(c => c.jour === jour)
+      .filter((c) => c.jour === jour)
       .sort((a, b) => timeToMinutes(a.heureDebut) - timeToMinutes(b.heureDebut));
   }
 
@@ -208,7 +226,7 @@ export class EmploiDuTempsComponent implements OnInit {
     for (let j = 0; j < 5; j++) grid[j] = {};
     for (const c of this.creneaux()) {
       const startMin = timeToMinutes(c.heureDebut);
-      const endMin   = timeToMinutes(c.heureFin);
+      const endMin = timeToMinutes(c.heureFin);
       for (const slot of SLOTS) {
         const slotMin = timeToMinutes(slot);
         if (slotMin >= startMin && slotMin < endMin) {
@@ -221,12 +239,11 @@ export class EmploiDuTempsComponent implements OnInit {
   });
 
   isFirstSlot(jour: number, slot: string, creneau: Creneau): boolean {
-    return slot === creneau.heureDebut ||
+    return (
+      slot === creneau.heureDebut ||
       !SLOTS.includes(creneau.heureDebut) ||
-      timeToMinutes(slot) === Math.max(
-        timeToMinutes(SLOTS[0]),
-        timeToMinutes(creneau.heureDebut)
-      );
+      timeToMinutes(slot) === Math.max(timeToMinutes(SLOTS[0]), timeToMinutes(creneau.heureDebut))
+    );
   }
 
   /**
@@ -248,7 +265,7 @@ export class EmploiDuTempsComponent implements OnInit {
   blockOffsetPx(c: Creneau): number {
     const SLOT_HEIGHT_PX = 60;
     const startMin = timeToMinutes(c.heureDebut);
-    const slotMin  = Math.floor(startMin / 30) * 30;
+    const slotMin = Math.floor(startMin / 30) * 30;
     return ((startMin - slotMin) / 30) * SLOT_HEIGHT_PX;
   }
 
@@ -262,13 +279,33 @@ export class EmploiDuTempsComponent implements OnInit {
 
   private getCategorieMatiere(matiere: string): 'langues' | 'mathsSciences' | 'autres' | 'inconnu' {
     const normalized = this.normalizeMatiere(matiere);
-    if (normalized.includes('dictee') || normalized.includes('dict') || normalized.includes('lecture') || normalized.includes('francais') || normalized.includes('langage') || normalized.includes('anglais')) {
+    if (
+      normalized.includes('dictee') ||
+      normalized.includes('dict') ||
+      normalized.includes('lecture') ||
+      normalized.includes('francais') ||
+      normalized.includes('langage') ||
+      normalized.includes('anglais')
+    ) {
       return 'langues';
     }
-    if (normalized.includes('math') || normalized.includes('science') || normalized.includes('technologie') || normalized.includes('tice')) {
+    if (
+      normalized.includes('math') ||
+      normalized.includes('science') ||
+      normalized.includes('technologie') ||
+      normalized.includes('tice')
+    ) {
       return 'mathsSciences';
     }
-    if (normalized.includes('histoire') || normalized.includes('geographie') || normalized.includes('edhc') || normalized.includes('eps') || normalized.includes('arts') || normalized.includes('decouverte') || normalized.includes('vie de classe')) {
+    if (
+      normalized.includes('histoire') ||
+      normalized.includes('geographie') ||
+      normalized.includes('edhc') ||
+      normalized.includes('eps') ||
+      normalized.includes('arts') ||
+      normalized.includes('decouverte') ||
+      normalized.includes('vie de classe')
+    ) {
       return 'autres';
     }
     return 'inconnu';
@@ -304,28 +341,35 @@ export class EmploiDuTempsComponent implements OnInit {
       if (this.isLectureMatiere(c.matiere)) lectureSessions += 1;
     }
 
-    const targets = { langues: 0.45, mathsSciences: 0.35, autres: 0.20 };
+    const targets = { langues: 0.45, mathsSciences: 0.35, autres: 0.2 };
     const categories = {
       langues: {
         label: 'Langues',
         minutes: totals.langues,
         ratio: totalMinutes ? totals.langues / totalMinutes : 0,
         target: targets.langues,
-        compliant: totalMinutes > 0 ? Math.abs((totals.langues / totalMinutes) - targets.langues) <= 0.12 : true,
+        compliant:
+          totalMinutes > 0
+            ? Math.abs(totals.langues / totalMinutes - targets.langues) <= 0.12
+            : true,
       },
       mathsSciences: {
         label: 'Maths + Sciences',
         minutes: totals.mathsSciences,
         ratio: totalMinutes ? totals.mathsSciences / totalMinutes : 0,
         target: targets.mathsSciences,
-        compliant: totalMinutes > 0 ? Math.abs((totals.mathsSciences / totalMinutes) - targets.mathsSciences) <= 0.12 : true,
+        compliant:
+          totalMinutes > 0
+            ? Math.abs(totals.mathsSciences / totalMinutes - targets.mathsSciences) <= 0.12
+            : true,
       },
       autres: {
         label: 'Univers social / Autres',
         minutes: totals.autres,
         ratio: totalMinutes ? totals.autres / totalMinutes : 0,
         target: targets.autres,
-        compliant: totalMinutes > 0 ? Math.abs((totals.autres / totalMinutes) - targets.autres) <= 0.12 : true,
+        compliant:
+          totalMinutes > 0 ? Math.abs(totals.autres / totalMinutes - targets.autres) <= 0.12 : true,
       },
     } as const;
 
@@ -349,7 +393,10 @@ export class EmploiDuTempsComponent implements OnInit {
       dicteeRequired: !!section && ['CP1', 'CP2'].includes(section.niveau),
       dicteePresent: dicteeSessions > 0,
       lecturePresent: lectureSessions > 0,
-      allDomainsCompliant: categories.langues.compliant && categories.mathsSciences.compliant && categories.autres.compliant,
+      allDomainsCompliant:
+        categories.langues.compliant &&
+        categories.mathsSciences.compliant &&
+        categories.autres.compliant,
       warnings,
     };
   });
@@ -386,16 +433,20 @@ export class EmploiDuTempsComponent implements OnInit {
   cycleLabel(section: Section | null): string {
     if (!section) return '';
     const cycle = NIVEAU_TO_CYCLE[section.niveau];
-    if (cycle === 'lycee')    return 'Lycée';
-    if (cycle === 'college')  return 'Collège';
+    if (cycle === 'lycee') return 'Lycée';
+    if (cycle === 'college') return 'Collège';
     if (cycle === 'primaire') return 'Primaire';
     return 'Maternelle';
   }
 
   // ── Navigation par semaine ────────────────────────────────────────────────
 
-  prevWeek(): void { this.shiftWeek(-7); }
-  nextWeek(): void { this.shiftWeek(7); }
+  prevWeek(): void {
+    this.shiftWeek(-7);
+  }
+  nextWeek(): void {
+    this.shiftWeek(7);
+  }
 
   goToday(): void {
     const today = mondayOf(new Date());
@@ -432,7 +483,8 @@ export class EmploiDuTempsComponent implements OnInit {
 
   loadCreneaux(sectionId: string): void {
     this.loading.set(true);
-    this.edtApi.getBySection(this.ecoleId, sectionId, this.currentMonday())
+    this.edtApi
+      .getBySection(this.ecoleId, sectionId, this.currentMonday())
       .pipe(finalize(() => this.loading.set(false)))
       .subscribe({
         next: (data) => this.creneaux.set(data),
@@ -478,31 +530,29 @@ export class EmploiDuTempsComponent implements OnInit {
     if (!section || !this.formDebut() || !this.formFin() || !this.formMatiere()) return;
 
     const dto: CreateCreneauDto = {
-      ecoleId:    this.ecoleId,
-      sectionId:  section._id,
-      jour:       this.formJour(),
+      ecoleId: this.ecoleId,
+      sectionId: section._id,
+      jour: this.formJour(),
       heureDebut: this.formDebut(),
-      heureFin:   this.formFin(),
-      matiere:    this.formMatiere(),
+      heureFin: this.formFin(),
+      matiere: this.formMatiere(),
       enseignantId: this.formEnseignantId() || null,
-      salle:      this.formSalle() || null,
+      salle: this.formSalle() || null,
       // Séance exceptionnelle → rattachée à la semaine affichée ; sinon modèle récurrent.
-      semaine:    this.formExceptionnel() ? this.currentMonday() : null,
+      semaine: this.formExceptionnel() ? this.currentMonday() : null,
       description: this.formDesc() || undefined,
-      couleur:    this.formCouleur(),
+      couleur: this.formCouleur(),
     };
 
     this.saving.set(true);
     const editId = this.editingId();
 
-    const obs = editId
-      ? this.edtApi.update(editId, dto)
-      : this.edtApi.create(dto);
+    const obs = editId ? this.edtApi.update(editId, dto) : this.edtApi.create(dto);
 
     obs.pipe(finalize(() => this.saving.set(false))).subscribe({
       next: (saved) => {
         if (editId) {
-          this.creneaux.update((list) => list.map((c) => c._id === editId ? saved : c));
+          this.creneaux.update((list) => list.map((c) => (c._id === editId ? saved : c)));
         } else {
           this.creneaux.update((list) => [...list, saved]);
         }
@@ -517,18 +567,18 @@ export class EmploiDuTempsComponent implements OnInit {
   toggleAnnulation(c: Creneau): void {
     const wk = this.currentMonday();
     const current = c.semainesAnnulees ?? [];
-    const next = current.includes(wk)
-      ? current.filter((w) => w !== wk)
-      : [...current, wk];
-    this.edtApi.update(c._id, {
-      semainesAnnulees: next,
-      ecoleId: c.ecoleId,
-      sectionId: c.sectionId,
-    }).subscribe({
-      next: (saved) => this.creneaux.update((list) =>
-        list.map((x) => x._id === c._id ? saved : x)),
-      error: () => this.error.set(this.ts.t('emploiDuTemps.erreurSauvegarde')),
-    });
+    const next = current.includes(wk) ? current.filter((w) => w !== wk) : [...current, wk];
+    this.edtApi
+      .update(c._id, {
+        semainesAnnulees: next,
+        ecoleId: c.ecoleId,
+        sectionId: c.sectionId,
+      })
+      .subscribe({
+        next: (saved) =>
+          this.creneaux.update((list) => list.map((x) => (x._id === c._id ? saved : x))),
+        error: () => this.error.set(this.ts.t('emploiDuTemps.erreurSauvegarde')),
+      });
   }
 
   async deleteCreneau(c: Creneau): Promise<void> {

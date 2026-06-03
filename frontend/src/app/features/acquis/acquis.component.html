@@ -1,14 +1,18 @@
 <div class="acquis">
-
-  @if (error()) { <p class="error">{{ error() }}</p> }
-  @if (success()) { <p class="success">{{ success() }}</p> }
-  @if (loading()) { <p class="loading">{{ ts.t('common.loading') }}</p> }
+  @if (error()) {
+    <p class="error">{{ error() }}</p>
+  }
+  @if (success()) {
+    <p class="success">{{ success() }}</p>
+  }
+  @if (loading()) {
+    <p class="loading">{{ ts.t('common.loading') }}</p>
+  }
 
   <!-- ═══════════════════════════════════════════
        VUE PARENT : cards KPI par enfant
   ═══════════════════════════════════════════ -->
   @if (isParent()) {
-
     <div class="acquis-parent-header">
       <h1>{{ ts.t('acquis.suiviEnfants') }}</h1>
       <p class="acquis-parent-subtitle">{{ ts.t('acquis.sousTitre') }}</p>
@@ -16,11 +20,9 @@
 
     <div class="child-cards-grid">
       @for (card of childCards(); track card.eleve._id; let i = $index) {
-
         @let stats = computeStats(card.acquisList, card.competences);
 
         <div class="child-card" [class.child-card--expanded]="card.expanded">
-
           <!-- En-tête de la card -->
           <div class="child-card-header" (click)="toggleCard(i)">
             <div class="child-avatar" [style.background]="avatarColor(card.eleve)">
@@ -30,7 +32,9 @@
               <div class="child-name">{{ card.eleve.prenom }} {{ card.eleve.nom }}</div>
               <div class="child-meta">
                 @if (card.section) {
-                  <span class="child-section-badge">{{ card.section.nom }} · {{ card.section.niveau }}</span>
+                  <span class="child-section-badge"
+                    >{{ card.section.nom }} · {{ card.section.niveau }}</span
+                  >
                 }
                 <span class="child-age">{{ age(card.eleve.dateNaissance) }}</span>
               </div>
@@ -40,14 +44,20 @@
 
           @if (isSecondarySection(card.section)) {
             <div class="secondary-followup-card secondary-followup-card--compact">
-              <span class="secondary-followup-eyebrow">{{ cycleLabel(card.section) }} · suivi par notes</span>
+              <span class="secondary-followup-eyebrow"
+                >{{ cycleLabel(card.section) }} · suivi par notes</span
+              >
               <h2>Suivi scolaire par évaluations et bulletins</h2>
               <p>
-                Pour cette classe, les acquis ne sont pas l'indicateur principal. Consultez plutôt les notes,
-                moyennes, bulletins et messages de l'équipe éducative.
+                Pour cette classe, les acquis ne sont pas l'indicateur principal. Consultez plutôt
+                les notes, moyennes, bulletins et messages de l'équipe éducative.
               </p>
               <div class="secondary-followup-actions">
-                <a routerLink="/bulletins" class="secondary-followup-link secondary-followup-link--primary">Voir les bulletins</a>
+                <a
+                  routerLink="/bulletins"
+                  class="secondary-followup-link secondary-followup-link--primary"
+                  >Voir les bulletins</a
+                >
                 <a routerLink="/emploi-du-temps" class="secondary-followup-link">Emploi du temps</a>
                 <a routerLink="/messages" class="secondary-followup-link">Messages</a>
               </div>
@@ -78,7 +88,9 @@
               <div class="child-progress-wrap">
                 <div class="child-progress-label">
                   {{ ts.t('acquis.progressionLabel') }} <strong>{{ stats.pct }} %</strong>
-                  <span style="color:var(--color-text-light);font-size:0.8rem"> ({{ stats.acquis }}/{{ stats.total }})</span>
+                  <span style="color: var(--color-text-light); font-size: 0.8rem">
+                    ({{ stats.acquis }}/{{ stats.total }})</span
+                  >
                 </div>
                 <div class="child-progress-bar">
                   <div class="child-progress-fill" [style.width.%]="stats.pct"></div>
@@ -89,9 +101,17 @@
             <!-- Export PDF (vue parent) -->
             @if (card.expanded) {
               <div class="child-card-export">
-                <button class="btn-secondary btn-sm" (click)="exportAcquisPdfParent(card.eleve._id, card.eleve.prenom, card.eleve.nom)"
-                        [disabled]="exportingPdfId() === card.eleve._id">
-                  📄 {{ exportingPdfId() === card.eleve._id ? ts.t('common.loading') : ts.t('acquis.exportPdf') }}
+                <button
+                  class="btn-secondary btn-sm"
+                  (click)="exportAcquisPdfParent(card.eleve._id, card.eleve.prenom, card.eleve.nom)"
+                  [disabled]="exportingPdfId() === card.eleve._id"
+                >
+                  📄
+                  {{
+                    exportingPdfId() === card.eleve._id
+                      ? ts.t('common.loading')
+                      : ts.t('acquis.exportPdf')
+                  }}
                 </button>
               </div>
             }
@@ -101,13 +121,20 @@
           @if (card.expanded && !isSecondarySection(card.section)) {
             <div class="child-acquis-list">
               @for (acquis of card.acquisList; track acquis._id) {
-                @let cardPhotos = competencePhotos(card.allCompetences, acquis.competence, card.photoMap);
-                <div class="acquis-item"
+                @let cardPhotos =
+                  competencePhotos(card.allCompetences, acquis.competence, card.photoMap);
+                <div
+                  class="acquis-item"
                   [class.acquis-item--acquis]="acquis.niveau === 'acquis'"
-                  [class.acquis-item--with-photo]="cardPhotos.length > 0">
+                  [class.acquis-item--with-photo]="cardPhotos.length > 0"
+                >
                   @if (cardPhotos.length > 0) {
-                    <img [src]="cardPhotos[0]" class="acquis-comp-thumb" [alt]="acquis.competence"
-                         (click)="lightboxUrl.set(cardPhotos[0])" />
+                    <img
+                      [src]="cardPhotos[0]"
+                      class="acquis-comp-thumb"
+                      [alt]="acquis.competence"
+                      (click)="lightboxUrl.set(cardPhotos[0])"
+                    />
                   }
                   <div class="acquis-item-main">
                     <span class="acquis-competence">{{ acquis.competence }}</span>
@@ -124,21 +151,18 @@
               }
             </div>
           }
-
         </div>
       } @empty {
         @if (!loading()) {
           <p class="empty">{{ ts.t('acquis.aucunEnfant') }}</p>
-          <p class="empty" style="margin-top:.4rem;font-size:.85rem;opacity:.8">
+          <p class="empty" style="margin-top: 0.4rem; font-size: 0.85rem; opacity: 0.8">
             {{ ts.t('acquis.uniquementMaternelle') }}
           </p>
         }
       }
     </div>
-
   } @else {
-
-  <!-- ═══════════════════════════════════════════
+    <!-- ═══════════════════════════════════════════
        VUE STAFF : dropdown + liste
   ═══════════════════════════════════════════ -->
 
@@ -147,474 +171,628 @@
     </div>
 
     <!-- Onglets -->
-    <div class="tabs" style="margin-bottom:1.25rem">
-      <button class="tab-btn" [class.active]="activeTab() === 'eleve'" (click)="activeTab.set('eleve')">{{ ts.t('acquis.parEleve') }}</button>
-      <button class="tab-btn" [class.active]="activeTab() === 'synthese'" (click)="activeTab.set('synthese')">{{ ts.t('acquis.synthese') }}</button>
+    <div class="tabs" style="margin-bottom: 1.25rem">
+      <button
+        class="tab-btn"
+        [class.active]="activeTab() === 'eleve'"
+        (click)="activeTab.set('eleve')"
+      >
+        {{ ts.t('acquis.parEleve') }}
+      </button>
+      <button
+        class="tab-btn"
+        [class.active]="activeTab() === 'synthese'"
+        (click)="activeTab.set('synthese')"
+      >
+        {{ ts.t('acquis.synthese') }}
+      </button>
     </div>
 
     <!-- ── Onglet par élève ── -->
     @if (activeTab() === 'eleve') {
-    @if (isEnseignantOnly() && visibleAcquisEleves().length === 0) {
-      <p class="empty" style="margin-top:2rem">{{ ts.t('acquis.pasDeSection') }}</p>
-    } @else if (visibleAcquisEleves().length === 0) {
-      <p class="empty" style="margin-top:2rem">{{ ts.t('acquis.uniquementMaternelle') }}</p>
-    } @else {
-    <div class="form-group">
-      <label>{{ ts.t('acquis.selectionnerEleve') }}</label>
-      <select [value]="selectedEleveId()" (change)="selectEleve($any($event.target).value)">
-        <option value="">{{ ts.t('acquis.choisirEleve') }}</option>
-        @for (eleve of visibleAcquisEleves(); track eleve._id) {
-          <option [value]="eleve._id">{{ eleve.prenom }} {{ eleve.nom }} — {{ sectionLabel(eleve) }}</option>
-        }
-      </select>
-    </div>
-
-    @if (selectedEleveId()) {
-
-      @if (isSelectedSecondary()) {
-        <div class="secondary-followup-card secondary-followup-card--staff">
-          <span class="secondary-followup-eyebrow">
-            {{ cycleLabel(selectedSection()) }}
-            @if (selectedSection(); as section) {
-              · {{ section.nom }} · {{ section.niveau }}@if (section.serie) { {{ ' ' + section.serie }} }
-            }
-          </span>
-          <h2>Pour le collège et le lycée, le suivi principal passe par les évaluations.</h2>
-          <p>
-            Les acquis restent utiles pour des compétences transversales ou un plan de remédiation, mais ils ne doivent
-            pas remplacer les notes, moyennes, bulletins trimestriels et appréciations par matière.
-          </p>
-          <div class="secondary-followup-steps">
-            <div>
-              <strong>1. Saisir les notes</strong>
-              <span>Ajoutez devoirs, compositions et coefficients par matière.</span>
-            </div>
-            <div>
-              <strong>2. Contrôler le bulletin</strong>
-              <span>Vérifiez moyennes, rangs, appréciations et décision du conseil.</span>
-            </div>
-            <div>
-              <strong>3. Garder les acquis en option</strong>
-              <span>Utilisez-les seulement pour l'autonomie, la méthode, l'oral ou la remédiation.</span>
-            </div>
-          </div>
-          <div class="secondary-followup-actions">
-            <a routerLink="/evaluations" class="secondary-followup-link secondary-followup-link--primary">Ouvrir les évaluations</a>
-            <a routerLink="/bulletin-trimestre" class="secondary-followup-link">Bulletin trimestriel</a>
-            <a routerLink="/emploi-du-temps" class="secondary-followup-link">Emploi du temps</a>
-          </div>
-        </div>
+      @if (isEnseignantOnly() && visibleAcquisEleves().length === 0) {
+        <p class="empty" style="margin-top: 2rem">{{ ts.t('acquis.pasDeSection') }}</p>
+      } @else if (visibleAcquisEleves().length === 0) {
+        <p class="empty" style="margin-top: 2rem">{{ ts.t('acquis.uniquementMaternelle') }}</p>
       } @else {
-
-      @if (statsSection(); as s) {
-        <div class="acquis-stats-section">
-          <div class="acquis-stat-item acquis-stat--acquis">
-            <span class="acquis-stat-val">{{ s.acquis }}</span>
-            <span class="acquis-stat-lbl">{{ ts.t('acquis.acquis') }}</span>
-          </div>
-          <div class="acquis-stat-item acquis-stat--encours">
-            <span class="acquis-stat-val">{{ s.enCours }}</span>
-            <span class="acquis-stat-lbl">{{ ts.t('acquis.enCours') }}</span>
-          </div>
-          <div class="acquis-stat-item acquis-stat--non">
-            <span class="acquis-stat-val">{{ s.nonEvalue }}</span>
-            <span class="acquis-stat-lbl">{{ ts.t('acquis.nonEvalue') }}</span>
-          </div>
-          <div class="acquis-stat-item acquis-stat--vide">
-            <span class="acquis-stat-val">{{ s.nonSaisi }}</span>
-            <span class="acquis-stat-lbl">{{ ts.t('acquis.nonSaisi') }}</span>
-          </div>
-          <div class="acquis-stat-progress">
-            <div class="acquis-stat-progress-label">{{ s.acquis }} / {{ s.total }} {{ ts.t('acquis.competencesMaitrisees') }} ({{ s.pct }} %)</div>
-            <div class="acquis-progress-bar">
-              <div class="acquis-progress-fill" [style.width.%]="s.pct"></div>
-            </div>
-          </div>
-        </div>
-      }
-
-      <div class="acquis-list-toolbar">
-        <button class="btn-secondary btn-sm" (click)="exportAcquisPdf()" [disabled]="exportingPdf()">
-          📄 {{ exportingPdf() ? ts.t('common.loading') : ts.t('acquis.exportPdf') }}
-        </button>
-      </div>
-
-      <div class="acquis-list">
-        <h2>{{ ts.t('acquis.acquisDeLEleve') }}</h2>
-        @if (loading()) { <p class="loading">{{ ts.t('common.loading') }}</p> }
-
-        <!-- Recherche + filtre niveau -->
-        @if (acquisList().length > 0) {
-          <div class="search-row">
-            <div class="search-bar">
-              <input type="text" [value]="searchAcquis()" (input)="onSearchAcquis($any($event.target).value)"
-                [placeholder]="ts.t('acquis.rechercherCompetence')" />
-            </div>
-            <div class="filter-tabs">
-              <button class="tab-btn" [class.active]="filterNiveauAcquis() === ''" (click)="onNiveauFilter('')">{{ ts.t('acquis.tous') }}</button>
-              @for (n of niveauOptions; track n) {
-                <button class="tab-btn" [class.active]="filterNiveauAcquis() === n" (click)="onNiveauFilter(n)">{{ niveauLabels[n] }}</button>
-              }
-            </div>
-            <span class="result-count">{{ acquisFiltered().length }} {{ ts.t('acquis.competences') }}</span>
-          </div>
-        }
-
-        @for (acquis of acquisPaged(); track acquis._id) {
-          @let compPhotos = competencePhotos(allCompetencesStaff(), acquis.competence, photoUrls());
-          <div class="acquis-item"
-            [class.acquis-item--acquis]="acquis.niveau === 'acquis'"
-            [class.acquis-item--with-photo]="compPhotos.length > 0">
-            @if (compPhotos.length > 0) {
-              <img [src]="compPhotos[0]" class="acquis-comp-thumb" [alt]="acquis.competence"
-                   (click)="lightboxUrl.set(compPhotos[0])" />
+        <div class="form-group">
+          <label>{{ ts.t('acquis.selectionnerEleve') }}</label>
+          <select [value]="selectedEleveId()" (change)="selectEleve($any($event.target).value)">
+            <option value="">{{ ts.t('acquis.choisirEleve') }}</option>
+            @for (eleve of visibleAcquisEleves(); track eleve._id) {
+              <option [value]="eleve._id">
+                {{ eleve.prenom }} {{ eleve.nom }} — {{ sectionLabel(eleve) }}
+              </option>
             }
-            <div class="acquis-item-main">
-              <span class="acquis-competence">{{ acquis.competence }}</span>
-              @if (editingId() === acquis._id) {
-                <div class="niveau-choices">
-                  @for (n of niveauOptions; track n) {
-                    <button class="btn-niveau-choice" [class.active]="n === acquis.niveau"
-                      [disabled]="loading()" (click)="saveNiveau(acquis, n)">
-                      {{ niveauLabels[n] }}
-                    </button>
+          </select>
+        </div>
+
+        @if (selectedEleveId()) {
+          @if (isSelectedSecondary()) {
+            <div class="secondary-followup-card secondary-followup-card--staff">
+              <span class="secondary-followup-eyebrow">
+                {{ cycleLabel(selectedSection()) }}
+                @if (selectedSection(); as section) {
+                  · {{ section.nom }} · {{ section.niveau }}
+                  @if (section.serie) {
+                    {{ ' ' + section.serie }}
                   }
+                }
+              </span>
+              <h2>Pour le collège et le lycée, le suivi principal passe par les évaluations.</h2>
+              <p>
+                Les acquis restent utiles pour des compétences transversales ou un plan de
+                remédiation, mais ils ne doivent pas remplacer les notes, moyennes, bulletins
+                trimestriels et appréciations par matière.
+              </p>
+              <div class="secondary-followup-steps">
+                <div>
+                  <strong>1. Saisir les notes</strong>
+                  <span>Ajoutez devoirs, compositions et coefficients par matière.</span>
                 </div>
-              } @else {
-                <div class="acquis-meta-row">
-                  <span class="acquis-niveau niveau-{{ acquis.niveau }}">{{ niveauLabels[acquis.niveau] }}</span>
-                  <span class="acquis-periode">{{ acquis.periode }}</span>
+                <div>
+                  <strong>2. Contrôler le bulletin</strong>
+                  <span>Vérifiez moyennes, rangs, appréciations et décision du conseil.</span>
                 </div>
-              }
+                <div>
+                  <strong>3. Garder les acquis en option</strong>
+                  <span
+                    >Utilisez-les seulement pour l'autonomie, la méthode, l'oral ou la
+                    remédiation.</span
+                  >
+                </div>
+              </div>
+              <div class="secondary-followup-actions">
+                <a
+                  routerLink="/evaluations"
+                  class="secondary-followup-link secondary-followup-link--primary"
+                  >Ouvrir les évaluations</a
+                >
+                <a routerLink="/bulletin-trimestre" class="secondary-followup-link"
+                  >Bulletin trimestriel</a
+                >
+                <a routerLink="/emploi-du-temps" class="secondary-followup-link">Emploi du temps</a>
+              </div>
             </div>
-            @if (editingId() === acquis._id) {
-              <button class="btn-secondary btn-sm acquis-cancel-btn" (click)="editingId.set(null)">✕</button>
-            } @else {
-              <div class="acquis-actions">
-                <button class="btn-edit-acquis" (click)="startEditNiveau(acquis)" [title]="ts.t('common.edit')">✏️</button>
-                <button class="btn-delete-acquis" (click)="deleteAcquis(acquis)" [title]="ts.t('common.supprimer')">🗑️</button>
+          } @else {
+            @if (statsSection(); as s) {
+              <div class="acquis-stats-section">
+                <div class="acquis-stat-item acquis-stat--acquis">
+                  <span class="acquis-stat-val">{{ s.acquis }}</span>
+                  <span class="acquis-stat-lbl">{{ ts.t('acquis.acquis') }}</span>
+                </div>
+                <div class="acquis-stat-item acquis-stat--encours">
+                  <span class="acquis-stat-val">{{ s.enCours }}</span>
+                  <span class="acquis-stat-lbl">{{ ts.t('acquis.enCours') }}</span>
+                </div>
+                <div class="acquis-stat-item acquis-stat--non">
+                  <span class="acquis-stat-val">{{ s.nonEvalue }}</span>
+                  <span class="acquis-stat-lbl">{{ ts.t('acquis.nonEvalue') }}</span>
+                </div>
+                <div class="acquis-stat-item acquis-stat--vide">
+                  <span class="acquis-stat-val">{{ s.nonSaisi }}</span>
+                  <span class="acquis-stat-lbl">{{ ts.t('acquis.nonSaisi') }}</span>
+                </div>
+                <div class="acquis-stat-progress">
+                  <div class="acquis-stat-progress-label">
+                    {{ s.acquis }} / {{ s.total }} {{ ts.t('acquis.competencesMaitrisees') }} ({{
+                      s.pct
+                    }}
+                    %)
+                  </div>
+                  <div class="acquis-progress-bar">
+                    <div class="acquis-progress-fill" [style.width.%]="s.pct"></div>
+                  </div>
+                </div>
               </div>
             }
-          </div>
-        } @empty {
-          @if (!loading()) {
-            <p class="empty">{{ searchAcquis() ? ts.t('common.noResults') : ts.t('acquis.aucunAcquis') }}</p>
+
+            <div class="acquis-list-toolbar">
+              <button
+                class="btn-secondary btn-sm"
+                (click)="exportAcquisPdf()"
+                [disabled]="exportingPdf()"
+              >
+                📄 {{ exportingPdf() ? ts.t('common.loading') : ts.t('acquis.exportPdf') }}
+              </button>
+            </div>
+
+            <div class="acquis-list">
+              <h2>{{ ts.t('acquis.acquisDeLEleve') }}</h2>
+              @if (loading()) {
+                <p class="loading">{{ ts.t('common.loading') }}</p>
+              }
+
+              <!-- Recherche + filtre niveau -->
+              @if (acquisList().length > 0) {
+                <div class="search-row">
+                  <div class="search-bar">
+                    <input
+                      type="text"
+                      [value]="searchAcquis()"
+                      (input)="onSearchAcquis($any($event.target).value)"
+                      [placeholder]="ts.t('acquis.rechercherCompetence')"
+                    />
+                  </div>
+                  <div class="filter-tabs">
+                    <button
+                      class="tab-btn"
+                      [class.active]="filterNiveauAcquis() === ''"
+                      (click)="onNiveauFilter('')"
+                    >
+                      {{ ts.t('acquis.tous') }}
+                    </button>
+                    @for (n of niveauOptions; track n) {
+                      <button
+                        class="tab-btn"
+                        [class.active]="filterNiveauAcquis() === n"
+                        (click)="onNiveauFilter(n)"
+                      >
+                        {{ niveauLabels[n] }}
+                      </button>
+                    }
+                  </div>
+                  <span class="result-count"
+                    >{{ acquisFiltered().length }} {{ ts.t('acquis.competences') }}</span
+                  >
+                </div>
+              }
+
+              @for (acquis of acquisPaged(); track acquis._id) {
+                @let compPhotos =
+                  competencePhotos(allCompetencesStaff(), acquis.competence, photoUrls());
+                <div
+                  class="acquis-item"
+                  [class.acquis-item--acquis]="acquis.niveau === 'acquis'"
+                  [class.acquis-item--with-photo]="compPhotos.length > 0"
+                >
+                  @if (compPhotos.length > 0) {
+                    <img
+                      [src]="compPhotos[0]"
+                      class="acquis-comp-thumb"
+                      [alt]="acquis.competence"
+                      (click)="lightboxUrl.set(compPhotos[0])"
+                    />
+                  }
+                  <div class="acquis-item-main">
+                    <span class="acquis-competence">{{ acquis.competence }}</span>
+                    @if (editingId() === acquis._id) {
+                      <div class="niveau-choices">
+                        @for (n of niveauOptions; track n) {
+                          <button
+                            class="btn-niveau-choice"
+                            [class.active]="n === acquis.niveau"
+                            [disabled]="loading()"
+                            (click)="saveNiveau(acquis, n)"
+                          >
+                            {{ niveauLabels[n] }}
+                          </button>
+                        }
+                      </div>
+                    } @else {
+                      <div class="acquis-meta-row">
+                        <span class="acquis-niveau niveau-{{ acquis.niveau }}">{{
+                          niveauLabels[acquis.niveau]
+                        }}</span>
+                        <span class="acquis-periode">{{ acquis.periode }}</span>
+                      </div>
+                    }
+                  </div>
+                  @if (editingId() === acquis._id) {
+                    <button
+                      class="btn-secondary btn-sm acquis-cancel-btn"
+                      (click)="editingId.set(null)"
+                    >
+                      ✕
+                    </button>
+                  } @else {
+                    <div class="acquis-actions">
+                      <button
+                        class="btn-edit-acquis"
+                        (click)="startEditNiveau(acquis)"
+                        [title]="ts.t('common.edit')"
+                      >
+                        ✏️
+                      </button>
+                      <button
+                        class="btn-delete-acquis"
+                        (click)="deleteAcquis(acquis)"
+                        [title]="ts.t('common.supprimer')"
+                      >
+                        🗑️
+                      </button>
+                    </div>
+                  }
+                </div>
+              } @empty {
+                @if (!loading()) {
+                  <p class="empty">
+                    {{ searchAcquis() ? ts.t('common.noResults') : ts.t('acquis.aucunAcquis') }}
+                  </p>
+                }
+              }
+
+              <app-pagination
+                [total]="acquisFiltered().length"
+                [page]="acquisPage()"
+                [pageSize]="ACQUIS_PAGE_SIZE"
+                (pageChange)="acquisPage.set($event)"
+              />
+            </div>
+
+            <div class="acquis-referentiel">
+              <h2>{{ ts.t('acquis.appliquerReferentiel') }}</h2>
+              <p class="hint">{{ ts.t('acquis.hintReferentiel') }}</p>
+              <div class="form-row">
+                <div class="form-group">
+                  <label>{{ ts.t('acquis.niveauSection') }}</label>
+                  <select [value]="refNiveau()" (change)="refNiveau.set($any($event.target).value)">
+                    @for (n of niveauxSection; track n) {
+                      <option [value]="n">{{ n }}</option>
+                    }
+                  </select>
+                </div>
+                <div class="form-group">
+                  <label>{{ ts.t('acquis.periode') }}</label>
+                  <select
+                    [value]="acquisPeriode()"
+                    (change)="acquisPeriode.set($any($event.target).value); loadAcquis()"
+                  >
+                    @for (p of acquisPeriodOptions; track p) {
+                      <option [value]="p">{{ acquisPeriodLabels[p] }}</option>
+                    }
+                  </select>
+                </div>
+              </div>
+              <button
+                class="btn-secondary"
+                (click)="applyReferentiel()"
+                [disabled]="applyLoading() || loading()"
+              >
+                @if (applyLoading()) {
+                  {{ ts.t('acquis.applicationEnCours') }}
+                } @else {
+                  {{ ts.t('acquis.appliquer') }}
+                }
+              </button>
+            </div>
           }
         }
-
-        <app-pagination [total]="acquisFiltered().length" [page]="acquisPage()" [pageSize]="ACQUIS_PAGE_SIZE"
-          (pageChange)="acquisPage.set($event)" />
-      </div>
-
-      <div class="acquis-referentiel">
-        <h2>{{ ts.t('acquis.appliquerReferentiel') }}</h2>
-        <p class="hint">{{ ts.t('acquis.hintReferentiel') }}</p>
-        <div class="form-row">
-          <div class="form-group">
-            <label>{{ ts.t('acquis.niveauSection') }}</label>
-            <select [value]="refNiveau()" (change)="refNiveau.set($any($event.target).value)">
-              @for (n of niveauxSection; track n) { <option [value]="n">{{ n }}</option> }
-            </select>
-          </div>
-          <div class="form-group">
-            <label>{{ ts.t('acquis.periode') }}</label>
-            <select [value]="acquisPeriode()" (change)="acquisPeriode.set($any($event.target).value); loadAcquis()">
-              @for (p of acquisPeriodOptions; track p) {
-                <option [value]="p">{{ acquisPeriodLabels[p] }}</option>
-              }
-            </select>
-          </div>
-        </div>
-        <button class="btn-secondary" (click)="applyReferentiel()" [disabled]="applyLoading() || loading()">
-          @if (applyLoading()) { {{ ts.t('acquis.applicationEnCours') }} } @else { {{ ts.t('acquis.appliquer') }} }
-        </button>
-      </div>
-
+        <!-- fin @if selectedEleveId -->
       }
-
-    } <!-- fin @if selectedEleveId -->
-    } <!-- fin @else sections affectées -->
-    } <!-- fin @if activeTab eleve -->
+      <!-- fin @else sections affectées -->
+    }
+    <!-- fin @if activeTab eleve -->
 
     <!-- ── Onglet Synthèse ── -->
     @if (activeTab() === 'synthese') {
-
       @if (visibleAcquisSections().length === 0) {
-        <p class="empty" style="margin-top:2rem">{{ ts.t('acquis.uniquementMaternelle') }}</p>
+        <p class="empty" style="margin-top: 2rem">{{ ts.t('acquis.uniquementMaternelle') }}</p>
       } @else {
-
-      <!-- Filtres -->
-      <div class="synthese-filters">
-        <div class="form-group">
-          <label>{{ ts.t('acquis.sectionLabel') }}</label>
-          @if (!isEnseignantOnly()) {
-            <select (change)="onSynthSectionChange($any($event.target).value)">
-              @if (!allSectionsSecondary()) {
-              <option value="" [selected]="!synthSectionId()">{{ ts.t('acquis.toutes') }}</option>
-            }
-              @for (s of visibleAcquisSections(); track s._id) {
-                <option [value]="s._id" [selected]="s._id === synthSectionId()">{{ s.nom }} ({{ s.niveau }})</option>
-              }
-            </select>
-          } @else if (visibleAcquisSections().length === 1) {
-            <strong>{{ visibleAcquisSections()[0].nom }} ({{ visibleAcquisSections()[0].niveau }})</strong>
-          } @else {
-            <select (change)="onSynthSectionChange($any($event.target).value)">
-              @for (s of visibleAcquisSections(); track s._id) {
-                <option [value]="s._id" [selected]="s._id === synthSectionId()">{{ s.nom }} ({{ s.niveau }})</option>
-              }
-            </select>
-          }
-        </div>
-        <div class="form-group">
-          <label>{{ isSynthSecondary() ? 'Année scolaire' : ts.t('acquis.periode') }}</label>
-          @if (isSynthSecondary()) {
-            <input type="text" [value]="synthAnneeScol()" (input)="synthAnneeScol.set($any($event.target).value)" placeholder="2025-2026" />
-          } @else {
-            <select [value]="synthAcquisPeriode()" (change)="synthAcquisPeriode.set($any($event.target).value)">
-              @for (p of acquisPeriodOptions; track p) {
-                <option [value]="p">{{ acquisPeriodLabels[p] }}</option>
-              }
-            </select>
-          }
-        </div>
-        @if (isSynthSecondary()) {
+        <!-- Filtres -->
+        <div class="synthese-filters">
           <div class="form-group">
-            <label>Trimestre</label>
-            <select (change)="synthTrimestre.set($any($event.target).value)">
-              @for (t of trimestreOptions; track t) {
-                <option [value]="t" [selected]="t === synthTrimestre()">{{ TRIMESTRE_LABELS[t] }}</option>
-              }
-            </select>
+            <label>{{ ts.t('acquis.sectionLabel') }}</label>
+            @if (!isEnseignantOnly()) {
+              <select (change)="onSynthSectionChange($any($event.target).value)">
+                @if (!allSectionsSecondary()) {
+                  <option value="" [selected]="!synthSectionId()">
+                    {{ ts.t('acquis.toutes') }}
+                  </option>
+                }
+                @for (s of visibleAcquisSections(); track s._id) {
+                  <option [value]="s._id" [selected]="s._id === synthSectionId()">
+                    {{ s.nom }} ({{ s.niveau }})
+                  </option>
+                }
+              </select>
+            } @else if (visibleAcquisSections().length === 1) {
+              <strong
+                >{{ visibleAcquisSections()[0].nom }} ({{
+                  visibleAcquisSections()[0].niveau
+                }})</strong
+              >
+            } @else {
+              <select (change)="onSynthSectionChange($any($event.target).value)">
+                @for (s of visibleAcquisSections(); track s._id) {
+                  <option [value]="s._id" [selected]="s._id === synthSectionId()">
+                    {{ s.nom }} ({{ s.niveau }})
+                  </option>
+                }
+              </select>
+            }
           </div>
-        }
-        <button class="btn-primary" (click)="loadSynthese()" [disabled]="synthLoading()">
-          {{ synthLoading() ? ts.t('common.loading') : ts.t('acquis.afficherSynthese') }}
-        </button>
-      </div>
-
-      @if (isSynthSecondary()) {
-
-        <!-- ═══ Synthèse collège / lycée — moyennes & classement ═══ -->
-        <div class="synth-mode-banner synth-mode-banner--notes">
-          <span class="synth-mode-icon">📊</span>
-          <div>
-            <strong>Synthèse {{ cycleLabel(synthSelectedSection()) }} — orientée notes</strong>
-            <p>
-              Au collège et au lycée, le suivi de classe se fait par moyennes générales et rangs.
-              Les acquis de compétences n'y sont pas l'indicateur principal.
-            </p>
+          <div class="form-group">
+            <label>{{ isSynthSecondary() ? 'Année scolaire' : ts.t('acquis.periode') }}</label>
+            @if (isSynthSecondary()) {
+              <input
+                type="text"
+                [value]="synthAnneeScol()"
+                (input)="synthAnneeScol.set($any($event.target).value)"
+                placeholder="2025-2026"
+              />
+            } @else {
+              <select
+                [value]="synthAcquisPeriode()"
+                (change)="synthAcquisPeriode.set($any($event.target).value)"
+              >
+                @for (p of acquisPeriodOptions; track p) {
+                  <option [value]="p">{{ acquisPeriodLabels[p] }}</option>
+                }
+              </select>
+            }
           </div>
+          @if (isSynthSecondary()) {
+            <div class="form-group">
+              <label>Trimestre</label>
+              <select (change)="synthTrimestre.set($any($event.target).value)">
+                @for (t of trimestreOptions; track t) {
+                  <option [value]="t" [selected]="t === synthTrimestre()">
+                    {{ TRIMESTRE_LABELS[t] }}
+                  </option>
+                }
+              </select>
+            </div>
+          }
+          <button class="btn-primary" (click)="loadSynthese()" [disabled]="synthLoading()">
+            {{ synthLoading() ? ts.t('common.loading') : ts.t('acquis.afficherSynthese') }}
+          </button>
         </div>
 
-        @if (synthSecondaire(); as sec) {
-
-          <!-- KPI de la classe -->
-          <div class="synth-kpi-grid">
-            <div class="synth-kpi-card synth-kpi--moyenne">
-              <div class="synth-kpi-icon">🎯</div>
-              <div class="synth-kpi-body">
-                <div class="synth-kpi-val">{{ sec.moyenneClasse | number:'1.2-2' }}</div>
-                <div class="synth-kpi-lbl">Moyenne de classe</div>
-              </div>
-            </div>
-            <div class="synth-kpi-card synth-kpi--acquis">
-              <div class="synth-kpi-icon">✅</div>
-              <div class="synth-kpi-body">
-                <div class="synth-kpi-val">{{ sec.tauxReussite }} %</div>
-                <div class="synth-kpi-lbl">Réussite (moy. ≥ 10)</div>
-              </div>
-            </div>
-            <div class="synth-kpi-card synth-kpi--encours">
-              <div class="synth-kpi-icon">⬆️</div>
-              <div class="synth-kpi-body">
-                <div class="synth-kpi-val">{{ sec.meilleure | number:'1.2-2' }}</div>
-                <div class="synth-kpi-lbl">Meilleure moyenne</div>
-              </div>
-            </div>
-            <div class="synth-kpi-card synth-kpi--non">
-              <div class="synth-kpi-icon">⬇️</div>
-              <div class="synth-kpi-body">
-                <div class="synth-kpi-val">{{ sec.plusBasse | number:'1.2-2' }}</div>
-                <div class="synth-kpi-lbl">Plus basse moyenne</div>
-              </div>
-            </div>
-            <div class="synth-kpi-card synth-kpi--eleves">
-              <div class="synth-kpi-icon">👥</div>
-              <div class="synth-kpi-body">
-                <div class="synth-kpi-val">{{ sec.nbEvalues }} / {{ sec.effectif }}</div>
-                <div class="synth-kpi-lbl">Élèves évalués</div>
-              </div>
+        @if (isSynthSecondary()) {
+          <!-- ═══ Synthèse collège / lycée — moyennes & classement ═══ -->
+          <div class="synth-mode-banner synth-mode-banner--notes">
+            <span class="synth-mode-icon">📊</span>
+            <div>
+              <strong>Synthèse {{ cycleLabel(synthSelectedSection()) }} — orientée notes</strong>
+              <p>
+                Au collège et au lycée, le suivi de classe se fait par moyennes générales et rangs.
+                Les acquis de compétences n'y sont pas l'indicateur principal.
+              </p>
             </div>
           </div>
 
-          <!-- Tableau du classement -->
-          @if (sec.rows.length > 0) {
-            <div class="synthese-table-wrap">
-              <table class="synthese-table synthese-table--notes">
-                <thead>
-                  <tr>
-                    <th class="col-rang">Rang</th>
-                    <th>{{ ts.t('acquis.eleveLabel') }}</th>
-                    <th>Moyenne /20</th>
-                    <th>Mention</th>
-                    <th class="col-notes">Notes saisies</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  @for (row of sec.rows; track row.eleveId) {
-                    <tr [class.row-non-evalue]="!row.evalue">
-                      <td class="col-rang">
-                        @if (row.evalue) {
-                          <span class="rang-badge" [class.rang-badge--podium]="row.rang <= 3">{{ row.rang }}</span>
-                        } @else { — }
-                      </td>
-                      <td class="eleve-cell">
-                        <span class="eleve-initiales" [style.background]="AVATAR_COLORS[row.prenom.charCodeAt(0) % AVATAR_COLORS.length]">
-                          {{ row.prenom[0] }}{{ row.nom[0] }}
-                        </span>
-                        {{ row.prenom }} {{ row.nom }}
-                      </td>
-                      <td>
-                        @if (row.evalue) {
-                          <span class="moyenne-badge"
-                            [class.moyenne-badge--bon]="row.moyenne >= 12"
-                            [class.moyenne-badge--moyen]="row.moyenne >= 10 && row.moyenne < 12"
-                            [class.moyenne-badge--faible]="row.moyenne < 10">
-                            {{ row.moyenne | number:'1.2-2' }}
-                          </span>
-                        } @else {
-                          <span class="cell-non">Non évalué</span>
-                        }
-                      </td>
-                      <td>{{ row.mention }}</td>
-                      <td class="col-notes">{{ row.nbNotes }}</td>
-                    </tr>
-                  }
-                </tbody>
-              </table>
+          @if (synthSecondaire(); as sec) {
+            <!-- KPI de la classe -->
+            <div class="synth-kpi-grid">
+              <div class="synth-kpi-card synth-kpi--moyenne">
+                <div class="synth-kpi-icon">🎯</div>
+                <div class="synth-kpi-body">
+                  <div class="synth-kpi-val">{{ sec.moyenneClasse | number: '1.2-2' }}</div>
+                  <div class="synth-kpi-lbl">Moyenne de classe</div>
+                </div>
+              </div>
+              <div class="synth-kpi-card synth-kpi--acquis">
+                <div class="synth-kpi-icon">✅</div>
+                <div class="synth-kpi-body">
+                  <div class="synth-kpi-val">{{ sec.tauxReussite }} %</div>
+                  <div class="synth-kpi-lbl">Réussite (moy. ≥ 10)</div>
+                </div>
+              </div>
+              <div class="synth-kpi-card synth-kpi--encours">
+                <div class="synth-kpi-icon">⬆️</div>
+                <div class="synth-kpi-body">
+                  <div class="synth-kpi-val">{{ sec.meilleure | number: '1.2-2' }}</div>
+                  <div class="synth-kpi-lbl">Meilleure moyenne</div>
+                </div>
+              </div>
+              <div class="synth-kpi-card synth-kpi--non">
+                <div class="synth-kpi-icon">⬇️</div>
+                <div class="synth-kpi-body">
+                  <div class="synth-kpi-val">{{ sec.plusBasse | number: '1.2-2' }}</div>
+                  <div class="synth-kpi-lbl">Plus basse moyenne</div>
+                </div>
+              </div>
+              <div class="synth-kpi-card synth-kpi--eleves">
+                <div class="synth-kpi-icon">👥</div>
+                <div class="synth-kpi-body">
+                  <div class="synth-kpi-val">{{ sec.nbEvalues }} / {{ sec.effectif }}</div>
+                  <div class="synth-kpi-lbl">Élèves évalués</div>
+                </div>
+              </div>
             </div>
-          } @else {
-            <p class="empty">Aucun élève dans cette classe.</p>
+
+            <!-- Tableau du classement -->
+            @if (sec.rows.length > 0) {
+              <div class="synthese-table-wrap">
+                <table class="synthese-table synthese-table--notes">
+                  <thead>
+                    <tr>
+                      <th class="col-rang">Rang</th>
+                      <th>{{ ts.t('acquis.eleveLabel') }}</th>
+                      <th>Moyenne /20</th>
+                      <th>Mention</th>
+                      <th class="col-notes">Notes saisies</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    @for (row of sec.rows; track row.eleveId) {
+                      <tr [class.row-non-evalue]="!row.evalue">
+                        <td class="col-rang">
+                          @if (row.evalue) {
+                            <span class="rang-badge" [class.rang-badge--podium]="row.rang <= 3">{{
+                              row.rang
+                            }}</span>
+                          } @else {
+                            —
+                          }
+                        </td>
+                        <td class="eleve-cell">
+                          <span
+                            class="eleve-initiales"
+                            [style.background]="
+                              AVATAR_COLORS[row.prenom.charCodeAt(0) % AVATAR_COLORS.length]
+                            "
+                          >
+                            {{ row.prenom[0] }}{{ row.nom[0] }}
+                          </span>
+                          {{ row.prenom }} {{ row.nom }}
+                        </td>
+                        <td>
+                          @if (row.evalue) {
+                            <span
+                              class="moyenne-badge"
+                              [class.moyenne-badge--bon]="row.moyenne >= 12"
+                              [class.moyenne-badge--moyen]="row.moyenne >= 10 && row.moyenne < 12"
+                              [class.moyenne-badge--faible]="row.moyenne < 10"
+                            >
+                              {{ row.moyenne | number: '1.2-2' }}
+                            </span>
+                          } @else {
+                            <span class="cell-non">Non évalué</span>
+                          }
+                        </td>
+                        <td>{{ row.mention }}</td>
+                        <td class="col-notes">{{ row.nbNotes }}</td>
+                      </tr>
+                    }
+                  </tbody>
+                </table>
+              </div>
+            } @else {
+              <p class="empty">Aucun élève dans cette classe.</p>
+            }
+          }
+        } @else {
+          @if (synthSection(); as s) {
+            <!-- KPI totaux -->
+            @let pctSynth =
+              s.totaux.total > 0
+                ? ((s.totaux.acquis * 100) / s.totaux.total | number: '1.0-0')
+                : '0';
+            <div class="synth-kpi-grid">
+              <div class="synth-kpi-card synth-kpi--acquis">
+                <div class="synth-kpi-icon">✅</div>
+                <div class="synth-kpi-body">
+                  <div class="synth-kpi-val">{{ s.totaux.acquis }}</div>
+                  <div class="synth-kpi-lbl">{{ ts.t('acquis.acquis') }}</div>
+                </div>
+              </div>
+              <div class="synth-kpi-card synth-kpi--encours">
+                <div class="synth-kpi-icon">🔄</div>
+                <div class="synth-kpi-body">
+                  <div class="synth-kpi-val">{{ s.totaux.enCours }}</div>
+                  <div class="synth-kpi-lbl">{{ ts.t('acquis.enCours') }}</div>
+                </div>
+              </div>
+              <div class="synth-kpi-card synth-kpi--non">
+                <div class="synth-kpi-icon">⏳</div>
+                <div class="synth-kpi-body">
+                  <div class="synth-kpi-val">{{ s.totaux.nonEvalue }}</div>
+                  <div class="synth-kpi-lbl">{{ ts.t('acquis.nonEvalue') }}</div>
+                </div>
+              </div>
+              <div class="synth-kpi-card synth-kpi--eleves">
+                <div class="synth-kpi-icon">👧</div>
+                <div class="synth-kpi-body">
+                  <div class="synth-kpi-val">{{ s.eleves.length }}</div>
+                  <div class="synth-kpi-lbl">{{ ts.t('acquis.eleveLabel') }}</div>
+                </div>
+              </div>
+              <div class="synth-kpi-card synth-kpi--progress">
+                <div class="synth-kpi-progress-label">
+                  <span>{{ ts.t('acquis.tauxMaitrise') }}</span>
+                  <strong>{{ pctSynth }} %</strong>
+                </div>
+                <div class="synth-kpi-progress-track">
+                  <div
+                    class="synth-kpi-progress-fill"
+                    [style.width.%]="
+                      s.totaux.total > 0 ? (s.totaux.acquis * 100) / s.totaux.total : 0
+                    "
+                    [style.background]="
+                      (s.totaux.total > 0 ? (s.totaux.acquis * 100) / s.totaux.total : 0) >= 80
+                        ? '#16a34a'
+                        : (s.totaux.total > 0 ? (s.totaux.acquis * 100) / s.totaux.total : 0) >= 50
+                          ? '#f59e0b'
+                          : '#ef4444'
+                    "
+                  ></div>
+                </div>
+                <div class="synth-kpi-progress-sub">
+                  {{ s.totaux.total }} {{ ts.t('acquis.competencesEvaluees') }}
+                </div>
+              </div>
+            </div>
+
+            <!-- Tableau -->
+            @if (s.eleves.length > 0) {
+              <div class="synthese-table-wrap">
+                <table class="synthese-table">
+                  <thead>
+                    <tr>
+                      <th (click)="sortSynthese('nom')" class="sortable">
+                        {{ ts.t('acquis.eleveLabel') }}
+                        {{ synthSortField() === 'nom' ? (synthSortAsc() ? '↑' : '↓') : '' }}
+                      </th>
+                      <th>{{ ts.t('acquis.sectionLabel') }}</th>
+                      <th (click)="sortSynthese('acquis')" class="sortable">
+                        {{ ts.t('acquis.acquis') }}
+                        {{ synthSortField() === 'acquis' ? (synthSortAsc() ? '↑' : '↓') : '' }}
+                      </th>
+                      <th (click)="sortSynthese('enCours')" class="sortable">
+                        {{ ts.t('acquis.enCours') }}
+                        {{ synthSortField() === 'enCours' ? (synthSortAsc() ? '↑' : '↓') : '' }}
+                      </th>
+                      <th (click)="sortSynthese('nonEvalue')" class="sortable">
+                        {{ ts.t('acquis.nonEvalue') }}
+                        {{ synthSortField() === 'nonEvalue' ? (synthSortAsc() ? '↑' : '↓') : '' }}
+                      </th>
+                      <th (click)="sortSynthese('total')" class="sortable">
+                        Total {{ synthSortField() === 'total' ? (synthSortAsc() ? '↑' : '↓') : '' }}
+                      </th>
+                      <th (click)="sortSynthese('pct')" class="sortable">
+                        {{ ts.t('acquis.progression') }}
+                        {{ synthSortField() === 'pct' ? (synthSortAsc() ? '↑' : '↓') : '' }}
+                      </th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    @for (row of synthRows(); track row.eleveId) {
+                      <tr>
+                        <td class="eleve-cell">
+                          <span
+                            class="eleve-initiales"
+                            [style.background]="
+                              AVATAR_COLORS[row.prenom.charCodeAt(0) % AVATAR_COLORS.length]
+                            "
+                          >
+                            {{ row.prenom[0] }}{{ row.nom[0] }}
+                          </span>
+                          {{ row.prenom }} {{ row.nom }}
+                        </td>
+                        <td>{{ sectionNom(row.sectionId) }}</td>
+                        <td class="cell-acquis">{{ row.acquis }}</td>
+                        <td class="cell-encours">{{ row.enCours }}</td>
+                        <td class="cell-non">{{ row.nonEvalue }}</td>
+                        <td>{{ row.total }}</td>
+                        <td>
+                          <div class="mini-progress">
+                            <div
+                              class="mini-progress-fill"
+                              [style.width.%]="row.pct"
+                              [style.background]="
+                                row.pct >= 80 ? '#2e7d32' : row.pct >= 50 ? '#fb8c00' : '#e53935'
+                              "
+                            ></div>
+                            <span class="mini-pct">{{ row.pct }} %</span>
+                          </div>
+                        </td>
+                      </tr>
+                    }
+                  </tbody>
+                </table>
+              </div>
+            } @else {
+              <p class="empty">{{ ts.t('acquis.aucunEleveSynthese') }}</p>
+            }
           }
         }
-
-      } @else {
-
-      @if (synthSection(); as s) {
-
-        <!-- KPI totaux -->
-        @let pctSynth = s.totaux.total > 0 ? (s.totaux.acquis * 100 / s.totaux.total | number:'1.0-0') : '0';
-        <div class="synth-kpi-grid">
-          <div class="synth-kpi-card synth-kpi--acquis">
-            <div class="synth-kpi-icon">✅</div>
-            <div class="synth-kpi-body">
-              <div class="synth-kpi-val">{{ s.totaux.acquis }}</div>
-              <div class="synth-kpi-lbl">{{ ts.t('acquis.acquis') }}</div>
-            </div>
-          </div>
-          <div class="synth-kpi-card synth-kpi--encours">
-            <div class="synth-kpi-icon">🔄</div>
-            <div class="synth-kpi-body">
-              <div class="synth-kpi-val">{{ s.totaux.enCours }}</div>
-              <div class="synth-kpi-lbl">{{ ts.t('acquis.enCours') }}</div>
-            </div>
-          </div>
-          <div class="synth-kpi-card synth-kpi--non">
-            <div class="synth-kpi-icon">⏳</div>
-            <div class="synth-kpi-body">
-              <div class="synth-kpi-val">{{ s.totaux.nonEvalue }}</div>
-              <div class="synth-kpi-lbl">{{ ts.t('acquis.nonEvalue') }}</div>
-            </div>
-          </div>
-          <div class="synth-kpi-card synth-kpi--eleves">
-            <div class="synth-kpi-icon">👧</div>
-            <div class="synth-kpi-body">
-              <div class="synth-kpi-val">{{ s.eleves.length }}</div>
-              <div class="synth-kpi-lbl">{{ ts.t('acquis.eleveLabel') }}</div>
-            </div>
-          </div>
-          <div class="synth-kpi-card synth-kpi--progress">
-            <div class="synth-kpi-progress-label">
-              <span>{{ ts.t('acquis.tauxMaitrise') }}</span>
-              <strong>{{ pctSynth }} %</strong>
-            </div>
-            <div class="synth-kpi-progress-track">
-              <div class="synth-kpi-progress-fill"
-                [style.width.%]="s.totaux.total > 0 ? (s.totaux.acquis * 100 / s.totaux.total) : 0"
-                [style.background]="(s.totaux.total > 0 ? (s.totaux.acquis * 100 / s.totaux.total) : 0) >= 80 ? '#16a34a' : (s.totaux.total > 0 ? (s.totaux.acquis * 100 / s.totaux.total) : 0) >= 50 ? '#f59e0b' : '#ef4444'">
-              </div>
-            </div>
-            <div class="synth-kpi-progress-sub">{{ s.totaux.total }} {{ ts.t('acquis.competencesEvaluees') }}</div>
-          </div>
-        </div>
-
-        <!-- Tableau -->
-        @if (s.eleves.length > 0) {
-          <div class="synthese-table-wrap">
-            <table class="synthese-table">
-              <thead>
-                <tr>
-                  <th (click)="sortSynthese('nom')" class="sortable">
-                    {{ ts.t('acquis.eleveLabel') }} {{ synthSortField() === 'nom' ? (synthSortAsc() ? '↑' : '↓') : '' }}
-                  </th>
-                  <th>{{ ts.t('acquis.sectionLabel') }}</th>
-                  <th (click)="sortSynthese('acquis')" class="sortable">
-                    {{ ts.t('acquis.acquis') }} {{ synthSortField() === 'acquis' ? (synthSortAsc() ? '↑' : '↓') : '' }}
-                  </th>
-                  <th (click)="sortSynthese('enCours')" class="sortable">
-                    {{ ts.t('acquis.enCours') }} {{ synthSortField() === 'enCours' ? (synthSortAsc() ? '↑' : '↓') : '' }}
-                  </th>
-                  <th (click)="sortSynthese('nonEvalue')" class="sortable">
-                    {{ ts.t('acquis.nonEvalue') }} {{ synthSortField() === 'nonEvalue' ? (synthSortAsc() ? '↑' : '↓') : '' }}
-                  </th>
-                  <th (click)="sortSynthese('total')" class="sortable">
-                    Total {{ synthSortField() === 'total' ? (synthSortAsc() ? '↑' : '↓') : '' }}
-                  </th>
-                  <th (click)="sortSynthese('pct')" class="sortable">
-                    {{ ts.t('acquis.progression') }} {{ synthSortField() === 'pct' ? (synthSortAsc() ? '↑' : '↓') : '' }}
-                  </th>
-                </tr>
-              </thead>
-              <tbody>
-                @for (row of synthRows(); track row.eleveId) {
-                  <tr>
-                    <td class="eleve-cell">
-                      <span class="eleve-initiales" [style.background]="AVATAR_COLORS[row.prenom.charCodeAt(0) % AVATAR_COLORS.length]">
-                        {{ row.prenom[0] }}{{ row.nom[0] }}
-                      </span>
-                      {{ row.prenom }} {{ row.nom }}
-                    </td>
-                    <td>{{ sectionNom(row.sectionId) }}</td>
-                    <td class="cell-acquis">{{ row.acquis }}</td>
-                    <td class="cell-encours">{{ row.enCours }}</td>
-                    <td class="cell-non">{{ row.nonEvalue }}</td>
-                    <td>{{ row.total }}</td>
-                    <td>
-                      <div class="mini-progress">
-                        <div class="mini-progress-fill"
-                          [style.width.%]="row.pct"
-                          [style.background]="row.pct >= 80 ? '#2e7d32' : row.pct >= 50 ? '#fb8c00' : '#e53935'">
-                        </div>
-                        <span class="mini-pct">{{ row.pct }} %</span>
-                      </div>
-                    </td>
-                  </tr>
-                }
-              </tbody>
-            </table>
-          </div>
-        } @else {
-          <p class="empty">{{ ts.t('acquis.aucunEleveSynthese') }}</p>
-        }
+        <!-- fin @else synthèse compétences / secondaire -->
       }
-
-      } <!-- fin @else synthèse compétences / secondaire -->
-
-      } <!-- fin @else visibleAcquisSections vide -->
-
-    } <!-- fin @if activeTab synthese -->
-
+      <!-- fin @else visibleAcquisSections vide -->
+    }
+    <!-- fin @if activeTab synthese -->
   }
 </div>
 

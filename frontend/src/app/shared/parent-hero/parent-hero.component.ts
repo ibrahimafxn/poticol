@@ -15,13 +15,14 @@ export class ParentHeroComponent {
   readonly auth = inject(AuthService);
   private readonly schoolsApi = inject(SchoolsApiService);
   private readonly destroyRef = inject(DestroyRef);
-  readonly ts   = inject(TranslationService);
+  readonly ts = inject(TranslationService);
   readonly schoolName = signal<string>('');
 
   constructor() {
     const ecoleId = this.auth.currentUser()?.ecoleId;
     if (!this.auth.hasRole('PARENT') || !ecoleId) return;
-    this.schoolsApi.getPublicLoginBranding(ecoleId)
+    this.schoolsApi
+      .getPublicLoginBranding(ecoleId)
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe({
         next: (school) => this.schoolName.set(school?.nom ?? ''),

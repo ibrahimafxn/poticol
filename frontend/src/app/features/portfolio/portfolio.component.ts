@@ -16,8 +16,8 @@ import { TranslationService } from '../../core/services/translation.service';
 
 export const SMILEYS = [
   { value: 1, emoji: '😕', label: 'Pas encore' },
-  { value: 2, emoji: '🙂', label: 'En cours'   },
-  { value: 3, emoji: '😄', label: 'Acquis'     },
+  { value: 2, emoji: '🙂', label: 'En cours' },
+  { value: 3, emoji: '😄', label: 'Acquis' },
 ];
 
 @Component({
@@ -28,74 +28,95 @@ export const SMILEYS = [
   styleUrl: './portfolio.component.scss',
 })
 export class PortfolioComponent implements OnInit {
-  private portfolioApi  = inject(PortfolioApiService);
-  private elevesApi     = inject(ElevesApiService);
-  private sectionsApi   = inject(SectionsApiService);
+  private portfolioApi = inject(PortfolioApiService);
+  private elevesApi = inject(ElevesApiService);
+  private sectionsApi = inject(SectionsApiService);
   private referentielApi = inject(ReferentielApiService);
-  private confirmSvc    = inject(ConfirmService);
-  readonly auth         = inject(AuthService);
-  readonly ts           = inject(TranslationService);
+  private confirmSvc = inject(ConfirmService);
+  readonly auth = inject(AuthService);
+  readonly ts = inject(TranslationService);
 
-  readonly ecoleId  = this.auth.currentUser()?.ecoleId ?? '';
-  readonly isParent = computed(() => this.auth.hasRole('PARENT') && !this.auth.hasRole('ENSEIGNANT') && !this.auth.hasRole('DIRECTEUR'));
-  readonly canValidate = computed(() => this.auth.hasRole('DIRECTEUR') || this.auth.hasRole('ADMIN'));
+  readonly ecoleId = this.auth.currentUser()?.ecoleId ?? '';
+  readonly isParent = computed(
+    () =>
+      this.auth.hasRole('PARENT') &&
+      !this.auth.hasRole('ENSEIGNANT') &&
+      !this.auth.hasRole('DIRECTEUR'),
+  );
+  readonly canValidate = computed(
+    () => this.auth.hasRole('DIRECTEUR') || this.auth.hasRole('ADMIN'),
+  );
 
   // Données
-  eleves    = signal<Eleve[]>([]);
-  sections  = signal<Section[]>([]);
-  items     = signal<PortfolioItem[]>([]);
+  eleves = signal<Eleve[]>([]);
+  sections = signal<Section[]>([]);
+  items = signal<PortfolioItem[]>([]);
   competences = signal<CompetenceRef[]>([]);
 
   // Sélection
   selectedEleveId = signal('');
 
   // Formulaire upload
-  newTitre              = signal('');
-  newDomaine            = signal('');
-  newCommentaire        = signal('');
-  newNiveauEleve        = signal<number | null>(null);
-  newCompetenceIds      = signal<string[]>([]);
-  selectedFile          = signal<File | null>(null);
-  filePreviewUrl        = signal<string | null>(null);
+  newTitre = signal('');
+  newDomaine = signal('');
+  newCommentaire = signal('');
+  newNiveauEleve = signal<number | null>(null);
+  newCompetenceIds = signal<string[]>([]);
+  selectedFile = signal<File | null>(null);
+  filePreviewUrl = signal<string | null>(null);
 
   // UI
-  loading      = signal(false);
-  uploading    = signal(false);
-  error        = signal<string | null>(null);
-  success      = signal<string | null>(null);
+  loading = signal(false);
+  uploading = signal(false);
+  error = signal<string | null>(null);
+  success = signal<string | null>(null);
   activeFilter = signal<string>('');
-  searchQuery  = signal('');
+  searchQuery = signal('');
   portfolioPage = signal(1);
   readonly PAGE_SIZE = 9;
 
   readonly domaines = DOMAINES_MATERNELLE;
-  readonly smileys  = SMILEYS;
+  readonly smileys = SMILEYS;
 
   // Compétences filtrées selon le domaine sélectionné dans le form
   readonly competencesFiltrees = computed(() => {
     const d = this.newDomaine();
     if (!d) return [];
-    return this.competences().filter(c => c.domaine === d);
+    return this.competences().filter((c) => c.domaine === d);
   });
 
   // Items filtrés selon le filtre actif + recherche
   readonly itemsFiltres = computed(() => {
     const f = this.activeFilter();
-    const byDomaine = f ? this.items().filter(i => i.domaine === f) : this.items();
-    return smartFilter(byDomaine, this.searchQuery(), ['titre', 'domaine', 'commentaireEnseignant']);
+    const byDomaine = f ? this.items().filter((i) => i.domaine === f) : this.items();
+    return smartFilter(byDomaine, this.searchQuery(), [
+      'titre',
+      'domaine',
+      'commentaireEnseignant',
+    ]);
   });
 
-  readonly itemsPaged = computed(() => paginate(this.itemsFiltres(), this.portfolioPage(), this.PAGE_SIZE));
+  readonly itemsPaged = computed(() =>
+    paginate(this.itemsFiltres(), this.portfolioPage(), this.PAGE_SIZE),
+  );
 
-  onSearch(q: string): void { this.searchQuery.set(q); this.portfolioPage.set(1); }
-  setFilter(f: string): void { this.activeFilter.set(f); this.portfolioPage.set(1); }
+  onSearch(q: string): void {
+    this.searchQuery.set(q);
+    this.portfolioPage.set(1);
+  }
+  setFilter(f: string): void {
+    this.activeFilter.set(f);
+    this.portfolioPage.set(1);
+  }
 
   ngOnInit(): void {
     this.loading.set(true);
     forkJoin({
-      eleves:      this.elevesApi.getEleves(this.ecoleId),
-      sections:    this.sectionsApi.getByEcole(this.ecoleId).pipe(catchError(() => of<Section[]>([]))),
-      competences: this.referentielApi.getAll(this.ecoleId).pipe(catchError(() => of<CompetenceRef[]>([]))),
+      eleves: this.elevesApi.getEleves(this.ecoleId),
+      sections: this.sectionsApi.getByEcole(this.ecoleId).pipe(catchError(() => of<Section[]>([]))),
+      competences: this.referentielApi
+        .getAll(this.ecoleId)
+        .pipe(catchError(() => of<CompetenceRef[]>([]))),
     })
       .pipe(finalize(() => this.loading.set(false)))
       .subscribe({
@@ -114,7 +135,7 @@ export class PortfolioComponent implements OnInit {
 
   sectionLabel(eleve: Eleve): string {
     if (!eleve.sectionId) return '';
-    const s = this.sections().find(sec => sec._id === eleve.sectionId);
+    const s = this.sections().find((sec) => sec._id === eleve.sectionId);
     return s ? ` — ${s.nom}` : '';
   }
 
@@ -133,7 +154,7 @@ export class PortfolioComponent implements OnInit {
       .getByEleve(id)
       .pipe(finalize(() => this.loading.set(false)))
       .subscribe({
-        next: data => this.items.set(data),
+        next: (data) => this.items.set(data),
         error: () => this.error.set('Impossible de charger le portfolio.'),
       });
   }
@@ -143,7 +164,7 @@ export class PortfolioComponent implements OnInit {
     this.selectedFile.set(file);
     if (file && file.type.startsWith('image/')) {
       const reader = new FileReader();
-      reader.onload = e => this.filePreviewUrl.set(e.target?.result as string);
+      reader.onload = (e) => this.filePreviewUrl.set(e.target?.result as string);
       reader.readAsDataURL(file);
     } else {
       this.filePreviewUrl.set(null);
@@ -153,7 +174,7 @@ export class PortfolioComponent implements OnInit {
   toggleCompetence(id: string): void {
     const current = this.newCompetenceIds();
     if (current.includes(id)) {
-      this.newCompetenceIds.set(current.filter(c => c !== id));
+      this.newCompetenceIds.set(current.filter((c) => c !== id));
     } else {
       this.newCompetenceIds.set([...current, id]);
     }
@@ -164,12 +185,12 @@ export class PortfolioComponent implements OnInit {
   }
 
   async uploadFile(): Promise<void> {
-    const file    = this.selectedFile();
+    const file = this.selectedFile();
     const eleveId = this.selectedEleveId();
     if (!file || !eleveId || !this.newTitre()) return;
 
     const ok = await this.confirmSvc.confirm({
-      title:   'Ajouter au portfolio',
+      title: 'Ajouter au portfolio',
       message: `Ajouter "${this.newTitre()}" au portfolio ?`,
     });
     if (!ok) return;
@@ -180,11 +201,11 @@ export class PortfolioComponent implements OnInit {
 
     this.portfolioApi
       .upload(eleveId, this.ecoleId, file, {
-        titre:                this.newTitre(),
-        domaine:              this.newDomaine() || undefined,
-        competenceIds:        this.newCompetenceIds(),
+        titre: this.newTitre(),
+        domaine: this.newDomaine() || undefined,
+        competenceIds: this.newCompetenceIds(),
         commentaireEnseignant: this.newCommentaire() || undefined,
-        niveauEleve:          this.newNiveauEleve() ?? undefined,
+        niveauEleve: this.newNiveauEleve() ?? undefined,
       })
       .pipe(finalize(() => this.uploading.set(false)))
       .subscribe({
@@ -199,14 +220,14 @@ export class PortfolioComponent implements OnInit {
 
   async deleteItem(id: string): Promise<void> {
     const ok = await this.confirmSvc.confirm({
-      title:        'Supprimer du portfolio',
-      message:      'Supprimer définitivement cet élément ?',
+      title: 'Supprimer du portfolio',
+      message: 'Supprimer définitivement cet élément ?',
       confirmLabel: 'Supprimer',
-      type:         'danger',
+      type: 'danger',
     });
     if (!ok) return;
     this.portfolioApi.deleteItem(id).subscribe({
-      next:  () => this.items.update(items => items.filter(i => i._id !== id)),
+      next: () => this.items.update((items) => items.filter((i) => i._id !== id)),
       error: () => this.error.set("Impossible de supprimer l'élément."),
     });
   }
@@ -214,16 +235,19 @@ export class PortfolioComponent implements OnInit {
   async validateItem(item: PortfolioItem, statut: 'valide' | 'rejete'): Promise<void> {
     const ok = await this.confirmSvc.confirm({
       title: statut === 'valide' ? 'Valider la réalisation' : 'Rejeter la réalisation',
-      message: statut === 'valide'
-        ? `Valider "${item.titre}" pour publication dans le journal de vie ?`
-        : `Rejeter "${item.titre}" ?`,
+      message:
+        statut === 'valide'
+          ? `Valider "${item.titre}" pour publication dans le journal de vie ?`
+          : `Rejeter "${item.titre}" ?`,
       confirmLabel: statut === 'valide' ? 'Valider' : 'Rejeter',
       type: statut === 'valide' ? 'primary' : 'danger',
     });
     if (!ok) return;
     this.portfolioApi.validateItem(item._id, statut).subscribe({
       next: (updated) => {
-        this.items.update((items) => items.map((current) => current._id === updated._id ? updated : current));
+        this.items.update((items) =>
+          items.map((current) => (current._id === updated._id ? updated : current)),
+        );
         this.success.set(statut === 'valide' ? 'Réalisation validée.' : 'Réalisation rejetée.');
       },
       error: () => this.error.set('Validation impossible.'),
@@ -232,24 +256,35 @@ export class PortfolioComponent implements OnInit {
 
   validationLabel(item: PortfolioItem): string {
     const statut = item.statutValidation ?? 'en_attente';
-    return statut === 'valide' ? 'Validé direction'
-      : statut === 'rejete' ? 'Rejeté'
-      : statut === 'brouillon' ? 'Brouillon'
-      : 'En attente direction';
+    return statut === 'valide'
+      ? 'Validé direction'
+      : statut === 'rejete'
+        ? 'Rejeté'
+        : statut === 'brouillon'
+          ? 'Brouillon'
+          : 'En attente direction';
   }
 
   domaineInfo(value: string | null) {
-    return DOMAINES_MATERNELLE.find(d => d.value === value) ?? null;
+    return DOMAINES_MATERNELLE.find((d) => d.value === value) ?? null;
   }
 
   smileyInfo(niveau: number | null) {
-    return SMILEYS.find(s => s.value === niveau) ?? null;
+    return SMILEYS.find((s) => s.value === niveau) ?? null;
   }
 
-  isImage(item: PortfolioItem)    { return item.typeFichier === 'image'; }
-  isAudio(item: PortfolioItem)    { return item.typeFichier === 'audio'; }
-  isVideo(item: PortfolioItem)    { return item.typeFichier === 'video'; }
-  isDocument(item: PortfolioItem) { return item.typeFichier === 'document'; }
+  isImage(item: PortfolioItem) {
+    return item.typeFichier === 'image';
+  }
+  isAudio(item: PortfolioItem) {
+    return item.typeFichier === 'audio';
+  }
+  isVideo(item: PortfolioItem) {
+    return item.typeFichier === 'video';
+  }
+  isDocument(item: PortfolioItem) {
+    return item.typeFichier === 'document';
+  }
 
   private resetForm(): void {
     this.newTitre.set('');

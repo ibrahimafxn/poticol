@@ -1,4 +1,13 @@
-import { Component, computed, inject, signal, OnInit, OnDestroy, ElementRef, HostListener } from '@angular/core';
+import {
+  Component,
+  computed,
+  inject,
+  signal,
+  OnInit,
+  OnDestroy,
+  ElementRef,
+  HostListener,
+} from '@angular/core';
 import { RouterLink, RouterLinkActive, Router, NavigationEnd } from '@angular/router';
 import { CommonModule } from '@angular/common';
 import { Subscription, catchError, forkJoin, of } from 'rxjs';
@@ -10,26 +19,30 @@ import { AgendaBadgeService } from '../../core/services/agenda-badge.service';
 import { TranslationService } from '../../core/services/translation.service';
 import { NotificationsApiService } from '../../core/services/notifications-api.service';
 import { PreferencesService } from '../../core/services/preferences.service';
-import { NIVEAU_TO_CYCLE, SectionsApiService, Section } from '../../core/services/sections-api.service';
+import {
+  NIVEAU_TO_CYCLE,
+  SectionsApiService,
+  Section,
+} from '../../core/services/sections-api.service';
 
 const ROLE_I18N_KEYS: Record<string, string> = {
-  ADMIN:             'roles.admin',
-  DIRECTEUR:         'roles.directeur',
-  ENSEIGNANT:        'roles.enseignant',
-  PARENT:            'roles.parent',
+  ADMIN: 'roles.admin',
+  DIRECTEUR: 'roles.directeur',
+  ENSEIGNANT: 'roles.enseignant',
+  PARENT: 'roles.parent',
 };
 
 // Labels « en dur » pour les rôles institutionnels (pas d'i18n nécessaire).
 const ROLE_TUTELLE_LABELS: Record<string, string> = {
-  SUPERVISEUR_MENA:  'Cabinet Ministériel MENA-CI',
+  SUPERVISEUR_MENA: 'Cabinet Ministériel MENA-CI',
   SUPERVISEUR_DRENA: 'Direction Régionale (DRENA)',
-  SUPERVISEUR_IEPP:  'Inspection (IEPP)',
-  MINISTRE:          'Ministre',
-  DGPE:              'DGPE',
-  DPS:               'DPS / STATMEN',
-  DISI:              'DISI',
-  DREN:              'Direction Régionale (DREN)',
-  SUPER_ADMIN:       'Administration plateforme Doniso',
+  SUPERVISEUR_IEPP: 'Inspection (IEPP)',
+  MINISTRE: 'Ministre',
+  DGPE: 'DGPE',
+  DPS: 'DPS / STATMEN',
+  DISI: 'DISI',
+  DREN: 'Direction Régionale (DREN)',
+  SUPER_ADMIN: 'Administration plateforme Doniso',
 };
 
 /** Type de compteur affiché en pastille sur un lien. */
@@ -37,18 +50,18 @@ type BadgeKind = 'messages' | 'agenda' | 'notifications';
 
 /** Une entrée de menu. `labelKey` (i18n) prioritaire sur `label` (littéral). */
 interface NavLink {
-  route:     string;
-  icon:      string;
+  route: string;
+  icon: string;
   labelKey?: string;
-  label?:    string;
-  badge?:    BadgeKind;
+  label?: string;
+  badge?: BadgeKind;
 }
 
 /** Un groupe repliable de liens. */
 interface NavGroup {
-  id:    string;
+  id: string;
   label: string;
-  icon:  string;
+  icon: string;
   links: NavLink[];
 }
 
@@ -59,25 +72,27 @@ interface NavGroup {
   templateUrl: './nav.component.html',
 })
 export class NavComponent implements OnInit, OnDestroy {
-  readonly auth           = inject(AuthService);
-  private elementRef      = inject(ElementRef<HTMLElement>);
-  private elevesApi       = inject(ElevesApiService);
-  private sectionsApi     = inject(SectionsApiService);
-  private unreadMessages  = inject(UnreadMessagesService);
-  private agendaBadge     = inject(AgendaBadgeService);
-  private notifApi        = inject(NotificationsApiService);
-  private router          = inject(Router);
-  readonly preferences    = inject(PreferencesService);
-  readonly ts             = inject(TranslationService);
+  readonly auth = inject(AuthService);
+  private elementRef = inject(ElementRef<HTMLElement>);
+  private elevesApi = inject(ElevesApiService);
+  private sectionsApi = inject(SectionsApiService);
+  private unreadMessages = inject(UnreadMessagesService);
+  private agendaBadge = inject(AgendaBadgeService);
+  private notifApi = inject(NotificationsApiService);
+  private router = inject(Router);
+  readonly preferences = inject(PreferencesService);
+  readonly ts = inject(TranslationService);
 
-  readonly agendaBadgeCount  = this.agendaBadge.count;
-  readonly notifCount        = this.notifApi.unreadCount;
+  readonly agendaBadgeCount = this.agendaBadge.count;
+  readonly notifCount = this.notifApi.unreadCount;
   private parentSecondaryOnly = signal(false);
 
-  navOpen  = signal(this.isDesktopViewport());
+  navOpen = signal(this.isDesktopViewport());
   darkMode = computed(() => ['dark', 'contrast'].includes(this.preferences.effectiveTheme()));
 
-  toggleNav(): void  { this.navOpen.update(v => !v); }
+  toggleNav(): void {
+    this.navOpen.update((v) => !v);
+  }
   closeNav(): void {
     if (!this.isDesktopViewport()) this.navOpen.set(false);
   }
@@ -96,27 +111,44 @@ export class NavComponent implements OnInit, OnDestroy {
   }
 
   // Horloge
-  heureActuelle  = signal('');
-  dateActuelle   = signal('');
+  heureActuelle = signal('');
+  dateActuelle = signal('');
   private clockInterval?: ReturnType<typeof setInterval>;
   private unreadInterval?: ReturnType<typeof setInterval>;
   private routerSub?: Subscription;
 
   readonly unreadCount = this.unreadMessages.count;
 
-  get user() { return this.auth.currentUser(); }
+  get user() {
+    return this.auth.currentUser();
+  }
 
   get initiales(): string {
     const email = this.user?.email ?? '';
     const parts = email.split('@')[0].split(/[._-]/);
-    return parts.slice(0, 2).map(p => p[0]?.toUpperCase() ?? '').join('') || '?';
+    return (
+      parts
+        .slice(0, 2)
+        .map((p) => p[0]?.toUpperCase() ?? '')
+        .join('') || '?'
+    );
   }
 
   get roleLabel(): string {
     const roles = this.user?.roles ?? [];
     // Priorité aux rôles institutionnels (un superviseur MENA n'est pas
     // affiché comme "PARENT" même si le label de ce dernier serait techniquement matchable).
-    for (const r of ['SUPER_ADMIN', 'SUPERVISEUR_MENA', 'SUPERVISEUR_DRENA', 'SUPERVISEUR_IEPP', 'MINISTRE', 'DGPE', 'DPS', 'DISI', 'DREN']) {
+    for (const r of [
+      'SUPER_ADMIN',
+      'SUPERVISEUR_MENA',
+      'SUPERVISEUR_DRENA',
+      'SUPERVISEUR_IEPP',
+      'MINISTRE',
+      'DGPE',
+      'DPS',
+      'DISI',
+      'DREN',
+    ]) {
       if (roles.includes(r as never)) return ROLE_TUTELLE_LABELS[r];
     }
     for (const r of ['ADMIN', 'DIRECTEUR', 'ENSEIGNANT', 'PARENT']) {
@@ -126,22 +158,50 @@ export class NavComponent implements OnInit, OnDestroy {
   }
 
   get avatarColor(): string {
-    const colors = ['#4f46e5','#10b981','#7c3aed','#f59e0b','#0891b2','#ef4444'];
+    const colors = ['#4f46e5', '#10b981', '#7c3aed', '#f59e0b', '#0891b2', '#ef4444'];
     const idx = (this.user?.email ?? '').charCodeAt(0) % colors.length;
     return colors[idx];
   }
 
-  isDirecteurOrAdmin(): boolean { return this.auth.hasRole('DIRECTEUR') || this.auth.hasRole('ADMIN'); }
-  isAdmin(): boolean            { return this.auth.hasRole('ADMIN'); }
-  isParent(): boolean           { return this.auth.hasRole('PARENT'); }
-  isEnseignant(): boolean       { return this.auth.hasRole('ENSEIGNANT') && !this.isDirecteurOrAdmin(); }
-  isStaff(): boolean            { return !this.isParent(); }
-  isSuperviseur(): boolean      { return this.auth.hasRole('SUPERVISEUR_IEPP') || this.auth.hasRole('SUPERVISEUR_DRENA') || this.auth.hasRole('DREN'); }
-  isMena(): boolean             { return this.auth.hasRole('SUPERVISEUR_MENA') || this.auth.hasRole('MINISTRE') || this.auth.hasRole('DGPE') || this.auth.hasRole('DPS') || this.auth.hasRole('DISI'); }
+  isDirecteurOrAdmin(): boolean {
+    return this.auth.hasRole('DIRECTEUR') || this.auth.hasRole('ADMIN');
+  }
+  isAdmin(): boolean {
+    return this.auth.hasRole('ADMIN');
+  }
+  isParent(): boolean {
+    return this.auth.hasRole('PARENT');
+  }
+  isEnseignant(): boolean {
+    return this.auth.hasRole('ENSEIGNANT') && !this.isDirecteurOrAdmin();
+  }
+  isStaff(): boolean {
+    return !this.isParent();
+  }
+  isSuperviseur(): boolean {
+    return (
+      this.auth.hasRole('SUPERVISEUR_IEPP') ||
+      this.auth.hasRole('SUPERVISEUR_DRENA') ||
+      this.auth.hasRole('DREN')
+    );
+  }
+  isMena(): boolean {
+    return (
+      this.auth.hasRole('SUPERVISEUR_MENA') ||
+      this.auth.hasRole('MINISTRE') ||
+      this.auth.hasRole('DGPE') ||
+      this.auth.hasRole('DPS') ||
+      this.auth.hasRole('DISI')
+    );
+  }
   /** Administration plateforme Doniso — accès console multi-tenant. */
-  isSuperAdmin(): boolean       { return this.auth.hasRole('SUPER_ADMIN'); }
+  isSuperAdmin(): boolean {
+    return this.auth.hasRole('SUPER_ADMIN');
+  }
   /** Autorité de tutelle ou éditeur — pas attaché à une école. */
-  isTutelle(): boolean          { return this.isMena() || this.isSuperviseur() || this.isSuperAdmin(); }
+  isTutelle(): boolean {
+    return this.isMena() || this.isSuperviseur() || this.isSuperAdmin();
+  }
 
   // ── Modèle de menu ─────────────────────────────────────────────────────
   /**
@@ -151,12 +211,19 @@ export class NavComponent implements OnInit, OnDestroy {
   readonly soloLinks = computed<NavLink[]>(() => {
     const roles = this.auth.currentUser()?.roles ?? [];
     const has = (r: string) => roles.includes(r as never);
-    const isAdmin   = has('ADMIN');
-    const isDir     = has('DIRECTEUR') || isAdmin;
+    const isAdmin = has('ADMIN');
+    const isDir = has('DIRECTEUR') || isAdmin;
     const isTeacher = has('ENSEIGNANT') && !isDir;
-    const isTutelle = has('SUPER_ADMIN') || has('SUPERVISEUR_MENA')
-      || has('MINISTRE') || has('DGPE') || has('DPS') || has('DISI')
-      || has('DREN') || has('SUPERVISEUR_DRENA') || has('SUPERVISEUR_IEPP');
+    const isTutelle =
+      has('SUPER_ADMIN') ||
+      has('SUPERVISEUR_MENA') ||
+      has('MINISTRE') ||
+      has('DGPE') ||
+      has('DPS') ||
+      has('DISI') ||
+      has('DREN') ||
+      has('SUPERVISEUR_DRENA') ||
+      has('SUPERVISEUR_IEPP');
 
     if (isTutelle) {
       const links: NavLink[] = [];
@@ -167,13 +234,28 @@ export class NavComponent implements OnInit, OnDestroy {
         links.push({ route: '/pilotage-territorial', icon: '🗺️', label: 'Pilotage IEPP / DRENA' });
       }
       if (has('SUPER_ADMIN')) {
-        links.push({ route: '/supervision',             icon: '🛰️', label: 'Console institutionnelle' });
-        links.push({ route: '/pilotage-national',       icon: '🇨🇮', label: 'Pilotage National (lecture)' });
-        links.push({ route: '/utilisateurs',            icon: '👥', label: 'Utilisateurs (transversal)' });
-        links.push({ route: '/referentiel-territorial', icon: '🗂️', label: 'Référentiel territorial' });
+        links.push({ route: '/supervision', icon: '🛰️', label: 'Console institutionnelle' });
+        links.push({
+          route: '/pilotage-national',
+          icon: '🇨🇮',
+          label: 'Pilotage National (lecture)',
+        });
+        links.push({ route: '/utilisateurs', icon: '👥', label: 'Utilisateurs (transversal)' });
+        links.push({
+          route: '/referentiel-territorial',
+          icon: '🗂️',
+          label: 'Référentiel territorial',
+        });
       }
-      if (has('SUPER_ADMIN') || has('SUPERVISEUR_MENA') || has('MINISTRE') || has('DGPE') || has('DPS') || has('DISI')) {
-        links.push({ route: '/alertes',         icon: '🚨', label: 'Centre de veille' });
+      if (
+        has('SUPER_ADMIN') ||
+        has('SUPERVISEUR_MENA') ||
+        has('MINISTRE') ||
+        has('DGPE') ||
+        has('DPS') ||
+        has('DISI')
+      ) {
+        links.push({ route: '/alertes', icon: '🚨', label: 'Centre de veille' });
         links.push({ route: '/connecteur-sige', icon: '🔄', label: 'Connecteur SIGE' });
       }
       return links;
@@ -183,11 +265,17 @@ export class NavComponent implements OnInit, OnDestroy {
       return [{ route: '/parent/dashboard', icon: '🏡', labelKey: 'nav.monEspace' }];
     }
     if (isTeacher) {
-      return [{ route: '/tableau-de-bord-enseignant', icon: '📊', labelKey: 'nav.tableauDeBordEnseignant' }];
+      return [
+        {
+          route: '/tableau-de-bord-enseignant',
+          icon: '📊',
+          labelKey: 'nav.tableauDeBordEnseignant',
+        },
+      ];
     }
     return [
       { route: '/dashboard', icon: '📊', labelKey: 'nav.dashboard' },
-      { route: '/pilotage',  icon: '🏫', label: 'Pilotage & STATMEN' },
+      { route: '/pilotage', icon: '🏫', label: 'Pilotage & STATMEN' },
     ];
   });
 
@@ -195,13 +283,20 @@ export class NavComponent implements OnInit, OnDestroy {
   readonly menuGroups = computed<NavGroup[]>(() => {
     const roles = this.auth.currentUser()?.roles ?? [];
     const has = (r: string) => roles.includes(r as never);
-    const isAdmin   = has('ADMIN');
-    const isDir     = has('DIRECTEUR') || isAdmin;
+    const isAdmin = has('ADMIN');
+    const isDir = has('DIRECTEUR') || isAdmin;
     const isTeacher = has('ENSEIGNANT') && !isDir;
-    const isParent  = has('PARENT');
-    const isTutelle = has('SUPER_ADMIN') || has('SUPERVISEUR_MENA')
-      || has('MINISTRE') || has('DGPE') || has('DPS') || has('DISI')
-      || has('DREN') || has('SUPERVISEUR_DRENA') || has('SUPERVISEUR_IEPP');
+    const isParent = has('PARENT');
+    const isTutelle =
+      has('SUPER_ADMIN') ||
+      has('SUPERVISEUR_MENA') ||
+      has('MINISTRE') ||
+      has('DGPE') ||
+      has('DPS') ||
+      has('DISI') ||
+      has('DREN') ||
+      has('SUPERVISEUR_DRENA') ||
+      has('SUPERVISEUR_IEPP');
 
     if (isTutelle) return [];
 
@@ -209,30 +304,41 @@ export class NavComponent implements OnInit, OnDestroy {
       const hideAcquis = this.parentSecondaryOnly();
       return [
         {
-          id: 'scolarite', label: 'Scolarité', icon: '🎓',
+          id: 'scolarite',
+          label: 'Scolarité',
+          icon: '🎓',
           links: [
-            { route: '/eleves',             icon: '👧', labelKey: 'nav.eleves' },
+            { route: '/eleves', icon: '👧', labelKey: 'nav.eleves' },
             ...(hideAcquis ? [] : [{ route: '/acquis', icon: '🎯', labelKey: 'nav.acquis' }]),
             { route: '/bulletin-trimestre', icon: '📄', label: 'Bulletin trimestriel' },
-            { route: '/bulletins',          icon: '🗂️', labelKey: 'nav.bulletin' },
-            { route: '/journal-de-vie',     icon: '📖', labelKey: 'nav.journalDeVie' },
-            { route: '/annee-en-chiffres',  icon: '🌟', labelKey: 'nav.anneeEnChiffres' },
-            { route: '/emploi-du-temps',    icon: '🗓️', labelKey: 'nav.emploiDuTemps' },
+            { route: '/bulletins', icon: '🗂️', labelKey: 'nav.bulletin' },
+            { route: '/journal-de-vie', icon: '📖', labelKey: 'nav.journalDeVie' },
+            { route: '/annee-en-chiffres', icon: '🌟', labelKey: 'nav.anneeEnChiffres' },
+            { route: '/emploi-du-temps', icon: '🗓️', labelKey: 'nav.emploiDuTemps' },
           ],
         },
         {
-          id: 'communication', label: 'Communication', icon: '✉️',
+          id: 'communication',
+          label: 'Communication',
+          icon: '✉️',
           links: [
-            { route: '/messages',      icon: '✉️', labelKey: 'nav.messages',      badge: 'messages' },
-            { route: '/agenda',        icon: '📅', labelKey: 'nav.agenda',        badge: 'agenda' },
-            { route: '/notifications', icon: '🔔', labelKey: 'nav.notifications', badge: 'notifications' },
-            { route: '/annuaire',      icon: '📒', labelKey: 'nav.annuaire' },
-            { route: '/galerie',       icon: '🖼️', labelKey: 'nav.galerie' },
-            { route: '/animations',    icon: '🎬', labelKey: 'nav.animations' },
+            { route: '/messages', icon: '✉️', labelKey: 'nav.messages', badge: 'messages' },
+            { route: '/agenda', icon: '📅', labelKey: 'nav.agenda', badge: 'agenda' },
+            {
+              route: '/notifications',
+              icon: '🔔',
+              labelKey: 'nav.notifications',
+              badge: 'notifications',
+            },
+            { route: '/annuaire', icon: '📒', labelKey: 'nav.annuaire' },
+            { route: '/galerie', icon: '🖼️', labelKey: 'nav.galerie' },
+            { route: '/animations', icon: '🎬', labelKey: 'nav.animations' },
           ],
         },
         {
-          id: 'demarches', label: 'Démarches', icon: '📋',
+          id: 'demarches',
+          label: 'Démarches',
+          icon: '📋',
           links: [
             { route: '/mes-paiements', icon: '💳', label: 'Mes paiements' },
             { route: '/consentements', icon: '🔐', labelKey: 'nav.consentements' },
@@ -244,33 +350,44 @@ export class NavComponent implements OnInit, OnDestroy {
     if (isTeacher) {
       return [
         {
-          id: 'pedagogie', label: 'Pédagogie', icon: '🎓',
+          id: 'pedagogie',
+          label: 'Pédagogie',
+          icon: '🎓',
           links: [
-            { route: '/eleves',             icon: '👧', labelKey: 'nav.eleves' },
-            { route: '/acquis',             icon: '🎯', labelKey: 'nav.acquis' },
-            { route: '/evaluations',        icon: '📝', label: 'Évaluations' },
+            { route: '/eleves', icon: '👧', labelKey: 'nav.eleves' },
+            { route: '/acquis', icon: '🎯', labelKey: 'nav.acquis' },
+            { route: '/evaluations', icon: '📝', label: 'Évaluations' },
             { route: '/bulletin-trimestre', icon: '📄', label: 'Bulletin trimestriel' },
-            { route: '/suivi-journalier',   icon: '📸', label: 'Suivi journalier' },
-            { route: '/referentiel',        icon: '📚', labelKey: 'nav.referentiel' },
+            { route: '/suivi-journalier', icon: '📸', label: 'Suivi journalier' },
+            { route: '/referentiel', icon: '📚', labelKey: 'nav.referentiel' },
           ],
         },
         {
-          id: 'vie-scolaire', label: 'Vie scolaire', icon: '🗓️',
+          id: 'vie-scolaire',
+          label: 'Vie scolaire',
+          icon: '🗓️',
           links: [
-            { route: '/presences',       icon: '✅', labelKey: 'nav.presences' },
+            { route: '/presences', icon: '✅', labelKey: 'nav.presences' },
             { route: '/emploi-du-temps', icon: '🗓️', labelKey: 'nav.emploiDuTemps' },
-            { route: '/sante',           icon: '🏥', labelKey: 'nav.sante' },
+            { route: '/sante', icon: '🏥', labelKey: 'nav.sante' },
           ],
         },
         {
-          id: 'communication', label: 'Communication', icon: '✉️',
+          id: 'communication',
+          label: 'Communication',
+          icon: '✉️',
           links: [
-            { route: '/messages',      icon: '✉️', labelKey: 'nav.messages',      badge: 'messages' },
-            { route: '/agenda',        icon: '📅', labelKey: 'nav.agenda' },
-            { route: '/notifications', icon: '🔔', labelKey: 'nav.notifications', badge: 'notifications' },
-            { route: '/annuaire',      icon: '📒', labelKey: 'nav.annuaire' },
-            { route: '/galerie',       icon: '🖼️', labelKey: 'nav.galerie' },
-            { route: '/animations',    icon: '🎬', labelKey: 'nav.animations' },
+            { route: '/messages', icon: '✉️', labelKey: 'nav.messages', badge: 'messages' },
+            { route: '/agenda', icon: '📅', labelKey: 'nav.agenda' },
+            {
+              route: '/notifications',
+              icon: '🔔',
+              labelKey: 'nav.notifications',
+              badge: 'notifications',
+            },
+            { route: '/annuaire', icon: '📒', labelKey: 'nav.annuaire' },
+            { route: '/galerie', icon: '🖼️', labelKey: 'nav.galerie' },
+            { route: '/animations', icon: '🎬', labelKey: 'nav.animations' },
           ],
         },
       ];
@@ -278,46 +395,57 @@ export class NavComponent implements OnInit, OnDestroy {
 
     // ── Directeur / Admin ──────────────────────────────────────────────
     const administration: NavLink[] = [
-      { route: '/utilisateurs',     icon: '👥', labelKey: 'nav.utilisateurs' },
-      { route: '/frais',            icon: '💰', label: 'Frais scolaires' },
-      { route: '/cantine',          icon: '🍽️', label: 'Cantine' },
-      { route: '/sms-settings',     icon: '💬', label: 'Notifications SMS' },
+      { route: '/utilisateurs', icon: '👥', labelKey: 'nav.utilisateurs' },
+      { route: '/frais', icon: '💰', label: 'Frais scolaires' },
+      { route: '/cantine', icon: '🍽️', label: 'Cantine' },
+      { route: '/sms-settings', icon: '💬', label: 'Notifications SMS' },
       { route: '/parametres-ecole', icon: '🏫', label: 'Paramètres établissement' },
       { route: '/locaux-infrastructures', icon: '🏗️', label: 'Locaux & infrastructures' },
-      { route: '/config-ecole',     icon: '🧩', label: 'Programmes & cycles' },
-      { route: '/journal',          icon: '📋', labelKey: 'nav.journal' },
+      { route: '/config-ecole', icon: '🧩', label: 'Programmes & cycles' },
+      { route: '/journal', icon: '📋', labelKey: 'nav.journal' },
     ];
     return [
       {
-        id: 'pedagogie', label: 'Pédagogie', icon: '🎓',
+        id: 'pedagogie',
+        label: 'Pédagogie',
+        icon: '🎓',
         links: [
-          { route: '/eleves',             icon: '👧', labelKey: 'nav.eleves' },
-          { route: '/sections',           icon: '🏛️', labelKey: 'nav.sections' },
-          { route: '/acquis',             icon: '🎯', labelKey: 'nav.acquis' },
-          { route: '/evaluations',        icon: '📝', label: 'Évaluations' },
+          { route: '/eleves', icon: '👧', labelKey: 'nav.eleves' },
+          { route: '/sections', icon: '🏛️', labelKey: 'nav.sections' },
+          { route: '/acquis', icon: '🎯', labelKey: 'nav.acquis' },
+          { route: '/evaluations', icon: '📝', label: 'Évaluations' },
           { route: '/bulletin-trimestre', icon: '📄', label: 'Bulletin trimestriel' },
-          { route: '/referentiel',        icon: '📚', labelKey: 'nav.referentiel' },
+          { route: '/referentiel', icon: '📚', labelKey: 'nav.referentiel' },
         ],
       },
       {
-        id: 'vie-scolaire', label: 'Vie scolaire', icon: '🗓️',
+        id: 'vie-scolaire',
+        label: 'Vie scolaire',
+        icon: '🗓️',
         links: [
-          { route: '/presences',       icon: '✅', labelKey: 'nav.presences' },
-          { route: '/pointage',        icon: '🕐', label: 'Pointage' },
-          { route: '/inscriptions',    icon: '📝', labelKey: 'nav.inscriptions' },
+          { route: '/presences', icon: '✅', labelKey: 'nav.presences' },
+          { route: '/pointage', icon: '🕐', label: 'Pointage' },
+          { route: '/inscriptions', icon: '📝', labelKey: 'nav.inscriptions' },
           { route: '/emploi-du-temps', icon: '🗓️', labelKey: 'nav.emploiDuTemps' },
-          { route: '/sante',           icon: '🏥', labelKey: 'nav.sante' },
+          { route: '/sante', icon: '🏥', labelKey: 'nav.sante' },
         ],
       },
       {
-        id: 'communication', label: 'Communication', icon: '✉️',
+        id: 'communication',
+        label: 'Communication',
+        icon: '✉️',
         links: [
-          { route: '/messages',      icon: '✉️', labelKey: 'nav.messages',      badge: 'messages' },
-          { route: '/agenda',        icon: '📅', labelKey: 'nav.agenda' },
-          { route: '/notifications', icon: '🔔', labelKey: 'nav.notifications', badge: 'notifications' },
-          { route: '/annuaire',      icon: '📒', labelKey: 'nav.annuaire' },
-          { route: '/galerie',       icon: '🖼️', labelKey: 'nav.galerie' },
-          { route: '/animations',    icon: '🎬', labelKey: 'nav.animations' },
+          { route: '/messages', icon: '✉️', labelKey: 'nav.messages', badge: 'messages' },
+          { route: '/agenda', icon: '📅', labelKey: 'nav.agenda' },
+          {
+            route: '/notifications',
+            icon: '🔔',
+            labelKey: 'nav.notifications',
+            badge: 'notifications',
+          },
+          { route: '/annuaire', icon: '📒', labelKey: 'nav.annuaire' },
+          { route: '/galerie', icon: '🖼️', labelKey: 'nav.galerie' },
+          { route: '/animations', icon: '🎬', labelKey: 'nav.animations' },
         ],
       },
       { id: 'administration', label: 'Administration', icon: '⚙️', links: administration },
@@ -336,9 +464,9 @@ export class NavComponent implements OnInit, OnDestroy {
 
   /** Compteur de pastille pour un type de badge donné. */
   badgeCount(kind: BadgeKind | undefined): number {
-    if (kind === 'messages')      return this.unreadCount();
+    if (kind === 'messages') return this.unreadCount();
     if (kind === 'notifications') return this.notifCount();
-    if (kind === 'agenda')        return this.isParent() ? this.agendaBadgeCount() : 0;
+    if (kind === 'agenda') return this.isParent() ? this.agendaBadgeCount() : 0;
     return 0;
   }
 
@@ -350,7 +478,7 @@ export class NavComponent implements OnInit, OnDestroy {
   /** Vrai si la page courante appartient au groupe. */
   isGroupActive(group: NavGroup): boolean {
     const url = this.currentUrl();
-    return group.links.some(l => url === l.route || url.startsWith(l.route + '/'));
+    return group.links.some((l) => url === l.route || url.startsWith(l.route + '/'));
   }
 
   /** Un groupe est ouvert s'il a été déplié, ou (par défaut) s'il est actif. */
@@ -361,7 +489,7 @@ export class NavComponent implements OnInit, OnDestroy {
 
   toggleGroup(group: NavGroup): void {
     const open = this.isGroupOpen(group);
-    this.openOverrides.update(m => ({ ...m, [group.id]: !open }));
+    this.openOverrides.update((m) => ({ ...m, [group.id]: !open }));
   }
 
   ngOnInit(): void {
@@ -375,8 +503,8 @@ export class NavComponent implements OnInit, OnDestroy {
 
     this.currentUrl.set(this.router.url);
     this.routerSub = this.router.events
-      .pipe(filter(e => e instanceof NavigationEnd))
-      .subscribe(e => this.currentUrl.set((e as NavigationEnd).urlAfterRedirects));
+      .pipe(filter((e) => e instanceof NavigationEnd))
+      .subscribe((e) => this.currentUrl.set((e as NavigationEnd).urlAfterRedirects));
   }
 
   ngOnDestroy(): void {
@@ -402,8 +530,12 @@ export class NavComponent implements OnInit, OnDestroy {
     const localeMap: Record<string, string> = { fr: 'fr-FR', en: 'en-GB', ar: 'ar-SA' };
     const locale = localeMap[this.ts.lang()] ?? 'fr-FR';
     const now = new Date();
-    this.heureActuelle.set(now.toLocaleTimeString(locale, { hour: '2-digit', minute: '2-digit', second: '2-digit' }));
-    this.dateActuelle.set(now.toLocaleDateString(locale, { weekday: 'long', day: 'numeric', month: 'long' }));
+    this.heureActuelle.set(
+      now.toLocaleTimeString(locale, { hour: '2-digit', minute: '2-digit', second: '2-digit' }),
+    );
+    this.dateActuelle.set(
+      now.toLocaleDateString(locale, { weekday: 'long', day: 'numeric', month: 'long' }),
+    );
   }
 
   private loadUnread(): void {
@@ -424,14 +556,20 @@ export class NavComponent implements OnInit, OnDestroy {
     }).subscribe({
       next: ({ enfants, sections }) => {
         const childSections = enfants
-          .map((enfant) => (enfant.sectionId ? sections.find((section) => section._id === enfant.sectionId) ?? null : null))
+          .map((enfant) =>
+            enfant.sectionId
+              ? (sections.find((section) => section._id === enfant.sectionId) ?? null)
+              : null,
+          )
           .filter((section): section is Section => section !== null);
 
         const hasChild = childSections.length > 0;
-        const allSecondary = hasChild && childSections.every((section) => {
-          const cycle = NIVEAU_TO_CYCLE[section.niveau];
-          return cycle === 'college' || cycle === 'lycee';
-        });
+        const allSecondary =
+          hasChild &&
+          childSections.every((section) => {
+            const cycle = NIVEAU_TO_CYCLE[section.niveau];
+            return cycle === 'college' || cycle === 'lycee';
+          });
 
         this.parentSecondaryOnly.set(allSecondary);
       },
@@ -441,9 +579,9 @@ export class NavComponent implements OnInit, OnDestroy {
 
   goSearch(event: Event): void {
     event.preventDefault();
-    const form  = event.target as HTMLFormElement;
+    const form = event.target as HTMLFormElement;
     const input = form.querySelector('input') as HTMLInputElement;
-    const q     = input.value.trim();
+    const q = input.value.trim();
     if (q) {
       void this.router.navigate(['/recherche'], { queryParams: { q } });
       input.value = '';
@@ -451,7 +589,9 @@ export class NavComponent implements OnInit, OnDestroy {
     }
   }
 
-  logout(): void { this.auth.logout(); }
+  logout(): void {
+    this.auth.logout();
+  }
 
   private isDesktopViewport(): boolean {
     return typeof window !== 'undefined' && window.innerWidth > 768;

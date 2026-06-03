@@ -19,9 +19,7 @@ import { PaginationV2Component } from './pagination-v2/pagination-v2.component';
     <header class="np-appbar">
       <div class="np-appbar__row">
         <!-- Bouton retour unifié -->
-        <app-nav-button
-          variant="back"
-          (clicked)="goBack()" />
+        <app-nav-button variant="back" (clicked)="goBack()" />
 
         <!-- Titre -->
         <h1 class="np-appbar__title">{{ title }}</h1>
@@ -69,7 +67,8 @@ import { PaginationV2Component } from './pagination-v2/pagination-v2.component';
         [pageSize]="pageSize"
         [showPageNumbers]="true"
         [showInfo]="true"
-        (pageChange)="onPageChange($event)" />
+        (pageChange)="onPageChange($event)"
+      />
 
       <!-- Boutons d'action en bas (accessibles au pouce) -->
       <div class="action-buttons">
@@ -78,44 +77,44 @@ import { PaginationV2Component } from './pagination-v2/pagination-v2.component';
           label="Précédent"
           size="lg"
           [disabled]="page() === 1"
-          (clicked)="goToPrevious()" />
+          (clicked)="goToPrevious()"
+        />
 
-        <app-nav-button
-          variant="label"
-          label="Valider"
-          size="lg"
-          (clicked)="submit()" />
+        <app-nav-button variant="label" label="Valider" size="lg" (clicked)="submit()" />
 
         <app-nav-button
           variant="label"
           label="Suivant"
           size="lg"
           [disabled]="page() >= totalPages"
-          (clicked)="goToNext()" />
+          (clicked)="goToNext()"
+        />
       </div>
     </div>
   `,
-  styles: [`
-    .action-buttons {
-      display: flex;
-      flex-direction: column;
-      gap: 0.75rem;
-      margin-top: 1.5rem;
-      padding: 0 1rem;
-      margin-bottom: 1rem;
-    }
-
-    @media (min-width: 600px) {
+  styles: [
+    `
       .action-buttons {
-        flex-direction: row;
-        gap: 1rem;
+        display: flex;
+        flex-direction: column;
+        gap: 0.75rem;
+        margin-top: 1.5rem;
+        padding: 0 1rem;
+        margin-bottom: 1rem;
       }
 
-      app-nav-button {
-        flex: 1;
+      @media (min-width: 600px) {
+        .action-buttons {
+          flex-direction: row;
+          gap: 1rem;
+        }
+
+        app-nav-button {
+          flex: 1;
+        }
       }
-    }
-  `],
+    `,
+  ],
 })
 export class ExamplePageComponent implements OnInit {
   private location = inject(Location);

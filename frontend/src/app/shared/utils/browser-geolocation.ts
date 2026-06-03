@@ -17,11 +17,12 @@ export function getBrowserCoordinates(): Promise<BrowserCoordinates> {
 
   return new Promise((resolve, reject) => {
     navigator.geolocation.getCurrentPosition(
-      ({ coords }) => resolve({
-        latitude: roundCoordinate(coords.latitude),
-        longitude: roundCoordinate(coords.longitude),
-        accuracy: Math.round(coords.accuracy),
-      }),
+      ({ coords }) =>
+        resolve({
+          latitude: roundCoordinate(coords.latitude),
+          longitude: roundCoordinate(coords.longitude),
+          accuracy: Math.round(coords.accuracy),
+        }),
       (error) => reject(new Error(geolocationErrorMessage(error))),
       GEOLOCATION_OPTIONS,
     );

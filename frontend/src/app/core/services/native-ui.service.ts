@@ -16,9 +16,9 @@ export class NativeUiService {
   async impact(level: 'light' | 'medium' | 'heavy' = 'medium'): Promise<void> {
     if (!this.isNative) return;
     const styleMap: Record<string, ImpactStyle> = {
-      light:  ImpactStyle.Light,
+      light: ImpactStyle.Light,
       medium: ImpactStyle.Medium,
-      heavy:  ImpactStyle.Heavy,
+      heavy: ImpactStyle.Heavy,
     };
     await Haptics.impact({ style: styleMap[level] });
   }

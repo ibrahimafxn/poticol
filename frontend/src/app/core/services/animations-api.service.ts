@@ -29,7 +29,7 @@ export class AnimationsApiService {
   getByEcole(ecoleId: string, sectionId?: string, eleveId?: string) {
     let params = new HttpParams().set('ecoleId', ecoleId);
     if (sectionId) params = params.set('sectionId', sectionId);
-    if (eleveId)   params = params.set('eleveId', eleveId);
+    if (eleveId) params = params.set('eleveId', eleveId);
     return this.http.get<Animation[]>(this.base, { params });
   }
 

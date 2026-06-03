@@ -26,53 +26,70 @@ import { currentSchoolYear } from '../../shared/utils/school-year';
   styleUrls: ['./connecteur-sige.component.scss'],
 })
 export class ConnecteurSigeComponent implements OnInit {
-  private api    = inject(ConnecteurSigeApiService);
+  private api = inject(ConnecteurSigeApiService);
   private logsApi = inject(LogsApiService);
   private tokens = inject(TokenStorageService);
 
-  anneeScol  = signal(currentSchoolYear());
-  apercu     = signal<ApercuSige | null>(null);
-  loading    = signal(false);
-  exporting  = signal<'csv' | 'xml' | 'json' | null>(null);
+  anneeScol = signal(currentSchoolYear());
+  apercu = signal<ApercuSige | null>(null);
+  loading = signal(false);
+  exporting = signal<'csv' | 'xml' | 'json' | null>(null);
   auditExporting = signal<'csv' | 'json' | null>(null);
-  error      = signal<string | null>(null);
-  success    = signal<string | null>(null);
+  error = signal<string | null>(null);
+  success = signal<string | null>(null);
 
   /** Échantillon des 10 premières lignes pour la prévisualisation. */
   echantillon = computed(() => this.apercu()?.etablissements.slice(0, 10) ?? []);
 
   /** Colonnes affichées (sous-ensemble des plus parlantes). */
   readonly colonnes = [
-    'CODE_ETAB', 'NOM_ETAB', 'VILLE', 'REGION_DRENA', 'TYPE_GESTION',
-    'CYCLES_COUVERTS', 'NB_ELEVES_TOTAL', 'TAUX_FILLES_PCT',
-    'NB_ENSEIGNANTS', 'RATIO_E_M', 'MOYENNE_GENERALE', 'TAUX_RECOUVREMENT_PCT',
+    'CODE_ETAB',
+    'NOM_ETAB',
+    'VILLE',
+    'REGION_DRENA',
+    'TYPE_GESTION',
+    'CYCLES_COUVERTS',
+    'NB_ELEVES_TOTAL',
+    'TAUX_FILLES_PCT',
+    'NB_ENSEIGNANTS',
+    'RATIO_E_M',
+    'MOYENNE_GENERALE',
+    'TAUX_RECOUVREMENT_PCT',
   ] as const;
 
-  ngOnInit(): void { this.charger(); }
+  ngOnInit(): void {
+    this.charger();
+  }
 
   charger(): void {
     this.loading.set(true);
     this.error.set(null);
-    this.api.getApercu(this.anneeScol())
+    this.api
+      .getApercu(this.anneeScol())
       .pipe(finalize(() => this.loading.set(false)))
       .subscribe({
         next: (data) => this.apercu.set(data),
         error: (err) => {
           this.apercu.set(null);
-          this.error.set(err?.error?.message ?? 'Impossible de charger l\'aperçu SIGE.');
+          this.error.set(err?.error?.message ?? "Impossible de charger l'aperçu SIGE.");
         },
       });
   }
 
   async telecharger(format: 'csv' | 'xml' | 'json'): Promise<void> {
     const token = this.tokens.getAccessToken();
-    if (!token) { this.error.set('Session expirée — reconnectez-vous.'); return; }
+    if (!token) {
+      this.error.set('Session expirée — reconnectez-vous.');
+      return;
+    }
     this.exporting.set(format);
     this.error.set(null);
     this.success.set(null);
     try {
       await this.api.telecharger(this.anneeScol(), format, token);
-      this.success.set(`Export ${format.toUpperCase()} généré et téléchargé. Trace consignée dans l'audit log.`);
+      this.success.set(
+        `Export ${format.toUpperCase()} généré et téléchargé. Trace consignée dans l'audit log.`,
+      );
     } catch (err) {
       this.error.set((err as Error).message);
     } finally {
@@ -82,7 +99,10 @@ export class ConnecteurSigeComponent implements OnInit {
 
   async telechargerAuditDisi(format: 'csv' | 'json'): Promise<void> {
     const token = this.tokens.getAccessToken();
-    if (!token) { this.error.set('Session expirée — reconnectez-vous.'); return; }
+    if (!token) {
+      this.error.set('Session expirée — reconnectez-vous.');
+      return;
+    }
     this.auditExporting.set(format);
     this.error.set(null);
     this.success.set(null);
@@ -96,7 +116,9 @@ export class ConnecteurSigeComponent implements OnInit {
     }
   }
 
-  formatNumber(n: number): string { return n.toLocaleString('fr-FR'); }
+  formatNumber(n: number): string {
+    return n.toLocaleString('fr-FR');
+  }
   formatDate(iso: string): string {
     return new Date(iso).toLocaleString('fr-FR', { dateStyle: 'long', timeStyle: 'short' });
   }

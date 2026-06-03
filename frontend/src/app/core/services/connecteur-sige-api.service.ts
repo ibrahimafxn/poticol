@@ -66,14 +66,18 @@ export class ConnecteurSigeApiService {
    * Télécharge le fichier en respectant le token JWT (le navigateur ne
    * peut pas l'attacher via un simple href). On passe par fetch + Blob.
    */
-  async telecharger(anneeScol: string, format: 'csv' | 'xml' | 'json', token: string): Promise<void> {
+  async telecharger(
+    anneeScol: string,
+    format: 'csv' | 'xml' | 'json',
+    token: string,
+  ): Promise<void> {
     const res = await fetch(this.exportUrl(anneeScol, format), {
       headers: { Authorization: `Bearer ${token}` },
     });
     if (!res.ok) throw new Error(`Export refusé : ${res.status}`);
     const blob = await res.blob();
-    const url  = URL.createObjectURL(blob);
-    const a    = document.createElement('a');
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
     a.href = url;
     a.download = `export-sige-${anneeScol.replace('/', '-')}.${format}`;
     document.body.appendChild(a);

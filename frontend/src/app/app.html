@@ -2,7 +2,8 @@
   <main
     [attr.data-viewport]="viewport.mode()"
     [class.app-main--login]="isLoginRoute()"
-    [class.app-main--chrome]="showAuthenticatedChrome()">
+    [class.app-main--chrome]="showAuthenticatedChrome()"
+  >
     @if (showAuthenticatedChrome()) {
       <app-nav />
       <app-parent-hero />

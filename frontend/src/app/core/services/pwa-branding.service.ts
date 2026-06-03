@@ -55,10 +55,12 @@ export class PwaBrandingService {
   }
 
   private shortTitle(value: string): string {
-    return value
-      .replace(/\b(abidjan|maternelle|primaire|college|lycee|ecole|école)\b/gi, '')
-      .replace(/\s+/g, ' ')
-      .trim()
-      .slice(0, 24) || 'Doniso';
+    return (
+      value
+        .replace(/\b(abidjan|maternelle|primaire|college|lycee|ecole|école)\b/gi, '')
+        .replace(/\s+/g, ' ')
+        .trim()
+        .slice(0, 24) || 'Doniso'
+    );
   }
 }

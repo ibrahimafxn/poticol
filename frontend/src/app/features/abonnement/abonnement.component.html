@@ -15,7 +15,6 @@
   @if (loading()) {
     <p class="np-loading">Chargement…</p>
   } @else {
-
     @if (error()) {
       <section class="np-section">
         <div class="np-card abonn-error">{{ error() }}</div>
@@ -27,7 +26,10 @@
       <div class="np-section__header">État</div>
       <div class="np-list">
         <div class="np-row">
-          <span class="np-row__icon" [class]="isActif() ? 'np-row__icon--green' : 'np-row__icon--orange'">
+          <span
+            class="np-row__icon"
+            [class]="isActif() ? 'np-row__icon--green' : 'np-row__icon--orange'"
+          >
             {{ isActif() ? '✓' : '!' }}
           </span>
           <div class="np-row__body">
@@ -89,7 +91,9 @@
           </article>
         }
       </div>
-      <div class="np-section__footer">Paiement sécurisé via CinetPay — Mobile Money, carte bancaire.</div>
+      <div class="np-section__footer">
+        Paiement sécurisé via CinetPay — Mobile Money, carte bancaire.
+      </div>
     </section>
 
     <!-- Historique -->
@@ -101,7 +105,9 @@
             <div class="np-row">
               <div class="np-row__body">
                 <span class="np-row__title">{{ formatMontant(p.montant) }}</span>
-                <span class="np-row__subtitle">{{ formatDate(p.createdAt) }} · {{ p.cinetpayTransId.slice(0, 12) }}…</span>
+                <span class="np-row__subtitle"
+                  >{{ formatDate(p.createdAt) }} · {{ p.cinetpayTransId.slice(0, 12) }}…</span
+                >
               </div>
               <span class="np-badge" [class]="'abonn-badge--' + p.statut">
                 {{ statutLabel(p.statut) }}
@@ -111,6 +117,5 @@
         </div>
       </section>
     }
-
   }
 </div>

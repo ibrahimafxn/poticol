@@ -1,4 +1,13 @@
-import { Component, computed, DestroyRef, effect, inject, Injector, OnInit, signal } from '@angular/core';
+import {
+  Component,
+  computed,
+  DestroyRef,
+  effect,
+  inject,
+  Injector,
+  OnInit,
+  signal,
+} from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { NavigationEnd, Router, RouterOutlet } from '@angular/router';
 import { AuthService } from './core/auth/auth.service';
@@ -20,7 +29,19 @@ import { ViewportService } from './core/services/viewport.service';
 @Component({
   selector: 'app-root',
   standalone: true,
-  imports: [RouterOutlet, NavComponent, ConfirmModalComponent, ParentHeroComponent, StaffHeroComponent, FooterComponent, ToastComponent, BottomNavComponent, OfflineBannerComponent, PreferencesPanelComponent, PwaInstallPromptComponent],
+  imports: [
+    RouterOutlet,
+    NavComponent,
+    ConfirmModalComponent,
+    ParentHeroComponent,
+    StaffHeroComponent,
+    FooterComponent,
+    ToastComponent,
+    BottomNavComponent,
+    OfflineBannerComponent,
+    PreferencesPanelComponent,
+    PwaInstallPromptComponent,
+  ],
   templateUrl: './app.html',
   styleUrl: './app.scss',
 })
@@ -37,7 +58,9 @@ export class App implements OnInit {
   private destroyRef = inject(DestroyRef);
   private currentUrl = signal(this.router.url);
   readonly isLoginRoute = computed(() => this.currentUrl().startsWith('/login'));
-  readonly showAuthenticatedChrome = computed(() => this.auth.isAuthenticated() && !this.isLoginRoute());
+  readonly showAuthenticatedChrome = computed(
+    () => this.auth.isAuthenticated() && !this.isLoginRoute(),
+  );
 
   constructor() {
     effect(() => {
@@ -52,17 +75,15 @@ export class App implements OnInit {
   }
 
   ngOnInit(): void {
-    this.router.events
-      .pipe(takeUntilDestroyed(this.destroyRef))
-      .subscribe((event) => {
-        if (event instanceof NavigationEnd) {
-          this.currentUrl.set(event.urlAfterRedirects);
-        }
-      });
+    this.router.events.pipe(takeUntilDestroyed(this.destroyRef)).subscribe((event) => {
+      if (event instanceof NavigationEnd) {
+        this.currentUrl.set(event.urlAfterRedirects);
+      }
+    });
 
     if (environment.pushNotificationsEnabled) {
-      void import('./core/services/push-notifications.service').then(({ PushNotificationsService }) =>
-        this.injector.get(PushNotificationsService).init(),
+      void import('./core/services/push-notifications.service').then(
+        ({ PushNotificationsService }) => this.injector.get(PushNotificationsService).init(),
       );
     }
   }

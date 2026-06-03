@@ -40,8 +40,8 @@ export class EnseignantsImportApiService {
     });
     if (!res.ok) throw new Error(`Téléchargement refusé : ${res.status}`);
     const blob = await res.blob();
-    const url  = URL.createObjectURL(blob);
-    const a    = document.createElement('a');
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
     a.href = url;
     a.download = 'modele-import-enseignants.xlsx';
     document.body.appendChild(a);

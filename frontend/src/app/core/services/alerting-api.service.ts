@@ -29,7 +29,13 @@ export interface RapportAnomalies {
   genereLe: string;
   total: number;
   parSeverite: { critique: number; avertissement: number; info: number };
-  parCategorie: { saas: number; pedagogique: number; couverture: number; financier: number; absenteisme: number };
+  parCategorie: {
+    saas: number;
+    pedagogique: number;
+    couverture: number;
+    financier: number;
+    absenteisme: number;
+  };
   parStatut: { actives: number; acquittees: number; resolues: number; ignorees: number };
   anomalies: Anomalie[];
 }
@@ -45,10 +51,12 @@ export class AlertingApiService {
   }
 
   traiter(anomalieId: string, statut: StatutTraitement, description: string, note?: string) {
-    return this.http.post<{ anomalieId: string; statut: string }>(
-      `${this.base}/traitement`,
-      { anomalieId, statut, description, note },
-    );
+    return this.http.post<{ anomalieId: string; statut: string }>(`${this.base}/traitement`, {
+      anomalieId,
+      statut,
+      description,
+      note,
+    });
   }
 
   reouvrir(anomalieId: string) {

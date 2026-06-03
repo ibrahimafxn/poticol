@@ -3,17 +3,20 @@ import { By } from '@angular/platform-browser';
 import { provideRouter } from '@angular/router';
 import { of, Subject } from 'rxjs';
 import { NotificationSettingsComponent } from './notification-settings.component';
-import { NotificationsApiService, NotificationSettings } from '../../core/services/notifications-api.service';
+import {
+  NotificationsApiService,
+  NotificationSettings,
+} from '../../core/services/notifications-api.service';
 import { NotificationsRealtimeService } from '../../core/services/notifications-realtime.service';
 import { AuthService } from '../../core/auth/auth.service';
 
 const SETTINGS: NotificationSettings = {
-  presence:  true,
-  absence:   true,
-  photo:     true,
-  message:   true,
+  presence: true,
+  absence: true,
+  photo: true,
+  message: true,
   evenement: true,
-  devoir:    true,
+  devoir: true,
 };
 
 describe('NotificationSettingsComponent', () => {
@@ -30,7 +33,10 @@ describe('NotificationSettingsComponent', () => {
       imports: [NotificationSettingsComponent],
       providers: [
         { provide: NotificationsApiService, useValue: api },
-        { provide: NotificationsRealtimeService, useValue: { settingsUpdated$: new Subject<NotificationSettings>() } },
+        {
+          provide: NotificationsRealtimeService,
+          useValue: { settingsUpdated$: new Subject<NotificationSettings>() },
+        },
         { provide: AuthService, useValue: { currentUser: () => ({ ecoleId: 'ecole-1' }) } },
         provideRouter([]),
       ],
@@ -47,7 +53,8 @@ describe('NotificationSettingsComponent', () => {
   });
 
   it('enregistre une préférence modifiée', () => {
-    const photoInput = fixture.debugElement.queryAll(By.css('.pref-input'))[2].nativeElement as HTMLInputElement;
+    const photoInput = fixture.debugElement.queryAll(By.css('.pref-input'))[2]
+      .nativeElement as HTMLInputElement;
     photoInput.checked = false;
     photoInput.dispatchEvent(new Event('change'));
 

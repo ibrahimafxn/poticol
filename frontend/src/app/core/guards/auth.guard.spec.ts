@@ -11,27 +11,20 @@ describe('authGuard', () => {
   beforeEach(() => {
     authService = { isAuthenticated: jest.fn() };
     TestBed.configureTestingModule({
-      providers: [
-        provideRouter([]),
-        { provide: AuthService, useValue: authService },
-      ],
+      providers: [provideRouter([]), { provide: AuthService, useValue: authService }],
     });
     router = TestBed.inject(Router);
   });
 
   it('retourne true si authentifié', () => {
     authService.isAuthenticated.mockReturnValue(true);
-    const result = TestBed.runInInjectionContext(() =>
-      authGuard({} as never, {} as never),
-    );
+    const result = TestBed.runInInjectionContext(() => authGuard({} as never, {} as never));
     expect(result).toBe(true);
   });
 
   it('redirige vers /login si non authentifié', () => {
     authService.isAuthenticated.mockReturnValue(false);
-    const result = TestBed.runInInjectionContext(() =>
-      authGuard({} as never, {} as never),
-    );
+    const result = TestBed.runInInjectionContext(() => authGuard({} as never, {} as never));
     expect(result).toEqual(router.createUrlTree(['/login']));
   });
 });

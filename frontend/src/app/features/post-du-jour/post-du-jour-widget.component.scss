@@ -10,24 +10,30 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-  padding: .75rem 1rem;
+  padding: 0.75rem 1rem;
   border-bottom: 1px solid #f0f0f0;
 }
 
 .pdj-title {
-  font-size: .95rem;
+  font-size: 0.95rem;
   font-weight: 700;
   color: #1a1a1a;
 }
 
 .pdj-badge {
-  font-size: .7rem;
+  font-size: 0.7rem;
   font-weight: 700;
   padding: 2px 8px;
   border-radius: 20px;
 
-  &--ok    { background: #d1fae5; color: #065f46; }
-  &--empty { background: #fff3cd; color: #856404; }
+  &--ok {
+    background: #d1fae5;
+    color: #065f46;
+  }
+  &--empty {
+    background: #fff3cd;
+    color: #856404;
+  }
 }
 
 // ── Photo ─────────────────────────────────────────────────────────────────────
@@ -41,12 +47,14 @@
   object-fit: cover;
   display: block;
 
-  &--preview { max-height: 240px; }
+  &--preview {
+    max-height: 240px;
+  }
 }
 
 .pdj-legende {
-  padding: .6rem 1rem;
-  font-size: .85rem;
+  padding: 0.6rem 1rem;
+  font-size: 0.85rem;
   color: #444;
   margin: 0;
   background: #fafafa;
@@ -59,14 +67,14 @@
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: .4rem;
+  gap: 0.4rem;
   padding: 2.5rem 1rem;
   cursor: pointer;
   border: 2.5px dashed #c0d4f5;
-  margin: .75rem;
+  margin: 0.75rem;
   border-radius: 10px;
   background: #f0f7ff;
-  transition: all .15s;
+  transition: all 0.15s;
 
   &:hover {
     border-color: #1565c0;
@@ -74,30 +82,45 @@
   }
 }
 
-.pdj-dropzone-icon { font-size: 2.5rem; }
-.pdj-dropzone-text { font-size: .9rem; font-weight: 600; color: #1565c0; }
-.pdj-dropzone-sub  { font-size: .75rem; color: #888; }
+.pdj-dropzone-icon {
+  font-size: 2.5rem;
+}
+.pdj-dropzone-text {
+  font-size: 0.9rem;
+  font-weight: 600;
+  color: #1565c0;
+}
+.pdj-dropzone-sub {
+  font-size: 0.75rem;
+  color: #888;
+}
 
-.pdj-file-input { display: none; }
+.pdj-file-input {
+  display: none;
+}
 
 // ── Prévisualisation ──────────────────────────────────────────────────────────
-.pdj-preview-wrap { padding-bottom: .75rem; }
+.pdj-preview-wrap {
+  padding-bottom: 0.75rem;
+}
 
 .pdj-legend-row {
-  padding: .6rem 1rem .25rem;
+  padding: 0.6rem 1rem 0.25rem;
 }
 
 .pdj-legend-input {
   width: 100%;
-  padding: .4rem .75rem;
+  padding: 0.4rem 0.75rem;
   border: 1.5px solid #e0e0e0;
   border-radius: 8px;
-  font-size: .875rem;
+  font-size: 0.875rem;
   box-sizing: border-box;
   outline: none;
-  transition: border .12s;
+  transition: border 0.12s;
 
-  &:focus { border-color: #1565c0; }
+  &:focus {
+    border-color: #1565c0;
+  }
 }
 
 // ── Actions ───────────────────────────────────────────────────────────────────
@@ -105,49 +128,61 @@
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: .5rem;
-  padding: .6rem 1rem;
+  gap: 0.5rem;
+  padding: 0.6rem 1rem;
 }
 
 .pdj-btn {
-  padding: .35rem .85rem;
+  padding: 0.35rem 0.85rem;
   border-radius: 7px;
-  font-size: .82rem;
+  font-size: 0.82rem;
   font-weight: 600;
   cursor: pointer;
   border: none;
-  transition: all .12s;
+  transition: all 0.12s;
 
   &--primary {
     background: #1565c0;
     color: #fff;
-    &:hover:not(:disabled) { background: #0d47a1; }
-    &:disabled { opacity: .55; cursor: not-allowed; }
+    &:hover:not(:disabled) {
+      background: #0d47a1;
+    }
+    &:disabled {
+      opacity: 0.55;
+      cursor: not-allowed;
+    }
   }
 
   &--secondary {
     background: #f0f0f0;
     color: #444;
     cursor: pointer;
-    &:hover { background: #e0e0e0; }
+    &:hover {
+      background: #e0e0e0;
+    }
   }
 
   &--danger-ghost {
     background: transparent;
     color: #c62828;
     border: 1px solid #e0e0e0;
-    &:hover { background: #ffebee; border-color: #c62828; }
+    &:hover {
+      background: #ffebee;
+      border-color: #c62828;
+    }
   }
 
   &--danger {
     background: #c62828;
     color: #fff;
-    &:hover { background: #b71c1c; }
+    &:hover {
+      background: #b71c1c;
+    }
   }
 }
 
 .pdj-confirm-text {
-  font-size: .82rem;
+  font-size: 0.82rem;
   color: #c62828;
   font-weight: 600;
 }
@@ -155,7 +190,7 @@
 // ── Skeleton ──────────────────────────────────────────────────────────────────
 .pdj-sk {
   height: 140px;
-  margin: .75rem;
+  margin: 0.75rem;
   border-radius: 10px;
   background: linear-gradient(90deg, #f0f0f0 25%, #e8e8e8 50%, #f0f0f0 75%);
   background-size: 200% 100%;
@@ -163,8 +198,12 @@
 }
 
 @keyframes shimmer {
-  from { background-position: 200% 0; }
-  to   { background-position: -200% 0; }
+  from {
+    background-position: 200% 0;
+  }
+  to {
+    background-position: -200% 0;
+  }
 }
 
 // ── Lecture seule vide ────────────────────────────────────────────────────────
@@ -172,5 +211,5 @@
   padding: 1.5rem 1rem;
   text-align: center;
   color: #aaa;
-  font-size: .85rem;
+  font-size: 0.85rem;
 }

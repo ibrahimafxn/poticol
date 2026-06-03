@@ -23,15 +23,15 @@ type Etape = 'choix' | 'apercu' | 'termine';
   styleUrls: ['./import-enseignants.component.scss'],
 })
 export class ImportEnseignantsComponent {
-  private api    = inject(EnseignantsImportApiService);
+  private api = inject(EnseignantsImportApiService);
   private tokens = inject(TokenStorageService);
   private router = inject(Router);
 
-  etape      = signal<Etape>('choix');
-  fichier    = signal<File | null>(null);
-  resultat   = signal<ResultatImportEnseignants | null>(null);
-  loading    = signal(false);
-  error      = signal<string | null>(null);
+  etape = signal<Etape>('choix');
+  fichier = signal<File | null>(null);
+  resultat = signal<ResultatImportEnseignants | null>(null);
+  loading = signal(false);
+  error = signal<string | null>(null);
   dragSurvol = signal(false);
   filtreErreurs = signal(false);
 
@@ -42,9 +42,7 @@ export class ImportEnseignantsComponent {
   });
 
   /** Lignes effectivement importées (avec mot de passe) — étape finale. */
-  comptesCrees = computed(() =>
-    this.resultat()?.lignes.filter((l) => l.motDePasse) ?? [],
-  );
+  comptesCrees = computed(() => this.resultat()?.lignes.filter((l) => l.motDePasse) ?? []);
 
   onFichierChoisi(event: Event): void {
     const f = (event.target as HTMLInputElement).files?.[0];
@@ -65,7 +63,10 @@ export class ImportEnseignantsComponent {
 
   async telechargerModele(): Promise<void> {
     const token = this.tokens.getAccessToken();
-    if (!token) { this.error.set('Session expirée — reconnectez-vous.'); return; }
+    if (!token) {
+      this.error.set('Session expirée — reconnectez-vous.');
+      return;
+    }
     try {
       await this.api.telechargerTemplate(token);
     } catch (e) {
@@ -75,10 +76,14 @@ export class ImportEnseignantsComponent {
 
   analyser(): void {
     const f = this.fichier();
-    if (!f) { this.error.set('Sélectionnez d\'abord un fichier.'); return; }
+    if (!f) {
+      this.error.set("Sélectionnez d'abord un fichier.");
+      return;
+    }
     this.loading.set(true);
     this.error.set(null);
-    this.api.analyser(f, false)
+    this.api
+      .analyser(f, false)
       .pipe(finalize(() => this.loading.set(false)))
       .subscribe({
         next: (r) => {
@@ -86,7 +91,7 @@ export class ImportEnseignantsComponent {
           this.filtreErreurs.set(r.enErreur > 0);
           this.etape.set('apercu');
         },
-        error: (err) => this.error.set(err?.error?.message ?? 'Échec de l\'analyse.'),
+        error: (err) => this.error.set(err?.error?.message ?? "Échec de l'analyse."),
       });
   }
 
@@ -95,14 +100,15 @@ export class ImportEnseignantsComponent {
     if (!f) return;
     this.loading.set(true);
     this.error.set(null);
-    this.api.analyser(f, true)
+    this.api
+      .analyser(f, true)
       .pipe(finalize(() => this.loading.set(false)))
       .subscribe({
         next: (r) => {
           this.resultat.set(r);
           this.etape.set('termine');
         },
-        error: (err) => this.error.set(err?.error?.message ?? 'Échec de l\'import.'),
+        error: (err) => this.error.set(err?.error?.message ?? "Échec de l'import."),
       });
   }
 

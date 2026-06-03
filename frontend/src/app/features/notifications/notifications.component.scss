@@ -1,31 +1,38 @@
 /* Notifications — overrides natifs */
 .notif-markall {
-  margin-top: .35rem;
+  margin-top: 0.35rem;
   background: none;
   border: 0;
   padding: 0;
   color: var(--ios-blue);
-  font-size: .9rem;
+  font-size: 0.9rem;
   font-weight: 600;
   cursor: pointer;
   -webkit-tap-highlight-color: transparent;
 
-  &:active { opacity: .5; }
-  &:disabled { opacity: .5; cursor: not-allowed; }
+  &:active {
+    opacity: 0.5;
+  }
+  &:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+  }
 }
 
 .notif-item {
   align-items: flex-start;
-  padding-top: .75rem;
-  padding-bottom: .75rem;
+  padding-top: 0.75rem;
+  padding-bottom: 0.75rem;
 
-  &--unread { background: rgba(0,122,255,.04); }
+  &--unread {
+    background: rgba(0, 122, 255, 0.04);
+  }
 }
 
 .notif-title-line {
   display: flex;
   align-items: center;
-  gap: .4rem;
+  gap: 0.4rem;
 }
 
 .notif-title-strong {
@@ -43,9 +50,9 @@
 }
 
 .notif-date {
-  margin-top: .25rem;
+  margin-top: 0.25rem;
   color: var(--ios-tertiary);
-  font-size: .75rem;
+  font-size: 0.75rem;
   font-weight: 500;
 }
 
@@ -66,7 +73,7 @@
 }
 
 .notif-page-label {
-  font-size: .9rem;
+  font-size: 0.9rem;
   color: var(--ios-secondary);
   font-weight: 600;
   min-width: 4rem;

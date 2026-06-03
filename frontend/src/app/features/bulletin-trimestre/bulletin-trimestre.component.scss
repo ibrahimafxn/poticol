@@ -1,6 +1,6 @@
 /* Bulletin trimestre — overrides natifs */
 .bt-error {
-  background: rgba(255,59,48,.1);
+  background: rgba(255, 59, 48, 0.1);
   color: var(--ios-red);
   font-weight: 600;
   text-align: center;
@@ -8,12 +8,12 @@
 
 .bt-actions {
   display: grid;
-  gap: .55rem;
+  gap: 0.55rem;
   margin: 1rem;
 }
 
 .np-field select,
-.np-field input[type="text"] {
+.np-field input[type='text'] {
   color: var(--ios-label);
 }
 
@@ -23,17 +23,26 @@
   margin: 0 auto;
   padding: 0 0 5rem;
 
-  .page-header h1 { margin: 0 0 0.25rem; font-size: 1.3rem; line-height: 1.2; }
-  .hint { color: #666; font-size: 0.88rem; margin: 0 0 1rem; line-height: 1.45; }
+  .page-header h1 {
+    margin: 0 0 0.25rem;
+    font-size: 1.3rem;
+    line-height: 1.2;
+  }
+  .hint {
+    color: #666;
+    font-size: 0.88rem;
+    margin: 0 0 1rem;
+    line-height: 1.45;
+  }
 
   .alert {
-    padding: 0.75rem .95rem;
+    padding: 0.75rem 0.95rem;
     border-radius: 8px;
     margin-bottom: 1rem;
     background: #ffebee;
     color: #c62828;
     border-left: 4px solid #c62828;
-    font-size: .9rem;
+    font-size: 0.9rem;
   }
 
   .card {
@@ -47,7 +56,7 @@
   .filters {
     display: flex;
     flex-direction: column;
-    gap: .85rem;
+    gap: 0.85rem;
     align-items: stretch;
 
     label {
@@ -59,7 +68,8 @@
       min-width: 0;
       gap: 0.3rem;
 
-      select, input {
+      select,
+      input {
         min-height: 44px;
         padding: 0.6rem 0.75rem;
         border: 1.5px solid #ddd;
@@ -78,10 +88,10 @@
     background: #fff;
     border-radius: 10px;
     cursor: pointer;
-    font-size: .95rem;
+    font-size: 0.95rem;
     font-weight: 700;
     -webkit-tap-highlight-color: transparent;
-    transition: transform .12s;
+    transition: transform 0.12s;
 
     &.btn-primary {
       background: #1565c0;
@@ -89,17 +99,25 @@
       border-color: #1565c0;
     }
 
-    &:disabled { opacity: 0.5; cursor: not-allowed; }
-    &:active:not(:disabled) { transform: scale(.98); }
+    &:disabled {
+      opacity: 0.5;
+      cursor: not-allowed;
+    }
+    &:active:not(:disabled) {
+      transform: scale(0.98);
+    }
   }
 
-  .muted { color: #888; font-style: italic; }
+  .muted {
+    color: #888;
+    font-style: italic;
+  }
 
   /* ─── Bulletin officiel ───────────────────────────── */
   .bulletin {
     background: #fff;
     border-radius: 12px;
-    padding: 1.1rem .95rem;
+    padding: 1.1rem 0.95rem;
     margin-bottom: 1rem;
     box-shadow: 0 1px 3px rgba(0, 0, 0, 0.08);
     border-top: 6px solid #ff8400;
@@ -111,19 +129,29 @@
     display: flex;
     flex-direction: column;
     align-items: stretch;
-    padding-bottom: .85rem;
+    padding-bottom: 0.85rem;
     border-bottom: 2px solid #e0e0e0;
     margin-bottom: 1.25rem;
-    gap: .85rem;
+    gap: 0.85rem;
 
     .entete-gauche {
       display: flex;
       flex-direction: column;
       font-size: 0.82rem;
 
-      strong { font-size: 0.92rem; color: #0d47a1; }
-      .devise { font-style: italic; color: #555; margin: 0.15rem 0; }
-      .ministere { color: #555; font-size: 0.75rem; }
+      strong {
+        font-size: 0.92rem;
+        color: #0d47a1;
+      }
+      .devise {
+        font-style: italic;
+        color: #555;
+        margin: 0.15rem 0;
+      }
+      .ministere {
+        color: #555;
+        font-size: 0.75rem;
+      }
     }
 
     .entete-centre {
@@ -137,7 +165,10 @@
         line-height: 1.2;
       }
 
-      span { color: #555; font-size: 0.85rem; }
+      span {
+        color: #555;
+        font-size: 0.85rem;
+      }
     }
   }
 
@@ -145,11 +176,15 @@
     display: grid;
     grid-template-columns: 1fr;
     gap: 0.5rem;
-    padding: .85rem 0;
+    padding: 0.85rem 0;
     margin-bottom: 1rem;
     border-bottom: 1px dashed #e0e0e0;
 
-    .label { color: #777; font-size: 0.8rem; margin-right: 0.25rem; }
+    .label {
+      color: #777;
+      font-size: 0.8rem;
+      margin-right: 0.25rem;
+    }
   }
 
   /* Tableau matières : scroll horizontal tactile en mobile */
@@ -162,11 +197,12 @@
     -webkit-overflow-scrolling: touch;
     white-space: nowrap;
 
-    th, td {
+    th,
+    td {
       padding: 0.55rem 0.7rem;
       border-bottom: 1px solid #f0f0f0;
       text-align: left;
-      font-size: .85rem;
+      font-size: 0.85rem;
     }
 
     th {
@@ -182,25 +218,39 @@
       font-variant-numeric: tabular-nums;
     }
 
-    tbody tr:nth-child(even) { background: #fafafa; }
+    tbody tr:nth-child(even) {
+      background: #fafafa;
+    }
   }
 
   /* Synthèse : empilée en mobile */
   .synthese {
     display: grid;
     grid-template-columns: 1fr;
-    gap: .85rem;
+    gap: 0.85rem;
     padding: 1.1rem;
     border-radius: 12px;
     margin: 1.25rem 0;
     text-align: center;
 
-    &.mention-bien        { background: linear-gradient(135deg, #c8e6c9 0%, #a5d6a7 100%); }
-    &.mention-passable    { background: linear-gradient(135deg, #fff9c4 0%, #fff59d 100%); }
-    &.mention-insuffisant { background: linear-gradient(135deg, #ffcdd2 0%, #ef9a9a 100%); }
+    &.mention-bien {
+      background: linear-gradient(135deg, #c8e6c9 0%, #a5d6a7 100%);
+    }
+    &.mention-passable {
+      background: linear-gradient(135deg, #fff9c4 0%, #fff59d 100%);
+    }
+    &.mention-insuffisant {
+      background: linear-gradient(135deg, #ffcdd2 0%, #ef9a9a 100%);
+    }
 
-    > div { padding: .35rem 0; border-top: 1px dashed rgba(0,0,0,.08); }
-    > div:first-child { border-top: none; padding-top: 0; }
+    > div {
+      padding: 0.35rem 0;
+      border-top: 1px dashed rgba(0, 0, 0, 0.08);
+    }
+    > div:first-child {
+      border-top: none;
+      padding-top: 0;
+    }
 
     .label {
       display: block;
@@ -231,7 +281,10 @@
       font-weight: 800;
       color: #1a1a1a;
 
-      sup { font-size: 0.6em; vertical-align: super; }
+      sup {
+        font-size: 0.6em;
+        vertical-align: super;
+      }
     }
   }
 
@@ -275,17 +328,49 @@
 /* ─ Tablette ≥ 640 px ─ */
 @media (min-width: 640px) {
   .bulletin-trimestre {
-    .filters { flex-direction: row; gap: 1rem; flex-wrap: wrap; align-items: flex-end; }
-    .filters label { min-width: 180px; }
-    .btn { width: auto; }
-    .bulletin-header { flex-direction: row; justify-content: space-between; align-items: flex-start; }
-    .bulletin-header .entete-centre { text-align: right; }
-    .identite { grid-template-columns: 1fr 1fr; gap: 0.5rem 1.5rem; }
-    .synthese { grid-template-columns: repeat(3, 1fr); padding: 1.25rem; }
-    .synthese > div { border-top: none; padding: 0; }
-    .signature { grid-template-columns: 1fr 1fr; gap: 2rem; }
-    .signature-zone { height: 60px; }
-    .actions { flex-direction: row; justify-content: flex-end; }
+    .filters {
+      flex-direction: row;
+      gap: 1rem;
+      flex-wrap: wrap;
+      align-items: flex-end;
+    }
+    .filters label {
+      min-width: 180px;
+    }
+    .btn {
+      width: auto;
+    }
+    .bulletin-header {
+      flex-direction: row;
+      justify-content: space-between;
+      align-items: flex-start;
+    }
+    .bulletin-header .entete-centre {
+      text-align: right;
+    }
+    .identite {
+      grid-template-columns: 1fr 1fr;
+      gap: 0.5rem 1.5rem;
+    }
+    .synthese {
+      grid-template-columns: repeat(3, 1fr);
+      padding: 1.25rem;
+    }
+    .synthese > div {
+      border-top: none;
+      padding: 0;
+    }
+    .signature {
+      grid-template-columns: 1fr 1fr;
+      gap: 2rem;
+    }
+    .signature-zone {
+      height: 60px;
+    }
+    .actions {
+      flex-direction: row;
+      justify-content: flex-end;
+    }
   }
 }
 
@@ -295,24 +380,56 @@
     max-width: 900px;
     padding: 1.5rem;
 
-    .page-header h1 { font-size: 1.75rem; }
-    .card { padding: 1.25rem; border-radius: 12px; }
-    .bulletin { padding: 2rem; }
-    .bulletin-header .entete-centre h2 { font-size: 1.4rem; }
-    .table-matieres { display: table; white-space: normal; }
-    .table-matieres th, .table-matieres td { padding: 0.55rem 0.85rem; font-size: 1rem; }
-    .synthese .moyenne-valeur { font-size: 2rem; }
-    .synthese .mention-valeur { font-size: 1.4rem; }
-    .synthese .rang-valeur { font-size: 1.6rem; }
+    .page-header h1 {
+      font-size: 1.75rem;
+    }
+    .card {
+      padding: 1.25rem;
+      border-radius: 12px;
+    }
+    .bulletin {
+      padding: 2rem;
+    }
+    .bulletin-header .entete-centre h2 {
+      font-size: 1.4rem;
+    }
+    .table-matieres {
+      display: table;
+      white-space: normal;
+    }
+    .table-matieres th,
+    .table-matieres td {
+      padding: 0.55rem 0.85rem;
+      font-size: 1rem;
+    }
+    .synthese .moyenne-valeur {
+      font-size: 2rem;
+    }
+    .synthese .mention-valeur {
+      font-size: 1.4rem;
+    }
+    .synthese .rang-valeur {
+      font-size: 1.6rem;
+    }
   }
 }
 
 /* ─── Mode impression ───────────────────── */
 @media print {
-  body { background: #fff !important; }
-  .no-print { display: none !important; }
-  app-nav, nav { display: none !important; }
-  .bulletin-trimestre { padding: 0; max-width: 100%; }
+  body {
+    background: #fff !important;
+  }
+  .no-print {
+    display: none !important;
+  }
+  app-nav,
+  nav {
+    display: none !important;
+  }
+  .bulletin-trimestre {
+    padding: 0;
+    max-width: 100%;
+  }
   .bulletin {
     box-shadow: none;
     border-radius: 0;

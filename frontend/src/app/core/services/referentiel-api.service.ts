@@ -8,10 +8,23 @@ import { environment } from '../../../environments/environment';
  * Aligné sur `NiveauSection` de sections-api.service.ts.
  */
 export type NiveauSection =
-  | 'TPS' | 'PS' | 'MS' | 'GS'                              // Maternelle
-  | 'CP1' | 'CP2' | 'CE1' | 'CE2' | 'CM1' | 'CM2'           // Primaire
-  | '6e' | '5e' | '4e' | '3e'                               // Collège
-  | '2nde' | '1ere' | 'Tle';                                // Lycée
+  | 'TPS'
+  | 'PS'
+  | 'MS'
+  | 'GS' // Maternelle
+  | 'CP1'
+  | 'CP2'
+  | 'CE1'
+  | 'CE2'
+  | 'CM1'
+  | 'CM2' // Primaire
+  | '6e'
+  | '5e'
+  | '4e'
+  | '3e' // Collège
+  | '2nde'
+  | '1ere'
+  | 'Tle'; // Lycée
 
 export interface CompetenceRef {
   _id: string;
@@ -71,13 +84,15 @@ export class ReferentielApiService {
 
   seed(ecoleId: string) {
     return this.http.post<{ inserted: number; skipped?: boolean; count?: number }>(
-      `${environment.apiUrl}/referentiel/seed?ecoleId=${ecoleId}`, {}
+      `${environment.apiUrl}/referentiel/seed?ecoleId=${ecoleId}`,
+      {},
     );
   }
 
   resetSeedMenaCI(ecoleId: string) {
     return this.http.post<{ inserted: number; source: string; cycles: string[] }>(
-      `${environment.apiUrl}/referentiel/reset-seed-mena-ci?ecoleId=${ecoleId}`, {}
+      `${environment.apiUrl}/referentiel/reset-seed-mena-ci?ecoleId=${ecoleId}`,
+      {},
     );
   }
 

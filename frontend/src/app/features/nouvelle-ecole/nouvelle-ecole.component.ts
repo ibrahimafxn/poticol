@@ -23,22 +23,22 @@ import { getBrowserCoordinates } from '../../shared/utils/browser-geolocation';
   styleUrls: ['./nouvelle-ecole.component.scss'],
 })
 export class NouvelleEcoleComponent implements OnInit {
-  private api          = inject(AdminApiService);
-  private referentiel  = inject(ReferentielTerritorialApiService);
-  private router       = inject(Router);
-  private fb           = inject(FormBuilder);
+  private api = inject(AdminApiService);
+  private referentiel = inject(ReferentielTerritorialApiService);
+  private router = inject(Router);
+  private fb = inject(FormBuilder);
 
-  saving  = signal(false);
+  saving = signal(false);
   geoLocating = signal(false);
   geoMessage = signal<string | null>(null);
-  error   = signal<string | null>(null);
+  error = signal<string | null>(null);
   success = signal<string | null>(null);
 
   /** Pilote l'affichage et la validation des champs du compte ADMIN. */
   creerCompteAdmin = signal(true);
 
   // ── Référentiel territorial (cascade DRENA → IEPP) ─────────────────────────
-  arborescence    = signal<DrenaAvecIepps[]>([]);
+  arborescence = signal<DrenaAvecIepps[]>([]);
   drenaSelectionnee = signal<string>('');
 
   /** IEPP de la DRENA sélectionnée, pour le second menu déroulant. */
@@ -52,35 +52,38 @@ export class NouvelleEcoleComponent implements OnInit {
 
   readonly form = this.fb.group({
     // Identité
-    nom:               ['', [Validators.required, Validators.maxLength(160)]],
-    ville:             ['', [Validators.required, Validators.maxLength(80)]],
-    pays:              ['CI'],
+    nom: ['', [Validators.required, Validators.maxLength(160)]],
+    ville: ['', [Validators.required, Validators.maxLength(80)]],
+    pays: ['CI'],
     typeEtablissement: ['prescolaire', Validators.required],
-    typeGestion:       ['prive_laic'],
+    typeGestion: ['prive_laic'],
 
     // Administrateur initial
     adminEmail: ['', [Validators.required, Validators.email]],
 
     // Coordonnées
     telephone: ['', [Validators.pattern(/^[+0-9 .()-]{6,20}$/)]],
-    adresse:   ['', [Validators.maxLength(255)]],
-    latitude:  this.fb.control<number | null>(null, [Validators.min(-90), Validators.max(90)]),
+    adresse: ['', [Validators.maxLength(255)]],
+    latitude: this.fb.control<number | null>(null, [Validators.min(-90), Validators.max(90)]),
     longitude: this.fb.control<number | null>(null, [Validators.min(-180), Validators.max(180)]),
 
     // Rattachement territorial — l'IEPP dérive la DRENA + le code IEPP.
-    ieppId:         [''],
+    ieppId: [''],
     numeroAgrement: ['', [Validators.maxLength(60)]],
 
     // Compte de connexion ADMIN (créé en même temps si activé)
     adminPassword: ['', [Validators.required, Validators.minLength(8), Validators.maxLength(72)]],
-    adminNom:      ['', [Validators.maxLength(80)]],
-    adminPrenom:   ['', [Validators.maxLength(80)]],
+    adminNom: ['', [Validators.maxLength(80)]],
+    adminPrenom: ['', [Validators.maxLength(80)]],
   });
 
   ngOnInit(): void {
     this.referentiel.getArborescence().subscribe({
       next: (arbo) => this.arborescence.set(arbo),
-      error: () => this.error.set('Référentiel territorial indisponible — le rattachement DRENA/IEPP sera vide.'),
+      error: () =>
+        this.error.set(
+          'Référentiel territorial indisponible — le rattachement DRENA/IEPP sera vide.',
+        ),
     });
   }
 
@@ -112,28 +115,29 @@ export class NouvelleEcoleComponent implements OnInit {
   readonly typeEtablissementOptions = [
     { value: 'prescolaire', label: 'Préscolaire (TPS · PS · MS · GS)' },
     { value: 'maternelle_primaire', label: 'Maternelle + primaire (TPS → CM2)' },
-    { value: 'primaire',    label: 'Primaire (CP1 → CM2)' },
-    { value: 'college',     label: 'Secondaire 1er cycle — Collège (6ᵉ → 3ᵉ)' },
-    { value: 'lycee',       label: 'Secondaire 2nd cycle — Lycée (2ⁿᵈᵉ → Tle)' },
-    { value: 'mixte',       label: 'Mixte (plusieurs niveaux)' },
+    { value: 'primaire', label: 'Primaire (CP1 → CM2)' },
+    { value: 'college', label: 'Secondaire 1er cycle — Collège (6ᵉ → 3ᵉ)' },
+    { value: 'lycee', label: 'Secondaire 2nd cycle — Lycée (2ⁿᵈᵉ → Tle)' },
+    { value: 'mixte', label: 'Mixte (plusieurs niveaux)' },
   ];
 
   readonly typeGestionOptions = [
-    { value: 'public',            label: 'Public' },
-    { value: 'prive_laic',        label: 'Privé laïc' },
-    { value: 'prive_catholique',  label: 'Privé catholique' },
-    { value: 'prive_protestant',  label: 'Privé protestant' },
-    { value: 'prive_musulman',    label: 'Privé musulman' },
-    { value: 'communautaire',     label: 'Communautaire' },
+    { value: 'public', label: 'Public' },
+    { value: 'prive_laic', label: 'Privé laïc' },
+    { value: 'prive_catholique', label: 'Privé catholique' },
+    { value: 'prive_protestant', label: 'Privé protestant' },
+    { value: 'prive_musulman', label: 'Privé musulman' },
+    { value: 'communautaire', label: 'Communautaire' },
   ];
 
   err(field: string): string | null {
     const ctrl = this.form.get(field);
     if (!ctrl || !ctrl.touched || !ctrl.errors) return null;
-    if (ctrl.errors['required'])  return 'Champ obligatoire';
-    if (ctrl.errors['email'])     return 'Email invalide';
-    if (ctrl.errors['maxlength']) return `Trop long (${ctrl.errors['maxlength'].requiredLength} car. max)`;
-    if (ctrl.errors['pattern'])   return 'Format invalide';
+    if (ctrl.errors['required']) return 'Champ obligatoire';
+    if (ctrl.errors['email']) return 'Email invalide';
+    if (ctrl.errors['maxlength'])
+      return `Trop long (${ctrl.errors['maxlength'].requiredLength} car. max)`;
+    if (ctrl.errors['pattern']) return 'Format invalide';
     return 'Valeur invalide';
   }
 
@@ -147,9 +151,13 @@ export class NouvelleEcoleComponent implements OnInit {
         latitude: position.latitude,
         longitude: position.longitude,
       });
-      this.geoMessage.set(`Position détectée à ${position.accuracy} m près. Elle sera soumise à validation.`);
+      this.geoMessage.set(
+        `Position détectée à ${position.accuracy} m près. Elle sera soumise à validation.`,
+      );
     } catch (error) {
-      this.error.set(error instanceof Error ? error.message : 'Impossible de récupérer la position GPS.');
+      this.error.set(
+        error instanceof Error ? error.message : 'Impossible de récupérer la position GPS.',
+      );
     } finally {
       this.geoLocating.set(false);
     }
@@ -158,7 +166,7 @@ export class NouvelleEcoleComponent implements OnInit {
   submit(): void {
     if (this.form.invalid) {
       this.form.markAllAsTouched();
-      this.error.set('Corrigez les champs en rouge avant d\'envoyer.');
+      this.error.set("Corrigez les champs en rouge avant d'envoyer.");
       return;
     }
     const latitude = this.form.get('latitude')?.value;
@@ -184,21 +192,26 @@ export class NouvelleEcoleComponent implements OnInit {
     ) as unknown as CreateSchoolPayload;
 
     const compteCree = this.creerCompteAdmin();
-    this.api.createSchool(payload)
+    this.api
+      .createSchool(payload)
       .pipe(finalize(() => this.saving.set(false)))
       .subscribe({
         next: (ecole) => {
           this.success.set(
-            `✓ Établissement "${ecole.nom}" créé en prévalidation pilote.`
-            + (compteCree
-              ? ` Compte ADMIN "${payload.adminEmail}" actif — connexion possible immédiatement.`
-              : ' Aucun compte de connexion créé — à provisionner ensuite.'),
+            `✓ Établissement "${ecole.nom}" créé en prévalidation pilote.` +
+              (compteCree
+                ? ` Compte ADMIN "${payload.adminEmail}" actif — connexion possible immédiatement.`
+                : ' Aucun compte de connexion créé — à provisionner ensuite.'),
           );
           setTimeout(() => void this.router.navigate(['/supervision']), 2200);
         },
         error: (err) => {
           const message = err?.error?.message;
-          this.error.set(Array.isArray(message) ? message.join(' · ') : (message ?? 'Erreur lors de la création.'));
+          this.error.set(
+            Array.isArray(message)
+              ? message.join(' · ')
+              : (message ?? 'Erreur lors de la création.'),
+          );
         },
       });
   }

@@ -109,7 +109,9 @@ export class SchoolsApiService {
     if (!OBJECT_ID_RE.test(schoolId)) {
       return of(null);
     }
-    return this.http.get<SchoolLoginBranding | null>(`${this.base}/public/${schoolId}/login-branding`);
+    return this.http.get<SchoolLoginBranding | null>(
+      `${this.base}/public/${schoolId}/login-branding`,
+    );
   }
 
   searchPublicDirectory(query: string) {
@@ -121,24 +123,36 @@ export class SchoolsApiService {
   uploadMonEcoleLogo(photo: File) {
     const formData = new FormData();
     formData.append('photo', photo);
-    return this.http.post<{ url: string | null; school: SchoolProfile }>(`${this.base}/mon-ecole/logo`, formData);
+    return this.http.post<{ url: string | null; school: SchoolProfile }>(
+      `${this.base}/mon-ecole/logo`,
+      formData,
+    );
   }
 
   uploadMonEcoleLoginVisual(photo: File) {
     const formData = new FormData();
     formData.append('photo', photo);
-    return this.http.post<{ url: string | null; school: SchoolProfile }>(`${this.base}/mon-ecole/login-visual`, formData);
+    return this.http.post<{ url: string | null; school: SchoolProfile }>(
+      `${this.base}/mon-ecole/login-visual`,
+      formData,
+    );
   }
 
   uploadSchoolLogo(schoolId: string, photo: File) {
     const formData = new FormData();
     formData.append('photo', photo);
-    return this.http.post<{ url: string | null; school: SchoolProfile }>(`${this.base}/${schoolId}/logo`, formData);
+    return this.http.post<{ url: string | null; school: SchoolProfile }>(
+      `${this.base}/${schoolId}/logo`,
+      formData,
+    );
   }
 
   uploadSchoolLoginVisual(schoolId: string, photo: File) {
     const formData = new FormData();
     formData.append('photo', photo);
-    return this.http.post<{ url: string | null; school: SchoolProfile }>(`${this.base}/${schoolId}/login-visual`, formData);
+    return this.http.post<{ url: string | null; school: SchoolProfile }>(
+      `${this.base}/${schoolId}/login-visual`,
+      formData,
+    );
   }
 }

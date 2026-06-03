@@ -3,24 +3,24 @@ import { HttpClient, HttpParams } from '@angular/common/http';
 import { environment } from '../../../environments/environment';
 
 export interface PointageEntry {
-  eleveId:      string;
-  prenom:       string;
-  nom:          string;
-  genre:        string;
+  eleveId: string;
+  prenom: string;
+  nom: string;
+  genre: string;
   photoMinioPath: string | null;
   heureArrivee: string | null;
-  heureDepart:  string | null;
+  heureDepart: string | null;
 }
 
 export interface PointageHistoriqueEntry {
-  _id:          string;
-  eleveId:      string;
-  prenom:       string;
-  nom:          string;
-  genre:        string;
-  date:         string;
+  _id: string;
+  eleveId: string;
+  prenom: string;
+  nom: string;
+  genre: string;
+  date: string;
   heureArrivee: string | null;
-  heureDepart:  string | null;
+  heureDepart: string | null;
 }
 
 @Injectable({ providedIn: 'root' })

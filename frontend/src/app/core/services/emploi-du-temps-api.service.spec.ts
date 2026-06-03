@@ -1,25 +1,22 @@
 import { TestBed } from '@angular/core/testing';
 import { provideHttpClient } from '@angular/common/http';
-import {
-  HttpTestingController,
-  provideHttpClientTesting,
-} from '@angular/common/http/testing';
+import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { Creneau, EmploiDuTempsApiService } from './emploi-du-temps-api.service';
 
 const CRENEAU: Creneau = {
-  _id:          'c1',
-  ecoleId:      'e1',
-  sectionId:    's1',
-  jour:         0,
-  heureDebut:   '08:00',
-  heureFin:     '09:00',
-  matiere:      'Français',
+  _id: 'c1',
+  ecoleId: 'e1',
+  sectionId: 's1',
+  jour: 0,
+  heureDebut: '08:00',
+  heureFin: '09:00',
+  matiere: 'Français',
   enseignantId: null,
-  salle:        null,
-  semaine:      null,
+  salle: null,
+  semaine: null,
   semainesAnnulees: [],
-  description:  null,
-  couleur:      '#1565c0',
+  description: null,
+  couleur: '#1565c0',
 };
 
 describe('EmploiDuTempsApiService', () => {
@@ -28,11 +25,7 @@ describe('EmploiDuTempsApiService', () => {
 
   beforeEach(() => {
     TestBed.configureTestingModule({
-      providers: [
-        provideHttpClient(),
-        provideHttpClientTesting(),
-        EmploiDuTempsApiService,
-      ],
+      providers: [provideHttpClient(), provideHttpClientTesting(), EmploiDuTempsApiService],
     });
     service = TestBed.inject(EmploiDuTempsApiService);
     httpMock = TestBed.inject(HttpTestingController);
@@ -46,10 +39,11 @@ describe('EmploiDuTempsApiService', () => {
     service.getBySection('e1', 's1').subscribe((data) => results.push(data));
     service.getBySection('e1', 's1').subscribe((data) => results.push(data));
 
-    const req = httpMock.expectOne((r) =>
-      r.url.endsWith('/emploi-du-temps') &&
-      r.params.get('ecoleId') === 'e1' &&
-      r.params.get('sectionId') === 's1',
+    const req = httpMock.expectOne(
+      (r) =>
+        r.url.endsWith('/emploi-du-temps') &&
+        r.params.get('ecoleId') === 'e1' &&
+        r.params.get('sectionId') === 's1',
     );
     expect(req.request.method).toBe('GET');
     req.flush([CRENEAU]);
@@ -65,19 +59,25 @@ describe('EmploiDuTempsApiService', () => {
     service.getBySection('e1', 's1').subscribe();
     httpMock.expectOne((r) => r.url.endsWith('/emploi-du-temps')).flush([CRENEAU]);
 
-    service.create({
-      ecoleId:      'e1',
-      sectionId:    's1',
-      jour:         1,
-      heureDebut:   '09:00',
-      heureFin:     '10:00',
-      matiere:      'Mathématiques',
-      enseignantId: null,
-      couleur:      '#2e7d32',
-    }).subscribe();
-    httpMock.expectOne((r) => r.url.endsWith('/emploi-du-temps') && r.method === 'POST').flush(CRENEAU);
+    service
+      .create({
+        ecoleId: 'e1',
+        sectionId: 's1',
+        jour: 1,
+        heureDebut: '09:00',
+        heureFin: '10:00',
+        matiere: 'Mathématiques',
+        enseignantId: null,
+        couleur: '#2e7d32',
+      })
+      .subscribe();
+    httpMock
+      .expectOne((r) => r.url.endsWith('/emploi-du-temps') && r.method === 'POST')
+      .flush(CRENEAU);
 
     service.getBySection('e1', 's1').subscribe();
-    httpMock.expectOne((r) => r.url.endsWith('/emploi-du-temps') && r.method === 'GET').flush([CRENEAU]);
+    httpMock
+      .expectOne((r) => r.url.endsWith('/emploi-du-temps') && r.method === 'GET')
+      .flush([CRENEAU]);
   });
 });

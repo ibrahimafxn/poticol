@@ -7,7 +7,8 @@
         type="button"
         class="np-appbar__action np-appbar__action--bold"
         (click)="save()"
-        [disabled]="saving()">
+        [disabled]="saving()"
+      >
         {{ saving() ? '…' : 'OK' }}
       </button>
     </div>
@@ -19,13 +20,14 @@
   </div>
 
   @if (user(); as u) {
-
     <!-- Identité -->
     <section class="np-hero">
       <div class="np-hero__avatar">{{ initiales() }}</div>
       <h2 class="np-hero__title">
         {{ u.prenom ?? '' }} {{ u.nom ?? '' }}
-        @if (!u.prenom && !u.nom) { <em>Nom non renseigné</em> }
+        @if (!u.prenom && !u.nom) {
+          <em>Nom non renseigné</em>
+        }
       </h2>
       <p class="np-hero__subtitle">{{ u.email }}</p>
       <span class="np-badge np-badge--pill-light">{{ roleLabel(u.roles) }}</span>
@@ -55,18 +57,12 @@
             <span class="np-row__subtitle">Absences, bulletins, messages importants</span>
           </div>
           <span class="np-toggle">
-            <input
-              type="checkbox"
-              [checked]="smsOptIn()"
-              (change)="smsOptIn.set(!smsOptIn())"
-            />
+            <input type="checkbox" [checked]="smsOptIn()" (change)="smsOptIn.set(!smsOptIn())" />
             <span class="np-toggle__slider"></span>
           </span>
         </label>
       </div>
-      <div class="np-section__footer">
-        Format international recommandé : +225 07 XX XX XX XX
-      </div>
+      <div class="np-section__footer">Format international recommandé : +225 07 XX XX XX XX</div>
 
       @if (!telephone() && smsOptIn()) {
         <div class="np-section__footer profil-warning">
@@ -119,6 +115,5 @@
         </a>
       </div>
     </section>
-
   }
 </div>

@@ -17,7 +17,10 @@
     color: #888;
     font-style: italic;
 
-    a { color: #1565c0; text-decoration: underline; }
+    a {
+      color: #1565c0;
+      text-decoration: underline;
+    }
   }
 
   .page-header {
@@ -33,7 +36,9 @@
       font-size: 0.9rem;
       margin: 0;
 
-      a { color: #1565c0; }
+      a {
+        color: #1565c0;
+      }
     }
   }
 
@@ -43,8 +48,16 @@
     margin-bottom: 1rem;
     font-size: 0.95rem;
 
-    &.alert-error   { background: #ffebee; color: #c62828; border-left: 4px solid #c62828; }
-    &.alert-success { background: #e8f5e9; color: #2e7d32; border-left: 4px solid #2e7d32; }
+    &.alert-error {
+      background: #ffebee;
+      color: #c62828;
+      border-left: 4px solid #c62828;
+    }
+    &.alert-success {
+      background: #e8f5e9;
+      color: #2e7d32;
+      border-left: 4px solid #2e7d32;
+    }
   }
 
   .card {
@@ -64,7 +77,10 @@
     flex-wrap: wrap;
     gap: 0.5rem;
 
-    h2 { margin: 0; font-size: 1.1rem; }
+    h2 {
+      margin: 0;
+      font-size: 1.1rem;
+    }
   }
 
   .filters {
@@ -81,7 +97,8 @@
       min-width: 180px;
       gap: 0.25rem;
 
-      select, input {
+      select,
+      input {
         padding: 0.5rem 0.65rem;
         border: 1px solid #ddd;
         border-radius: 6px;
@@ -93,8 +110,7 @@
 
   .eleves-card {
     background:
-      radial-gradient(circle at top left, rgba(21, 101, 192, 0.08), transparent 34rem),
-      #fff;
+      radial-gradient(circle at top left, rgba(21, 101, 192, 0.08), transparent 34rem), #fff;
   }
 
   .eleves-card__header {
@@ -138,8 +154,12 @@
     border-radius: 999px;
     display: inline-block;
 
-    &--fille { background: var(--eval-fille); }
-    &--garcon { background: var(--eval-garcon); }
+    &--fille {
+      background: var(--eval-fille);
+    }
+    &--garcon {
+      background: var(--eval-garcon);
+    }
   }
 
   .eleve-grid {
@@ -168,7 +188,11 @@
     font-size: 0.9rem;
     text-align: left;
     box-shadow: 0 8px 18px rgba(15, 23, 42, 0.04);
-    transition: background 0.15s, border-color 0.15s, box-shadow 0.15s, transform 0.15s;
+    transition:
+      background 0.15s,
+      border-color 0.15s,
+      box-shadow 0.15s,
+      transform 0.15s;
 
     &:hover {
       background: var(--genre-soft);
@@ -195,8 +219,11 @@
     }
 
     &.selected {
-      background:
-        linear-gradient(135deg, color-mix(in srgb, var(--genre-accent), #ffffff 88%), #ffffff);
+      background: linear-gradient(
+        135deg,
+        color-mix(in srgb, var(--genre-accent), #ffffff 88%),
+        #ffffff
+      );
       border-color: var(--genre-accent);
       box-shadow:
         inset 0 0 0 2px color-mix(in srgb, var(--genre-accent), #ffffff 38%),
@@ -293,15 +320,30 @@
     table-layout: fixed;
     font-size: 0.92rem;
 
-    .col-date { width: 7.4rem; }
-    .col-type { width: 10rem; }
-    .col-note { width: 6.4rem; }
-    .col-bareme { width: 6.4rem; }
-    .col-coef { width: 5.4rem; }
-    .col-score { width: 6.4rem; }
-    .col-action { width: 4.5rem; }
+    .col-date {
+      width: 7.4rem;
+    }
+    .col-type {
+      width: 10rem;
+    }
+    .col-note {
+      width: 6.4rem;
+    }
+    .col-bareme {
+      width: 6.4rem;
+    }
+    .col-coef {
+      width: 5.4rem;
+    }
+    .col-score {
+      width: 6.4rem;
+    }
+    .col-action {
+      width: 4.5rem;
+    }
 
-    th, td {
+    th,
+    td {
       padding: 0.72rem 1rem;
       text-align: left;
       border-bottom: 1px solid #edf2f7;
@@ -323,7 +365,9 @@
       font-variant-numeric: tabular-nums;
     }
 
-    tbody tr:hover { background: #f8fbff; }
+    tbody tr:hover {
+      background: #f8fbff;
+    }
   }
 
   .date-cell {
@@ -388,7 +432,10 @@
     border: 0;
   }
 
-  .muted { color: #888; font-style: italic; }
+  .muted {
+    color: #888;
+    font-style: italic;
+  }
 
   // Boutons
   .btn {
@@ -399,21 +446,30 @@
     cursor: pointer;
     font-size: 0.9rem;
 
-    &:hover:not(:disabled) { background: #fafafa; }
-    &:disabled { opacity: 0.5; cursor: not-allowed; }
+    &:hover:not(:disabled) {
+      background: #fafafa;
+    }
+    &:disabled {
+      opacity: 0.5;
+      cursor: not-allowed;
+    }
 
     &.btn-primary {
       background: #1565c0;
       color: #fff;
       border-color: #1565c0;
-      &:hover:not(:disabled) { background: #0d47a1; }
+      &:hover:not(:disabled) {
+        background: #0d47a1;
+      }
     }
 
     &.btn-danger {
       background: #ffebee;
       color: #c62828;
       border-color: #ffcdd2;
-      &:hover:not(:disabled) { background: #ffcdd2; }
+      &:hover:not(:disabled) {
+        background: #ffcdd2;
+      }
     }
 
     &.btn-sm {
@@ -469,9 +525,13 @@
       color: #475569;
       gap: 0.38rem;
 
-      &.full { grid-column: 1 / -1; }
+      &.full {
+        grid-column: 1 / -1;
+      }
 
-      input, select, textarea {
+      input,
+      select,
+      textarea {
         width: 100%;
         min-width: 0;
         box-sizing: border-box;
@@ -483,7 +543,10 @@
         font: inherit;
         font-size: 0.96rem;
         outline: none;
-        transition: border-color 0.15s, background 0.15s, box-shadow 0.15s;
+        transition:
+          border-color 0.15s,
+          background 0.15s,
+          box-shadow 0.15s;
 
         &:focus {
           background: #fff;
@@ -492,7 +555,8 @@
         }
       }
 
-      input, select {
+      input,
+      select {
         min-height: 2.85rem;
       }
 
@@ -522,7 +586,9 @@
   @media (min-width: 640px) {
     padding: 1.5rem;
 
-    .card { padding: 1.25rem; }
+    .card {
+      padding: 1.25rem;
+    }
 
     .eleves-card__header {
       display: flex;
@@ -558,20 +624,29 @@
       display: flex;
       justify-content: flex-end;
 
-      .btn { width: auto; min-width: 7.2rem; }
+      .btn {
+        width: auto;
+        min-width: 7.2rem;
+      }
     }
   }
 
   @media (max-width: 639px) {
-    .page-header h1 { font-size: 1.45rem; }
+    .page-header h1 {
+      font-size: 1.45rem;
+    }
 
     .card-header {
       align-items: stretch;
 
-      .btn { width: 100%; }
+      .btn {
+        width: 100%;
+      }
     }
 
-    .filters label { min-width: 100%; }
+    .filters label {
+      min-width: 100%;
+    }
 
     .modal {
       margin-top: auto;

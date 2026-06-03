@@ -7,14 +7,14 @@ const MAX_RETRIES = 5;
 
 @Injectable({ providedIn: 'root' })
 export class OfflineSyncService implements OnDestroy {
-  private http   = inject(HttpClient);
-  private db     = inject(OfflineDbService);
+  private http = inject(HttpClient);
+  private db = inject(OfflineDbService);
 
   /** Nombre d'actions en attente (lu par le bandeau UI) */
   readonly pendingCount = signal(0);
-  readonly isSyncing    = signal(false);
+  readonly isSyncing = signal(false);
 
-  private onlineHandler  = () => this.sync();
+  private onlineHandler = () => this.sync();
   private refreshTimer?: ReturnType<typeof setInterval>;
 
   constructor() {

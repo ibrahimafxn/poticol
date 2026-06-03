@@ -1,13 +1,23 @@
 @if (preferences.panelOpen()) {
   <div class="preferences-backdrop" (click)="preferences.closePanel()"></div>
 
-  <aside class="preferences-panel" role="dialog" aria-modal="true" [attr.aria-label]="ts.t('preferences.title')">
+  <aside
+    class="preferences-panel"
+    role="dialog"
+    aria-modal="true"
+    [attr.aria-label]="ts.t('preferences.title')"
+  >
     <header class="preferences-header">
       <div>
         <p>{{ ts.t('preferences.kicker') }}</p>
         <h2>{{ ts.t('preferences.title') }}</h2>
       </div>
-      <button type="button" class="preferences-icon-btn" (click)="preferences.closePanel()" [attr.aria-label]="ts.t('common.close')">
+      <button
+        type="button"
+        class="preferences-icon-btn"
+        (click)="preferences.closePanel()"
+        [attr.aria-label]="ts.t('common.close')"
+      >
         <span aria-hidden="true">×</span>
       </button>
     </header>
@@ -25,7 +35,8 @@
               type="button"
               class="preferences-choice"
               [class.preferences-choice--active]="preferences.preferences().theme === option.value"
-              (click)="setTheme(option.value)">
+              (click)="setTheme(option.value)"
+            >
               <span>{{ ts.t(option.labelKey) }}</span>
               @if (option.descriptionKey) {
                 <small>{{ ts.t(option.descriptionKey) }}</small>
@@ -41,8 +52,11 @@
               <button
                 type="button"
                 class="preferences-segment"
-                [class.preferences-segment--active]="preferences.preferences().accent === option.value"
-                (click)="setAccent(option.value)">
+                [class.preferences-segment--active]="
+                  preferences.preferences().accent === option.value
+                "
+                (click)="setAccent(option.value)"
+              >
                 <i class="preferences-swatch" [attr.data-accent]="option.value"></i>
                 {{ ts.t(option.labelKey) }}
               </button>
@@ -64,8 +78,11 @@
               <button
                 type="button"
                 class="preferences-segment"
-                [class.preferences-segment--active]="preferences.preferences().fontSize === option.value"
-                (click)="setFontSize(option.value)">
+                [class.preferences-segment--active]="
+                  preferences.preferences().fontSize === option.value
+                "
+                (click)="setFontSize(option.value)"
+              >
                 {{ ts.t(option.labelKey) }}
               </button>
             }
@@ -79,8 +96,11 @@
               <button
                 type="button"
                 class="preferences-segment"
-                [class.preferences-segment--active]="preferences.preferences().density === option.value"
-                (click)="setDensity(option.value)">
+                [class.preferences-segment--active]="
+                  preferences.preferences().density === option.value
+                "
+                (click)="setDensity(option.value)"
+              >
                 {{ ts.t(option.labelKey) }}
               </button>
             }
@@ -109,8 +129,11 @@
             <button
               type="button"
               class="preferences-choice"
-              [class.preferences-choice--active]="preferences.preferences().datasetMode === option.value"
-              (click)="setDatasetMode(option.value)">
+              [class.preferences-choice--active]="
+                preferences.preferences().datasetMode === option.value
+              "
+              (click)="setDatasetMode(option.value)"
+            >
               <span>{{ ts.t(option.labelKey) }}</span>
               @if (option.descriptionKey) {
                 <small>{{ ts.t(option.descriptionKey) }}</small>
@@ -122,7 +145,12 @@
         <div class="preferences-form-grid">
           <label class="preferences-input">
             <span>{{ ts.t('preferences.schoolYear') }}</span>
-            <input type="text" [value]="preferences.preferences().schoolYear" (input)="setSchoolYear($event)" inputmode="numeric" />
+            <input
+              type="text"
+              [value]="preferences.preferences().schoolYear"
+              (input)="setSchoolYear($event)"
+              inputmode="numeric"
+            />
           </label>
 
           <div class="preferences-field">
@@ -133,7 +161,8 @@
                   type="button"
                   class="preferences-segment"
                   [class.preferences-segment--active]="preferences.preferences().tableRows === rows"
-                  (click)="setTableRows(rows)">
+                  (click)="setTableRows(rows)"
+                >
                   {{ rows }}
                 </button>
               }
@@ -148,8 +177,11 @@
               <button
                 type="button"
                 class="preferences-segment"
-                [class.preferences-segment--active]="preferences.preferences().defaultScope === option.value"
-                (click)="setDefaultScope(option.value)">
+                [class.preferences-segment--active]="
+                  preferences.preferences().defaultScope === option.value
+                "
+                (click)="setDefaultScope(option.value)"
+              >
                 {{ ts.t(option.labelKey) }}
               </button>
             }
@@ -169,8 +201,12 @@
     </div>
 
     <footer class="preferences-footer">
-      <button type="button" class="preferences-reset" (click)="preferences.reset()">{{ ts.t('preferences.reset') }}</button>
-      <button type="button" class="preferences-done" (click)="preferences.closePanel()">{{ ts.t('preferences.done') }}</button>
+      <button type="button" class="preferences-reset" (click)="preferences.reset()">
+        {{ ts.t('preferences.reset') }}
+      </button>
+      <button type="button" class="preferences-done" (click)="preferences.closePanel()">
+        {{ ts.t('preferences.done') }}
+      </button>
     </footer>
   </aside>
 }
