@@ -119,10 +119,11 @@ jobs:
       - name: Install dependencies
         run: npm ci
 
-      # Lint non-bloquant : même politique que le backend.
+      # Lint BLOQUANT : gate de format Prettier (`npm run lint` = prettier --check).
+      # Le frontend est entièrement formaté ; tout fichier non formaté fait
+      # échouer la CI. (Lint de règles Angular ESLint = chantier séparé à venir.)
       - name: Lint
         run: npm run lint
-        continue-on-error: true
 
       - name: Unit Tests + Coverage
         run: npm run test:cov
