@@ -31,7 +31,24 @@ describe('JwtStrategy', () => {
         prenom: null,
         nom: null,
         ecoleId: undefined,
+        scopeIepp: null,
+        scopeRegion: null,
       });
+    });
+
+    it('expose les périmètres IEPP/DRENA présents dans le JWT', () => {
+      const payload = {
+        sub: 'user-drena',
+        email: 'dren@test.com',
+        realm_access: { roles: ['SUPERVISEUR_DRENA'] },
+        scope_region: 'Bouaké 1',
+        scope_iepp: null,
+      };
+
+      const result = strategy.validate(payload);
+
+      expect(result.scopeRegion).toBe('Bouaké 1');
+      expect(result.scopeIepp).toBeNull();
     });
 
     it('retourne des rôles vides si realm_access absent', () => {

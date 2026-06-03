@@ -10,8 +10,9 @@ export interface DrenaOfficielleSeed {
 /**
  * Référentiel minimal partagé par les scripts de démonstration.
  *
- * Les IEPP restent volontairement hors de cette liste : elles ne sont ajoutées
- * que pour le sous-ensemble de démonstration déjà documenté.
+ * Les IEPP officielles sont maintenues séparément dans
+ * `iepp-officielles-delc.ts`, car leur source et leur pagination DELC doivent
+ * rester traçables.
  */
 export const DRENA_OFFICIELLES: readonly DrenaOfficielleSeed[] = [
   { code: 'DRENA-ABG', nom: 'Abengourou', villeSiege: 'Abengourou', territoireAdministratif: 'Indénié-Djuablin', latitude: 6.7297, longitude: -3.4964 },

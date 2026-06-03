@@ -70,13 +70,15 @@ describe('offlineInterceptor', () => {
     await request;
     await new Promise((resolve) => setTimeout(resolve, 0));
 
-    expect(db.putCachedResponse).toHaveBeenCalledWith(expect.objectContaining({
-      key: 'anonymous::GET::/api/v1/sections',
-      scope: 'anonymous',
-      url: '/api/v1/sections',
-      body: JSON.stringify([{ _id: 'sec1', nom: 'CP1' }]),
-      status: 200,
-      statusText: 'OK',
-    }));
+    expect(db.putCachedResponse).toHaveBeenCalledWith(
+      expect.objectContaining({
+        key: 'anonymous::GET::/api/v1/sections',
+        scope: 'anonymous',
+        url: '/api/v1/sections',
+        body: JSON.stringify([{ _id: 'sec1', nom: 'CP1' }]),
+        status: 200,
+        statusText: 'OK',
+      }),
+    );
   });
 });

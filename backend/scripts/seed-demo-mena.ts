@@ -1,6 +1,6 @@
 /**
- * Seed de démo MENA-CI — peuple la base avec un jeu de données réaliste
- * pour la présentation au ministre de l'Éducation Nationale de Côte d'Ivoire.
+ * Seed de démo MENA-CI — peuple la base avec des référentiels publics
+ * DRENA/IEPP et un jeu d'écoles/KPI fictif mais réaliste pour présentation.
  *
  * Usage :
  *   npx ts-node -r tsconfig-paths/register scripts/seed-demo-mena.ts
@@ -15,6 +15,7 @@ import 'dotenv/config';
 import mongoose, { Types } from 'mongoose';
 import { hash } from 'bcryptjs';
 import { DRENA_OFFICIELLES } from './data/drena-officielles';
+import { IEPP_DELC_SOURCE, IEPP_OFFICIELLES_DELC } from './data/iepp-officielles-delc';
 import { PRENOMS_F, PRENOMS_M, NOMS } from './lib/noms-ivoiriens';
 
 const MONGO_URI = process.env.MONGO_URI ?? 'mongodb://localhost:27017/doniso';
@@ -38,24 +39,23 @@ if (process.env.NODE_ENV === 'production') {
 interface DrenaRef {
   code:    string;
   region:  string;
-  iepps:   string[];
   villes:  string[];
 }
 
 const DEMO_DRENAS: DrenaRef[] = [
-  { code: 'DRENA-ABJ-1', region: 'Abidjan 1',    iepps: ['IEPP-ABJ-01-A', 'IEPP-ABJ-01-B'], villes: ['Plateau', 'Treichville', 'Marcory'] },
-  { code: 'DRENA-ABJ-2', region: 'Abidjan 2',    iepps: ['IEPP-ABJ-02-A', 'IEPP-ABJ-02-B'], villes: ['Yopougon', 'Songon', 'Anyama'] },
-  { code: 'DRENA-ABJ-3', region: 'Abidjan 3',    iepps: ['IEPP-ABJ-03-A'],                  villes: ['Cocody', 'Abobo'] },
-  { code: 'DRENA-ABJ-4', region: 'Abidjan 4',    iepps: ['IEPP-ABJ-04-A'],                  villes: ['Port-Bouët', 'Koumassi', 'Bingerville'] },
-  { code: 'DRENA-BKE-1', region: 'Bouaké 1',     iepps: ['IEPP-BKE-01'],                    villes: ['Bouaké', 'Sakassou'] },
-  { code: 'DRENA-BKE-2', region: 'Bouaké 2',     iepps: ['IEPP-BKE-02'],                    villes: ['Bouaké', 'Sakassou'] },
-  { code: 'DRENA-KOR',   region: 'Korhogo',      iepps: ['IEPP-KOR-01'],                    villes: ['Korhogo'] },
-  { code: 'DRENA-SP',    region: 'San-Pédro',    iepps: ['IEPP-SP-01'],                     villes: ['San-Pédro', 'Tabou'] },
-  { code: 'DRENA-YKR',   region: 'Yamoussoukro', iepps: ['IEPP-YKR-01'],                    villes: ['Yamoussoukro', 'Toumodi'] },
-  { code: 'DRENA-DLA',   region: 'Daloa',        iepps: ['IEPP-DLA-01'],                    villes: ['Daloa', 'Vavoua'] },
-  { code: 'DRENA-GGN',   region: 'Gagnoa',       iepps: ['IEPP-GGN-01'],                    villes: ['Gagnoa', 'Oumé'] },
-  { code: 'DRENA-MAN',   region: 'Man',          iepps: ['IEPP-MAN-01'],                    villes: ['Man'] },
-  { code: 'DRENA-BDK',   region: 'Bondoukou',    iepps: ['IEPP-BDK-01'],                    villes: ['Bondoukou', 'Tanda'] },
+  { code: 'DRENA-ABJ-1', region: 'Abidjan 1',    villes: ['Plateau', 'Treichville', 'Marcory'] },
+  { code: 'DRENA-ABJ-2', region: 'Abidjan 2',    villes: ['Yopougon', 'Songon', 'Anyama'] },
+  { code: 'DRENA-ABJ-3', region: 'Abidjan 3',    villes: ['Cocody', 'Abobo'] },
+  { code: 'DRENA-ABJ-4', region: 'Abidjan 4',    villes: ['Port-Bouët', 'Koumassi', 'Bingerville'] },
+  { code: 'DRENA-BKE-1', region: 'Bouaké 1',     villes: ['Bouaké', 'Sakassou'] },
+  { code: 'DRENA-BKE-2', region: 'Bouaké 2',     villes: ['Bouaké', 'Sakassou'] },
+  { code: 'DRENA-KOR',   region: 'Korhogo',      villes: ['Korhogo'] },
+  { code: 'DRENA-SP',    region: 'San-Pédro',    villes: ['San-Pédro', 'Tabou'] },
+  { code: 'DRENA-YKR',   region: 'Yamoussoukro', villes: ['Yamoussoukro', 'Toumodi'] },
+  { code: 'DRENA-DLA',   region: 'Daloa',        villes: ['Daloa', 'Vavoua'] },
+  { code: 'DRENA-GGN',   region: 'Gagnoa',       villes: ['Gagnoa', 'Oumé'] },
+  { code: 'DRENA-MAN',   region: 'Man',          villes: ['Man'] },
+  { code: 'DRENA-BDK',   region: 'Bondoukou',    villes: ['Bondoukou', 'Tanda'] },
 ];
 
 const MATIERES_PRIMAIRE = [
@@ -172,6 +172,13 @@ const DrenaSchema = new mongoose.Schema({
 const IeppSchema = new mongoose.Schema({
   code: { type: String, unique: true }, nom: String,
   drenaId: mongoose.Schema.Types.ObjectId,
+  email: String,
+  source: String,
+  sourceUrl: String,
+  sourcePage: Number,
+  sourceRow: Number,
+  niveauValidation: String,
+  sourceDuplicateIndex: Number,
   actif: { type: Boolean, default: true },
 }, { timestamps: true, collection: 'iepp' });
 
@@ -467,23 +474,34 @@ async function seed(): Promise<void> {
     progress.drenas++;
   }
 
-  const ieppCodeToId = new Map<string, Types.ObjectId>();
-  for (const ref of DEMO_DRENAS) {
-    const drenaId = drenaCodeToId.get(ref.code);
-    if (!drenaId) throw new Error(`DRENA absente du référentiel officiel : ${ref.code}`);
-    for (const code of ref.iepps) {
-      const ieppId = new Types.ObjectId();
-      await Iepp.create({
-        _id: ieppId,
-        code,
-        nom: `Inspection ${code}`,
-        drenaId,
-        actif: true,
-      });
-      ieppCodeToId.set(code, ieppId);
-      progress.iepps++;
-    }
+  const ieppCodesParDrena = new Map<string, string[]>();
+  for (const ref of IEPP_OFFICIELLES_DELC) {
+    const drenaId = drenaCodeToId.get(ref.drenaCode);
+    if (!drenaId) throw new Error(`DRENA absente du référentiel officiel : ${ref.drenaCode}`);
+
+    const ieppId = new Types.ObjectId();
+    await Iepp.create({
+      _id: ieppId,
+      code: ref.code,
+      nom: ref.nom,
+      drenaId,
+      email: ref.email,
+      source: ref.source,
+      sourceUrl: ref.sourceUrl,
+      sourcePage: ref.sourcePage,
+      sourceRow: ref.sourceRow,
+      niveauValidation: ref.niveauValidation,
+      sourceDuplicateIndex: ref.sourceDuplicateIndex,
+      actif: true,
+    });
+    ieppCodesParDrena.set(ref.drenaCode, [
+      ...(ieppCodesParDrena.get(ref.drenaCode) ?? []),
+      ref.code,
+    ]);
+    progress.iepps++;
   }
+  const ieppAbidjanPilotage = ieppCodesParDrena.get('DRENA-ABJ-1')?.[0];
+  if (!ieppAbidjanPilotage) throw new Error('Aucune IEPP DELC disponible pour le compte pilote Abidjan 1.');
 
   // 30 écoles réparties sur un sous-ensemble de DRENA — distribution biaisée vers Abidjan (réaliste)
   const nbEcolesParDrena = [4, 4, 3, 3, 2, 1, 2, 2, 2, 2, 2, 1, 2]; // total 30
@@ -494,12 +512,16 @@ async function seed(): Promise<void> {
   for (let d = 0; d < DEMO_DRENAS.length; d++) {
     const drena = DEMO_DRENAS[d];
     const nbEcoles = nbEcolesParDrena[d];
+    const codesIeppDrena = ieppCodesParDrena.get(drena.code);
+    if (!codesIeppDrena?.length) {
+      throw new Error(`Aucune IEPP DELC disponible pour ${drena.code}.`);
+    }
 
     for (let e = 0; e < nbEcoles; e++) {
       const type = pickWeighted(TYPES_ETAB).type;
       const ville = pick(drena.villes);
       const nom = nomEcole(type, ville, ecoleGlobalIdx);
-      const codeIepp = pick(drena.iepps);
+      const codeIepp = pick(codesIeppDrena);
       ecoleGlobalIdx++;
 
       const ecoleId = new Types.ObjectId();
@@ -820,9 +842,9 @@ async function seed(): Promise<void> {
     },
     {
       email: 'iepp-abidjan@iepp.ci', passwordHash: pwdAdmin,
-      roles: ['SUPERVISEUR_IEPP'], ecoleId: 'iepp-abj-01-a',
+      roles: ['SUPERVISEUR_IEPP'], ecoleId: ieppAbidjanPilotage.toLowerCase(),
       prenom: 'Inspection', nom: 'Préscolaire-Primaire',
-      smsOptIn: false, mfaSecret: null, scopeIepp: 'IEPP-ABJ-01-A',
+      smsOptIn: false, mfaSecret: null, scopeIepp: ieppAbidjanPilotage,
     },
   ]);
   progress.users += 3;
@@ -832,6 +854,7 @@ async function seed(): Promise<void> {
   console.log('════════════════════════════════════════════════════════════════');
   console.log(`   DRENA        : ${progress.drenas}`);
   console.log(`   IEPP         : ${progress.iepps}`);
+  console.log(`   Source IEPP  : ${IEPP_DELC_SOURCE.organisme} (${IEPP_DELC_SOURCE.lignesPublieesExtraites} lignes extraites)`);
   console.log(`   Écoles       : ${progress.schools}`);
   console.log(`   Sections     : ${progress.sections}`);
   console.log(`   Locaux       : ${progress.facilities.toLocaleString('fr-FR')}`);
@@ -847,7 +870,7 @@ async function seed(): Promise<void> {
   console.log('\n🔐  Comptes institutionnels (mot de passe : MENA-CI-2026!) :');
   console.log('   ▸ ministre@mena.ci         — vue Pilotage National');
   console.log('   ▸ dren-bouake@drena.ci     — vue Pilotage DRENA Bouaké 1');
-  console.log('   ▸ iepp-abidjan@iepp.ci     — vue Pilotage IEPP-ABJ-01-A');
+  console.log(`   ▸ iepp-abidjan@iepp.ci     — vue Pilotage ${ieppAbidjanPilotage}`);
   console.log('\n🔐  Comptes direction école (mot de passe : Doniso2026!) :');
   for (const email of comptesDirection) console.log(`   ▸ ${email}`);
 

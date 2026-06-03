@@ -5,7 +5,11 @@ import {
 } from '@nestjs/common';
 import { InjectModel } from '@nestjs/mongoose';
 import { Model, Types } from 'mongoose';
-import { School, SchoolDocument } from '../schools/school.schema';
+import {
+  School,
+  SchoolDocument,
+  StatutGeolocalisation,
+} from '../schools/school.schema';
 import { Eleve, EleveDocument } from '../eleves/eleve.schema';
 import { User, UserDocument } from '../auth/user.schema';
 import {
@@ -31,9 +35,16 @@ interface EcoleAggregee {
   codeIepp: string | null;
   regionDrena: string | null;
   typeEtablissement: string;
+  localisation: {
+    latitude: number | null;
+    longitude: number | null;
+    statut: StatutGeolocalisation;
+    source: string | null;
+  };
   nbEleves: number;
   nbSections: number;
   nbEnseignants: number;
+  alertes: string[];
 }
 
 export interface ConsolidationTerritoriale {
@@ -202,17 +213,30 @@ export class PilotageTerritorialService {
       (x) => x._id.toString(),
     );
 
-    const ecolesAggregees: EcoleAggregee[] = ecoles.map((e) => ({
-      ecoleId: e._id.toString(),
-      nom: e.nom,
-      ville: e.ville,
-      codeIepp: e.codeIepp,
-      regionDrena: e.regionDrena,
-      typeEtablissement: e.typeEtablissement,
-      nbEleves: elevesByEcole.get(e._id.toString()) ?? 0,
-      nbSections: sectionsByEcole.get(e._id.toString()) ?? 0,
-      nbEnseignants: enseignantsByEcole.get(e._id.toString()) ?? 0,
-    }));
+    const ecolesAggregees: EcoleAggregee[] = ecoles.map((e) => {
+      const nbEleves = elevesByEcole.get(e._id.toString()) ?? 0;
+      const nbSections = sectionsByEcole.get(e._id.toString()) ?? 0;
+      const nbEnseignants = enseignantsByEcole.get(e._id.toString()) ?? 0;
+
+      return {
+        ecoleId: e._id.toString(),
+        nom: e.nom,
+        ville: e.ville,
+        codeIepp: e.codeIepp,
+        regionDrena: e.regionDrena,
+        typeEtablissement: e.typeEtablissement,
+        localisation: {
+          latitude: typeof e.latitude === 'number' ? e.latitude : null,
+          longitude: typeof e.longitude === 'number' ? e.longitude : null,
+          statut: e.statutGeolocalisation ?? 'non_renseignee',
+          source: e.sourceGeolocalisation ?? null,
+        },
+        nbEleves,
+        nbSections,
+        nbEnseignants,
+        alertes: this.alertesPourEcole(e, nbEleves, nbEnseignants),
+      };
+    });
 
     const totalEleves = ecolesAggregees.reduce((s, e) => s + e.nbEleves, 0);
     const totalEns = ecolesAggregees.reduce((s, e) => s + e.nbEnseignants, 0);
@@ -295,6 +319,31 @@ export class PilotageTerritorialService {
         { $group: { _id: '$genre', count: { $sum: 1 } } },
       ])
       .exec() as Promise<Array<{ _id: string; count: number }>>;
+  }
+
+  private alertesPourEcole(
+    ecole: School,
+    nbEleves: number,
+    nbEnseignants: number,
+  ): string[] {
+    const geolocalisee =
+      typeof ecole.latitude === 'number' && typeof ecole.longitude === 'number';
+    const alertes: string[] = [];
+
+    if (!geolocalisee || ecole.statutGeolocalisation !== 'validee') {
+      alertes.push('GEOLOCALISATION_A_VALIDER');
+    }
+    if (nbEleves > 0 && nbEnseignants === 0) {
+      alertes.push('ENSEIGNANT_MANQUANT');
+    }
+    if (nbEnseignants > 0 && nbEleves / nbEnseignants >= 55) {
+      alertes.push('SUREFFECTIF');
+    }
+    if (nbEleves === 0) {
+      alertes.push('EFFECTIF_A_CONFIRMER');
+    }
+
+    return alertes;
   }
 
   private mapBy<T>(arr: T[], keyFn: (item: T) => string): Map<string, number> {

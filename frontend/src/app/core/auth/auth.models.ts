@@ -26,6 +26,8 @@ export interface User {
   ecoleId: string;
   telephone?: string | null;
   smsOptIn?: boolean;
+  scopeIepp?: string | null;
+  scopeRegion?: string | null;
 }
 
 export interface TokenResponse {

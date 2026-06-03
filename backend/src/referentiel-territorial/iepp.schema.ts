@@ -11,7 +11,7 @@ export type IeppDocument = HydratedDocument<Iepp>;
  */
 @Schema({ timestamps: true, collection: 'iepp' })
 export class Iepp {
-  /** Code court unique (ex : "IEPP-ABJ-01-A"). */
+  /** Code interne unique (ex : "IEPP-ABJ-1-ADJAME-220-LOGEMENTS"). */
   @Prop({ required: true, unique: true, trim: true })
   code: string;
 
@@ -22,6 +22,29 @@ export class Iepp {
   /** DRENA de rattachement — clé de la hiérarchie. */
   @Prop({ type: Types.ObjectId, ref: 'Drena', required: true, index: true })
   drenaId: Types.ObjectId;
+
+  /** Email public de l'IEPP lorsque publié par l'annuaire source. */
+  @Prop({ type: String, trim: true, default: null })
+  email?: string | null;
+
+  /** Source publique utilisée pour officialiser l'entrée. */
+  @Prop({ type: String, trim: true, default: null })
+  source?: string | null;
+
+  @Prop({ type: String, trim: true, default: null })
+  sourceUrl?: string | null;
+
+  @Prop({ type: Number, default: null })
+  sourcePage?: number | null;
+
+  @Prop({ type: Number, default: null })
+  sourceRow?: number | null;
+
+  @Prop({ type: String, trim: true, default: null })
+  niveauValidation?: string | null;
+
+  @Prop({ type: Number, default: null })
+  sourceDuplicateIndex?: number | null;
 
   @Prop({ default: true })
   actif: boolean;

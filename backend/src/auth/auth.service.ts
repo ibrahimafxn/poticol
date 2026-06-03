@@ -256,6 +256,8 @@ export class AuthService {
       mfa_verified: !mfaConfigured, // true si pas encore configuré ou validé par TOTP
       mfa_setup_required: requiresMfa && !mfaConfigured, // flag pour le frontend
       ecole_id: user.ecoleId,
+      scope_iepp: user.scopeIepp ?? null,
+      scope_region: user.scopeRegion ?? null,
     };
 
     // SEC-09 : un JTI unique par refresh token autorise la révocation ciblée.

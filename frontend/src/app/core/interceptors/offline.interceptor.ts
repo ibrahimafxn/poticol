@@ -26,10 +26,12 @@ function isCriticalRoute(url: string): boolean {
 }
 
 function isCacheableRead(req: HttpRequest<unknown>): boolean {
-  return req.method === 'GET'
-    && req.responseType === 'json'
-    && req.url.includes('/api/v1/')
-    && !req.url.includes('/auth/');
+  return (
+    req.method === 'GET' &&
+    req.responseType === 'json' &&
+    req.url.includes('/api/v1/') &&
+    !req.url.includes('/auth/')
+  );
 }
 
 function decodeJwtPayload(token: string): Record<string, unknown> | null {
@@ -52,11 +54,7 @@ function cacheScopeFromToken(token: string | null): string {
     .map((role) => String(role))
     .sort()
     .join(',');
-  return [
-    payload['sub'] ?? 'unknown-user',
-    payload['ecole_id'] ?? 'national',
-    roles,
-  ].join('|');
+  return [payload['sub'] ?? 'unknown-user', payload['ecole_id'] ?? 'national', roles].join('|');
 }
 
 function cacheKeyFor(req: HttpRequest<unknown>, scope: string): string {
@@ -124,7 +122,7 @@ export const offlineInterceptor: HttpInterceptorFn = (
 
     if (!navigator.onLine) {
       return from(readCachedResponse(injector, key)).pipe(
-        switchMap((cached) => cached ? of(responseFromCache(cached)) : next(req)),
+        switchMap((cached) => (cached ? of(responseFromCache(cached)) : next(req))),
       );
     }
 
@@ -137,7 +135,9 @@ export const offlineInterceptor: HttpInterceptorFn = (
       catchError((error: unknown) => {
         if (error instanceof HttpErrorResponse && error.status === 0) {
           return from(readCachedResponse(injector, key)).pipe(
-            switchMap((cached) => cached ? of(responseFromCache(cached)) : throwError(() => error)),
+            switchMap((cached) =>
+              cached ? of(responseFromCache(cached)) : throwError(() => error),
+            ),
           );
         }
         return throwError(() => error);
