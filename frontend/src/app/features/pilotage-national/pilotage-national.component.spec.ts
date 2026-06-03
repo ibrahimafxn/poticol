@@ -11,7 +11,7 @@ describe('PilotageNationalComponent', () => {
       providers: [
         {
           provide: PilotageNationalApiService,
-          useValue: { getSynthese: () => NEVER },
+          useValue: { getSynthese: () => NEVER, getCarteScolaire: () => NEVER },
         },
         {
           provide: AuthService,
@@ -28,7 +28,7 @@ describe('PilotageNationalComponent', () => {
     const nav: HTMLElement = fixture.nativeElement.querySelector('.section-nav');
     const buttons = nav.querySelectorAll('button');
 
-    expect(buttons).toHaveLength(7);
+    expect(buttons).toHaveLength(8);
     expect(nav.querySelectorAll('a[href^="#"]')).toHaveLength(0);
   });
 
