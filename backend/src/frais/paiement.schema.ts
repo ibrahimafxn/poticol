@@ -5,7 +5,10 @@ export type PaiementDocument = HydratedDocument<Paiement>;
 
 export type ModePaiement = 'ESPECES' | 'MOBILE_MONEY' | 'VIREMENT' | 'CHEQUE';
 
-@Schema({ timestamps: { createdAt: 'date', updatedAt: false }, collection: 'paiements' })
+@Schema({
+  timestamps: { createdAt: 'date', updatedAt: false },
+  collection: 'paiements',
+})
 export class Paiement {
   @Prop({ type: Types.ObjectId, required: true, index: true })
   ecoleId: Types.ObjectId;
@@ -19,7 +22,10 @@ export class Paiement {
   @Prop({ required: true, min: 1 })
   montant: number;
 
-  @Prop({ required: true, enum: ['ESPECES','MOBILE_MONEY','VIREMENT','CHEQUE'] })
+  @Prop({
+    required: true,
+    enum: ['ESPECES', 'MOBILE_MONEY', 'VIREMENT', 'CHEQUE'],
+  })
   modePaiement: ModePaiement;
 
   @Prop({ type: String, default: null })

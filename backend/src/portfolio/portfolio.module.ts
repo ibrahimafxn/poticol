@@ -11,7 +11,7 @@ import { SectionsModule } from '../sections/sections.module';
   imports: [
     MongooseModule.forFeature([
       { name: PortfolioItem.name, schema: PortfolioItemSchema },
-      { name: Eleve.name,         schema: EleveSchema },
+      { name: Eleve.name, schema: EleveSchema },
     ]),
     UploadModule,
     SectionsModule,

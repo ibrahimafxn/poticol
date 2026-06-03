@@ -3,7 +3,12 @@ import { HydratedDocument, Types } from 'mongoose';
 
 export type PaiementCinetpayDocument = HydratedDocument<PaiementCinetpay>;
 
-export type StatutCinetpay = 'pending' | 'success' | 'failed' | 'cancelled' | 'expired';
+export type StatutCinetpay =
+  | 'pending'
+  | 'success'
+  | 'failed'
+  | 'cancelled'
+  | 'expired';
 
 /**
  * Trace l'état d'une transaction Mobile Money initiée via CinetPay.
@@ -41,11 +46,16 @@ export class PaiementCinetpay {
   @Prop({ type: String, default: null })
   providerCheckoutUrl: string | null;
 
-  @Prop({ required: true, enum: ['pending','success','failed','cancelled','expired'], default: 'pending', index: true })
+  @Prop({
+    required: true,
+    enum: ['pending', 'success', 'failed', 'cancelled', 'expired'],
+    default: 'pending',
+    index: true,
+  })
   statut: StatutCinetpay;
 
   /** Mode d'environnement (sandbox/production). */
-  @Prop({ required: true, enum: ['sandbox','production'], default: 'sandbox' })
+  @Prop({ required: true, enum: ['sandbox', 'production'], default: 'sandbox' })
   mode: 'sandbox' | 'production';
 
   /** Code/message renvoyé par CinetPay lors du check final (audit). */
@@ -67,6 +77,7 @@ export class PaiementCinetpay {
   paidAt: Date | null;
 }
 
-export const PaiementCinetpaySchema = SchemaFactory.createForClass(PaiementCinetpay);
+export const PaiementCinetpaySchema =
+  SchemaFactory.createForClass(PaiementCinetpay);
 PaiementCinetpaySchema.index({ ecoleId: 1, statut: 1, createdAt: -1 });
 PaiementCinetpaySchema.index({ parentId: 1, createdAt: -1 });

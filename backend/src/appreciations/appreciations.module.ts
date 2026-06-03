@@ -10,7 +10,7 @@ import { SectionsModule } from '../sections/sections.module';
   imports: [
     MongooseModule.forFeature([
       { name: Appreciation.name, schema: AppreciationSchema },
-      { name: Eleve.name,        schema: EleveSchema },
+      { name: Eleve.name, schema: EleveSchema },
     ]),
     SectionsModule,
   ],

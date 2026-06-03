@@ -12,7 +12,10 @@ import {
   SectionDocument,
 } from '../sections/section.schema';
 import { Role } from '../common/enums/roles.enum';
-import { Evaluation, EvaluationDocument } from '../evaluations/evaluation.schema';
+import {
+  Evaluation,
+  EvaluationDocument,
+} from '../evaluations/evaluation.schema';
 import { Frais, FraisDocument } from '../frais/frais.schema';
 import { Paiement, PaiementDocument } from '../frais/paiement.schema';
 import { Facility, FacilityDocument } from '../facility/facility.schema';
@@ -27,76 +30,92 @@ import { Facility, FacilityDocument } from '../facility/facility.schema';
 @Injectable()
 export class PilotageNationalService {
   constructor(
-    @InjectModel(School.name)     private schoolModel:     Model<SchoolDocument>,
-    @InjectModel(Eleve.name)      private eleveModel:      Model<EleveDocument>,
-    @InjectModel(Section.name)    private sectionModel:    Model<SectionDocument>,
-    @InjectModel(User.name)       private userModel:       Model<UserDocument>,
-    @InjectModel(Evaluation.name) private evaluationModel: Model<EvaluationDocument>,
-    @InjectModel(Frais.name)      private fraisModel:      Model<FraisDocument>,
-    @InjectModel(Paiement.name)   private paiementModel:   Model<PaiementDocument>,
-    @InjectModel(Facility.name)   private facilityModel:   Model<FacilityDocument>,
+    @InjectModel(School.name) private schoolModel: Model<SchoolDocument>,
+    @InjectModel(Eleve.name) private eleveModel: Model<EleveDocument>,
+    @InjectModel(Section.name) private sectionModel: Model<SectionDocument>,
+    @InjectModel(User.name) private userModel: Model<UserDocument>,
+    @InjectModel(Evaluation.name)
+    private evaluationModel: Model<EvaluationDocument>,
+    @InjectModel(Frais.name) private fraisModel: Model<FraisDocument>,
+    @InjectModel(Paiement.name) private paiementModel: Model<PaiementDocument>,
+    @InjectModel(Facility.name) private facilityModel: Model<FacilityDocument>,
   ) {}
 
   // ── 1. COUVERTURE & ADOPTION ───────────────────────────────────────────────
   async getCouverture() {
-    const [
-      totalEcoles, parStatut, parType, parRegion, adoptionParMois,
-    ] = await Promise.all([
-      this.schoolModel.countDocuments({}),
-      this.schoolModel.aggregate<{ _id: string; count: number }>([
-        { $group: { _id: '$statut', count: { $sum: 1 } } },
-      ]),
-      this.schoolModel.aggregate<{ _id: string; count: number }>([
-        { $group: { _id: '$typeEtablissement', count: { $sum: 1 } } },
-        { $sort: { count: -1 } },
-      ]),
-      this.schoolModel.aggregate<{ _id: string | null; count: number }>([
-        { $group: { _id: '$regionDrena', count: { $sum: 1 } } },
-        { $sort: { count: -1 } },
-      ]),
-      this.schoolModel.aggregate<{ _id: string; count: number }>([
-        { $match: { createdAt: { $exists: true } } },
-        { $group: {
-            _id: {
-              $dateToString: { format: '%Y-%m', date: '$createdAt' },
+    const [totalEcoles, parStatut, parType, parRegion, adoptionParMois] =
+      await Promise.all([
+        this.schoolModel.countDocuments({}),
+        this.schoolModel.aggregate<{ _id: string; count: number }>([
+          { $group: { _id: '$statut', count: { $sum: 1 } } },
+        ]),
+        this.schoolModel.aggregate<{ _id: string; count: number }>([
+          { $group: { _id: '$typeEtablissement', count: { $sum: 1 } } },
+          { $sort: { count: -1 } },
+        ]),
+        this.schoolModel.aggregate<{ _id: string | null; count: number }>([
+          { $group: { _id: '$regionDrena', count: { $sum: 1 } } },
+          { $sort: { count: -1 } },
+        ]),
+        this.schoolModel.aggregate<{ _id: string; count: number }>([
+          { $match: { createdAt: { $exists: true } } },
+          {
+            $group: {
+              _id: {
+                $dateToString: { format: '%Y-%m', date: '$createdAt' },
+              },
+              count: { $sum: 1 },
             },
-            count: { $sum: 1 },
-        } },
-        { $sort: { _id: 1 } },
-      ]),
-    ]);
+          },
+          { $sort: { _id: 1 } },
+        ]),
+      ]);
 
     return {
       totalEcoles,
-      parStatut:  this.toRecord(parStatut),
-      parType:    parType.map((p) => ({ type: p._id, count: p.count })),
-      parRegion:  parRegion.map((p) => ({ region: p._id ?? 'Non renseignée', count: p.count })),
-      adoption:   adoptionParMois.map((p) => ({ mois: p._id, count: p.count })),
+      parStatut: this.toRecord(parStatut),
+      parType: parType.map((p) => ({ type: p._id, count: p.count })),
+      parRegion: parRegion.map((p) => ({
+        region: p._id ?? 'Non renseignée',
+        count: p.count,
+      })),
+      adoption: adoptionParMois.map((p) => ({ mois: p._id, count: p.count })),
     };
   }
 
   // ── 2. DÉMOGRAPHIE SCOLAIRE ────────────────────────────────────────────────
   async getDemographie() {
-    const [parCycle, parGenre, totalEnseignants, ratioParCycle] = await Promise.all([
-      this.eleveModel.aggregate<{ _id: { niveau: NiveauSection }; count: number }>([
-        { $match: { actif: true, sectionId: { $exists: true, $ne: null } } },
-        { $lookup: {
-            from: 'sections', localField: 'sectionId', foreignField: '_id', as: 's',
-        } },
-        { $unwind: '$s' },
-        { $group: { _id: { niveau: '$s.niveau' }, count: { $sum: 1 } } },
-      ]),
-      this.eleveModel.aggregate<{ _id: string; count: number }>([
-        { $match: { actif: true } },
-        { $group: { _id: '$genre', count: { $sum: 1 } } },
-      ]),
-      this.userModel.countDocuments({ roles: Role.ENSEIGNANT }),
-      this.computeRatioElevesEnseignantsParCycle(),
-    ]);
+    const [parCycle, parGenre, totalEnseignants, ratioParCycle] =
+      await Promise.all([
+        this.eleveModel.aggregate<{
+          _id: { niveau: NiveauSection };
+          count: number;
+        }>([
+          { $match: { actif: true, sectionId: { $exists: true, $ne: null } } },
+          {
+            $lookup: {
+              from: 'sections',
+              localField: 'sectionId',
+              foreignField: '_id',
+              as: 's',
+            },
+          },
+          { $unwind: '$s' },
+          { $group: { _id: { niveau: '$s.niveau' }, count: { $sum: 1 } } },
+        ]),
+        this.eleveModel.aggregate<{ _id: string; count: number }>([
+          { $match: { actif: true } },
+          { $group: { _id: '$genre', count: { $sum: 1 } } },
+        ]),
+        this.userModel.countDocuments({ roles: Role.ENSEIGNANT }),
+        this.computeRatioElevesEnseignantsParCycle(),
+      ]);
 
     const cycles: CycleScolaire[] = [
-      CycleScolaire.MATERNELLE, CycleScolaire.PRIMAIRE,
-      CycleScolaire.COLLEGE,    CycleScolaire.LYCEE,
+      CycleScolaire.MATERNELLE,
+      CycleScolaire.PRIMAIRE,
+      CycleScolaire.COLLEGE,
+      CycleScolaire.LYCEE,
     ];
     const cycleMap = new Map<CycleScolaire, number>();
     for (const c of cycles) cycleMap.set(c, 0);
@@ -106,17 +125,26 @@ export class PilotageNationalService {
     }
 
     const totalGarcons = parGenre.find((r) => r._id === 'Garçon')?.count ?? 0;
-    const totalFilles  = parGenre.find((r) => r._id === 'Fille')?.count  ?? 0;
-    const totalEleves  = totalGarcons + totalFilles;
+    const totalFilles = parGenre.find((r) => r._id === 'Fille')?.count ?? 0;
+    const totalEleves = totalGarcons + totalFilles;
 
     return {
       totalEleves,
       totalGarcons,
       totalFilles,
-      tauxFilles: totalEleves > 0 ? Math.round((totalFilles / totalEleves) * 1000) / 10 : 0,
+      tauxFilles:
+        totalEleves > 0
+          ? Math.round((totalFilles / totalEleves) * 1000) / 10
+          : 0,
       totalEnseignants,
-      ratioGlobal: totalEnseignants > 0 ? Math.round((totalEleves / totalEnseignants) * 10) / 10 : null,
-      parCycle: Array.from(cycleMap.entries()).map(([cycle, nbEleves]) => ({ cycle, nbEleves })),
+      ratioGlobal:
+        totalEnseignants > 0
+          ? Math.round((totalEleves / totalEnseignants) * 10) / 10
+          : null,
+      parCycle: Array.from(cycleMap.entries()).map(([cycle, nbEleves]) => ({
+        cycle,
+        nbEleves,
+      })),
       ratioParCycle,
     };
   }
@@ -125,25 +153,37 @@ export class PilotageNationalService {
   async getResultats(anneeScol: string) {
     // Moyennes par matière (toutes écoles confondues), normalisées sur 20.
     const parMatiere = await this.evaluationModel.aggregate<{
-      _id: string; moyenne: number; nbNotes: number;
+      _id: string;
+      moyenne: number;
+      nbNotes: number;
     }>([
       { $match: { anneeScol } },
-      { $group: {
+      {
+        $group: {
           _id: '$matiere',
-          moyenne: { $avg: { $multiply: [{ $divide: ['$note', '$bareme'] }, 20] } },
+          moyenne: {
+            $avg: { $multiply: [{ $divide: ['$note', '$bareme'] }, 20] },
+          },
           nbNotes: { $sum: 1 },
-      } },
+        },
+      },
       { $sort: { nbNotes: -1 } },
       { $limit: 25 },
     ]);
 
     // Distribution des mentions (sur la moyenne /20 de chaque note normalisée)
-    const distribution = await this.evaluationModel.aggregate<{ _id: string; count: number }>([
+    const distribution = await this.evaluationModel.aggregate<{
+      _id: string;
+      count: number;
+    }>([
       { $match: { anneeScol } },
-      { $project: {
+      {
+        $project: {
           mention: {
             $let: {
-              vars: { m: { $multiply: [{ $divide: ['$note', '$bareme'] }, 20] } },
+              vars: {
+                m: { $multiply: [{ $divide: ['$note', '$bareme'] }, 20] },
+              },
               in: {
                 $switch: {
                   branches: [
@@ -157,20 +197,27 @@ export class PilotageNationalService {
               },
             },
           },
-      } },
+        },
+      },
       { $group: { _id: '$mention', count: { $sum: 1 } } },
     ]);
 
     // Top 10 écoles par moyenne générale agrégée
     const topEcoles = await this.evaluationModel.aggregate<{
-      _id: Types.ObjectId; moyenneEcole: number; nbNotes: number;
+      _id: Types.ObjectId;
+      moyenneEcole: number;
+      nbNotes: number;
     }>([
       { $match: { anneeScol } },
-      { $group: {
+      {
+        $group: {
           _id: '$ecoleId',
-          moyenneEcole: { $avg: { $multiply: [{ $divide: ['$note', '$bareme'] }, 20] } },
+          moyenneEcole: {
+            $avg: { $multiply: [{ $divide: ['$note', '$bareme'] }, 20] },
+          },
           nbNotes: { $sum: 1 },
-      } },
+        },
+      },
       { $match: { nbNotes: { $gte: 10 } } }, // Filtre statistique
       { $sort: { moyenneEcole: -1 } },
       { $limit: 10 },
@@ -180,7 +227,9 @@ export class PilotageNationalService {
       .select('nom ville regionDrena')
       .lean()
       .exec();
-    const ecoleMap = new Map(ecolesPourLabels.map((e) => [e._id.toString(), e]));
+    const ecoleMap = new Map(
+      ecolesPourLabels.map((e) => [e._id.toString(), e]),
+    );
 
     return {
       anneeScol,
@@ -189,16 +238,19 @@ export class PilotageNationalService {
         moyenne: Math.round(m.moyenne * 100) / 100,
         nbNotes: m.nbNotes,
       })),
-      distribution: distribution.map((d) => ({ mention: d._id, count: d.count })),
+      distribution: distribution.map((d) => ({
+        mention: d._id,
+        count: d.count,
+      })),
       topEcoles: topEcoles.map((t) => {
         const ec = ecoleMap.get(t._id.toString());
         return {
-          ecoleId:    t._id.toString(),
-          nom:        ec?.nom ?? '—',
-          ville:      ec?.ville ?? '—',
-          region:     ec?.regionDrena ?? '—',
-          moyenne:    Math.round(t.moyenneEcole * 100) / 100,
-          nbNotes:    t.nbNotes,
+          ecoleId: t._id.toString(),
+          nom: ec?.nom ?? '—',
+          ville: ec?.ville ?? '—',
+          region: ec?.regionDrena ?? '—',
+          moyenne: Math.round(t.moyenneEcole * 100) / 100,
+          nbNotes: t.nbNotes,
         };
       }),
     };
@@ -207,33 +259,54 @@ export class PilotageNationalService {
   // ── 4. FLUX FINANCIERS ─────────────────────────────────────────────────────
   async getFinancier(anneeScol: string) {
     const fraisAgg = await this.fraisModel.aggregate<{
-      _id: string; count: number; totalDu: number; totalPaye: number;
+      _id: string;
+      count: number;
+      totalDu: number;
+      totalPaye: number;
     }>([
       { $match: { anneeScol } },
-      { $group: {
+      {
+        $group: {
           _id: '$statut',
-          count:     { $sum: 1 },
-          totalDu:   { $sum: '$montantDu' },
+          count: { $sum: 1 },
+          totalDu: { $sum: '$montantDu' },
           totalPaye: { $sum: '$montantPaye' },
-      } },
+        },
+      },
     ]);
-    const totalDu      = fraisAgg.reduce((s, x) => s + x.totalDu, 0);
+    const totalDu = fraisAgg.reduce((s, x) => s + x.totalDu, 0);
     const totalEncaisse = fraisAgg.reduce((s, x) => s + x.totalPaye, 0);
-    const tauxRecouvrement = totalDu > 0 ? Math.round((totalEncaisse / totalDu) * 1000) / 10 : 0;
+    const tauxRecouvrement =
+      totalDu > 0 ? Math.round((totalEncaisse / totalDu) * 1000) / 10 : 0;
 
     // Un paiement ne porte pas directement l'année scolaire : le rattachement
     // passe par son frais afin que les vues financières suivent le filtre actif.
     const paiementAnneeScol = [
-      { $lookup: { from: 'frais', localField: 'fraisId', foreignField: '_id', as: 'frais' } },
+      {
+        $lookup: {
+          from: 'frais',
+          localField: 'fraisId',
+          foreignField: '_id',
+          as: 'frais',
+        },
+      },
       { $unwind: '$frais' },
       { $match: { 'frais.anneeScol': anneeScol } },
     ];
 
     const parMode = await this.paiementModel.aggregate<{
-      _id: string; count: number; total: number;
+      _id: string;
+      count: number;
+      total: number;
     }>([
       ...paiementAnneeScol,
-      { $group: { _id: '$modePaiement', count: { $sum: 1 }, total: { $sum: '$montant' } } },
+      {
+        $group: {
+          _id: '$modePaiement',
+          count: { $sum: 1 },
+          total: { $sum: '$montant' },
+        },
+      },
       { $sort: { total: -1 } },
     ]);
 
@@ -241,15 +314,21 @@ export class PilotageNationalService {
     const sixMonthsAgo = new Date();
     sixMonthsAgo.setMonth(sixMonthsAgo.getMonth() - 6);
     const volumeMM = await this.paiementModel.aggregate<{
-      _id: string; total: number; count: number;
+      _id: string;
+      total: number;
+      count: number;
     }>([
-      { $match: { modePaiement: 'MOBILE_MONEY', date: { $gte: sixMonthsAgo } } },
+      {
+        $match: { modePaiement: 'MOBILE_MONEY', date: { $gte: sixMonthsAgo } },
+      },
       ...paiementAnneeScol,
-      { $group: {
+      {
+        $group: {
           _id: { $dateToString: { format: '%Y-%m', date: '$date' } },
           total: { $sum: '$montant' },
           count: { $sum: 1 },
-      } },
+        },
+      },
       { $sort: { _id: 1 } },
     ]);
 
@@ -259,10 +338,21 @@ export class PilotageNationalService {
       totalEncaisse,
       tauxRecouvrement,
       parStatut: fraisAgg.map((x) => ({
-        statut: x._id, count: x.count, totalDu: x.totalDu, totalPaye: x.totalPaye,
+        statut: x._id,
+        count: x.count,
+        totalDu: x.totalDu,
+        totalPaye: x.totalPaye,
       })),
-      parMode: parMode.map((p) => ({ mode: p._id, count: p.count, total: p.total })),
-      volumeMobileMoney: volumeMM.map((v) => ({ mois: v._id, total: v.total, nbTransactions: v.count })),
+      parMode: parMode.map((p) => ({
+        mode: p._id,
+        count: p.count,
+        total: p.total,
+      })),
+      volumeMobileMoney: volumeMM.map((v) => ({
+        mois: v._id,
+        total: v.total,
+        nbTransactions: v.count,
+      })),
     };
   }
 
@@ -273,83 +363,128 @@ export class PilotageNationalService {
    * taux de recouvrement et un score d'alerte (déserts scolaires, sureffectifs).
    */
   async getCarteScolaire(anneeScol: string) {
-    const [ecolesParRegion, elevesParRegion, notesParRegion, fraisParRegion] = await Promise.all([
-      // Nombre d'écoles + type-mix par DRENA
-      this.schoolModel.aggregate<{
-        _id: string | null; nbEcoles: number; types: string[];
-      }>([
-        { $group: {
-            _id: '$regionDrena',
-            nbEcoles: { $sum: 1 },
-            types:    { $addToSet: '$typeEtablissement' },
-        } },
-      ]),
+    const [ecolesParRegion, elevesParRegion, notesParRegion, fraisParRegion] =
+      await Promise.all([
+        // Nombre d'écoles + type-mix par DRENA
+        this.schoolModel.aggregate<{
+          _id: string | null;
+          nbEcoles: number;
+          types: string[];
+        }>([
+          {
+            $group: {
+              _id: '$regionDrena',
+              nbEcoles: { $sum: 1 },
+              types: { $addToSet: '$typeEtablissement' },
+            },
+          },
+        ]),
 
-      // Élèves par DRENA (via école)
-      this.eleveModel.aggregate<{
-        _id: string | null; nbEleves: number; nbFilles: number;
-      }>([
-        { $match: { actif: true } },
-        { $addFields: {
-            ecoleObjectId: {
-              $convert: {
-                input: '$ecoleId',
-                to: 'objectId',
-                onError: null,
-                onNull: null,
+        // Élèves par DRENA (via école)
+        this.eleveModel.aggregate<{
+          _id: string | null;
+          nbEleves: number;
+          nbFilles: number;
+        }>([
+          { $match: { actif: true } },
+          {
+            $addFields: {
+              ecoleObjectId: {
+                $convert: {
+                  input: '$ecoleId',
+                  to: 'objectId',
+                  onError: null,
+                  onNull: null,
+                },
               },
             },
-        } },
-        { $lookup: {
-            from: 'schools', localField: 'ecoleObjectId', foreignField: '_id', as: 'ec',
-        } },
-        { $unwind: '$ec' },
-        { $group: {
-            _id: '$ec.regionDrena',
-            nbEleves: { $sum: 1 },
-            nbFilles: { $sum: { $cond: [{ $eq: ['$genre', 'Fille'] }, 1, 0] } },
-        } },
-      ]),
+          },
+          {
+            $lookup: {
+              from: 'schools',
+              localField: 'ecoleObjectId',
+              foreignField: '_id',
+              as: 'ec',
+            },
+          },
+          { $unwind: '$ec' },
+          {
+            $group: {
+              _id: '$ec.regionDrena',
+              nbEleves: { $sum: 1 },
+              nbFilles: {
+                $sum: { $cond: [{ $eq: ['$genre', 'Fille'] }, 1, 0] },
+              },
+            },
+          },
+        ]),
 
-      // Moyenne académique /20 par DRENA
-      this.evaluationModel.aggregate<{
-        _id: string | null; moyenne: number; nbNotes: number;
-      }>([
-        { $match: { anneeScol } },
-        { $lookup: {
-            from: 'schools', localField: 'ecoleId', foreignField: '_id', as: 'ec',
-        } },
-        { $unwind: '$ec' },
-        { $group: {
-            _id: '$ec.regionDrena',
-            moyenne: { $avg: { $multiply: [{ $divide: ['$note', '$bareme'] }, 20] } },
-            nbNotes: { $sum: 1 },
-        } },
-      ]),
+        // Moyenne académique /20 par DRENA
+        this.evaluationModel.aggregate<{
+          _id: string | null;
+          moyenne: number;
+          nbNotes: number;
+        }>([
+          { $match: { anneeScol } },
+          {
+            $lookup: {
+              from: 'schools',
+              localField: 'ecoleId',
+              foreignField: '_id',
+              as: 'ec',
+            },
+          },
+          { $unwind: '$ec' },
+          {
+            $group: {
+              _id: '$ec.regionDrena',
+              moyenne: {
+                $avg: { $multiply: [{ $divide: ['$note', '$bareme'] }, 20] },
+              },
+              nbNotes: { $sum: 1 },
+            },
+          },
+        ]),
 
-      // Recouvrement par DRENA
-      this.fraisModel.aggregate<{
-        _id: string | null; totalDu: number; totalPaye: number;
-      }>([
-        { $match: { anneeScol } },
-        { $lookup: {
-            from: 'schools', localField: 'ecoleId', foreignField: '_id', as: 'ec',
-        } },
-        { $unwind: '$ec' },
-        { $group: {
-            _id: '$ec.regionDrena',
-            totalDu:   { $sum: '$montantDu' },
-            totalPaye: { $sum: '$montantPaye' },
-        } },
-      ]),
-    ]);
+        // Recouvrement par DRENA
+        this.fraisModel.aggregate<{
+          _id: string | null;
+          totalDu: number;
+          totalPaye: number;
+        }>([
+          { $match: { anneeScol } },
+          {
+            $lookup: {
+              from: 'schools',
+              localField: 'ecoleId',
+              foreignField: '_id',
+              as: 'ec',
+            },
+          },
+          { $unwind: '$ec' },
+          {
+            $group: {
+              _id: '$ec.regionDrena',
+              totalDu: { $sum: '$montantDu' },
+              totalPaye: { $sum: '$montantPaye' },
+            },
+          },
+        ]),
+      ]);
 
     // Enseignants par DRENA (User + ecoleId)
     const enseignantsAgg = await this.userModel.aggregate<{
-      _id: string | null; nbEnseignants: number;
+      _id: string | null;
+      nbEnseignants: number;
     }>([
-      { $match: { roles: Role.ENSEIGNANT, ecoleId: { $exists: true, $ne: null } } },
-      { $addFields: {
+      {
+        $match: {
+          roles: Role.ENSEIGNANT,
+          ecoleId: { $exists: true, $ne: null },
+        },
+      },
+      {
+        $addFields: {
           ecoleObjectId: {
             $convert: {
               input: '$ecoleId',
@@ -358,54 +493,77 @@ export class PilotageNationalService {
               onNull: null,
             },
           },
-      } },
-      { $lookup: {
-          from: 'schools', localField: 'ecoleObjectId', foreignField: '_id', as: 'ec',
-      } },
+        },
+      },
+      {
+        $lookup: {
+          from: 'schools',
+          localField: 'ecoleObjectId',
+          foreignField: '_id',
+          as: 'ec',
+        },
+      },
       { $unwind: '$ec' },
       { $group: { _id: '$ec.regionDrena', nbEnseignants: { $sum: 1 } } },
     ]);
 
     // Indexation pour jointure mémoire
-    const idxEleves     = new Map(elevesParRegion.map((r)     => [r._id ?? '__nul__', r]));
-    const idxNotes      = new Map(notesParRegion.map((r)      => [r._id ?? '__nul__', r]));
-    const idxFrais      = new Map(fraisParRegion.map((r)      => [r._id ?? '__nul__', r]));
-    const idxEnseignants = new Map(enseignantsAgg.map((r)     => [r._id ?? '__nul__', r]));
+    const idxEleves = new Map(
+      elevesParRegion.map((r) => [r._id ?? '__nul__', r]),
+    );
+    const idxNotes = new Map(
+      notesParRegion.map((r) => [r._id ?? '__nul__', r]),
+    );
+    const idxFrais = new Map(
+      fraisParRegion.map((r) => [r._id ?? '__nul__', r]),
+    );
+    const idxEnseignants = new Map(
+      enseignantsAgg.map((r) => [r._id ?? '__nul__', r]),
+    );
 
     const regions = ecolesParRegion.map((row) => {
-      const key  = row._id ?? '__nul__';
-      const eff  = idxEleves.get(key);
-      const aca  = idxNotes.get(key);
-      const fin  = idxFrais.get(key);
-      const ens  = idxEnseignants.get(key);
+      const key = row._id ?? '__nul__';
+      const eff = idxEleves.get(key);
+      const aca = idxNotes.get(key);
+      const fin = idxFrais.get(key);
+      const ens = idxEnseignants.get(key);
 
-      const nbEleves       = eff?.nbEleves ?? 0;
-      const nbFilles       = eff?.nbFilles ?? 0;
-      const nbEnseignants  = ens?.nbEnseignants ?? 0;
-      const ratio          = nbEnseignants > 0 ? Math.round((nbEleves / nbEnseignants) * 10) / 10 : null;
-      const moyenne        = aca && aca.nbNotes >= 5 ? Math.round(aca.moyenne * 100) / 100 : null;
-      const tauxRecouv     = fin && fin.totalDu > 0 ? Math.round((fin.totalPaye / fin.totalDu) * 1000) / 10 : null;
-      const tauxFilles     = nbEleves > 0 ? Math.round((nbFilles / nbEleves) * 1000) / 10 : null;
+      const nbEleves = eff?.nbEleves ?? 0;
+      const nbFilles = eff?.nbFilles ?? 0;
+      const nbEnseignants = ens?.nbEnseignants ?? 0;
+      const ratio =
+        nbEnseignants > 0
+          ? Math.round((nbEleves / nbEnseignants) * 10) / 10
+          : null;
+      const moyenne =
+        aca && aca.nbNotes >= 5 ? Math.round(aca.moyenne * 100) / 100 : null;
+      const tauxRecouv =
+        fin && fin.totalDu > 0
+          ? Math.round((fin.totalPaye / fin.totalDu) * 1000) / 10
+          : null;
+      const tauxFilles =
+        nbEleves > 0 ? Math.round((nbFilles / nbEleves) * 1000) / 10 : null;
 
       // Alertes : un signal par anomalie détectée.
       const alertes: string[] = [];
-      if (ratio !== null && ratio > 50)               alertes.push('SUREFFECTIF');           // > 50 élèves/maître
-      if (moyenne !== null && moyenne < 10)           alertes.push('PERFORMANCE_FAIBLE');    // moyenne < 10/20
-      if (tauxRecouv !== null && tauxRecouv < 50)     alertes.push('RECOUVREMENT_FAIBLE');   // < 50% encaissé
-      if (tauxFilles !== null && tauxFilles < 40)     alertes.push('PARITE_FAIBLE');         // < 40% de filles
-      if (row.nbEcoles < 2)                           alertes.push('DESERT_SCOLAIRE');       // densité très faible
+      if (ratio !== null && ratio > 50) alertes.push('SUREFFECTIF'); // > 50 élèves/maître
+      if (moyenne !== null && moyenne < 10) alertes.push('PERFORMANCE_FAIBLE'); // moyenne < 10/20
+      if (tauxRecouv !== null && tauxRecouv < 50)
+        alertes.push('RECOUVREMENT_FAIBLE'); // < 50% encaissé
+      if (tauxFilles !== null && tauxFilles < 40) alertes.push('PARITE_FAIBLE'); // < 40% de filles
+      if (row.nbEcoles < 2) alertes.push('DESERT_SCOLAIRE'); // densité très faible
 
       return {
-        region:        row._id ?? 'Non renseignée',
-        nbEcoles:      row.nbEcoles,
-        types:         row.types,
+        region: row._id ?? 'Non renseignée',
+        nbEcoles: row.nbEcoles,
+        types: row.types,
         nbEleves,
         nbFilles,
         tauxFilles,
         nbEnseignants,
         ratioElevesEnseignant: ratio,
-        moyenneAcademique:     moyenne,
-        tauxRecouvrement:      tauxRecouv,
+        moyenneAcademique: moyenne,
+        tauxRecouvrement: tauxRecouv,
         alertes,
       };
     });
@@ -417,10 +575,10 @@ export class PilotageNationalService {
       anneeScol,
       regions,
       totaux: {
-        nbEcoles:      regions.reduce((s, r) => s + r.nbEcoles, 0),
-        nbEleves:      regions.reduce((s, r) => s + r.nbEleves, 0),
+        nbEcoles: regions.reduce((s, r) => s + r.nbEcoles, 0),
+        nbEleves: regions.reduce((s, r) => s + r.nbEleves, 0),
         nbEnseignants: regions.reduce((s, r) => s + r.nbEnseignants, 0),
-        nbAlertes:     regions.reduce((s, r) => s + r.alertes.length, 0),
+        nbAlertes: regions.reduce((s, r) => s + r.alertes.length, 0),
       },
     };
   }
@@ -430,21 +588,39 @@ export class PilotageNationalService {
     if (regionDrena) schoolFilter.regionDrena = regionDrena;
     const schools = await this.schoolModel
       .find(schoolFilter)
-      .select('nom ville regionDrena codeIepp typeEtablissement statut latitude longitude statutGeolocalisation sourceGeolocalisation')
+      .select(
+        'nom ville regionDrena codeIepp typeEtablissement statut latitude longitude statutGeolocalisation sourceGeolocalisation',
+      )
       .lean()
       .exec();
     const schoolIds = schools.map((s) => s._id as Types.ObjectId);
     if (schoolIds.length === 0) {
-      return { generatedAt: new Date().toISOString(), ecoles: [], totaux: { ecoles: 0, geolocalisees: 0, alertes: 0 } };
+      return {
+        generatedAt: new Date().toISOString(),
+        ecoles: [],
+        totaux: { ecoles: 0, geolocalisees: 0, alertes: 0 },
+      };
     }
 
     const [eleves, enseignants, facilities] = await Promise.all([
       this.eleveModel.aggregate<{ _id: string; count: number }>([
-        { $match: { ecoleId: { $in: [...schoolIds, ...schoolIds.map((id) => id.toString())] }, actif: true } },
+        {
+          $match: {
+            ecoleId: {
+              $in: [...schoolIds, ...schoolIds.map((id) => id.toString())],
+            },
+            actif: true,
+          },
+        },
         { $group: { _id: { $toString: '$ecoleId' }, count: { $sum: 1 } } },
       ]),
       this.userModel.aggregate<{ _id: string; count: number }>([
-        { $match: { ecoleId: { $in: schoolIds.map((id) => id.toString()) }, roles: Role.ENSEIGNANT } },
+        {
+          $match: {
+            ecoleId: { $in: schoolIds.map((id) => id.toString()) },
+            roles: Role.ENSEIGNANT,
+          },
+        },
         { $group: { _id: '$ecoleId', count: { $sum: 1 } } },
       ]),
       this.facilityModel.aggregate<{
@@ -455,15 +631,36 @@ export class PilotageNationalService {
         capaciteClasses: number;
       }>([
         { $match: { ecoleId: { $in: schoolIds }, actif: true } },
-        { $group: {
+        {
+          $group: {
             _id: '$ecoleId',
             total: { $sum: 1 },
             degrade: { $sum: { $cond: [{ $eq: ['$etat', 'degrade'] }, 1, 0] } },
-            urgents: { $sum: { $cond: [{ $or: ['$besoinUrgent', { $in: ['$niveauUrgence', ['urgent', 'critique']] }] }, 1, 0] } },
-            capaciteClasses: {
-              $sum: { $cond: [{ $eq: ['$type', 'salle_classe'] }, { $ifNull: ['$capacite', 0] }, 0] },
+            urgents: {
+              $sum: {
+                $cond: [
+                  {
+                    $or: [
+                      '$besoinUrgent',
+                      { $in: ['$niveauUrgence', ['urgent', 'critique']] },
+                    ],
+                  },
+                  1,
+                  0,
+                ],
+              },
             },
-        } },
+            capaciteClasses: {
+              $sum: {
+                $cond: [
+                  { $eq: ['$type', 'salle_classe'] },
+                  { $ifNull: ['$capacite', 0] },
+                  0,
+                ],
+              },
+            },
+          },
+        },
       ]),
     ]);
 
@@ -476,13 +673,18 @@ export class PilotageNationalService {
       const nbEleves = elevesMap.get(id) ?? 0;
       const nbEnseignants = enseignantsMap.get(id) ?? 0;
       const infra = facilitiesMap.get(id);
-      const geolocalisee = typeof school.latitude === 'number' && typeof school.longitude === 'number';
+      const geolocalisee =
+        typeof school.latitude === 'number' &&
+        typeof school.longitude === 'number';
       const alertes: string[] = [];
-      if (!geolocalisee || school.statutGeolocalisation !== 'validee') alertes.push('GEOLOCALISATION_A_VALIDER');
-      if (infra?.capaciteClasses && nbEleves > infra.capaciteClasses) alertes.push('CLASSES_SATUREES');
+      if (!geolocalisee || school.statutGeolocalisation !== 'validee')
+        alertes.push('GEOLOCALISATION_A_VALIDER');
+      if (infra?.capaciteClasses && nbEleves > infra.capaciteClasses)
+        alertes.push('CLASSES_SATUREES');
       if (infra?.degrade) alertes.push('BATIMENTS_DEGRADES');
       if (infra?.urgents) alertes.push('BESOINS_URGENTS');
-      if (nbEnseignants > 0 && nbEleves / nbEnseignants > 50) alertes.push('SUREFFECTIF');
+      if (nbEnseignants > 0 && nbEleves / nbEnseignants > 50)
+        alertes.push('SUREFFECTIF');
 
       return {
         ecoleId: id,
@@ -501,7 +703,10 @@ export class PilotageNationalService {
         indicateurs: {
           nbEleves,
           nbEnseignants,
-          ratioElevesEnseignant: nbEnseignants > 0 ? Math.round((nbEleves / nbEnseignants) * 10) / 10 : null,
+          ratioElevesEnseignant:
+            nbEnseignants > 0
+              ? Math.round((nbEleves / nbEnseignants) * 10) / 10
+              : null,
           totalLocaux: infra?.total ?? 0,
           locauxDegrades: infra?.degrade ?? 0,
           besoinsUrgents: infra?.urgents ?? 0,
@@ -516,7 +721,11 @@ export class PilotageNationalService {
       ecoles,
       totaux: {
         ecoles: ecoles.length,
-        geolocalisees: ecoles.filter((e) => e.localisation.latitude !== null && e.localisation.longitude !== null).length,
+        geolocalisees: ecoles.filter(
+          (e) =>
+            e.localisation.latitude !== null &&
+            e.localisation.longitude !== null,
+        ).length,
         alertes: ecoles.reduce((sum, e) => sum + e.alertes.length, 0),
       },
     };
@@ -531,65 +740,121 @@ export class PilotageNationalService {
     const totalEleves = await this.eleveModel.countDocuments({ actif: true });
 
     const [
-      handicap, parTypeHandicap, amenagement, orphelins,
-      deplaces, refugies, risque, priseEnCharge, parRegion,
+      handicap,
+      parTypeHandicap,
+      amenagement,
+      orphelins,
+      deplaces,
+      refugies,
+      risque,
+      priseEnCharge,
+      parRegion,
     ] = await Promise.all([
-      this.eleveModel.countDocuments({ actif: true, 'vulnerabilite.situationHandicap': true }),
+      this.eleveModel.countDocuments({
+        actif: true,
+        'vulnerabilite.situationHandicap': true,
+      }),
       this.eleveModel.aggregate<{ _id: string | null; count: number }>([
         { $match: { actif: true, 'vulnerabilite.situationHandicap': true } },
         { $group: { _id: '$vulnerabilite.typeHandicap', count: { $sum: 1 } } },
         { $sort: { count: -1 } },
       ]),
-      this.eleveModel.countDocuments({ actif: true, 'vulnerabilite.amenagementRequis': true }),
+      this.eleveModel.countDocuments({
+        actif: true,
+        'vulnerabilite.amenagementRequis': true,
+      }),
       this.eleveModel.aggregate<{ _id: string; count: number }>([
-        { $match: { actif: true, 'vulnerabilite.orphelin': { $in: ['partiel', 'total'] } } },
+        {
+          $match: {
+            actif: true,
+            'vulnerabilite.orphelin': { $in: ['partiel', 'total'] },
+          },
+        },
         { $group: { _id: '$vulnerabilite.orphelin', count: { $sum: 1 } } },
       ]),
-      this.eleveModel.countDocuments({ actif: true, 'vulnerabilite.deplaceInterne': true }),
-      this.eleveModel.countDocuments({ actif: true, 'vulnerabilite.enfantRefugie': true }),
+      this.eleveModel.countDocuments({
+        actif: true,
+        'vulnerabilite.deplaceInterne': true,
+      }),
+      this.eleveModel.countDocuments({
+        actif: true,
+        'vulnerabilite.enfantRefugie': true,
+      }),
       this.eleveModel.aggregate<{ _id: string; count: number }>([
-        { $match: { actif: true, 'vulnerabilite.risqueDecrochage': { $in: ['surveille', 'eleve'] } } },
-        { $group: { _id: '$vulnerabilite.risqueDecrochage', count: { $sum: 1 } } },
+        {
+          $match: {
+            actif: true,
+            'vulnerabilite.risqueDecrochage': { $in: ['surveille', 'eleve'] },
+          },
+        },
+        {
+          $group: {
+            _id: '$vulnerabilite.risqueDecrochage',
+            count: { $sum: 1 },
+          },
+        },
       ]),
-      this.eleveModel.countDocuments({ actif: true, 'vulnerabilite.priseEnChargeSociale': true }),
+      this.eleveModel.countDocuments({
+        actif: true,
+        'vulnerabilite.priseEnChargeSociale': true,
+      }),
       // Répartition des élèves vulnérables (≥ 1 marqueur) par DRENA.
       this.eleveModel.aggregate<{ _id: string | null; count: number }>([
-        { $match: {
+        {
+          $match: {
             actif: true,
             $or: [
               { 'vulnerabilite.situationHandicap': true },
               { 'vulnerabilite.orphelin': { $in: ['partiel', 'total'] } },
               { 'vulnerabilite.deplaceInterne': true },
               { 'vulnerabilite.enfantRefugie': true },
-              { 'vulnerabilite.risqueDecrochage': { $in: ['surveille', 'eleve'] } },
+              {
+                'vulnerabilite.risqueDecrochage': {
+                  $in: ['surveille', 'eleve'],
+                },
+              },
             ],
-        } },
-        { $lookup: { from: 'schools', localField: 'ecoleId', foreignField: '_id', as: 'ec' } },
+          },
+        },
+        {
+          $lookup: {
+            from: 'schools',
+            localField: 'ecoleId',
+            foreignField: '_id',
+            as: 'ec',
+          },
+        },
         { $unwind: '$ec' },
         { $group: { _id: '$ec.regionDrena', count: { $sum: 1 } } },
         { $sort: { count: -1 } },
       ]),
     ]);
 
-    const orphelinPartiel = orphelins.find((o) => o._id === 'partiel')?.count ?? 0;
-    const orphelinTotal   = orphelins.find((o) => o._id === 'total')?.count   ?? 0;
-    const risqueSurveille = risque.find((r) => r._id === 'surveille')?.count ?? 0;
-    const risqueEleve     = risque.find((r) => r._id === 'eleve')?.count     ?? 0;
+    const orphelinPartiel =
+      orphelins.find((o) => o._id === 'partiel')?.count ?? 0;
+    const orphelinTotal = orphelins.find((o) => o._id === 'total')?.count ?? 0;
+    const risqueSurveille =
+      risque.find((r) => r._id === 'surveille')?.count ?? 0;
+    const risqueEleve = risque.find((r) => r._id === 'eleve')?.count ?? 0;
 
-    const pct = (n: number) => totalEleves > 0 ? Math.round((n / totalEleves) * 1000) / 10 : 0;
+    const pct = (n: number) =>
+      totalEleves > 0 ? Math.round((n / totalEleves) * 1000) / 10 : 0;
 
     return {
       totalEleves,
       handicap: {
-        total:       handicap,
-        taux:        pct(handicap),
-        parType:     parTypeHandicap.map((t) => ({ type: t._id ?? 'non précisé', count: t.count })),
+        total: handicap,
+        taux: pct(handicap),
+        parType: parTypeHandicap.map((t) => ({
+          type: t._id ?? 'non précisé',
+          count: t.count,
+        })),
         amenagementRequis: amenagement,
       },
       orphelins: {
         partiel: orphelinPartiel,
-        total:   orphelinTotal,
-        taux:    pct(orphelinPartiel + orphelinTotal),
+        total: orphelinTotal,
+        taux: pct(orphelinPartiel + orphelinTotal),
       },
       deplacement: {
         deplacesInternes: deplaces,
@@ -598,11 +863,14 @@ export class PilotageNationalService {
       },
       decrochage: {
         surveille: risqueSurveille,
-        eleve:     risqueEleve,
-        taux:      pct(risqueSurveille + risqueEleve),
+        eleve: risqueEleve,
+        taux: pct(risqueSurveille + risqueEleve),
       },
       priseEnChargeSociale: priseEnCharge,
-      parRegion: parRegion.map((r) => ({ region: r._id ?? 'Non renseignée', count: r.count })),
+      parRegion: parRegion.map((r) => ({
+        region: r._id ?? 'Non renseignée',
+        count: r.count,
+      })),
     };
   }
 
@@ -619,16 +887,28 @@ export class PilotageNationalService {
 
   // ── Helpers ────────────────────────────────────────────────────────────────
 
-  private toRecord(arr: Array<{ _id: string; count: number }>): Record<string, number> {
-    return arr.reduce((acc, x) => { acc[x._id] = x.count; return acc; }, {} as Record<string, number>);
+  private toRecord(
+    arr: Array<{ _id: string; count: number }>,
+  ): Record<string, number> {
+    return arr.reduce(
+      (acc, x) => {
+        acc[x._id] = x.count;
+        return acc;
+      },
+      {} as Record<string, number>,
+    );
   }
 
-  private async computeRatioElevesEnseignantsParCycle(): Promise<Array<{ cycle: CycleScolaire; ratio: number | null }>> {
+  private async computeRatioElevesEnseignantsParCycle(): Promise<
+    Array<{ cycle: CycleScolaire; ratio: number | null }>
+  > {
     // Enseignants ne sont pas typés par cycle — on retourne null par cycle
     // (le ratio global est plus pertinent côté national).
     const cycles: CycleScolaire[] = [
-      CycleScolaire.MATERNELLE, CycleScolaire.PRIMAIRE,
-      CycleScolaire.COLLEGE,    CycleScolaire.LYCEE,
+      CycleScolaire.MATERNELLE,
+      CycleScolaire.PRIMAIRE,
+      CycleScolaire.COLLEGE,
+      CycleScolaire.LYCEE,
     ];
     return cycles.map((cycle) => ({ cycle, ratio: null }));
   }

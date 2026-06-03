@@ -1,6 +1,15 @@
 import {
-  Controller, Get, Put, Delete, Body, Param, Request,
-  UseGuards, HttpCode, HttpStatus, ForbiddenException,
+  Controller,
+  Get,
+  Put,
+  Delete,
+  Body,
+  Param,
+  Request,
+  UseGuards,
+  HttpCode,
+  HttpStatus,
+  ForbiddenException,
 } from '@nestjs/common';
 import { TeacherProfileService } from './teacher-profile.service';
 import { UpsertTeacherProfileDto } from './dto/upsert-teacher-profile.dto';
@@ -34,10 +43,7 @@ export class TeacherProfileController {
   @Put()
   @Roles(Role.DIRECTEUR, Role.ADMIN)
   @HttpCode(HttpStatus.OK)
-  upsert(
-    @Body() dto: UpsertTeacherProfileDto,
-    @Request() req: AuthRequest,
-  ) {
+  upsert(@Body() dto: UpsertTeacherProfileDto, @Request() req: AuthRequest) {
     return this.service.upsert(this.getEcoleId(req), dto);
   }
 

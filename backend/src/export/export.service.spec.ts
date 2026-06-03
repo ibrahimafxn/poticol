@@ -7,7 +7,9 @@ import { Types } from 'mongoose';
 const VALID_KEY = 'a'.repeat(64);
 
 function makeCrypto(): CryptoService {
-  const cfg = { getOrThrow: jest.fn().mockReturnValue(VALID_KEY) } as unknown as ConfigService;
+  const cfg = {
+    getOrThrow: jest.fn().mockReturnValue(VALID_KEY),
+  } as unknown as ConfigService;
   return new CryptoService(cfg);
 }
 
@@ -24,24 +26,36 @@ const baseEleve = {
 
 function makeModel(doc: unknown) {
   return {
-    findById: jest.fn().mockReturnValue({ lean: () => ({ exec: jest.fn().mockResolvedValue(doc) }) }),
+    findById: jest.fn().mockReturnValue({
+      lean: () => ({ exec: jest.fn().mockResolvedValue(doc) }),
+    }),
   };
 }
 
 function makeAcquisModel() {
   return {
-    find: jest.fn().mockReturnValue({ sort: jest.fn().mockReturnThis(), lean: jest.fn().mockReturnThis(), exec: jest.fn().mockResolvedValue([]) }),
+    find: jest.fn().mockReturnValue({
+      sort: jest.fn().mockReturnThis(),
+      lean: jest.fn().mockReturnThis(),
+      exec: jest.fn().mockResolvedValue([]),
+    }),
   };
 }
 
 function makeService(doc: unknown, crypto = makeCrypto()) {
-  return new ExportService(makeModel(doc) as never, makeAcquisModel() as never, crypto);
+  return new ExportService(
+    makeModel(doc) as never,
+    makeAcquisModel() as never,
+    crypto,
+  );
 }
 
 describe('ExportService', () => {
   it('lève NotFoundException si élève inexistant', async () => {
     const service = makeService(null);
-    await expect(service.exportDossierPdf('nonexistent')).rejects.toThrow(NotFoundException);
+    await expect(service.exportDossierPdf('nonexistent')).rejects.toThrow(
+      NotFoundException,
+    );
   });
 
   it('retourne un Buffer non vide', async () => {
@@ -62,11 +76,11 @@ describe('ExportService', () => {
     const eleve = {
       ...baseEleve,
       sante: {
-        allergies:      crypto.encrypt('arachides'),
-        pathologies:    null,
-        traitements:    crypto.encrypt('ventoline'),
+        allergies: crypto.encrypt('arachides'),
+        pathologies: null,
+        traitements: crypto.encrypt('ventoline'),
         medecinContact: null,
-        updatedAt:      new Date(),
+        updatedAt: new Date(),
       },
     };
     const service = makeService(eleve, crypto);
@@ -79,10 +93,17 @@ describe('ExportService', () => {
   it('génère un PDF valide avec responsables légaux', async () => {
     const eleve = {
       ...baseEleve,
-      responsablesLegaux: [{
-        type: 'mere', prenom: 'Fatoumata', nom: 'Koné',
-        telephone: null, email: null, situationFamiliale: null, autoriteParentale: true,
-      }],
+      responsablesLegaux: [
+        {
+          type: 'mere',
+          prenom: 'Fatoumata',
+          nom: 'Koné',
+          telephone: null,
+          email: null,
+          situationFamiliale: null,
+          autoriteParentale: true,
+        },
+      ],
     };
     const service = makeService(eleve);
     const buffer = await service.exportDossierPdf('some-id');
@@ -99,7 +120,11 @@ describe('ExportService', () => {
   it('inclut les infos de consentement image', async () => {
     const eleve = {
       ...baseEleve,
-      consentementImage: { accord: true, dateSignature: new Date(), dateRetrait: null },
+      consentementImage: {
+        accord: true,
+        dateSignature: new Date(),
+        dateRetrait: null,
+      },
     };
     const service = makeService(eleve);
     const buffer = await service.exportDossierPdf('some-id');

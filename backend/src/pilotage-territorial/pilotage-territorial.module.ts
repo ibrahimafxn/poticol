@@ -11,15 +11,15 @@ import { PilotageTerritorialController } from './pilotage-territorial.controller
 @Module({
   imports: [
     MongooseModule.forFeature([
-      { name: School.name,  schema: SchoolSchema },
-      { name: Eleve.name,   schema: EleveSchema },
+      { name: School.name, schema: SchoolSchema },
+      { name: Eleve.name, schema: EleveSchema },
       { name: Section.name, schema: SectionSchema },
-      { name: User.name,    schema: UserSchema },
+      { name: User.name, schema: UserSchema },
     ]),
     AuthModule,
   ],
-  providers:   [PilotageTerritorialService],
+  providers: [PilotageTerritorialService],
   controllers: [PilotageTerritorialController],
-  exports:     [PilotageTerritorialService],
+  exports: [PilotageTerritorialService],
 })
 export class PilotageTerritorialModule {}

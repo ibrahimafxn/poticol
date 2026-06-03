@@ -7,12 +7,12 @@ import { metricsProviders } from './metrics.providers';
 @Module({
   imports: [
     PrometheusModule.register({
-      path:           '/metrics',
+      path: '/metrics',
       defaultMetrics: { enabled: true },
     }),
   ],
   controllers: [MetricsController],
-  providers:   [MetricsService, ...metricsProviders],
-  exports:     [MetricsService],
+  providers: [MetricsService, ...metricsProviders],
+  exports: [MetricsService],
 })
 export class MetricsModule {}

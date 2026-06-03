@@ -10,7 +10,12 @@ import type { AuthRequest } from '../interfaces/auth-request.interface';
 @Injectable()
 export class TenantGuard implements CanActivate {
   canActivate(context: ExecutionContext): boolean {
-    const req = context.switchToHttp().getRequest<AuthRequest & { query: Record<string, string>; body: Record<string, unknown> }>();
+    const req = context.switchToHttp().getRequest<
+      AuthRequest & {
+        query: Record<string, string>;
+        body: Record<string, unknown>;
+      }
+    >();
     const user = req.user;
 
     if (!user) return false;
@@ -38,7 +43,8 @@ export class TenantGuard implements CanActivate {
     // Path params : /api/v1/logs/:ecoleId, /api/v1/eleves/by-ecole/:ecoleId, …
     // Sans cette vérification, un DIRECTEUR de l'école A pouvait
     // interroger /logs/<ecoleId_B> et lire les journaux d'audit d'une école tierce.
-    const params = (req as unknown as { params?: Record<string, string> }).params;
+    const params = (req as unknown as { params?: Record<string, string> })
+      .params;
     const paramEcoleId = params?.ecoleId;
     if (paramEcoleId && paramEcoleId !== jwtEcoleId) {
       throw new ForbiddenException('Accès refusé : école non autorisée');

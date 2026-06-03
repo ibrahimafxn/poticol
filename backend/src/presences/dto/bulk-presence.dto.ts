@@ -1,4 +1,11 @@
-import { IsArray, IsDateString, IsEnum, IsMongoId, IsOptional, ValidateNested } from 'class-validator';
+import {
+  IsArray,
+  IsDateString,
+  IsEnum,
+  IsMongoId,
+  IsOptional,
+  ValidateNested,
+} from 'class-validator';
 import { Type } from 'class-transformer';
 import { SessionPresence } from '../presence.schema';
 import { PresenceEntryDto } from './presence-entry.dto';

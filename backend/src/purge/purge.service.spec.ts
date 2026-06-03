@@ -14,14 +14,22 @@ function makePresenceModel(count = 0) {
 
 function makeEleveModel(eleves: unknown[] = []) {
   return {
-    find: jest.fn().mockReturnValue({ lean: jest.fn().mockReturnThis(), exec: jest.fn().mockResolvedValue(eleves) }),
-    findByIdAndUpdate: jest.fn().mockReturnValue({ exec: jest.fn().mockResolvedValue(null) }),
+    find: jest.fn().mockReturnValue({
+      lean: jest.fn().mockReturnThis(),
+      exec: jest.fn().mockResolvedValue(eleves),
+    }),
+    findByIdAndUpdate: jest
+      .fn()
+      .mockReturnValue({ exec: jest.fn().mockResolvedValue(null) }),
   };
 }
 
 function makePortfolioModel(items: unknown[] = []) {
   return {
-    find: jest.fn().mockReturnValue({ lean: jest.fn().mockReturnThis(), exec: jest.fn().mockResolvedValue(items) }),
+    find: jest.fn().mockReturnValue({
+      lean: jest.fn().mockReturnThis(),
+      exec: jest.fn().mockResolvedValue(items),
+    }),
     deleteMany: makeDeleteMany(),
   };
 }
@@ -42,7 +50,9 @@ function makeAnimations() {
   return {};
 }
 
-function makeService(overrides: { presenceCount?: number; eleves?: unknown[] } = {}) {
+function makeService(
+  overrides: { presenceCount?: number; eleves?: unknown[] } = {},
+) {
   return new PurgeService(
     makeEleveModel(overrides.eleves ?? []) as never,
     makePresenceModel(overrides.presenceCount ?? 0) as never,
@@ -82,17 +92,21 @@ describe('PurgeService', () => {
         makeAnimations() as never,
       );
       await service.purgeOldPresences();
-      const arg = presenceModel.deleteMany.mock.calls[0][0] as { date: { $lt: Date } };
+      const arg = presenceModel.deleteMany.mock.calls[0][0] as {
+        date: { $lt: Date };
+      };
       const cutoff = arg.date.$lt;
       const twoYearsAgo = new Date();
       twoYearsAgo.setFullYear(twoYearsAgo.getFullYear() - 2);
       // La date de coupure doit être proche de il y a 2 ans (±60s)
-      expect(Math.abs(cutoff.getTime() - twoYearsAgo.getTime())).toBeLessThan(60_000);
+      expect(Math.abs(cutoff.getTime() - twoYearsAgo.getTime())).toBeLessThan(
+        60_000,
+      );
     });
   });
 
   describe('purgeArchivedEleves', () => {
-    it('ne fait rien s\'il n\'y a pas d\'élèves archivés anciens', async () => {
+    it("ne fait rien s'il n'y a pas d'élèves archivés anciens", async () => {
       const eleveModel = makeEleveModel([]);
       const journal = makeJournal();
       const service = new PurgeService(
@@ -140,7 +154,9 @@ describe('PurgeService', () => {
         expect.objectContaining({ prenom: 'ARCHIVÉ', nom: 'ARCHIVÉ' }),
       );
       expect(journalModel.create).toHaveBeenCalledTimes(1);
-      const logArg = journalModel.create.mock.calls[0][0] as { ressource: string };
+      const logArg = journalModel.create.mock.calls[0][0] as {
+        ressource: string;
+      };
       expect(logArg.ressource).toContain('purge-annuelle');
     });
   });
@@ -159,7 +175,9 @@ describe('PurgeService', () => {
       );
       await service.purgeOldAcquis();
       expect(acquisModel.deleteMany).toHaveBeenCalled();
-      const arg = acquisModel.deleteMany.mock.calls[0][0] as { periode: { $regex: RegExp } };
+      const arg = acquisModel.deleteMany.mock.calls[0][0] as {
+        periode: { $regex: RegExp };
+      };
       expect(arg.periode.$regex).toBeInstanceOf(RegExp);
     });
   });

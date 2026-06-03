@@ -27,7 +27,13 @@ export class Animation {
   eleveId: Types.ObjectId | null;
 
   @Prop({
-    type: [{ minioPath: String, type: String, legende: { type: String, default: null } }],
+    type: [
+      {
+        minioPath: String,
+        type: String,
+        legende: { type: String, default: null },
+      },
+    ],
     default: [],
   })
   medias: AnimationMedia[];

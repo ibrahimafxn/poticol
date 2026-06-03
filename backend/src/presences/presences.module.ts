@@ -13,8 +13,8 @@ import { SmsModule } from '../sms/sms.module';
   imports: [
     MongooseModule.forFeature([
       { name: Presence.name, schema: PresenceSchema },
-      { name: User.name,     schema: UserSchema },
-      { name: Eleve.name,    schema: EleveSchema },
+      { name: User.name, schema: UserSchema },
+      { name: Eleve.name, schema: EleveSchema },
     ]),
     NotificationsModule,
     SectionsModule,

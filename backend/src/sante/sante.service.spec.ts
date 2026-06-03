@@ -8,7 +8,9 @@ const ECOLE = 'ecole1';
 const USER = { userId: 'u1', roles: ['DIRECTEUR'] };
 
 function makeCrypto(): CryptoService {
-  const cfg = { getOrThrow: jest.fn().mockReturnValue(VALID_KEY) } as unknown as ConfigService;
+  const cfg = {
+    getOrThrow: jest.fn().mockReturnValue(VALID_KEY),
+  } as unknown as ConfigService;
   return new CryptoService(cfg);
 }
 
@@ -35,13 +37,23 @@ describe('SanteService', () => {
 
   describe('getSante', () => {
     it('lève NotFoundException si élève inexistant', async () => {
-      const service = new SanteService(makeModel(null) as never, crypto, makeSectionAccess() as never);
-      await expect(service.getSante('nonexistent', ECOLE, USER)).rejects.toThrow(NotFoundException);
+      const service = new SanteService(
+        makeModel(null) as never,
+        crypto,
+        makeSectionAccess() as never,
+      );
+      await expect(
+        service.getSante('nonexistent', ECOLE, USER),
+      ).rejects.toThrow(NotFoundException);
     });
 
     it('retourne null si sante est absent', async () => {
       const model = makeModel({ _id: '1', ecoleId: ECOLE, sante: null });
-      const service = new SanteService(model as never, crypto, makeSectionAccess() as never);
+      const service = new SanteService(
+        model as never,
+        crypto,
+        makeSectionAccess() as never,
+      );
       await expect(service.getSante('1', ECOLE, USER)).resolves.toBeNull();
     });
 
@@ -51,9 +63,19 @@ describe('SanteService', () => {
       const doc = {
         _id: '1',
         ecoleId: ECOLE,
-        sante: { allergies, pathologies: null, traitements, medecinContact: null, updatedAt: new Date() },
+        sante: {
+          allergies,
+          pathologies: null,
+          traitements,
+          medecinContact: null,
+          updatedAt: new Date(),
+        },
       };
-      const service = new SanteService(makeModel(doc) as never, crypto, makeSectionAccess() as never);
+      const service = new SanteService(
+        makeModel(doc) as never,
+        crypto,
+        makeSectionAccess() as never,
+      );
       const result = await service.getSante('1', ECOLE, USER);
       expect(result?.allergies).toBe('arachides');
       expect(result?.traitements).toBe('ventoline');
@@ -69,8 +91,14 @@ describe('SanteService', () => {
           exec: jest.fn().mockResolvedValue(null),
         }),
       };
-      const service = new SanteService(model as never, crypto, makeSectionAccess() as never);
-      await expect(service.updateSante('x', { allergies: 'test' })).rejects.toThrow(NotFoundException);
+      const service = new SanteService(
+        model as never,
+        crypto,
+        makeSectionAccess() as never,
+      );
+      await expect(
+        service.updateSante('x', { allergies: 'test' }),
+      ).rejects.toThrow(NotFoundException);
     });
 
     it('chiffre et sauvegarde les champs', async () => {
@@ -82,8 +110,15 @@ describe('SanteService', () => {
           exec: jest.fn().mockResolvedValue(eleveDoc),
         }),
       };
-      const service = new SanteService(model as never, crypto, makeSectionAccess() as never);
-      const result = await service.updateSante('1', { allergies: 'arachides', traitements: 'ventoline' });
+      const service = new SanteService(
+        model as never,
+        crypto,
+        makeSectionAccess() as never,
+      );
+      const result = await service.updateSante('1', {
+        allergies: 'arachides',
+        traitements: 'ventoline',
+      });
 
       expect(save).toHaveBeenCalled();
       expect(result.allergies).toBe('arachides');
@@ -104,7 +139,11 @@ describe('SanteService', () => {
           exec: jest.fn().mockResolvedValue(eleveDoc),
         }),
       };
-      const service = new SanteService(model as never, crypto, makeSectionAccess() as never);
+      const service = new SanteService(
+        model as never,
+        crypto,
+        makeSectionAccess() as never,
+      );
       const result = await service.updateSante('1', {});
       expect(result.allergies).toBeNull();
       expect(result.pathologies).toBeNull();

@@ -1,7 +1,12 @@
 import { Injectable, NotFoundException } from '@nestjs/common';
 import { InjectModel } from '@nestjs/mongoose';
 import { Model, Types } from 'mongoose';
-import { Facility, FacilityDocument, TypeLocal, UsageLocal } from './facility.schema';
+import {
+  Facility,
+  FacilityDocument,
+  TypeLocal,
+  UsageLocal,
+} from './facility.schema';
 import { CreateFacilityDto } from './dto/create-facility.dto';
 import { School, SchoolDocument } from '../schools/school.schema';
 
@@ -14,17 +19,26 @@ export class FacilityService {
     private readonly schoolModel: Model<SchoolDocument>,
   ) {}
 
-  async create(ecoleId: string, dto: CreateFacilityDto): Promise<FacilityDocument> {
-    const equipementsDetails = dto.equipementsDetails ?? this.detailsFromLegacyEquipment(dto.equipements);
+  async create(
+    ecoleId: string,
+    dto: CreateFacilityDto,
+  ): Promise<FacilityDocument> {
+    const equipementsDetails =
+      dto.equipementsDetails ??
+      this.detailsFromLegacyEquipment(dto.equipements);
     return this.facilityModel.create({
       ...dto,
-      ecoleId:     new Types.ObjectId(ecoleId),
-      etat:        dto.etat ?? 'bon',
-      usage:       dto.usage ?? this.inferUsage(dto.type),
-      equipements: dto.equipements ?? equipementsDetails.map((item) => item.nom),
+      ecoleId: new Types.ObjectId(ecoleId),
+      etat: dto.etat ?? 'bon',
+      usage: dto.usage ?? this.inferUsage(dto.type),
+      equipements:
+        dto.equipements ?? equipementsDetails.map((item) => item.nom),
       equipementsDetails,
-      besoinUrgent: dto.besoinUrgent ?? ['urgent', 'critique'].includes(dto.niveauUrgence ?? ''),
-      niveauUrgence: dto.niveauUrgence ?? (dto.besoinUrgent ? 'urgent' : 'normal'),
+      besoinUrgent:
+        dto.besoinUrgent ??
+        ['urgent', 'critique'].includes(dto.niveauUrgence ?? ''),
+      niveauUrgence:
+        dto.niveauUrgence ?? (dto.besoinUrgent ? 'urgent' : 'normal'),
       photosJustificatives: dto.photosJustificatives ?? [],
     });
   }
@@ -36,8 +50,16 @@ export class FacilityService {
       .exec() as unknown as FacilityDocument[];
   }
 
-  async update(ecoleId: string, id: string, dto: Partial<CreateFacilityDto>): Promise<FacilityDocument> {
-    const equipementsDetails = dto.equipementsDetails ?? (dto.equipements ? this.detailsFromLegacyEquipment(dto.equipements) : undefined);
+  async update(
+    ecoleId: string,
+    id: string,
+    dto: Partial<CreateFacilityDto>,
+  ): Promise<FacilityDocument> {
+    const equipementsDetails =
+      dto.equipementsDetails ??
+      (dto.equipements
+        ? this.detailsFromLegacyEquipment(dto.equipements)
+        : undefined);
     const patch = {
       ...dto,
       ...(dto.equipementsDetails
@@ -67,7 +89,8 @@ export class FacilityService {
       { _id: new Types.ObjectId(id), ecoleId: new Types.ObjectId(ecoleId) },
       { $set: { actif: false } },
     );
-    if (res.matchedCount === 0) throw new NotFoundException('Local introuvable');
+    if (res.matchedCount === 0)
+      throw new NotFoundException('Local introuvable');
   }
 
   async findAllRaw(ecoleId: string): Promise<FacilityDocument[]> {
@@ -87,7 +110,13 @@ export class FacilityService {
       .exec();
     const schoolIds = schools.map((s) => s._id as Types.ObjectId);
     if (schoolIds.length === 0) {
-      return { totalEcoles: 0, totalLocaux: 0, parEtat: {}, urgences: [], ecoles: [] };
+      return {
+        totalEcoles: 0,
+        totalLocaux: 0,
+        parEtat: {},
+        urgences: [],
+        ecoles: [],
+      };
     }
 
     const facilities = await this.facilityModel
@@ -105,7 +134,11 @@ export class FacilityService {
       return acc;
     }, {});
     const urgences = facilities
-      .filter((item) => item.besoinUrgent || ['urgent', 'critique'].includes(item.niveauUrgence))
+      .filter(
+        (item) =>
+          item.besoinUrgent ||
+          ['urgent', 'critique'].includes(item.niveauUrgence),
+      )
       .map((item) => ({
         facilityId: item._id.toString(),
         ecoleId: item.ecoleId.toString(),
@@ -120,26 +153,41 @@ export class FacilityService {
       totalLocaux: facilities.length,
       parEtat,
       urgences,
-      ecoles: schools.map((school) => {
-        const items = bySchool.get(school._id.toString()) ?? [];
-        return {
-          ecoleId: school._id.toString(),
-          nom: school.nom,
-          ville: school.ville,
-          regionDrena: school.regionDrena ?? null,
-          codeIepp: school.codeIepp ?? null,
-          totalLocaux: items.length,
-          classes: items.filter((item) => item.type === TypeLocal.SALLE_CLASSE).length,
-          capacite: items.reduce((sum, item) => sum + (item.capacite ?? 0), 0),
-          degrade: items.filter((item) => item.etat === 'degrade').length,
-          urgents: items.filter((item) => item.besoinUrgent || ['urgent', 'critique'].includes(item.niveauUrgence)).length,
-        };
-      }).sort((a, b) => b.urgents - a.urgents || b.degrade - a.degrade),
+      ecoles: schools
+        .map((school) => {
+          const items = bySchool.get(school._id.toString()) ?? [];
+          return {
+            ecoleId: school._id.toString(),
+            nom: school.nom,
+            ville: school.ville,
+            regionDrena: school.regionDrena ?? null,
+            codeIepp: school.codeIepp ?? null,
+            totalLocaux: items.length,
+            classes: items.filter(
+              (item) => item.type === TypeLocal.SALLE_CLASSE,
+            ).length,
+            capacite: items.reduce(
+              (sum, item) => sum + (item.capacite ?? 0),
+              0,
+            ),
+            degrade: items.filter((item) => item.etat === 'degrade').length,
+            urgents: items.filter(
+              (item) =>
+                item.besoinUrgent ||
+                ['urgent', 'critique'].includes(item.niveauUrgence),
+            ).length,
+          };
+        })
+        .sort((a, b) => b.urgents - a.urgents || b.degrade - a.degrade),
     };
   }
 
   private inferUsage(type: TypeLocal): UsageLocal {
-    if (type === TypeLocal.SALLE_CLASSE || type === TypeLocal.BIBLIOTHEQUE || type === TypeLocal.SALLE_SPORT) {
+    if (
+      type === TypeLocal.SALLE_CLASSE ||
+      type === TypeLocal.BIBLIOTHEQUE ||
+      type === TypeLocal.SALLE_SPORT
+    ) {
       return UsageLocal.PEDAGOGIQUE;
     }
     if (type === TypeLocal.BUREAU) {

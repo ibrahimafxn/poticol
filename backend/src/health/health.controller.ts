@@ -24,10 +24,11 @@ export class HealthController {
       () => this.mongoose.pingCheck('mongodb', { timeout: 3000 }),
 
       // Espace disque — alerte si < 500 Mo disponibles
-      () => this.disk.checkStorage('disk', {
-        thresholdPercent: 0.9,
-        path: '/',
-      }),
+      () =>
+        this.disk.checkStorage('disk', {
+          thresholdPercent: 0.9,
+          path: '/',
+        }),
 
       // Mémoire heap — alerte si > 512 Mo
       () => this.memory.checkHeap('memory_heap', 512 * 1024 * 1024),

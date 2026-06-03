@@ -39,7 +39,11 @@ export class LogsService {
     private adminAuditModel: Model<AdminAuditDocument>,
   ) {}
 
-  async log(action: ActionLog, ressource: string, ctx: AuditContext): Promise<void> {
+  async log(
+    action: ActionLog,
+    ressource: string,
+    ctx: AuditContext,
+  ): Promise<void> {
     let ecoleObjectId: Types.ObjectId;
     try {
       ecoleObjectId = new Types.ObjectId(ctx.ecoleId);
@@ -59,13 +63,13 @@ export class LogsService {
       details: null,
     });
     await this.journalModel.create({
-      ecoleId:       ecoleObjectId,
-      userId:        ctx.userId,
-      userEmail:     ctx.userEmail ?? null,
+      ecoleId: ecoleObjectId,
+      userId: ctx.userId,
+      userEmail: ctx.userEmail ?? null,
       action,
       ressource,
-      ipAddress:     ctx.ipAddress ?? null,
-      userAgent:     ctx.userAgent ?? null,
+      ipAddress: ctx.ipAddress ?? null,
+      userAgent: ctx.userAgent ?? null,
       alerteGeneree: false,
       timestamp,
       categorie,
@@ -98,15 +102,15 @@ export class LogsService {
       details: ctx.details ?? null,
     });
     await this.journalModel.create({
-      ecoleId:       ecoleObjectId,
-      userId:        ctx.userId,
-      userEmail:     ctx.userEmail ?? null,
+      ecoleId: ecoleObjectId,
+      userId: ctx.userId,
+      userEmail: ctx.userEmail ?? null,
       action,
       ressource,
-      resourceId:    ctx.resourceId ?? null,
-      details:       ctx.details ?? null,
-      ipAddress:     ctx.ipAddress ?? null,
-      userAgent:     ctx.userAgent ?? null,
+      resourceId: ctx.resourceId ?? null,
+      details: ctx.details ?? null,
+      ipAddress: ctx.ipAddress ?? null,
+      userAgent: ctx.userAgent ?? null,
       alerteGeneree: false,
       timestamp,
       categorie,
@@ -122,13 +126,20 @@ export class LogsService {
    * est pré-migration (currentHash nul).
    */
   private async getLastHash(ecoleId: Types.ObjectId): Promise<string> {
-    const findOne = (this.journalModel as unknown as {
-      findOne?: (filter: unknown) => {
-        sort: (s: unknown) => { lean: () => { exec: () => Promise<{ currentHash?: string | null } | null> } };
-      };
-    }).findOne;
+    const findOne = (
+      this.journalModel as unknown as {
+        findOne?: (filter: unknown) => {
+          sort: (s: unknown) => {
+            lean: () => {
+              exec: () => Promise<{ currentHash?: string | null } | null>;
+            };
+          };
+        };
+      }
+    ).findOne;
     if (typeof findOne !== 'function') return GENESIS_HASH;
-    const last = await findOne.call(this.journalModel, { ecoleId })
+    const last = await findOne
+      .call(this.journalModel, { ecoleId })
       .sort({ timestamp: -1 })
       .lean()
       .exec();
@@ -139,15 +150,18 @@ export class LogsService {
    * Hash SHA-256 d'un payload d'audit chaîné. Toute mutation a posteriori
    * d'un champ signifiant casse la chaîne et est détectée par `verifyChain`.
    */
-  static computeHash(prevHash: string, entry: {
-    action: string;
-    ressource: string;
-    userId: string;
-    ecoleId: string;
-    timestamp: Date;
-    resourceId?: string | null;
-    details?: string | null;
-  }): string {
+  static computeHash(
+    prevHash: string,
+    entry: {
+      action: string;
+      ressource: string;
+      userId: string;
+      ecoleId: string;
+      timestamp: Date;
+      resourceId?: string | null;
+      details?: string | null;
+    },
+  ): string {
     const payload = [
       prevHash,
       entry.action,
@@ -171,11 +185,13 @@ export class LogsService {
    * `legacyEntries` mais n'invalident pas la chaîne — la chaîne reprend
    * à la première entrée chaînée.
    */
-  async verifyChain(filters: {
-    ecoleId?: string;
-    from?: Date;
-    to?: Date;
-  } = {}): Promise<{
+  async verifyChain(
+    filters: {
+      ecoleId?: string;
+      from?: Date;
+      to?: Date;
+    } = {},
+  ): Promise<{
     ok: boolean;
     verifiedAt: string;
     period: { from: string | null; to: string | null };
@@ -189,24 +205,26 @@ export class LogsService {
     if (filters.ecoleId) filter.ecoleId = new Types.ObjectId(filters.ecoleId);
     const ts: { $gte?: Date; $lte?: Date } = {};
     if (filters.from) ts.$gte = filters.from;
-    if (filters.to)   ts.$lte = filters.to;
+    if (filters.to) ts.$lte = filters.to;
     if (filters.from || filters.to) filter.timestamp = ts;
 
     const entries = await this.journalModel
       .find(filter)
       .sort({ ecoleId: 1, timestamp: 1 })
-      .lean<Array<{
-        _id: Types.ObjectId;
-        ecoleId: Types.ObjectId;
-        action: string;
-        ressource: string;
-        userId: string;
-        timestamp: Date;
-        resourceId?: string | null;
-        details?: string | null;
-        prevHash?: string | null;
-        currentHash?: string | null;
-      }>>()
+      .lean<
+        Array<{
+          _id: Types.ObjectId;
+          ecoleId: Types.ObjectId;
+          action: string;
+          ressource: string;
+          userId: string;
+          timestamp: Date;
+          resourceId?: string | null;
+          details?: string | null;
+          prevHash?: string | null;
+          currentHash?: string | null;
+        }>
+      >()
       .exec();
 
     const broken: Array<{ id: string; reason: string; timestamp: string }> = [];
@@ -220,7 +238,11 @@ export class LogsService {
         continue;
       }
       const expectedPrev = lastHashByEcole.get(ecoleKey) ?? GENESIS_HASH;
-      if (e.prevHash && e.prevHash !== expectedPrev && e.prevHash !== GENESIS_HASH) {
+      if (
+        e.prevHash &&
+        e.prevHash !== expectedPrev &&
+        e.prevHash !== GENESIS_HASH
+      ) {
         broken.push({
           id: e._id.toString(),
           reason: `prevHash divergent (attendu ${expectedPrev.slice(0, 12)}…, lu ${e.prevHash.slice(0, 12)}…)`,
@@ -251,7 +273,7 @@ export class LogsService {
       verifiedAt: new Date().toISOString(),
       period: {
         from: filters.from?.toISOString() ?? null,
-        to:   filters.to?.toISOString() ?? null,
+        to: filters.to?.toISOString() ?? null,
       },
       ecoleId: filters.ecoleId ?? null,
       totalEntries: entries.length,
@@ -287,7 +309,7 @@ export class LogsService {
     if (from || to) {
       const tsFilter: { $gte?: Date; $lte?: Date } = {};
       if (from) tsFilter.$gte = from;
-      if (to)   tsFilter.$lte = to;
+      if (to) tsFilter.$lte = to;
       filter['timestamp'] = tsFilter;
     }
 
@@ -305,11 +327,7 @@ export class LogsService {
     return { items, total, page, limit };
   }
 
-  async findByEcole(
-    ecoleId: string,
-    page = 1,
-    limit = 50,
-  ) {
+  async findByEcole(ecoleId: string, page = 1, limit = 50) {
     const filter = { ecoleId: new Types.ObjectId(ecoleId) };
     const [items, total] = await Promise.all([
       this.journalModel
@@ -324,12 +342,7 @@ export class LogsService {
     return { items, total, page, limit };
   }
 
-  async findByUser(
-    ecoleId: string,
-    userId: string,
-    page = 1,
-    limit = 50,
-  ) {
+  async findByUser(ecoleId: string, userId: string, page = 1, limit = 50) {
     const filter = { ecoleId: new Types.ObjectId(ecoleId), userId };
     const [items, total] = await Promise.all([
       this.journalModel
@@ -344,30 +357,44 @@ export class LogsService {
     return { items, total, page, limit };
   }
 
-  async exportDisi(filters: {
-    ecoleId?: string;
-    action?: string;
-    from?: Date;
-    to?: Date;
-    limit?: number;
-  } = {}) {
+  async exportDisi(
+    filters: {
+      ecoleId?: string;
+      action?: string;
+      from?: Date;
+      to?: Date;
+      limit?: number;
+    } = {},
+  ) {
     const limit = Math.min(Math.max(filters.limit ?? 5000, 1), 20_000);
     const timestamp: { $gte?: Date; $lte?: Date } = {};
     if (filters.from) timestamp.$gte = filters.from;
     if (filters.to) timestamp.$lte = filters.to;
 
     const journalFilter: Record<string, unknown> = {};
-    if (filters.ecoleId) journalFilter.ecoleId = new Types.ObjectId(filters.ecoleId);
+    if (filters.ecoleId)
+      journalFilter.ecoleId = new Types.ObjectId(filters.ecoleId);
     if (filters.action) journalFilter.action = filters.action;
     if (filters.from || filters.to) journalFilter.timestamp = timestamp;
 
     const adminFilter: Record<string, unknown> = {};
-    if (filters.action) adminFilter.action = { $regex: '^' + this.escapeRegex(filters.action) };
+    if (filters.action)
+      adminFilter.action = { $regex: '^' + this.escapeRegex(filters.action) };
     if (filters.from || filters.to) adminFilter.createdAt = timestamp;
 
     const [journal, admin] = await Promise.all([
-      this.journalModel.find(journalFilter).sort({ timestamp: -1 }).limit(limit).lean().exec(),
-      this.adminAuditModel.find(adminFilter).sort({ createdAt: -1 }).limit(limit).lean().exec(),
+      this.journalModel
+        .find(journalFilter)
+        .sort({ timestamp: -1 })
+        .limit(limit)
+        .lean()
+        .exec(),
+      this.adminAuditModel
+        .find(adminFilter)
+        .sort({ createdAt: -1 })
+        .limit(limit)
+        .lean()
+        .exec(),
     ]);
 
     const journalItems = journal.map((item) => ({
@@ -404,7 +431,11 @@ export class LogsService {
     });
 
     const items = [...journalItems, ...adminItems]
-      .sort((a, b) => new Date(b.horodatage as Date).getTime() - new Date(a.horodatage as Date).getTime())
+      .sort(
+        (a, b) =>
+          new Date(b.horodatage as Date).getTime() -
+          new Date(a.horodatage as Date).getTime(),
+      )
       .slice(0, limit);
 
     return {
@@ -426,18 +457,35 @@ export class LogsService {
 
   toDisiCsv(payload: Awaited<ReturnType<LogsService['exportDisi']>>): string {
     const headers = [
-      'source', 'horodatage', 'acteurId', 'acteurEmail', 'roles', 'action',
-      'ecoleId', 'ressource', 'resourceId', 'details', 'ip', 'userAgent',
+      'source',
+      'horodatage',
+      'acteurId',
+      'acteurEmail',
+      'roles',
+      'action',
+      'ecoleId',
+      'ressource',
+      'resourceId',
+      'details',
+      'ip',
+      'userAgent',
     ];
     const escape = (v: unknown): string => {
       const value = Array.isArray(v) ? v.join('|') : v;
       const s = value === null || value === undefined ? '' : String(value);
       return /[;"\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
     };
-    return '﻿' + [
-      headers.join(';'),
-      ...payload.items.map((row) => headers.map((h) => escape((row as Record<string, unknown>)[h])).join(';')),
-    ].join('\n');
+    return (
+      '﻿' +
+      [
+        headers.join(';'),
+        ...payload.items.map((row) =>
+          headers
+            .map((h) => escape((row as Record<string, unknown>)[h]))
+            .join(';'),
+        ),
+      ].join('\n')
+    );
   }
 
   private escapeRegex(input: string): string {

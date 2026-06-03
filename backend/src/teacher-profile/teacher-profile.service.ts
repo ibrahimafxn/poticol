@@ -12,7 +12,10 @@ import {
   NiveauDiplome,
   DIPLOME_RANG,
 } from './teacher-profile.schema';
-import { UpsertTeacherProfileDto, DiplomeDto } from './dto/upsert-teacher-profile.dto';
+import {
+  UpsertTeacherProfileDto,
+  DiplomeDto,
+} from './dto/upsert-teacher-profile.dto';
 import { User, UserDocument } from '../auth/user.schema';
 import { Role } from '../common/enums/roles.enum';
 
@@ -26,15 +29,21 @@ export class TeacherProfileService {
   ) {}
 
   /** Diplôme le plus élevé parmi la liste, ou null si aucune. */
-  private computeDiplomePrincipal(diplomes: DiplomeDto[]): NiveauDiplome | null {
+  private computeDiplomePrincipal(
+    diplomes: DiplomeDto[],
+  ): NiveauDiplome | null {
     if (diplomes.length === 0) return null;
     return diplomes.reduce<NiveauDiplome>(
-      (best, d) => (DIPLOME_RANG[d.niveau] > DIPLOME_RANG[best] ? d.niveau : best),
+      (best, d) =>
+        DIPLOME_RANG[d.niveau] > DIPLOME_RANG[best] ? d.niveau : best,
       diplomes[0].niveau,
     );
   }
 
-  async upsert(ecoleId: string, dto: UpsertTeacherProfileDto): Promise<TeacherProfileDocument> {
+  async upsert(
+    ecoleId: string,
+    dto: UpsertTeacherProfileDto,
+  ): Promise<TeacherProfileDocument> {
     if (!isValidObjectId(ecoleId)) {
       throw new ForbiddenException('Aucune école valide associée au compte');
     }
@@ -48,28 +57,32 @@ export class TeacherProfileService {
       .exec();
     if (!user) throw new NotFoundException('Enseignant introuvable');
     if (!user.roles?.includes(Role.ENSEIGNANT)) {
-      throw new BadRequestException("L'utilisateur ciblé n'a pas le rôle enseignant");
+      throw new BadRequestException(
+        "L'utilisateur ciblé n'a pas le rôle enseignant",
+      );
     }
     if ((user.ecoleId ?? '') !== ecoleId) {
-      throw new ForbiddenException("L'enseignant n'appartient pas à votre école");
+      throw new ForbiddenException(
+        "L'enseignant n'appartient pas à votre école",
+      );
     }
 
     const diplomes = dto.diplomes ?? [];
     const profile = await this.profileModel
       .findOneAndUpdate(
         {
-          ecoleId:      new Types.ObjectId(ecoleId),
+          ecoleId: new Types.ObjectId(ecoleId),
           enseignantId: new Types.ObjectId(dto.enseignantId),
         },
         {
           $set: {
-            ecoleId:          new Types.ObjectId(ecoleId),
-            enseignantId:     new Types.ObjectId(dto.enseignantId),
-            statutEmploi:     dto.statutEmploi,
+            ecoleId: new Types.ObjectId(ecoleId),
+            enseignantId: new Types.ObjectId(dto.enseignantId),
+            statutEmploi: dto.statutEmploi,
             diplomes,
-            specialisation:   dto.specialisation ?? null,
-            anneeExperience:  dto.anneeExperience ?? null,
-            dateEmbauche:     dto.dateEmbauche ? new Date(dto.dateEmbauche) : null,
+            specialisation: dto.specialisation ?? null,
+            anneeExperience: dto.anneeExperience ?? null,
+            dateEmbauche: dto.dateEmbauche ? new Date(dto.dateEmbauche) : null,
             // Dénormalisation dérivée — jamais fournie par le client.
             diplomePrincipal: this.computeDiplomePrincipal(diplomes),
           },
@@ -80,10 +93,13 @@ export class TeacherProfileService {
     return profile as TeacherProfileDocument;
   }
 
-  async findByEnseignant(ecoleId: string, enseignantId: string): Promise<TeacherProfileDocument | null> {
+  async findByEnseignant(
+    ecoleId: string,
+    enseignantId: string,
+  ): Promise<TeacherProfileDocument | null> {
     return this.profileModel
       .findOne({
-        ecoleId:      new Types.ObjectId(ecoleId),
+        ecoleId: new Types.ObjectId(ecoleId),
         enseignantId: new Types.ObjectId(enseignantId),
       })
       .lean()
@@ -99,9 +115,10 @@ export class TeacherProfileService {
 
   async delete(ecoleId: string, enseignantId: string): Promise<void> {
     const res = await this.profileModel.deleteOne({
-      ecoleId:      new Types.ObjectId(ecoleId),
+      ecoleId: new Types.ObjectId(ecoleId),
       enseignantId: new Types.ObjectId(enseignantId),
     });
-    if (res.deletedCount === 0) throw new NotFoundException('Profil enseignant introuvable');
+    if (res.deletedCount === 0)
+      throw new NotFoundException('Profil enseignant introuvable');
   }
 }

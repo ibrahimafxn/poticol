@@ -10,12 +10,12 @@ import { SectionsModule } from '../sections/sections.module';
   imports: [
     MongooseModule.forFeature([
       { name: Pointage.name, schema: PointageSchema },
-      { name: Eleve.name,    schema: EleveSchema },
+      { name: Eleve.name, schema: EleveSchema },
     ]),
     SectionsModule,
   ],
   controllers: [PointageController],
-  providers:   [PointageService],
-  exports:     [PointageService],
+  providers: [PointageService],
+  exports: [PointageService],
 })
 export class PointageModule {}

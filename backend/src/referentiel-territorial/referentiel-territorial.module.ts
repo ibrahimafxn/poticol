@@ -9,11 +9,11 @@ import { ReferentielTerritorialController } from './referentiel-territorial.cont
   imports: [
     MongooseModule.forFeature([
       { name: Drena.name, schema: DrenaSchema },
-      { name: Iepp.name,  schema: IeppSchema },
+      { name: Iepp.name, schema: IeppSchema },
     ]),
   ],
   controllers: [ReferentielTerritorialController],
-  providers:   [ReferentielTerritorialService],
-  exports:     [ReferentielTerritorialService],
+  providers: [ReferentielTerritorialService],
+  exports: [ReferentielTerritorialService],
 })
 export class ReferentielTerritorialModule {}

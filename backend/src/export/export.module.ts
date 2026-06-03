@@ -9,8 +9,8 @@ import { CryptoModule } from '../crypto/crypto.module';
 @Module({
   imports: [
     MongooseModule.forFeature([
-      { name: Eleve.name,   schema: EleveSchema },
-      { name: Acquis.name,  schema: AcquisSchema },
+      { name: Eleve.name, schema: EleveSchema },
+      { name: Acquis.name, schema: AcquisSchema },
     ]),
     CryptoModule,
   ],

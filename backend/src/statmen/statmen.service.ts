@@ -9,12 +9,12 @@ import { StatmenXlsxFormatter } from './formatters/statmen-xlsx.formatter';
 @Injectable()
 export class StatmenService {
   constructor(
-    private readonly ficheBuilder:      FicheSignaletiqueBuilder,
-    private readonly effectifsBuilder:  EffectifsElevesBuilder,
-    private readonly personnelBuilder:  PersonnelEnseignantBuilder,
-    private readonly locauxBuilder:     InventaireLocauxBuilder,
-    private readonly resultatsBuilder:  ResultatsPresencesBuilder,
-    private readonly xlsxFormatter:     StatmenXlsxFormatter,
+    private readonly ficheBuilder: FicheSignaletiqueBuilder,
+    private readonly effectifsBuilder: EffectifsElevesBuilder,
+    private readonly personnelBuilder: PersonnelEnseignantBuilder,
+    private readonly locauxBuilder: InventaireLocauxBuilder,
+    private readonly resultatsBuilder: ResultatsPresencesBuilder,
+    private readonly xlsxFormatter: StatmenXlsxFormatter,
   ) {}
 
   async exportXlsx(ecoleId: string, anneeScol: string): Promise<Buffer> {
@@ -27,10 +27,19 @@ export class StatmenService {
       this.resultatsBuilder.build(ecoleId, anneeScol),
     ]);
 
-    return this.xlsxFormatter.format(fiche, effectifs, personnel, locaux, resultats);
+    return this.xlsxFormatter.format(
+      fiche,
+      effectifs,
+      personnel,
+      locaux,
+      resultats,
+    );
   }
 
-  async exportSigeLocauxXlsx(ecoleId: string, anneeScol: string): Promise<Buffer> {
+  async exportSigeLocauxXlsx(
+    ecoleId: string,
+    anneeScol: string,
+  ): Promise<Buffer> {
     const [locaux, effectifs] = await Promise.all([
       this.locauxBuilder.build(ecoleId),
       this.effectifsBuilder.build(ecoleId, anneeScol),
@@ -54,20 +63,41 @@ export class StatmenService {
       personnel,
       locaux,
       resultats,
-      completionRate: this.computeCompletionRate(fiche, effectifs, personnel, locaux),
+      completionRate: this.computeCompletionRate(
+        fiche,
+        effectifs,
+        personnel,
+        locaux,
+      ),
     };
   }
 
   private computeCompletionRate(
-    fiche:     ReturnType<FicheSignaletiqueBuilder['build']> extends Promise<infer T> ? T : never,
-    effectifs: ReturnType<EffectifsElevesBuilder['build']> extends Promise<infer T> ? T : never,
-    personnel: ReturnType<PersonnelEnseignantBuilder['build']> extends Promise<infer T> ? T : never,
-    locaux:    ReturnType<InventaireLocauxBuilder['build']> extends Promise<infer T> ? T : never,
+    fiche: ReturnType<FicheSignaletiqueBuilder['build']> extends Promise<
+      infer T
+    >
+      ? T
+      : never,
+    effectifs: ReturnType<EffectifsElevesBuilder['build']> extends Promise<
+      infer T
+    >
+      ? T
+      : never,
+    personnel: ReturnType<PersonnelEnseignantBuilder['build']> extends Promise<
+      infer T
+    >
+      ? T
+      : never,
+    locaux: ReturnType<InventaireLocauxBuilder['build']> extends Promise<
+      infer T
+    >
+      ? T
+      : never,
   ): { score: number; manquants: string[] } {
     const manquants: string[] = [];
 
-    if (!fiche.numeroAgrement)   manquants.push('N° agrément école');
-    if (!fiche.codeIepp)         manquants.push('Code IEPP');
+    if (!fiche.numeroAgrement) manquants.push('N° agrément école');
+    if (!fiche.codeIepp) manquants.push('Code IEPP');
     if (effectifs.totalEleves === 0) manquants.push('Effectifs élèves');
     if (personnel.sansProfil > 0)
       manquants.push(`${personnel.sansProfil} enseignant(s) sans profil`);

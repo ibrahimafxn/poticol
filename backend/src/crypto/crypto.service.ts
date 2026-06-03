@@ -3,8 +3,8 @@ import { ConfigService } from '@nestjs/config';
 import * as crypto from 'crypto';
 
 const ALGORITHM = 'aes-256-gcm';
-const IV_LENGTH = 12;   // 96 bits — recommandé pour GCM
-const TAG_LENGTH = 16;  // 128 bits
+const IV_LENGTH = 12; // 96 bits — recommandé pour GCM
+const TAG_LENGTH = 16; // 128 bits
 
 @Injectable()
 export class CryptoService {
@@ -25,12 +25,21 @@ export class CryptoService {
    */
   encrypt(plaintext: string): string {
     const iv = crypto.randomBytes(IV_LENGTH);
-    const cipher = crypto.createCipheriv(ALGORITHM, this.key, iv, { authTagLength: TAG_LENGTH });
+    const cipher = crypto.createCipheriv(ALGORITHM, this.key, iv, {
+      authTagLength: TAG_LENGTH,
+    });
 
-    const encrypted = Buffer.concat([cipher.update(plaintext, 'utf8'), cipher.final()]);
+    const encrypted = Buffer.concat([
+      cipher.update(plaintext, 'utf8'),
+      cipher.final(),
+    ]);
     const tag = cipher.getAuthTag();
 
-    return [iv.toString('hex'), tag.toString('hex'), encrypted.toString('hex')].join(':');
+    return [
+      iv.toString('hex'),
+      tag.toString('hex'),
+      encrypted.toString('hex'),
+    ].join(':');
   }
 
   /**
@@ -46,10 +55,14 @@ export class CryptoService {
     const tag = Buffer.from(tagHex, 'hex');
     const data = Buffer.from(dataHex, 'hex');
 
-    const decipher = crypto.createDecipheriv(ALGORITHM, this.key, iv, { authTagLength: TAG_LENGTH });
+    const decipher = crypto.createDecipheriv(ALGORITHM, this.key, iv, {
+      authTagLength: TAG_LENGTH,
+    });
     decipher.setAuthTag(tag);
 
-    return Buffer.concat([decipher.update(data), decipher.final()]).toString('utf8');
+    return Buffer.concat([decipher.update(data), decipher.final()]).toString(
+      'utf8',
+    );
   }
 
   /**

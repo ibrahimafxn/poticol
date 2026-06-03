@@ -4,9 +4,15 @@ import { InjectModel } from '@nestjs/mongoose';
 import { Model, Types } from 'mongoose';
 import { Eleve, EleveDocument } from '../eleves/eleve.schema';
 import { Presence, PresenceDocument } from '../presences/presence.schema';
-import { PortfolioItem, PortfolioItemDocument } from '../portfolio/portfolio-item.schema';
+import {
+  PortfolioItem,
+  PortfolioItemDocument,
+} from '../portfolio/portfolio-item.schema';
 import { Acquis, AcquisDocument } from '../acquis/acquis.schema';
-import { JournalAcces, JournalAccesDocument } from '../logs/journal-acces.schema';
+import {
+  JournalAcces,
+  JournalAccesDocument,
+} from '../logs/journal-acces.schema';
 import { UploadService } from '../upload/upload.service';
 import { AnimationsService } from '../animations/animations.service';
 
@@ -15,11 +21,13 @@ export class PurgeService {
   private readonly logger = new Logger(PurgeService.name);
 
   constructor(
-    @InjectModel(Eleve.name)         private eleveModel: Model<EleveDocument>,
-    @InjectModel(Presence.name)      private presenceModel: Model<PresenceDocument>,
-    @InjectModel(PortfolioItem.name) private portfolioModel: Model<PortfolioItemDocument>,
-    @InjectModel(Acquis.name)        private acquisModel: Model<AcquisDocument>,
-    @InjectModel(JournalAcces.name)  private journalModel: Model<JournalAccesDocument>,
+    @InjectModel(Eleve.name) private eleveModel: Model<EleveDocument>,
+    @InjectModel(Presence.name) private presenceModel: Model<PresenceDocument>,
+    @InjectModel(PortfolioItem.name)
+    private portfolioModel: Model<PortfolioItemDocument>,
+    @InjectModel(Acquis.name) private acquisModel: Model<AcquisDocument>,
+    @InjectModel(JournalAcces.name)
+    private journalModel: Model<JournalAccesDocument>,
     private upload: UploadService,
     private animationsService: AnimationsService,
   ) {}
@@ -32,9 +40,13 @@ export class PurgeService {
   async purgeOldPresences() {
     const cutoff = new Date();
     cutoff.setFullYear(cutoff.getFullYear() - 2);
-    const result = await this.presenceModel.deleteMany({ date: { $lt: cutoff } });
+    const result = await this.presenceModel.deleteMany({
+      date: { $lt: cutoff },
+    });
     if (result.deletedCount > 0) {
-      this.logger.log(`Purge présences : ${result.deletedCount} entrées supprimées (antérieures au ${cutoff.toISOString().slice(0, 10)})`);
+      this.logger.log(
+        `Purge présences : ${result.deletedCount} entrées supprimées (antérieures au ${cutoff.toISOString().slice(0, 10)})`,
+      );
     }
   }
 
@@ -48,10 +60,13 @@ export class PurgeService {
     cutoff.setFullYear(cutoff.getFullYear() - 5);
 
     // Trouver les élèves archivés anciens
-    const eleves = await this.eleveModel.find({
-      actif:     false,
-      updatedAt: { $lt: cutoff },
-    }).lean().exec();
+    const eleves = await this.eleveModel
+      .find({
+        actif: false,
+        updatedAt: { $lt: cutoff },
+      })
+      .lean()
+      .exec();
 
     let count = 0;
     for (const eleve of eleves) {
@@ -59,7 +74,9 @@ export class PurgeService {
 
       // Supprimer les fichiers MinIO (portfolio)
       const items = await this.portfolioModel.find({ eleveId }).lean().exec();
-      await Promise.allSettled(items.map((i) => this.upload.deletePhoto(i.minioPath)));
+      await Promise.allSettled(
+        items.map((i) => this.upload.deletePhoto(i.minioPath)),
+      );
 
       // Supprimer les données associées
       await Promise.all([
@@ -69,20 +86,22 @@ export class PurgeService {
       ]);
 
       // Anonymiser le dossier élève (conservation légale minimale)
-      await this.eleveModel.findByIdAndUpdate(eleveId, {
-        prenom:             'ARCHIVÉ',
-        nom:                'ARCHIVÉ',
-        dateNaissance:      null,
-        sante:              null,
-        responsablesLegaux: [],
-        consentementImage:  null,
-      }).exec();
+      await this.eleveModel
+        .findByIdAndUpdate(eleveId, {
+          prenom: 'ARCHIVÉ',
+          nom: 'ARCHIVÉ',
+          dateNaissance: null,
+          sante: null,
+          responsablesLegaux: [],
+          consentementImage: null,
+        })
+        .exec();
 
       // Journal de purge
       await this.journalModel.create({
-        ecoleId:   eleve.ecoleId,
-        userId:    eleveId.toString(),
-        action:    'DELETE',
+        ecoleId: eleve.ecoleId,
+        userId: eleveId.toString(),
+        action: 'DELETE',
         ressource: `purge-annuelle:${eleveId.toHexString()}`,
         timestamp: new Date(),
       });
@@ -91,7 +110,9 @@ export class PurgeService {
     }
 
     if (count > 0) {
-      this.logger.log(`Purge annuelle : ${count} dossier(s) archivé(s) anonymisé(s)`);
+      this.logger.log(
+        `Purge annuelle : ${count} dossier(s) archivé(s) anonymisé(s)`,
+      );
     }
   }
 
@@ -103,9 +124,13 @@ export class PurgeService {
   async purgeOldAcquis() {
     const annee = new Date().getFullYear() - 3;
     const pattern = new RegExp(`^${annee}`);
-    const result = await this.acquisModel.deleteMany({ periode: { $regex: pattern } });
+    const result = await this.acquisModel.deleteMany({
+      periode: { $regex: pattern },
+    });
     if (result.deletedCount > 0) {
-      this.logger.log(`Purge acquis : ${result.deletedCount} entrées pour période ${annee}-*`);
+      this.logger.log(
+        `Purge acquis : ${result.deletedCount} entrées pour période ${annee}-*`,
+      );
     }
   }
 
@@ -118,13 +143,17 @@ export class PurgeService {
   async purgeOldAnimations() {
     const count = await this.animationsService.purgeExpired();
     if (count > 0) {
-      this.logger.log(`Purge animations : ${count} animation(s) supprimée(s) (TTL 365 jours)`);
+      this.logger.log(
+        `Purge animations : ${count} animation(s) supprimée(s) (TTL 365 jours)`,
+      );
     }
   }
 
   /** Méthode publique pour les tests et le déclenchement manuel */
   async runPurgePresencesManuel(cutoffDate: Date) {
-    const result = await this.presenceModel.deleteMany({ date: { $lt: cutoffDate } });
+    const result = await this.presenceModel.deleteMany({
+      date: { $lt: cutoffDate },
+    });
     return { deleted: result.deletedCount };
   }
 }

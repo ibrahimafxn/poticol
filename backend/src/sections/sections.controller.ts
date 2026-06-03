@@ -1,7 +1,16 @@
 import {
-  Controller, Get, Post, Put, Delete,
-  Param, Body, Query, Request, UseGuards,
-  HttpCode, HttpStatus,
+  Controller,
+  Get,
+  Post,
+  Put,
+  Delete,
+  Param,
+  Body,
+  Query,
+  Request,
+  UseGuards,
+  HttpCode,
+  HttpStatus,
 } from '@nestjs/common';
 import { SectionsService } from './sections.service';
 import { CreateSectionDto } from './dto/create-section.dto';
@@ -28,8 +37,13 @@ export class SectionsController {
     @Query('anneeScol') anneeScol?: string,
   ) {
     const { userId, roles } = req.user;
-    const isTeacher = roles.includes(Role.ENSEIGNANT) || roles.includes(Role.ATSEM);
-    return this.sectionsService.findByEcole(ecoleId, anneeScol, isTeacher ? userId : undefined);
+    const isTeacher =
+      roles.includes(Role.ENSEIGNANT) || roles.includes(Role.ATSEM);
+    return this.sectionsService.findByEcole(
+      ecoleId,
+      anneeScol,
+      isTeacher ? userId : undefined,
+    );
   }
 
   /** GET /:id — détail (restreint à ses sections pour ENSEIGNANT/ATSEM) */
@@ -66,7 +80,11 @@ export class SectionsController {
   @Put(':id')
   @Roles(Role.DIRECTEUR, Role.ADMIN)
   @HttpCode(HttpStatus.OK)
-  update(@Param('id') id: string, @Body() dto: UpdateSectionDto, @CurrentEcole() ecoleId: string) {
+  update(
+    @Param('id') id: string,
+    @Body() dto: UpdateSectionDto,
+    @CurrentEcole() ecoleId: string,
+  ) {
     return this.sectionsService.update(id, dto, ecoleId);
   }
 

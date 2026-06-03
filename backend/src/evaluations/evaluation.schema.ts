@@ -13,10 +13,10 @@ export enum Trimestre {
 /** Types d'évaluation reconnus en CI (primaire/secondaire). */
 export enum TypeEvaluation {
   INTERROGATION = 'interrogation', // note de classe rapide
-  DEVOIR        = 'devoir',        // devoir surveillé
-  COMPOSITION   = 'composition',   // examen trimestriel (gros coefficient)
+  DEVOIR = 'devoir', // devoir surveillé
+  COMPOSITION = 'composition', // examen trimestriel (gros coefficient)
   PARTICIPATION = 'participation',
-  EXAMEN_BLANC  = 'examen_blanc',  // simulation CEPE/BEPC/BAC
+  EXAMEN_BLANC = 'examen_blanc', // simulation CEPE/BEPC/BAC
 }
 
 @Schema({ timestamps: true, collection: 'evaluations' })
@@ -35,7 +35,11 @@ export class Evaluation {
   @Prop({ required: true, trim: true })
   matiere: string;
 
-  @Prop({ required: true, enum: TypeEvaluation, default: TypeEvaluation.DEVOIR })
+  @Prop({
+    required: true,
+    enum: TypeEvaluation,
+    default: TypeEvaluation.DEVOIR,
+  })
   type: TypeEvaluation;
 
   /** Note obtenue (sur `bareme`). Stockée en number pour permettre des notes décimales (12.5). */
@@ -71,5 +75,10 @@ export const EvaluationSchema = SchemaFactory.createForClass(Evaluation);
 
 // Index composites pour les requêtes principales
 EvaluationSchema.index({ ecoleId: 1, eleveId: 1, anneeScol: 1, trimestre: 1 });
-EvaluationSchema.index({ ecoleId: 1, sectionId: 1, anneeScol: 1, trimestre: 1 });
+EvaluationSchema.index({
+  ecoleId: 1,
+  sectionId: 1,
+  anneeScol: 1,
+  trimestre: 1,
+});
 EvaluationSchema.index({ ecoleId: 1, sectionId: 1, matiere: 1, trimestre: 1 });

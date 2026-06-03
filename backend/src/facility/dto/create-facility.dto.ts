@@ -1,6 +1,21 @@
 import { Type } from 'class-transformer';
-import { IsBoolean, IsString, IsOptional, IsEnum, IsNumber, IsArray, Min, ValidateNested } from 'class-validator';
-import { TypeLocal, EtatLocal, SousTypeLocal, UsageLocal, NiveauUrgenceInfrastructure } from '../facility.schema';
+import {
+  IsBoolean,
+  IsString,
+  IsOptional,
+  IsEnum,
+  IsNumber,
+  IsArray,
+  Min,
+  ValidateNested,
+} from 'class-validator';
+import {
+  TypeLocal,
+  EtatLocal,
+  SousTypeLocal,
+  UsageLocal,
+  NiveauUrgenceInfrastructure,
+} from '../facility.schema';
 
 export class EquipementLocalDto {
   @IsString()

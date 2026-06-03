@@ -16,7 +16,11 @@ export class Payment {
   @Prop({ type: String, default: null, index: true })
   cinetpayTransId: string | null;
 
-  @Prop({ required: true, enum: ['pending', 'success', 'failed', 'cancelled'], default: 'pending' })
+  @Prop({
+    required: true,
+    enum: ['pending', 'success', 'failed', 'cancelled'],
+    default: 'pending',
+  })
   statut: StatutPaiement;
 
   @Prop({ required: true })

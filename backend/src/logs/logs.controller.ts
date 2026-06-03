@@ -32,7 +32,14 @@ export class LogsController {
    * Export transversal pour la DISI : journal école + admin audit.
    */
   @Get('export/disi')
-  @Roles(Role.SUPER_ADMIN, Role.SUPERVISEUR_MENA, Role.MINISTRE, Role.DGPE, Role.DPS, Role.DISI)
+  @Roles(
+    Role.SUPER_ADMIN,
+    Role.SUPERVISEUR_MENA,
+    Role.MINISTRE,
+    Role.DGPE,
+    Role.DPS,
+    Role.DISI,
+  )
   async exportDisi(
     @Req() req: Request,
     @Res() res: Response,
@@ -46,7 +53,13 @@ export class LogsController {
     await this.auditService.log({
       ...auditContext(req),
       action: 'AUDIT.DISI_EXPORT',
-      metadata: { format, ecoleId: ecoleId ?? null, action: action ?? null, from: from ?? null, to: to ?? null },
+      metadata: {
+        format,
+        ecoleId: ecoleId ?? null,
+        action: action ?? null,
+        from: from ?? null,
+        to: to ?? null,
+      },
     });
     const payload = await this.logsService.exportDisi({
       ecoleId,
@@ -58,12 +71,18 @@ export class LogsController {
     const filename = `audit-disi-${new Date().toISOString().slice(0, 10)}`;
     if (format === 'csv') {
       res.setHeader('Content-Type', 'text/csv; charset=utf-8');
-      res.setHeader('Content-Disposition', `attachment; filename="${filename}.csv"`);
+      res.setHeader(
+        'Content-Disposition',
+        `attachment; filename="${filename}.csv"`,
+      );
       res.send(this.logsService.toDisiCsv(payload));
       return;
     }
     res.setHeader('Content-Type', 'application/json; charset=utf-8');
-    res.setHeader('Content-Disposition', `attachment; filename="${filename}.json"`);
+    res.setHeader(
+      'Content-Disposition',
+      `attachment; filename="${filename}.json"`,
+    );
     res.send(JSON.stringify(payload, null, 2));
   }
 
@@ -73,7 +92,14 @@ export class LogsController {
    * toute mutation a posteriori d'une entrée. Réservé aux rôles DISI.
    */
   @Get('verify-chain')
-  @Roles(Role.SUPER_ADMIN, Role.SUPERVISEUR_MENA, Role.MINISTRE, Role.DGPE, Role.DPS, Role.DISI)
+  @Roles(
+    Role.SUPER_ADMIN,
+    Role.SUPERVISEUR_MENA,
+    Role.MINISTRE,
+    Role.DGPE,
+    Role.DPS,
+    Role.DISI,
+  )
   verifyChain(
     @Query('ecoleId') ecoleId?: string,
     @Query('from') from?: string,
@@ -82,7 +108,7 @@ export class LogsController {
     return this.logsService.verifyChain({
       ecoleId,
       from: from ? new Date(from) : undefined,
-      to:   to   ? new Date(to)   : undefined,
+      to: to ? new Date(to) : undefined,
     });
   }
 
@@ -94,17 +120,20 @@ export class LogsController {
   @Roles(Role.ADMIN, Role.DIRECTEUR, Role.SUPER_ADMIN)
   findAll(
     @Param('ecoleId') ecoleId: string,
-    @Query('page',  new DefaultValuePipe(1),  ParseIntPipe) page:  number,
+    @Query('page', new DefaultValuePipe(1), ParseIntPipe) page: number,
     @Query('limit', new DefaultValuePipe(50), ParseIntPipe) limit: number,
     @Query('action') action?: string,
     @Query('userId') userId?: string,
-    @Query('from')   from?:   string,
-    @Query('to')     to?:     string,
+    @Query('from') from?: string,
+    @Query('to') to?: string,
   ) {
     return this.logsService.findAll(ecoleId, {
-      page, limit, action, userId,
+      page,
+      limit,
+      action,
+      userId,
       from: from ? new Date(from) : undefined,
-      to:   to   ? new Date(to)   : undefined,
+      to: to ? new Date(to) : undefined,
     });
   }
 
@@ -116,8 +145,8 @@ export class LogsController {
   @Roles(Role.ADMIN, Role.DIRECTEUR, Role.SUPER_ADMIN)
   findByUser(
     @Param('ecoleId') ecoleId: string,
-    @Param('userId')  userId:  string,
-    @Query('page',  new DefaultValuePipe(1),  ParseIntPipe) page:  number,
+    @Param('userId') userId: string,
+    @Query('page', new DefaultValuePipe(1), ParseIntPipe) page: number,
     @Query('limit', new DefaultValuePipe(50), ParseIntPipe) limit: number,
   ) {
     return this.logsService.findByUser(ecoleId, userId, page, limit);

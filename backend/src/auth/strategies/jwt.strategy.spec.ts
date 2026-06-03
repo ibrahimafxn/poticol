@@ -3,8 +3,7 @@ import { ConfigService } from '@nestjs/config';
 import { UnauthorizedException } from '@nestjs/common';
 
 const mockConfig = {
-  getOrThrow: (key: string) =>
-    key === 'JWT_SECRET' ? 'test-secret' : '',
+  getOrThrow: (key: string) => (key === 'JWT_SECRET' ? 'test-secret' : ''),
 };
 
 describe('JwtStrategy', () => {
@@ -15,7 +14,7 @@ describe('JwtStrategy', () => {
   });
 
   describe('validate', () => {
-    it('retourne l\'objet user si payload valide', () => {
+    it("retourne l'objet user si payload valide", () => {
       const payload = {
         sub: 'user-id',
         email: 'test@test.com',
@@ -25,13 +24,13 @@ describe('JwtStrategy', () => {
 
       const result = strategy.validate(payload);
       expect(result).toEqual({
-        userId:     'user-id',
-        email:      'test@test.com',
-        roles:      ['DIRECTEUR'],
+        userId: 'user-id',
+        email: 'test@test.com',
+        roles: ['DIRECTEUR'],
         mfaVerified: true,
-        prenom:     null,
-        nom:        null,
-        ecoleId:    undefined,
+        prenom: null,
+        nom: null,
+        ecoleId: undefined,
       });
     });
 
@@ -48,13 +47,17 @@ describe('JwtStrategy', () => {
     });
 
     it('lève UnauthorizedException si sub absent', () => {
-      expect(() => strategy.validate({ sub: '', email: 'test@test.com' })).toThrow(
-        UnauthorizedException,
-      );
+      expect(() =>
+        strategy.validate({ sub: '', email: 'test@test.com' }),
+      ).toThrow(UnauthorizedException);
     });
 
     it('retourne mfaVerified true si présent dans le payload', () => {
-      const payload = { sub: 'uid', email: 'test@test.com', mfa_verified: true };
+      const payload = {
+        sub: 'uid',
+        email: 'test@test.com',
+        mfa_verified: true,
+      };
       const result = strategy.validate(payload);
       expect(result.mfaVerified).toBe(true);
     });

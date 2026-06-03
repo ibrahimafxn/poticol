@@ -30,13 +30,13 @@ export class JwtStrategy extends PassportStrategy(Strategy) {
       throw new UnauthorizedException();
     }
     return {
-      userId:      payload.sub,
-      email:       payload.email,
-      prenom:      payload.prenom ?? null,
-      nom:         payload.nom ?? null,
-      roles:       payload.realm_access?.roles ?? [],
+      userId: payload.sub,
+      email: payload.email,
+      prenom: payload.prenom ?? null,
+      nom: payload.nom ?? null,
+      roles: payload.realm_access?.roles ?? [],
       mfaVerified: payload.mfa_verified ?? false,
-      ecoleId:     payload.ecole_id,
+      ecoleId: payload.ecole_id,
     };
   }
 }

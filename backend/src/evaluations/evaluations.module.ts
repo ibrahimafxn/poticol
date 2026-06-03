@@ -13,14 +13,14 @@ import { BulletinPdfService } from './bulletin-pdf.service';
   imports: [
     MongooseModule.forFeature([
       { name: Evaluation.name, schema: EvaluationSchema },
-      { name: Eleve.name,      schema: EleveSchema },
-      { name: Section.name,    schema: SectionSchema },
-      { name: School.name,     schema: SchoolSchema },
+      { name: Eleve.name, schema: EleveSchema },
+      { name: Section.name, schema: SectionSchema },
+      { name: School.name, schema: SchoolSchema },
     ]),
     SectionsModule,
   ],
-  providers:   [EvaluationsService, BulletinPdfService],
+  providers: [EvaluationsService, BulletinPdfService],
   controllers: [EvaluationsController],
-  exports:     [EvaluationsService],
+  exports: [EvaluationsService],
 })
 export class EvaluationsModule {}

@@ -14,7 +14,9 @@ const NATIVE_APP_ORIGINS = [
 ];
 
 function getAllowedOrigins(): string[] {
-  const configuredOrigins = (process.env.ALLOWED_ORIGINS ?? DEFAULT_ALLOWED_ORIGINS)
+  const configuredOrigins = (
+    process.env.ALLOWED_ORIGINS ?? DEFAULT_ALLOWED_ORIGINS
+  )
     .split(',')
     .map((origin) => origin.trim())
     .filter(Boolean);
@@ -39,21 +41,21 @@ async function bootstrap() {
     helmet({
       contentSecurityPolicy: {
         directives: {
-          defaultSrc:     ["'self'"],
-          scriptSrc:      ["'self'"],
-          styleSrc:       ["'self'", "'unsafe-inline'"], // Swagger UI
-          imgSrc:         ["'self'", 'data:', 'https:'],
-          connectSrc:     ["'self'"],
-          frameSrc:       ["'none'"],
-          objectSrc:      ["'none'"],
+          defaultSrc: ["'self'"],
+          scriptSrc: ["'self'"],
+          styleSrc: ["'self'", "'unsafe-inline'"], // Swagger UI
+          imgSrc: ["'self'", 'data:', 'https:'],
+          connectSrc: ["'self'"],
+          frameSrc: ["'none'"],
+          objectSrc: ["'none'"],
           upgradeInsecureRequests: [],
         },
       },
       crossOriginEmbedderPolicy: false, // requis pour Swagger UI
       hsts: {
-        maxAge:            31_536_000, // 1 an
+        maxAge: 31_536_000, // 1 an
         includeSubDomains: true,
-        preload:           true,
+        preload: true,
       },
     }),
   );
@@ -62,25 +64,28 @@ async function bootstrap() {
   const allowedOrigins = getAllowedOrigins();
 
   app.enableCors({
-    origin: (origin: string | undefined, callback: (err: Error | null, allow?: boolean) => void) => {
+    origin: (
+      origin: string | undefined,
+      callback: (err: Error | null, allow?: boolean) => void,
+    ) => {
       // autoriser les appels sans origin (scripts, Postman, curl)
       if (!origin) return callback(null, true);
       if (allowedOrigins.includes(origin)) return callback(null, true);
       callback(null, false);
     },
-    methods:          ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'],
-    allowedHeaders:   ['Content-Type', 'Authorization', 'X-Request-ID'],
-    exposedHeaders:   ['Content-Disposition'],
-    credentials:      true,
-    maxAge:           86_400, // preflight mis en cache 24h
+    methods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'],
+    allowedHeaders: ['Content-Type', 'Authorization', 'X-Request-ID'],
+    exposedHeaders: ['Content-Disposition'],
+    credentials: true,
+    maxAge: 86_400, // preflight mis en cache 24h
   });
 
   // ── Validation globale ──────────────────────────────────────────────────
   app.useGlobalPipes(
     new ValidationPipe({
-      whitelist:            true,
+      whitelist: true,
       forbidNonWhitelisted: true,
-      transform:            true,
+      transform: true,
     }),
   );
 
@@ -89,10 +94,10 @@ async function bootstrap() {
     const config = new DocumentBuilder()
       .setTitle('Doniso ENT — API')
       .setDescription(
-        'API REST de l\'ENT Doniso pour les établissements scolaires de Côte d\'Ivoire. ' +
-        'Toutes les routes sont protégées par JWT Bearer. ' +
-        'Données sensibles chiffrées AES-256-GCM. ' +
-        'Conforme RGPD et loi ivoirienne 2013-450 (ARTCI).',
+        "API REST de l'ENT Doniso pour les établissements scolaires de Côte d'Ivoire. " +
+          'Toutes les routes sont protégées par JWT Bearer. ' +
+          'Données sensibles chiffrées AES-256-GCM. ' +
+          'Conforme RGPD et loi ivoirienne 2013-450 (ARTCI).',
       )
       .setVersion('1.0')
       .setContact('Direction technique', '', 'admin@doniso.ci')
@@ -101,38 +106,41 @@ async function bootstrap() {
         { type: 'http', scheme: 'bearer', bearerFormat: 'JWT', in: 'header' },
         'JWT',
       )
-      .addTag('Auth',           'Authentification & MFA')
-      .addTag('Élèves',         'Gestion des dossiers élèves')
-      .addTag('Santé/PAI',      'Données de santé chiffrées')
-      .addTag('Famille',        'Responsables légaux')
-      .addTag('Consentements',  'Droits à l\'image')
-      .addTag('Présences',      'Vie scolaire quotidienne')
-      .addTag('Acquis',         'Suivi des compétences')
-      .addTag('Portfolio',      'Fichiers pédagogiques')
-      .addTag('Export',         'Export PDF dossier (Art.15 RGPD)')
-      .addTag('Messages',       'Messagerie école-famille')
-      .addTag('Notifications',  'Notifications in-app')
-      .addTag('RGPD',           'Droits des personnes (Art.15/17/20/21/30)')
-      .addTag('Sections',       'Classes PS/MS/GS')
-      .addTag('Agenda',         'Événements partagés')
-      .addTag('Dashboard',      'Statistiques directeur')
-      .addTag('Inscriptions',   'Affectation sections & clôture année')
-      .addTag('Logs',           'Journal d\'audit')
-      .addTag('Health',         'Healthchecks infrastructure')
-      .addTag('Métriques',      'Prometheus /metrics')
+      .addTag('Auth', 'Authentification & MFA')
+      .addTag('Élèves', 'Gestion des dossiers élèves')
+      .addTag('Santé/PAI', 'Données de santé chiffrées')
+      .addTag('Famille', 'Responsables légaux')
+      .addTag('Consentements', "Droits à l'image")
+      .addTag('Présences', 'Vie scolaire quotidienne')
+      .addTag('Acquis', 'Suivi des compétences')
+      .addTag('Portfolio', 'Fichiers pédagogiques')
+      .addTag('Export', 'Export PDF dossier (Art.15 RGPD)')
+      .addTag('Messages', 'Messagerie école-famille')
+      .addTag('Notifications', 'Notifications in-app')
+      .addTag('RGPD', 'Droits des personnes (Art.15/17/20/21/30)')
+      .addTag('Sections', 'Classes PS/MS/GS')
+      .addTag('Agenda', 'Événements partagés')
+      .addTag('Dashboard', 'Statistiques directeur')
+      .addTag('Inscriptions', 'Affectation sections & clôture année')
+      .addTag('Logs', "Journal d'audit")
+      .addTag('Health', 'Healthchecks infrastructure')
+      .addTag('Métriques', 'Prometheus /metrics')
       .build();
 
     const document = SwaggerModule.createDocument(app, config);
     SwaggerModule.setup('api/docs', app, document, {
       swaggerOptions: {
         persistAuthorization: true,
-        tagsSorter:           'alpha',
-        operationsSorter:     'alpha',
+        tagsSorter: 'alpha',
+        operationsSorter: 'alpha',
       },
     });
   }
 
-  const port = parseInt(process.env.PORT ?? process.env.NEST_PORT ?? '3000', 10);
+  const port = parseInt(
+    process.env.PORT ?? process.env.NEST_PORT ?? '3000',
+    10,
+  );
   await app.listen(port, '0.0.0.0');
 }
 

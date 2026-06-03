@@ -36,11 +36,16 @@ export class PresencesController {
     @Param('eleveId') eleveId: string,
     @Request() req: AuthRequest,
     @Query('annee') annee?: string,
-    @Query('mois')  mois?: string,
+    @Query('mois') mois?: string,
   ) {
     const a = annee ? parseInt(annee, 10) : new Date().getFullYear();
-    const m = mois  ? parseInt(mois,  10) : new Date().getMonth() + 1;
-    return this.presencesService.findByEleveMonth(eleveId, a, m, req.user.userId);
+    const m = mois ? parseInt(mois, 10) : new Date().getMonth() + 1;
+    return this.presencesService.findByEleveMonth(
+      eleveId,
+      a,
+      m,
+      req.user.userId,
+    );
   }
 
   /** GET /historique — présences sur une plage de dates */
@@ -49,12 +54,17 @@ export class PresencesController {
   findHistorique(
     @CurrentEcole() ecoleId: string,
     @Query('dateDebut') dateDebut: string,
-    @Query('dateFin')   dateFin: string,
-    @Query('session')   session: string | undefined,
+    @Query('dateFin') dateFin: string,
+    @Query('session') session: string | undefined,
     @Request() req: AuthRequest,
   ) {
     return this.presencesService.findHistorique(
-      ecoleId, dateDebut, dateFin, req.user.userId, req.user.roles, session,
+      ecoleId,
+      dateDebut,
+      dateFin,
+      req.user.userId,
+      req.user.roles,
+      session,
     );
   }
 
@@ -115,7 +125,12 @@ export class PresencesController {
     @Request() req: AuthRequest,
   ) {
     return this.presencesService.findByClasseAndDate(
-      ecoleId, date, req.user.userId, req.user.roles, sectionId, session,
+      ecoleId,
+      date,
+      req.user.userId,
+      req.user.roles,
+      sectionId,
+      session,
     );
   }
 
@@ -127,7 +142,11 @@ export class PresencesController {
   @Roles(Role.ENSEIGNANT, Role.ATSEM, Role.DIRECTEUR, Role.ADMIN)
   @HttpCode(HttpStatus.OK)
   bulkUpsert(@Body() dto: BulkPresenceDto, @Request() req: AuthRequest) {
-    return this.presencesService.bulkUpsert(dto, req.user.userId, req.user.roles);
+    return this.presencesService.bulkUpsert(
+      dto,
+      req.user.userId,
+      req.user.roles,
+    );
   }
 
   /**
@@ -144,7 +163,12 @@ export class PresencesController {
     @Request() req: AuthRequest,
   ) {
     return this.presencesService.getStatsEleves(
-      ecoleId, dateDebut, dateFin, req.user.userId, req.user.roles, session,
+      ecoleId,
+      dateDebut,
+      dateFin,
+      req.user.userId,
+      req.user.roles,
+      session,
     );
   }
 
@@ -157,7 +181,8 @@ export class PresencesController {
     @Request() req: AuthRequest,
     @Query('eleveIds') eleveIds?: string,
   ) {
-    const ids = eleveIds !== undefined ? eleveIds.split(',').filter(Boolean) : undefined;
+    const ids =
+      eleveIds !== undefined ? eleveIds.split(',').filter(Boolean) : undefined;
     return this.presencesService.getStats(ecoleId, dateDebut, dateFin, ids, {
       userId: req.user.userId,
       roles: req.user.roles,

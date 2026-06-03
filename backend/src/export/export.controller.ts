@@ -20,9 +20,9 @@ export class ExportController {
   async exportPdf(@Param('id') id: string, @Res() res: Response) {
     const buffer = await this.exportService.exportDossierPdf(id);
     res.set({
-      'Content-Type':        'application/pdf',
+      'Content-Type': 'application/pdf',
       'Content-Disposition': `attachment; filename="dossier-${id}.pdf"`,
-      'Content-Length':      buffer.length,
+      'Content-Length': buffer.length,
     });
     res.end(buffer);
   }
@@ -39,12 +39,16 @@ export class ExportController {
     @Query('appreciation') appreciation: string | undefined,
     @Res() res: Response,
   ) {
-    const buffer = await this.exportService.exportAcquisPdf(id, periode, appreciation);
+    const buffer = await this.exportService.exportAcquisPdf(
+      id,
+      periode,
+      appreciation,
+    );
     const suffix = periode ? `-${periode}` : '';
     res.set({
-      'Content-Type':        'application/pdf',
+      'Content-Type': 'application/pdf',
       'Content-Disposition': `attachment; filename="acquis-${id}${suffix}.pdf"`,
-      'Content-Length':      buffer.length,
+      'Content-Length': buffer.length,
     });
     res.end(buffer);
   }

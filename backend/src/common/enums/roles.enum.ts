@@ -15,15 +15,15 @@ export enum Role {
   // SUPERVISEUR_DRENA  : Direction Régionale de l'Éducation Nationale et de l'Alphabétisation
   // SUPERVISEUR_MENA   : Cabinet Ministériel / Cellule de Pilotage National (échelle nationale)
   //                      → accès Pilotage National (toutes les écoles, lecture seule)
-  SUPERVISEUR_IEPP  = 'SUPERVISEUR_IEPP',
+  SUPERVISEUR_IEPP = 'SUPERVISEUR_IEPP',
   SUPERVISEUR_DRENA = 'SUPERVISEUR_DRENA',
-  SUPERVISEUR_MENA  = 'SUPERVISEUR_MENA',
+  SUPERVISEUR_MENA = 'SUPERVISEUR_MENA',
 
   // Rôles institutionnels V2 explicites (MENET-FP). Ils complètent les
   // rôles historiques SUPERVISEUR_* pour coller au vocabulaire ministère.
   MINISTRE = 'MINISTRE',
-  DGPE     = 'DGPE',
-  DPS      = 'DPS',
-  DISI     = 'DISI',
-  DREN     = 'DREN',
+  DGPE = 'DGPE',
+  DPS = 'DPS',
+  DISI = 'DISI',
+  DREN = 'DREN',
 }

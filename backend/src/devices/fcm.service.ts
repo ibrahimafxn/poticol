@@ -2,7 +2,10 @@ import { Injectable, Logger, OnModuleInit } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import * as admin from 'firebase-admin';
 import { DevicesService } from './devices.service';
-import { PrioriteNotification, TypeNotification } from '../notifications/notification.schema';
+import {
+  PrioriteNotification,
+  TypeNotification,
+} from '../notifications/notification.schema';
 
 export interface PushPayload {
   destinataireId: string;
@@ -24,9 +27,13 @@ export class FcmService implements OnModuleInit {
   ) {}
 
   onModuleInit(): void {
-    const serviceAccountJson = this.config.get<string>('FIREBASE_SERVICE_ACCOUNT');
+    const serviceAccountJson = this.config.get<string>(
+      'FIREBASE_SERVICE_ACCOUNT',
+    );
     if (!serviceAccountJson) {
-      this.logger.warn('FIREBASE_SERVICE_ACCOUNT non défini — push notifications désactivées');
+      this.logger.warn(
+        'FIREBASE_SERVICE_ACCOUNT non défini — push notifications désactivées',
+      );
       return;
     }
     if (admin.apps.length) {
@@ -34,12 +41,16 @@ export class FcmService implements OnModuleInit {
       return;
     }
     try {
-      const serviceAccount = JSON.parse(serviceAccountJson) as admin.ServiceAccount;
-      admin.initializeApp({ credential: admin.credential.cert(serviceAccount) });
+      const serviceAccount = JSON.parse(
+        serviceAccountJson,
+      ) as admin.ServiceAccount;
+      admin.initializeApp({
+        credential: admin.credential.cert(serviceAccount),
+      });
       this.initialized = true;
       this.logger.log('Firebase Admin initialisé');
     } catch (err) {
-      this.logger.error('Impossible d\'initialiser Firebase Admin', err);
+      this.logger.error("Impossible d'initialiser Firebase Admin", err);
     }
   }
 

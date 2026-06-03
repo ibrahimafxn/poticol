@@ -1,6 +1,10 @@
 import { Test, TestingModule } from '@nestjs/testing';
 import { getModelToken } from '@nestjs/mongoose';
-import { ConflictException, BadRequestException, NotFoundException } from '@nestjs/common';
+import {
+  ConflictException,
+  BadRequestException,
+  NotFoundException,
+} from '@nestjs/common';
 import { SchoolsService } from './schools.service';
 import { School } from './school.schema';
 import { User } from '../auth/user.schema';
@@ -11,7 +15,7 @@ import { UploadService } from '../upload/upload.service';
 
 const VALID_TOKEN = 'valid-uuid-token';
 const FUTURE_DATE = new Date(Date.now() + 86_400_000);
-const PAST_DATE   = new Date(Date.now() - 1000);
+const PAST_DATE = new Date(Date.now() - 1000);
 
 function mockSchoolDoc(overrides: Record<string, unknown> = {}) {
   return {
@@ -32,28 +36,38 @@ function mockSchoolDoc(overrides: Record<string, unknown> = {}) {
 describe('SchoolsService', () => {
   let service: SchoolsService;
   let schoolModel: Record<string, jest.Mock>;
-  let userModel:   Record<string, jest.Mock>;
+  let userModel: Record<string, jest.Mock>;
   let mailService: Record<string, jest.Mock>;
   let referentiel: Record<string, jest.Mock>;
   let uploadService: Record<string, jest.Mock>;
 
   beforeEach(async () => {
     schoolModel = {
-      findOne:          jest.fn(),
-      create:           jest.fn(),
-      find:             jest.fn().mockReturnValue({ sort: jest.fn().mockReturnValue({ lean: jest.fn().mockReturnValue({ exec: jest.fn().mockResolvedValue([]) }) }) }),
-      findById:         jest.fn().mockReturnValue({ lean: jest.fn().mockReturnValue({ exec: jest.fn() }) }),
-      findByIdAndUpdate: jest.fn().mockReturnValue({ lean: jest.fn().mockReturnValue({ exec: jest.fn() }) }),
+      findOne: jest.fn(),
+      create: jest.fn(),
+      find: jest.fn().mockReturnValue({
+        sort: jest.fn().mockReturnValue({
+          lean: jest
+            .fn()
+            .mockReturnValue({ exec: jest.fn().mockResolvedValue([]) }),
+        }),
+      }),
+      findById: jest.fn().mockReturnValue({
+        lean: jest.fn().mockReturnValue({ exec: jest.fn() }),
+      }),
+      findByIdAndUpdate: jest.fn().mockReturnValue({
+        lean: jest.fn().mockReturnValue({ exec: jest.fn() }),
+      }),
     };
 
     userModel = {
       findOne: jest.fn(),
-      create:  jest.fn(),
+      create: jest.fn(),
     };
 
     mailService = {
       sendSetupInvitation: jest.fn().mockResolvedValue(undefined),
-      sendWelcome:         jest.fn().mockResolvedValue(undefined),
+      sendWelcome: jest.fn().mockResolvedValue(undefined),
     };
 
     referentiel = {
@@ -72,10 +86,10 @@ describe('SchoolsService', () => {
       providers: [
         SchoolsService,
         { provide: getModelToken(School.name), useValue: schoolModel },
-        { provide: getModelToken(User.name),   useValue: userModel },
-        { provide: MailService,                useValue: mailService },
+        { provide: getModelToken(User.name), useValue: userModel },
+        { provide: MailService, useValue: mailService },
         { provide: ReferentielTerritorialService, useValue: referentiel },
-        { provide: UploadService,              useValue: uploadService },
+        { provide: UploadService, useValue: uploadService },
       ],
     }).compile();
 
@@ -99,7 +113,7 @@ describe('SchoolsService', () => {
 
       expect(schoolModel.create).toHaveBeenCalledWith(
         expect.objectContaining({
-          nom:   dto.nom,
+          nom: dto.nom,
           ville: dto.ville,
           adminEmail: dto.adminEmail,
           statut: 'trial',
@@ -137,7 +151,11 @@ describe('SchoolsService', () => {
 
   // ── setup() ───────────────────────────────────────────────────────────────
   describe('setup()', () => {
-    const setupDto = { password: 'motdepasse123', prenom: 'Ibrahima', nom: 'Diallo' };
+    const setupDto = {
+      password: 'motdepasse123',
+      prenom: 'Ibrahima',
+      nom: 'Diallo',
+    };
 
     it('active le compte directeur avec un token valide', async () => {
       schoolModel.findOne.mockResolvedValue(mockSchoolDoc());
@@ -153,7 +171,7 @@ describe('SchoolsService', () => {
           roles: [Role.DIRECTEUR],
           ecoleId: 'school-id-1',
           prenom: 'Ibrahima',
-          nom:    'Diallo',
+          nom: 'Diallo',
         }),
       );
       expect(schoolModel.findByIdAndUpdate).toHaveBeenCalledWith(
@@ -168,23 +186,35 @@ describe('SchoolsService', () => {
 
     it('rejette un token invalide', async () => {
       schoolModel.findOne.mockResolvedValue(null);
-      await expect(service.setup('bad-token', setupDto)).rejects.toThrow(BadRequestException);
+      await expect(service.setup('bad-token', setupDto)).rejects.toThrow(
+        BadRequestException,
+      );
     });
 
     it('rejette un token expiré', async () => {
-      schoolModel.findOne.mockResolvedValue(mockSchoolDoc({ setupTokenExpiresAt: PAST_DATE }));
-      await expect(service.setup(VALID_TOKEN, setupDto)).rejects.toThrow(BadRequestException);
+      schoolModel.findOne.mockResolvedValue(
+        mockSchoolDoc({ setupTokenExpiresAt: PAST_DATE }),
+      );
+      await expect(service.setup(VALID_TOKEN, setupDto)).rejects.toThrow(
+        BadRequestException,
+      );
     });
 
     it('rejette si le compte est déjà activé', async () => {
-      schoolModel.findOne.mockResolvedValue(mockSchoolDoc({ adminCompteActif: true }));
-      await expect(service.setup(VALID_TOKEN, setupDto)).rejects.toThrow(BadRequestException);
+      schoolModel.findOne.mockResolvedValue(
+        mockSchoolDoc({ adminCompteActif: true }),
+      );
+      await expect(service.setup(VALID_TOKEN, setupDto)).rejects.toThrow(
+        BadRequestException,
+      );
     });
 
     it('rejette si un user existe déjà pour cet email', async () => {
       schoolModel.findOne.mockResolvedValue(mockSchoolDoc());
       userModel.findOne.mockResolvedValue({ email: 'directeur@test.ci' });
-      await expect(service.setup(VALID_TOKEN, setupDto)).rejects.toThrow(ConflictException);
+      await expect(service.setup(VALID_TOKEN, setupDto)).rejects.toThrow(
+        ConflictException,
+      );
     });
   });
 
@@ -193,7 +223,9 @@ describe('SchoolsService', () => {
     it("retourne l'école si elle existe", async () => {
       const school = mockSchoolDoc();
       schoolModel.findById.mockReturnValue({
-        lean: jest.fn().mockReturnValue({ exec: jest.fn().mockResolvedValue(school) }),
+        lean: jest
+          .fn()
+          .mockReturnValue({ exec: jest.fn().mockResolvedValue(school) }),
       });
 
       const result = await service.findById('507f1f77bcf86cd799439011');
@@ -202,14 +234,20 @@ describe('SchoolsService', () => {
 
     it('lève NotFoundException si école introuvable', async () => {
       schoolModel.findById.mockReturnValue({
-        lean: jest.fn().mockReturnValue({ exec: jest.fn().mockResolvedValue(null) }),
+        lean: jest
+          .fn()
+          .mockReturnValue({ exec: jest.fn().mockResolvedValue(null) }),
       });
-      await expect(service.findById('507f1f77bcf86cd799439011')).rejects.toThrow(NotFoundException);
+      await expect(
+        service.findById('507f1f77bcf86cd799439011'),
+      ).rejects.toThrow(NotFoundException);
     });
 
-    it('lève NotFoundException sans requêter la base si l\'id n\'est pas un ObjectId (ex. « mena-national »)', async () => {
+    it("lève NotFoundException sans requêter la base si l'id n'est pas un ObjectId (ex. « mena-national »)", async () => {
       schoolModel.findById.mockClear();
-      await expect(service.findById('mena-national')).rejects.toThrow(NotFoundException);
+      await expect(service.findById('mena-national')).rejects.toThrow(
+        NotFoundException,
+      );
       expect(schoolModel.findById).not.toHaveBeenCalled();
     });
   });
@@ -217,7 +255,9 @@ describe('SchoolsService', () => {
   describe('getPublicLoginBranding()', () => {
     it('renvoie 404 sans CastError pour un portail non rattaché (« mena-national »)', async () => {
       schoolModel.findById.mockClear();
-      await expect(service.getPublicLoginBranding('mena-national')).rejects.toThrow(NotFoundException);
+      await expect(
+        service.getPublicLoginBranding('mena-national'),
+      ).rejects.toThrow(NotFoundException);
       expect(schoolModel.findById).not.toHaveBeenCalled();
     });
   });
@@ -225,12 +265,30 @@ describe('SchoolsService', () => {
   describe('uploadBrandingAsset()', () => {
     it('téléverse un logo école et met à jour le profil', async () => {
       schoolModel.findById
-        .mockReturnValueOnce({ lean: jest.fn().mockReturnValue({ exec: jest.fn().mockResolvedValue(mockSchoolDoc()) }) })
-        .mockReturnValueOnce({ lean: jest.fn().mockReturnValue({ exec: jest.fn().mockResolvedValue({ ...mockSchoolDoc(), logoMinioPath: 'schools/school-id-1/branding/logo.webp' }) }) });
+        .mockReturnValueOnce({
+          lean: jest.fn().mockReturnValue({
+            exec: jest.fn().mockResolvedValue(mockSchoolDoc()),
+          }),
+        })
+        .mockReturnValueOnce({
+          lean: jest.fn().mockReturnValue({
+            exec: jest.fn().mockResolvedValue({
+              ...mockSchoolDoc(),
+              logoMinioPath: 'schools/school-id-1/branding/logo.webp',
+            }),
+          }),
+        });
       schoolModel.findByIdAndUpdate.mockReturnValue({
-        lean: jest.fn().mockReturnValue({ exec: jest.fn().mockResolvedValue({ ...mockSchoolDoc(), logoMinioPath: 'schools/school-id-1/branding/logo.webp' }) }),
+        lean: jest.fn().mockReturnValue({
+          exec: jest.fn().mockResolvedValue({
+            ...mockSchoolDoc(),
+            logoMinioPath: 'schools/school-id-1/branding/logo.webp',
+          }),
+        }),
       });
-      uploadService.getSignedUrl.mockResolvedValueOnce('https://cdn.test/logo.webp').mockResolvedValueOnce('https://cdn.test/logo.webp');
+      uploadService.getSignedUrl
+        .mockResolvedValueOnce('https://cdn.test/logo.webp')
+        .mockResolvedValueOnce('https://cdn.test/logo.webp');
 
       const result = await service.uploadBrandingAsset('school-id-1', 'logo', {
         buffer: Buffer.from('x'),
@@ -260,14 +318,18 @@ describe('SchoolsService', () => {
       const limit = jest.fn().mockReturnValue({ lean });
       const sort = jest.fn().mockReturnValue({ limit });
       schoolModel.find.mockReturnValue({ sort });
-      uploadService.getSignedUrl.mockResolvedValue('https://cdn.test/school-a-logo.webp');
+      uploadService.getSignedUrl.mockResolvedValue(
+        'https://cdn.test/school-a-logo.webp',
+      );
 
       const result = await service.searchPublicDirectory('Danané');
 
-      expect(schoolModel.find).toHaveBeenCalledWith(expect.objectContaining({
-        adminCompteActif: true,
-        statut: { $in: ['active', 'trial'] },
-      }));
+      expect(schoolModel.find).toHaveBeenCalledWith(
+        expect.objectContaining({
+          adminCompteActif: true,
+          statut: { $in: ['active', 'trial'] },
+        }),
+      );
       expect(result).toEqual([
         expect.objectContaining({
           _id: 'school-a',
@@ -301,63 +363,94 @@ describe('SchoolsService', () => {
     });
 
     it('rejette si le compte est déjà activé', async () => {
-      schoolModel.findOne.mockResolvedValue(mockSchoolDoc({ adminCompteActif: true }));
-      await expect(service.resendSetupEmail('directeur@test.ci')).rejects.toThrow(BadRequestException);
+      schoolModel.findOne.mockResolvedValue(
+        mockSchoolDoc({ adminCompteActif: true }),
+      );
+      await expect(
+        service.resendSetupEmail('directeur@test.ci'),
+      ).rejects.toThrow(BadRequestException);
     });
 
     it("rejette si l'école est introuvable", async () => {
       schoolModel.findOne.mockResolvedValue(null);
-      await expect(service.resendSetupEmail('inconnu@test.ci')).rejects.toThrow(NotFoundException);
+      await expect(service.resendSetupEmail('inconnu@test.ci')).rejects.toThrow(
+        NotFoundException,
+      );
     });
   });
 
   // ── updateMonEcole() ────────────────────────────────────────────────────────
   describe('updateMonEcole()', () => {
-    it('ne pousse que les clés fournies (pas d\'écrasement par undefined)', async () => {
+    it("ne pousse que les clés fournies (pas d'écrasement par undefined)", async () => {
       schoolModel.findByIdAndUpdate.mockReturnValue({
-        lean: jest.fn().mockReturnValue({ exec: jest.fn().mockResolvedValue(mockSchoolDoc({ nom: 'Nouveau Nom' })) }),
+        lean: jest.fn().mockReturnValue({
+          exec: jest
+            .fn()
+            .mockResolvedValue(mockSchoolDoc({ nom: 'Nouveau Nom' })),
+        }),
       });
 
       await service.updateMonEcole('school-id-1', {
         nom: 'Nouveau Nom',
-        telephone: undefined,    // ne doit PAS être propagé
+        telephone: undefined, // ne doit PAS être propagé
       });
 
       const callArgs = schoolModel.findByIdAndUpdate.mock.calls[0];
       expect(callArgs[0]).toBe('school-id-1');
       expect(callArgs[1]).toEqual({ $set: { nom: 'Nouveau Nom' } });
-      expect((callArgs[1] as { $set: Record<string, unknown> }).$set.telephone).toBeUndefined();
+      expect(
+        (callArgs[1] as { $set: Record<string, unknown> }).$set.telephone,
+      ).toBeUndefined();
     });
 
-    it('renvoie l\'école courante sans appel update si DTO vide', async () => {
+    it("renvoie l'école courante sans appel update si DTO vide", async () => {
       schoolModel.findById.mockReturnValue({
-        lean: jest.fn().mockReturnValue({ exec: jest.fn().mockResolvedValue(mockSchoolDoc()) }),
+        lean: jest.fn().mockReturnValue({
+          exec: jest.fn().mockResolvedValue(mockSchoolDoc()),
+        }),
       });
       await service.updateMonEcole('507f1f77bcf86cd799439011', {});
       expect(schoolModel.findByIdAndUpdate).not.toHaveBeenCalled();
-      expect(schoolModel.findById).toHaveBeenCalledWith('507f1f77bcf86cd799439011');
+      expect(schoolModel.findById).toHaveBeenCalledWith(
+        '507f1f77bcf86cd799439011',
+      );
     });
 
-    it('lève NotFoundException si l\'école n\'existe plus', async () => {
+    it("lève NotFoundException si l'école n'existe plus", async () => {
       schoolModel.findByIdAndUpdate.mockReturnValue({
-        lean: jest.fn().mockReturnValue({ exec: jest.fn().mockResolvedValue(null) }),
+        lean: jest
+          .fn()
+          .mockReturnValue({ exec: jest.fn().mockResolvedValue(null) }),
       });
-      await expect(service.updateMonEcole('ghost', { nom: 'X' })).rejects.toThrow(NotFoundException);
+      await expect(
+        service.updateMonEcole('ghost', { nom: 'X' }),
+      ).rejects.toThrow(NotFoundException);
     });
 
     it('accepte tous les champs autorisés du DTO', async () => {
       schoolModel.findByIdAndUpdate.mockReturnValue({
-        lean: jest.fn().mockReturnValue({ exec: jest.fn().mockResolvedValue(mockSchoolDoc()) }),
+        lean: jest.fn().mockReturnValue({
+          exec: jest.fn().mockResolvedValue(mockSchoolDoc()),
+        }),
       });
 
       await service.updateMonEcole('school-id-1', {
-        nom: 'Lycée Pilote', ville: 'Bouaké', telephone: '+225 27 00 00 00',
-        adresse: 'Quartier Belleville', typeEtablissement: 'lycee',
-        typeGestion: 'prive_catholique', numeroAgrement: 'AG-2018-0042',
-        codeIepp: 'IEPP-BKE-01', regionDrena: 'Bouaké',
+        nom: 'Lycée Pilote',
+        ville: 'Bouaké',
+        telephone: '+225 27 00 00 00',
+        adresse: 'Quartier Belleville',
+        typeEtablissement: 'lycee',
+        typeGestion: 'prive_catholique',
+        numeroAgrement: 'AG-2018-0042',
+        codeIepp: 'IEPP-BKE-01',
+        regionDrena: 'Bouaké',
       });
 
-      const $set = (schoolModel.findByIdAndUpdate.mock.calls[0][1] as { $set: Record<string, unknown> }).$set;
+      const $set = (
+        schoolModel.findByIdAndUpdate.mock.calls[0][1] as {
+          $set: Record<string, unknown>;
+        }
+      ).$set;
       expect(Object.keys($set).length).toBe(9);
       expect($set.typeEtablissement).toBe('lycee');
       expect($set.regionDrena).toBe('Bouaké');
@@ -365,7 +458,9 @@ describe('SchoolsService', () => {
 
     it('soumet la position du directeur à validation même si le DTO demande validée', async () => {
       schoolModel.findByIdAndUpdate.mockReturnValue({
-        lean: jest.fn().mockReturnValue({ exec: jest.fn().mockResolvedValue(mockSchoolDoc()) }),
+        lean: jest.fn().mockReturnValue({
+          exec: jest.fn().mockResolvedValue(mockSchoolDoc()),
+        }),
       });
 
       await service.updateMonEcole('school-id-1', {
@@ -375,7 +470,11 @@ describe('SchoolsService', () => {
         sourceGeolocalisation: 'gps_navigateur',
       });
 
-      const $set = (schoolModel.findByIdAndUpdate.mock.calls[0][1] as { $set: Record<string, unknown> }).$set;
+      const $set = (
+        schoolModel.findByIdAndUpdate.mock.calls[0][1] as {
+          $set: Record<string, unknown>;
+        }
+      ).$set;
       expect($set).toMatchObject({
         latitude: 5.348404,
         longitude: -4.017107,
@@ -385,14 +484,18 @@ describe('SchoolsService', () => {
     });
 
     it('rejette une latitude sans longitude', async () => {
-      await expect(service.updateMonEcole('school-id-1', {
-        latitude: 5.348404,
-      })).rejects.toThrow(BadRequestException);
+      await expect(
+        service.updateMonEcole('school-id-1', {
+          latitude: 5.348404,
+        }),
+      ).rejects.toThrow(BadRequestException);
     });
 
     it('autorise le SUPER_ADMIN à valider une position', async () => {
       schoolModel.findByIdAndUpdate.mockReturnValue({
-        lean: jest.fn().mockReturnValue({ exec: jest.fn().mockResolvedValue(mockSchoolDoc()) }),
+        lean: jest.fn().mockReturnValue({
+          exec: jest.fn().mockResolvedValue(mockSchoolDoc()),
+        }),
       });
 
       await service.updateById('school-id-1', {
@@ -402,7 +505,11 @@ describe('SchoolsService', () => {
         sourceGeolocalisation: 'releve_terrain',
       });
 
-      const $set = (schoolModel.findByIdAndUpdate.mock.calls[0][1] as { $set: Record<string, unknown> }).$set;
+      const $set = (
+        schoolModel.findByIdAndUpdate.mock.calls[0][1] as {
+          $set: Record<string, unknown>;
+        }
+      ).$set;
       expect($set.statutGeolocalisation).toBe('validee');
     });
   });

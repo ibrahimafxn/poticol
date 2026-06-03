@@ -7,11 +7,13 @@ import { UploadModule } from '../upload/upload.module';
 
 @Module({
   imports: [
-    MongooseModule.forFeature([{ name: PostDuJour.name, schema: PostDuJourSchema }]),
+    MongooseModule.forFeature([
+      { name: PostDuJour.name, schema: PostDuJourSchema },
+    ]),
     UploadModule,
   ],
   controllers: [PostsDuJourController],
-  providers:   [PostsDuJourService],
-  exports:     [PostsDuJourService],
+  providers: [PostsDuJourService],
+  exports: [PostsDuJourService],
 })
 export class PostsDuJourModule {}

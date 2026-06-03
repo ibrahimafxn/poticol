@@ -27,19 +27,19 @@ beforeAll(async () => {
   process.env['MONGO_URI'] = mongo.getUri();
   process.env['JWT_SECRET'] = JWT_SECRET;
   process.env['KEYCLOAK_AUTH_SERVER_URL'] = 'http://localhost:8080';
-  process.env['KEYCLOAK_REALM']           = 'doniso';
-  process.env['KEYCLOAK_CLIENT_ID']       = 'doniso-backend';
-  process.env['KEYCLOAK_CLIENT_SECRET']   = 'ci-test-secret';
-  process.env['REDIS_URL']                = 'redis://localhost:6379';
-  process.env['VAULT_ADDR']               = 'http://localhost:8200';
-  process.env['VAULT_TOKEN']              = 'ci-test-token';
-  process.env['MINIO_ENDPOINT']           = 'localhost';
-  process.env['MINIO_PORT']               = '9000';
-  process.env['MINIO_USE_SSL']            = 'false';
-  process.env['MINIO_ACCESS_KEY']         = 'minioadmin';
-  process.env['MINIO_SECRET_KEY']         = 'ci-test-secret';
-  process.env['MINIO_BUCKET_PHOTOS']      = 'ent-photos-test';
-  process.env['ENCRYPTION_KEY']           = 'a'.repeat(64);
+  process.env['KEYCLOAK_REALM'] = 'doniso';
+  process.env['KEYCLOAK_CLIENT_ID'] = 'doniso-backend';
+  process.env['KEYCLOAK_CLIENT_SECRET'] = 'ci-test-secret';
+  process.env['REDIS_URL'] = 'redis://localhost:6379';
+  process.env['VAULT_ADDR'] = 'http://localhost:8200';
+  process.env['VAULT_TOKEN'] = 'ci-test-token';
+  process.env['MINIO_ENDPOINT'] = 'localhost';
+  process.env['MINIO_PORT'] = '9000';
+  process.env['MINIO_USE_SSL'] = 'false';
+  process.env['MINIO_ACCESS_KEY'] = 'minioadmin';
+  process.env['MINIO_SECRET_KEY'] = 'ci-test-secret';
+  process.env['MINIO_BUCKET_PHOTOS'] = 'ent-photos-test';
+  process.env['ENCRYPTION_KEY'] = 'a'.repeat(64);
 });
 
 afterAll(async () => {
@@ -55,40 +55,48 @@ describe('SEC-07 — Isolation cross-tenant (matrice E2E)', () => {
   let app: INestApplication<App>;
   let jwt: JwtService;
 
-  const ecoleA  = new Types.ObjectId();
-  const ecoleB  = new Types.ObjectId();
+  const ecoleA = new Types.ObjectId();
+  const ecoleB = new Types.ObjectId();
   const parentA = new Types.ObjectId();
   const parentB = new Types.ObjectId();
 
-  const eleveA  = new Types.ObjectId();
-  const eleveB  = new Types.ObjectId();
+  const eleveA = new Types.ObjectId();
+  const eleveB = new Types.ObjectId();
 
   const sectionA = new Types.ObjectId();
   const sectionB = new Types.ObjectId();
 
-  const fraisA  = new Types.ObjectId();
-  const fraisB  = new Types.ObjectId();
+  const fraisA = new Types.ObjectId();
+  const fraisB = new Types.ObjectId();
 
-  function tokenFor(roles: string[], opts: { userId?: string; ecoleId?: string } = {}): string {
+  function tokenFor(
+    roles: string[],
+    opts: { userId?: string; ecoleId?: string } = {},
+  ): string {
     return jwt.sign(
       {
-        sub:           opts.userId ?? new Types.ObjectId().toHexString(),
-        email:         'test@doniso.ci',
-        realm_access:  { roles },
-        mfa_verified:  true,
-        ecole_id:      opts.ecoleId,
+        sub: opts.userId ?? new Types.ObjectId().toHexString(),
+        email: 'test@doniso.ci',
+        realm_access: { roles },
+        mfa_verified: true,
+        ecole_id: opts.ecoleId,
       },
       { secret: JWT_SECRET },
     );
   }
 
   beforeAll(async () => {
-    const { AppModule }     = require('./../src/app.module');
+    const { AppModule } = require('./../src/app.module');
     const { UploadService } = require('./../src/upload/upload.service');
-    const { Eleve }         = require('./../src/eleves/eleve.schema');
-    const { Section, NiveauSection } = require('./../src/sections/section.schema');
-    const { Frais }         = require('./../src/frais/frais.schema');
-    const { Observation }   = require('./../src/carnet-numerique/observation.schema');
+    const { Eleve } = require('./../src/eleves/eleve.schema');
+    const {
+      Section,
+      NiveauSection,
+    } = require('./../src/sections/section.schema');
+    const { Frais } = require('./../src/frais/frais.schema');
+    const {
+      Observation,
+    } = require('./../src/carnet-numerique/observation.schema');
     const { CryptoService } = require('./../src/crypto/crypto.service');
 
     const moduleFixture: TestingModule = await Test.createTestingModule({
@@ -96,11 +104,13 @@ describe('SEC-07 — Isolation cross-tenant (matrice E2E)', () => {
     })
       .overrideProvider(UploadService)
       .useValue({
-        onModuleInit:  async () => {},
-        uploadPhoto:   jest.fn().mockResolvedValue('photo.jpg'),
-        getSignedUrl:  jest.fn().mockResolvedValue('https://minio.test/photo.jpg'),
-        deletePhoto:   jest.fn().mockResolvedValue(undefined),
-        uploadFile:    jest.fn().mockResolvedValue('portfolio/file.jpg'),
+        onModuleInit: async () => {},
+        uploadPhoto: jest.fn().mockResolvedValue('photo.jpg'),
+        getSignedUrl: jest
+          .fn()
+          .mockResolvedValue('https://minio.test/photo.jpg'),
+        deletePhoto: jest.fn().mockResolvedValue(undefined),
+        uploadFile: jest.fn().mockResolvedValue('portfolio/file.jpg'),
       })
       .compile();
 
@@ -109,36 +119,88 @@ describe('SEC-07 — Isolation cross-tenant (matrice E2E)', () => {
     await app.init();
 
     jwt = moduleFixture.get<JwtService>(JwtService);
-    const eleveModel   = moduleFixture.get<Model<unknown>>(getModelToken(Eleve.name));
-    const sectionModel = moduleFixture.get<Model<unknown>>(getModelToken(Section.name));
-    const fraisModel   = moduleFixture.get<Model<unknown>>(getModelToken(Frais.name));
-    const observationModel = moduleFixture.get<Model<unknown>>(getModelToken(Observation.name));
-    const crypto       = moduleFixture.get(CryptoService);
+    const eleveModel = moduleFixture.get<Model<unknown>>(
+      getModelToken(Eleve.name),
+    );
+    const sectionModel = moduleFixture.get<Model<unknown>>(
+      getModelToken(Section.name),
+    );
+    const fraisModel = moduleFixture.get<Model<unknown>>(
+      getModelToken(Frais.name),
+    );
+    const observationModel = moduleFixture.get<Model<unknown>>(
+      getModelToken(Observation.name),
+    );
+    const crypto = moduleFixture.get(CryptoService);
 
     // ── Seed deux écoles ─────────────────────────────────────────────────
     await sectionModel.create([
-      { _id: sectionA, nom: 'CP1-A', niveau: NiveauSection.CP1, ecoleId: ecoleA, anneeScol: '2025-2026', capacite: 30 },
-      { _id: sectionB, nom: 'CP1-B', niveau: NiveauSection.CP1, ecoleId: ecoleB, anneeScol: '2025-2026', capacite: 30 },
+      {
+        _id: sectionA,
+        nom: 'CP1-A',
+        niveau: NiveauSection.CP1,
+        ecoleId: ecoleA,
+        anneeScol: '2025-2026',
+        capacite: 30,
+      },
+      {
+        _id: sectionB,
+        nom: 'CP1-B',
+        niveau: NiveauSection.CP1,
+        ecoleId: ecoleB,
+        anneeScol: '2025-2026',
+        capacite: 30,
+      },
     ]);
 
     await eleveModel.create([
       {
-        _id: eleveA, nom: 'KOUAME', prenom: 'Aya',
-        ecoleId: ecoleA, sectionId: sectionA, parentIds: [parentA],
-        dateNaissance: new Date('2014-06-15'), genre: 'Fille', actif: true,
-        responsablesLegaux: [], consentementImage: { accord: false },
+        _id: eleveA,
+        nom: 'KOUAME',
+        prenom: 'Aya',
+        ecoleId: ecoleA,
+        sectionId: sectionA,
+        parentIds: [parentA],
+        dateNaissance: new Date('2014-06-15'),
+        genre: 'Fille',
+        actif: true,
+        responsablesLegaux: [],
+        consentementImage: { accord: false },
       },
       {
-        _id: eleveB, nom: 'TRAORE', prenom: 'Mamadou',
-        ecoleId: ecoleB, sectionId: sectionB, parentIds: [parentB],
-        dateNaissance: new Date('2014-08-01'), genre: 'Garçon', actif: true,
-        responsablesLegaux: [], consentementImage: { accord: false },
+        _id: eleveB,
+        nom: 'TRAORE',
+        prenom: 'Mamadou',
+        ecoleId: ecoleB,
+        sectionId: sectionB,
+        parentIds: [parentB],
+        dateNaissance: new Date('2014-08-01'),
+        genre: 'Garçon',
+        actif: true,
+        responsablesLegaux: [],
+        consentementImage: { accord: false },
       },
     ]);
 
     await fraisModel.create([
-      { _id: fraisA, ecoleId: ecoleA, eleveId: eleveA, libelle: 'Mens. octobre', type: 'MENSUALITE', montantDu: 25000, anneeScol: '2025-2026' },
-      { _id: fraisB, ecoleId: ecoleB, eleveId: eleveB, libelle: 'Mens. octobre', type: 'MENSUALITE', montantDu: 25000, anneeScol: '2025-2026' },
+      {
+        _id: fraisA,
+        ecoleId: ecoleA,
+        eleveId: eleveA,
+        libelle: 'Mens. octobre',
+        type: 'MENSUALITE',
+        montantDu: 25000,
+        anneeScol: '2025-2026',
+      },
+      {
+        _id: fraisB,
+        ecoleId: ecoleB,
+        eleveId: eleveB,
+        libelle: 'Mens. octobre',
+        type: 'MENSUALITE',
+        montantDu: 25000,
+        anneeScol: '2025-2026',
+      },
     ]);
 
     // ── Carnet numérique : 2 observations sur l'élève A ──────────────────
@@ -146,16 +208,28 @@ describe('SEC-07 — Isolation cross-tenant (matrice E2E)', () => {
     //  Texte chiffré via le VRAI CryptoService pour valider la chaîne complète.
     await observationModel.create([
       {
-        ecoleId: ecoleA, eleveId: eleveA, auteurId: 'ens-A', auteurNom: 'Awa Koné',
-        cycle: 'primaire', periode: '2025-S1',
+        ecoleId: ecoleA,
+        eleveId: eleveA,
+        auteurId: 'ens-A',
+        auteurNom: 'Awa Koné',
+        cycle: 'primaire',
+        periode: '2025-S1',
         texteChiffre: crypto.encrypt('Très impliquée en classe.'),
-        visibleParent: true, valideePar: 'dir-A', valideeAt: new Date(),
+        visibleParent: true,
+        valideePar: 'dir-A',
+        valideeAt: new Date(),
       },
       {
-        ecoleId: ecoleA, eleveId: eleveA, auteurId: 'ens-A', auteurNom: 'Awa Koné',
-        cycle: 'primaire', periode: '2025-S1',
+        ecoleId: ecoleA,
+        eleveId: eleveA,
+        auteurId: 'ens-A',
+        auteurNom: 'Awa Koné',
+        cycle: 'primaire',
+        periode: '2025-S1',
         texteChiffre: crypto.encrypt('Brouillon non validé — interne.'),
-        visibleParent: false, valideePar: null, valideeAt: null,
+        visibleParent: false,
+        valideePar: null,
+        valideeAt: null,
       },
     ]);
   }, 60_000);
@@ -168,20 +242,27 @@ describe('SEC-07 — Isolation cross-tenant (matrice E2E)', () => {
   //  ÉLÈVES
   // ─────────────────────────────────────────────────────────────────────────
   describe('Module Élèves', () => {
-    it('DIRECTEUR(A) ne peut PAS lire un élève de l\'école B (403)', async () => {
+    it("DIRECTEUR(A) ne peut PAS lire un élève de l'école B (403)", async () => {
       const t = tokenFor(['DIRECTEUR'], { ecoleId: ecoleA.toHexString() });
       await request(app.getHttpServer())
         .get(`/api/v1/eleves/${eleveB.toHexString()}`)
         .set('Authorization', `Bearer ${t}`)
-        .expect((res) => { expect([403, 404]).toContain(res.status); });
+        .expect((res) => {
+          expect([403, 404]).toContain(res.status);
+        });
     });
 
-    it('PARENT(A) ne peut PAS lire l\'élève de l\'école B (403)', async () => {
-      const t = tokenFor(['PARENT'], { userId: parentA.toHexString(), ecoleId: ecoleA.toHexString() });
+    it("PARENT(A) ne peut PAS lire l'élève de l'école B (403)", async () => {
+      const t = tokenFor(['PARENT'], {
+        userId: parentA.toHexString(),
+        ecoleId: ecoleA.toHexString(),
+      });
       await request(app.getHttpServer())
         .get(`/api/v1/eleves/${eleveB.toHexString()}`)
         .set('Authorization', `Bearer ${t}`)
-        .expect((res) => { expect([403, 404]).toContain(res.status); });
+        .expect((res) => {
+          expect([403, 404]).toContain(res.status);
+        });
     });
   });
 
@@ -190,7 +271,10 @@ describe('SEC-07 — Isolation cross-tenant (matrice E2E)', () => {
   // ─────────────────────────────────────────────────────────────────────────
   describe('Module Parent Summary', () => {
     it('PARENT(A) peut charger le résumé de son enfant', async () => {
-      const t = tokenFor(['PARENT'], { userId: parentA.toHexString(), ecoleId: ecoleA.toHexString() });
+      const t = tokenFor(['PARENT'], {
+        userId: parentA.toHexString(),
+        ecoleId: ecoleA.toHexString(),
+      });
       await request(app.getHttpServer())
         .get(`/api/v1/parent/summary/${eleveA.toHexString()}?annee=2026&mois=5`)
         .set('Authorization', `Bearer ${t}`)
@@ -203,11 +287,16 @@ describe('SEC-07 — Isolation cross-tenant (matrice E2E)', () => {
     });
 
     it('PARENT(A) ne peut PAS charger le résumé de l enfant B (403)', async () => {
-      const t = tokenFor(['PARENT'], { userId: parentA.toHexString(), ecoleId: ecoleA.toHexString() });
+      const t = tokenFor(['PARENT'], {
+        userId: parentA.toHexString(),
+        ecoleId: ecoleA.toHexString(),
+      });
       await request(app.getHttpServer())
         .get(`/api/v1/parent/summary/${eleveB.toHexString()}?annee=2026&mois=5`)
         .set('Authorization', `Bearer ${t}`)
-        .expect((res) => { expect([403, 404]).toContain(res.status); });
+        .expect((res) => {
+          expect([403, 404]).toContain(res.status);
+        });
     });
   });
 
@@ -231,25 +320,37 @@ describe('SEC-07 — Isolation cross-tenant (matrice E2E)', () => {
           trimestre: 'T1',
           anneeScol: '2025-2026',
         })
-        .expect((res) => { expect([403, 404]).toContain(res.status); });
+        .expect((res) => {
+          expect([403, 404]).toContain(res.status);
+        });
     });
 
-    it('PARENT(A) ne peut PAS lire le bulletin d\'un élève de B (403)', async () => {
-      const t = tokenFor(['PARENT'], { userId: parentA.toHexString(), ecoleId: ecoleA.toHexString() });
+    it("PARENT(A) ne peut PAS lire le bulletin d'un élève de B (403)", async () => {
+      const t = tokenFor(['PARENT'], {
+        userId: parentA.toHexString(),
+        ecoleId: ecoleA.toHexString(),
+      });
       await request(app.getHttpServer())
         .get(`/api/v1/evaluations/bulletin/${eleveB.toHexString()}`)
         .query({ anneeScol: '2025-2026', trimestre: 'T1' })
         .set('Authorization', `Bearer ${t}`)
-        .expect((res) => { expect([403, 404]).toContain(res.status); });
+        .expect((res) => {
+          expect([403, 404]).toContain(res.status);
+        });
     });
 
-    it('PARENT(A) ne peut PAS télécharger le PDF du bulletin d\'un élève de B (403)', async () => {
-      const t = tokenFor(['PARENT'], { userId: parentA.toHexString(), ecoleId: ecoleA.toHexString() });
+    it("PARENT(A) ne peut PAS télécharger le PDF du bulletin d'un élève de B (403)", async () => {
+      const t = tokenFor(['PARENT'], {
+        userId: parentA.toHexString(),
+        ecoleId: ecoleA.toHexString(),
+      });
       await request(app.getHttpServer())
         .get(`/api/v1/evaluations/bulletin/${eleveB.toHexString()}/pdf`)
         .query({ anneeScol: '2025-2026', trimestre: 'T1' })
         .set('Authorization', `Bearer ${t}`)
-        .expect((res) => { expect([403, 404]).toContain(res.status); });
+        .expect((res) => {
+          expect([403, 404]).toContain(res.status);
+        });
     });
   });
 
@@ -257,12 +358,17 @@ describe('SEC-07 — Isolation cross-tenant (matrice E2E)', () => {
   //  FRAIS
   // ─────────────────────────────────────────────────────────────────────────
   describe('Module Frais', () => {
-    it('PARENT(A) ne peut PAS lister les frais d\'un élève de B (403)', async () => {
-      const t = tokenFor(['PARENT'], { userId: parentA.toHexString(), ecoleId: ecoleA.toHexString() });
+    it("PARENT(A) ne peut PAS lister les frais d'un élève de B (403)", async () => {
+      const t = tokenFor(['PARENT'], {
+        userId: parentA.toHexString(),
+        ecoleId: ecoleA.toHexString(),
+      });
       await request(app.getHttpServer())
         .get(`/api/v1/frais/eleve/${eleveB.toHexString()}`)
         .set('Authorization', `Bearer ${t}`)
-        .expect((res) => { expect([403, 404]).toContain(res.status); });
+        .expect((res) => {
+          expect([403, 404]).toContain(res.status);
+        });
     });
   });
 
@@ -271,12 +377,15 @@ describe('SEC-07 — Isolation cross-tenant (matrice E2E)', () => {
   // ─────────────────────────────────────────────────────────────────────────
   describe('Module Paiements Mobile', () => {
     it('PARENT(A) ne peut PAS initier un paiement Mobile Money pour un élève de B (403)', async () => {
-      const t = tokenFor(['PARENT'], { userId: parentA.toHexString(), ecoleId: ecoleA.toHexString() });
+      const t = tokenFor(['PARENT'], {
+        userId: parentA.toHexString(),
+        ecoleId: ecoleA.toHexString(),
+      });
       await request(app.getHttpServer())
         .post('/api/v1/paiements-mobile/initier')
         .set('Authorization', `Bearer ${t}`)
         .send({
-          eleveId:  eleveB.toHexString(),
+          eleveId: eleveB.toHexString(),
           fraisIds: [fraisB.toHexString()],
           telephone: '0707070707',
         })
@@ -293,12 +402,14 @@ describe('SEC-07 — Isolation cross-tenant (matrice E2E)', () => {
   //  SANTÉ (données chiffrées)
   // ─────────────────────────────────────────────────────────────────────────
   describe('Module Santé', () => {
-    it('DIRECTEUR(A) ne peut PAS lire les données santé d\'un élève de B (403)', async () => {
+    it("DIRECTEUR(A) ne peut PAS lire les données santé d'un élève de B (403)", async () => {
       const t = tokenFor(['DIRECTEUR'], { ecoleId: ecoleA.toHexString() });
       await request(app.getHttpServer())
         .get(`/api/v1/sante/${eleveB.toHexString()}`)
         .set('Authorization', `Bearer ${t}`)
-        .expect((res) => { expect([403, 404]).toContain(res.status); });
+        .expect((res) => {
+          expect([403, 404]).toContain(res.status);
+        });
     });
   });
 
@@ -306,12 +417,14 @@ describe('SEC-07 — Isolation cross-tenant (matrice E2E)', () => {
   //  ACQUIS
   // ─────────────────────────────────────────────────────────────────────────
   describe('Module Acquis', () => {
-    it('ENSEIGNANT(A) ne peut PAS lister les acquis d\'un élève de B (403)', async () => {
+    it("ENSEIGNANT(A) ne peut PAS lister les acquis d'un élève de B (403)", async () => {
       const t = tokenFor(['ENSEIGNANT'], { ecoleId: ecoleA.toHexString() });
       await request(app.getHttpServer())
         .get(`/api/v1/acquis/eleve/${eleveB.toHexString()}`)
         .set('Authorization', `Bearer ${t}`)
-        .expect((res) => { expect([403, 404]).toContain(res.status); });
+        .expect((res) => {
+          expect([403, 404]).toContain(res.status);
+        });
     });
   });
 
@@ -319,19 +432,21 @@ describe('SEC-07 — Isolation cross-tenant (matrice E2E)', () => {
   //  SECTIONS — POST cross-tenant via body
   // ─────────────────────────────────────────────────────────────────────────
   describe('Module Sections', () => {
-    it('DIRECTEUR(A) ne peut PAS créer une section dans l\'école B via body.ecoleId (403)', async () => {
+    it("DIRECTEUR(A) ne peut PAS créer une section dans l'école B via body.ecoleId (403)", async () => {
       const t = tokenFor(['DIRECTEUR'], { ecoleId: ecoleA.toHexString() });
       await request(app.getHttpServer())
         .post('/api/v1/sections')
         .set('Authorization', `Bearer ${t}`)
         .send({
-          ecoleId:   ecoleB.toHexString(),    // tentative d'évasion via body
-          nom:       'Pirate-CP1',
-          niveau:    'CP1',
+          ecoleId: ecoleB.toHexString(), // tentative d'évasion via body
+          nom: 'Pirate-CP1',
+          niveau: 'CP1',
           anneeScol: '2025-2026',
-          capacite:  25,
+          capacite: 25,
         })
-        .expect((res) => { expect([403, 404]).toContain(res.status); });
+        .expect((res) => {
+          expect([403, 404]).toContain(res.status);
+        });
     });
   });
 
@@ -342,7 +457,10 @@ describe('SEC-07 — Isolation cross-tenant (matrice E2E)', () => {
     const base = '/api/v2/carnet-numerique';
 
     it('PARENT(A) lit le dossier de son enfant et ne voit QUE les observations validées', async () => {
-      const t = tokenFor(['PARENT'], { userId: parentA.toHexString(), ecoleId: ecoleA.toHexString() });
+      const t = tokenFor(['PARENT'], {
+        userId: parentA.toHexString(),
+        ecoleId: ecoleA.toHexString(),
+      });
       await request(app.getHttpServer())
         .get(`${base}/eleve/${eleveA.toHexString()}/dossier`)
         .set('Authorization', `Bearer ${t}`)
@@ -352,34 +470,53 @@ describe('SEC-07 — Isolation cross-tenant (matrice E2E)', () => {
           // Le brouillon non validé ne doit JAMAIS fuiter vers le parent.
           expect(res.body.observations).toHaveLength(1);
           expect(res.body.observations[0].visibleParent).toBe(true);
-          expect(res.body.observations[0].texte).toBe('Très impliquée en classe.');
-          const textes = res.body.observations.map((o: { texte: string }) => o.texte);
+          expect(res.body.observations[0].texte).toBe(
+            'Très impliquée en classe.',
+          );
+          const textes = res.body.observations.map(
+            (o: { texte: string }) => o.texte,
+          );
           expect(textes).not.toContain('Brouillon non validé — interne.');
         });
     });
 
-    it('PARENT(A) ne peut PAS lire le dossier carnet d\'un élève de B (403)', async () => {
-      const t = tokenFor(['PARENT'], { userId: parentA.toHexString(), ecoleId: ecoleA.toHexString() });
+    it("PARENT(A) ne peut PAS lire le dossier carnet d'un élève de B (403)", async () => {
+      const t = tokenFor(['PARENT'], {
+        userId: parentA.toHexString(),
+        ecoleId: ecoleA.toHexString(),
+      });
       await request(app.getHttpServer())
         .get(`${base}/eleve/${eleveB.toHexString()}/dossier`)
         .set('Authorization', `Bearer ${t}`)
-        .expect((res) => { expect([403, 404]).toContain(res.status); });
+        .expect((res) => {
+          expect([403, 404]).toContain(res.status);
+        });
     });
 
-    it('PARENT(A) ne peut PAS télécharger le PDF du carnet d\'un élève de B (403)', async () => {
-      const t = tokenFor(['PARENT'], { userId: parentA.toHexString(), ecoleId: ecoleA.toHexString() });
+    it("PARENT(A) ne peut PAS télécharger le PDF du carnet d'un élève de B (403)", async () => {
+      const t = tokenFor(['PARENT'], {
+        userId: parentA.toHexString(),
+        ecoleId: ecoleA.toHexString(),
+      });
       await request(app.getHttpServer())
         .get(`${base}/eleve/${eleveB.toHexString()}/dossier/pdf`)
         .set('Authorization', `Bearer ${t}`)
-        .expect((res) => { expect([403, 404]).toContain(res.status); });
+        .expect((res) => {
+          expect([403, 404]).toContain(res.status);
+        });
     });
 
-    it('PARENT(A) ne peut PAS lister les observations d\'un élève de B (403)', async () => {
-      const t = tokenFor(['PARENT'], { userId: parentA.toHexString(), ecoleId: ecoleA.toHexString() });
+    it("PARENT(A) ne peut PAS lister les observations d'un élève de B (403)", async () => {
+      const t = tokenFor(['PARENT'], {
+        userId: parentA.toHexString(),
+        ecoleId: ecoleA.toHexString(),
+      });
       await request(app.getHttpServer())
         .get(`${base}/observations/${eleveB.toHexString()}`)
         .set('Authorization', `Bearer ${t}`)
-        .expect((res) => { expect([403, 404]).toContain(res.status); });
+        .expect((res) => {
+          expect([403, 404]).toContain(res.status);
+        });
     });
 
     it('ENSEIGNANT(A) ne peut PAS créer une observation pour un élève de B via body.eleveId (403)', async () => {
@@ -387,16 +524,29 @@ describe('SEC-07 — Isolation cross-tenant (matrice E2E)', () => {
       await request(app.getHttpServer())
         .post(`${base}/observations`)
         .set('Authorization', `Bearer ${t}`)
-        .send({ eleveId: eleveB.toHexString(), periode: '2025-S1', texte: 'tentative cross-tenant' })
-        .expect((res) => { expect([403, 404]).toContain(res.status); });
+        .send({
+          eleveId: eleveB.toHexString(),
+          periode: '2025-S1',
+          texte: 'tentative cross-tenant',
+        })
+        .expect((res) => {
+          expect([403, 404]).toContain(res.status);
+        });
     });
 
     it('PARENT(A) ne peut PAS valider une observation (mutation réservée à la direction, 403)', async () => {
-      const t = tokenFor(['PARENT'], { userId: parentA.toHexString(), ecoleId: ecoleA.toHexString() });
+      const t = tokenFor(['PARENT'], {
+        userId: parentA.toHexString(),
+        ecoleId: ecoleA.toHexString(),
+      });
       await request(app.getHttpServer())
-        .patch(`${base}/observations/${new Types.ObjectId().toHexString()}/validation`)
+        .patch(
+          `${base}/observations/${new Types.ObjectId().toHexString()}/validation`,
+        )
         .set('Authorization', `Bearer ${t}`)
-        .expect((res) => { expect([403, 404]).toContain(res.status); });
+        .expect((res) => {
+          expect([403, 404]).toContain(res.status);
+        });
     });
   });
 
@@ -408,7 +558,7 @@ describe('SEC-07 — Isolation cross-tenant (matrice E2E)', () => {
   //  Un ADMIN qui tente de lire les élèves d'une autre école est donc rejeté.
   // ─────────────────────────────────────────────────────────────────────────
   describe('ADMIN — cloisonné à son établissement', () => {
-    it('ADMIN(A) ne peut PAS lire les élèves de l\'école B (403)', async () => {
+    it("ADMIN(A) ne peut PAS lire les élèves de l'école B (403)", async () => {
       const t = tokenFor(['ADMIN'], { ecoleId: ecoleA.toHexString() });
       const res = await request(app.getHttpServer())
         .get(`/api/v1/eleves?ecoleId=${ecoleB.toHexString()}`)

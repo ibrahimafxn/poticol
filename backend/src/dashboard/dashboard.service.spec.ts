@@ -16,15 +16,19 @@ const chainedFind = (docs: unknown[] = []) =>
 
 function makeEleveModel(count = 5) {
   return {
-    countDocuments: jest.fn().mockReturnValue({ exec: jest.fn().mockResolvedValue(count) }),
+    countDocuments: jest
+      .fn()
+      .mockReturnValue({ exec: jest.fn().mockResolvedValue(count) }),
     find: chainedFind([]),
   };
 }
 
 function makePresenceModel(docs: unknown[] = []) {
   return {
-    find:           chainedFind(docs),
-    countDocuments: jest.fn().mockReturnValue({ exec: jest.fn().mockResolvedValue(0) }),
+    find: chainedFind(docs),
+    countDocuments: jest
+      .fn()
+      .mockReturnValue({ exec: jest.fn().mockResolvedValue(0) }),
   };
 }
 
@@ -35,36 +39,48 @@ function makeAcquisModel(docs: unknown[] = []) {
 }
 
 function makeMessageModel(count = 0) {
-  return { countDocuments: jest.fn().mockReturnValue({ exec: jest.fn().mockResolvedValue(count) }) };
+  return {
+    countDocuments: jest
+      .fn()
+      .mockReturnValue({ exec: jest.fn().mockResolvedValue(count) }),
+  };
 }
 
 function makeSectionModel() {
   return {
     find: chainedFind([]),
-    countDocuments: jest.fn().mockReturnValue({ exec: jest.fn().mockResolvedValue(0) }),
+    countDocuments: jest
+      .fn()
+      .mockReturnValue({ exec: jest.fn().mockResolvedValue(0) }),
   };
 }
 
 function makeEvenementModel() {
   return {
     find: chainedFind([]),
-    countDocuments: jest.fn().mockReturnValue({ exec: jest.fn().mockResolvedValue(0) }),
+    countDocuments: jest
+      .fn()
+      .mockReturnValue({ exec: jest.fn().mockResolvedValue(0) }),
   };
 }
 
 function makePointageModel() {
   return {
     find: chainedFind([]),
-    countDocuments: jest.fn().mockReturnValue({ exec: jest.fn().mockResolvedValue(0) }),
+    countDocuments: jest
+      .fn()
+      .mockReturnValue({ exec: jest.fn().mockResolvedValue(0) }),
   };
 }
 
-function makeService(overrides: {
-  eleveCount?: number;
-  presences?: unknown[];
-  acquis?: unknown[];
-  messagesNonLus?: number;
-} = {}) {
+function makeService(
+  overrides: {
+    eleveCount?: number;
+    presences?: unknown[];
+    acquis?: unknown[];
+    messagesNonLus?: number;
+  } = {},
+) {
   return new DashboardService(
     makeEleveModel(overrides.eleveCount ?? 10) as never,
     makePresenceModel(overrides.presences ?? []) as never,
@@ -78,7 +94,7 @@ function makeService(overrides: {
 
 describe('DashboardService', () => {
   describe('getCompteurs', () => {
-    it('retourne le nombre d\'élèves actifs et messages non lus', async () => {
+    it("retourne le nombre d'élèves actifs et messages non lus", async () => {
       const service = makeService({ eleveCount: 42, messagesNonLus: 3 });
       const result = await service.getCompteurs(ECOLE_ID.toHexString());
       expect(result.elevesActifs).toBe(42);
@@ -89,7 +105,10 @@ describe('DashboardService', () => {
   describe('getPresencesJour', () => {
     it('retourne 0 si aucune présence', async () => {
       const service = makeService({ presences: [] });
-      const result = await service.getPresencesJour(ECOLE_ID.toHexString(), '2026-04-01');
+      const result = await service.getPresencesJour(
+        ECOLE_ID.toHexString(),
+        '2026-04-01',
+      );
       expect(result.total).toBe(0);
       expect(result.tauxPresence).toBe(0);
     });
@@ -102,7 +121,10 @@ describe('DashboardService', () => {
         { statut: StatutPresence.CANTINE },
       ];
       const service = makeService({ presences });
-      const result = await service.getPresencesJour(ECOLE_ID.toHexString(), '2026-04-01');
+      const result = await service.getPresencesJour(
+        ECOLE_ID.toHexString(),
+        '2026-04-01',
+      );
       expect(result.total).toBe(4);
       expect(result.present).toBe(2);
       expect(result.absent).toBe(1);
@@ -116,21 +138,27 @@ describe('DashboardService', () => {
         { statut: StatutPresence.JUSTIFIE },
       ];
       const service = makeService({ presences });
-      const result = await service.getPresencesJour(ECOLE_ID.toHexString(), '2026-04-01');
+      const result = await service.getPresencesJour(
+        ECOLE_ID.toHexString(),
+        '2026-04-01',
+      );
       expect(result.justifie).toBe(1);
       expect(result.absent).toBe(0);
     });
   });
 
   describe('getSyntheseAcquis', () => {
-    it('retourne zéros si pas d\'acquis', async () => {
+    it("retourne zéros si pas d'acquis", async () => {
       const service = makeService({ acquis: [] });
-      const result = await service.getSyntheseAcquis(ECOLE_ID.toHexString(), '2026-S1');
+      const result = await service.getSyntheseAcquis(
+        ECOLE_ID.toHexString(),
+        '2026-S1',
+      );
       expect(result.total).toBe(0);
       expect(result.tauxAcquis).toBe(0);
     });
 
-    it('calcule le taux d\'acquis correctement', async () => {
+    it("calcule le taux d'acquis correctement", async () => {
       const acquis = [
         { niveau: NiveauMaitrise.ACQUIS },
         { niveau: NiveauMaitrise.ACQUIS },
@@ -138,7 +166,10 @@ describe('DashboardService', () => {
         { niveau: NiveauMaitrise.NON_EVALUE },
       ];
       const service = makeService({ acquis });
-      const result = await service.getSyntheseAcquis(ECOLE_ID.toHexString(), '2026-S1');
+      const result = await service.getSyntheseAcquis(
+        ECOLE_ID.toHexString(),
+        '2026-S1',
+      );
       expect(result.total).toBe(4);
       expect(result.tauxAcquis).toBe(50); // 2/4 = 50%
     });
@@ -147,7 +178,10 @@ describe('DashboardService', () => {
   describe('getVueEnsemble', () => {
     it('retourne les trois sections agrégées', async () => {
       const service = makeService();
-      const result = await service.getVueEnsemble(ECOLE_ID.toHexString(), '2026-S1');
+      const result = await service.getVueEnsemble(
+        ECOLE_ID.toHexString(),
+        '2026-S1',
+      );
       expect(result).toHaveProperty('compteurs');
       expect(result).toHaveProperty('presencesAujourdhui');
       expect(result).toHaveProperty('acquis');

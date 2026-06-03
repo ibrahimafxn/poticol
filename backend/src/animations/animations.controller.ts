@@ -1,8 +1,18 @@
 import {
-  Controller, Get, Post, Delete,
-  Param, Body, Query, Request,
-  UseGuards, UseInterceptors, UploadedFiles,
-  BadRequestException, HttpCode, HttpStatus,
+  Controller,
+  Get,
+  Post,
+  Delete,
+  Param,
+  Body,
+  Query,
+  Request,
+  UseGuards,
+  UseInterceptors,
+  UploadedFiles,
+  BadRequestException,
+  HttpCode,
+  HttpStatus,
 } from '@nestjs/common';
 import { FilesInterceptor } from '@nestjs/platform-express';
 import { AnimationsService } from './animations.service';
@@ -24,7 +34,7 @@ export class AnimationsController {
   findByEcole(
     @CurrentEcole() ecoleId: string,
     @Query('sectionId') sectionId?: string,
-    @Query('eleveId')   eleveId?: string,
+    @Query('eleveId') eleveId?: string,
   ) {
     return this.svc.findByEcole(ecoleId, sectionId, eleveId);
   }
@@ -45,8 +55,17 @@ export class AnimationsController {
         file: { mimetype: string },
         cb: (e: Error | null, ok: boolean) => void,
       ) => {
-        if (!file.mimetype.match(/^(image\/(jpeg|png|webp|gif)|video\/(mp4|quicktime|webm|avi|mov|x-msvideo))$/)) {
-          return cb(new BadRequestException('Formats acceptés : JPEG, PNG, WebP, GIF, MP4, MOV, WebM'), false);
+        if (
+          !file.mimetype.match(
+            /^(image\/(jpeg|png|webp|gif)|video\/(mp4|quicktime|webm|avi|mov|x-msvideo))$/,
+          )
+        ) {
+          return cb(
+            new BadRequestException(
+              'Formats acceptés : JPEG, PNG, WebP, GIF, MP4, MOV, WebM',
+            ),
+            false,
+          );
         }
         cb(null, true);
       },
@@ -55,13 +74,22 @@ export class AnimationsController {
   @HttpCode(HttpStatus.CREATED)
   create(
     @UploadedFiles() files: Express.Multer.File[],
-    @Body() body: { titre: string; description?: string; sectionId?: string; eleveId?: string },
+    @Body()
+    body: {
+      titre: string;
+      description?: string;
+      sectionId?: string;
+      eleveId?: string;
+    },
     @CurrentEcole() ecoleId: string,
     @Request() req: AuthRequest,
   ) {
-    if (!files?.length) throw new BadRequestException('Au moins un fichier est requis');
-    if (!body.titre?.trim()) throw new BadRequestException('Le titre est requis');
-    if (!ecoleId) throw new BadRequestException('Aucune école associée à ce compte');
+    if (!files?.length)
+      throw new BadRequestException('Au moins un fichier est requis');
+    if (!body.titre?.trim())
+      throw new BadRequestException('Le titre est requis');
+    if (!ecoleId)
+      throw new BadRequestException('Aucune école associée à ce compte');
     return this.svc.create(
       ecoleId,
       body.titre.trim(),

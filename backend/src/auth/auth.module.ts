@@ -28,7 +28,21 @@ import { AdminModule } from '../admin/admin.module';
     }),
   ],
   controllers: [AuthController],
-  providers: [AuthService, JwtStrategy, RolesGuard, MfaGuard, TenantGuard, TokenBlocklistService],
-  exports: [AuthService, JwtModule, RolesGuard, MfaGuard, TenantGuard, TokenBlocklistService],
+  providers: [
+    AuthService,
+    JwtStrategy,
+    RolesGuard,
+    MfaGuard,
+    TenantGuard,
+    TokenBlocklistService,
+  ],
+  exports: [
+    AuthService,
+    JwtModule,
+    RolesGuard,
+    MfaGuard,
+    TenantGuard,
+    TokenBlocklistService,
+  ],
 })
 export class AuthModule {}

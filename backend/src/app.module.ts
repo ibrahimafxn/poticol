@@ -94,7 +94,9 @@ import { ScheduleModule } from '@nestjs/schedule';
         skipIf: (context) => {
           const req = context.switchToHttp().getRequest();
           const path = req.path ?? req.url ?? '';
-          return path !== '/api/v1/auth/login' && path !== '/api/v1/auth/mfa/verify';
+          return (
+            path !== '/api/v1/auth/login' && path !== '/api/v1/auth/mfa/verify'
+          );
         },
       },
     ]),

@@ -11,8 +11,8 @@ import { School, SchoolSchema } from '../schools/school.schema';
   imports: [
     MongooseModule.forFeature([
       { name: Section.name, schema: SectionSchema },
-      { name: Eleve.name,   schema: EleveSchema },
-      { name: School.name,  schema: SchoolSchema },
+      { name: Eleve.name, schema: EleveSchema },
+      { name: School.name, schema: SchoolSchema },
     ]),
   ],
   controllers: [SectionsController],

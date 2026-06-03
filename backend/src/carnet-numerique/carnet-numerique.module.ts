@@ -18,9 +18,9 @@ import { EvaluationsModule } from '../evaluations/evaluations.module';
   imports: [
     MongooseModule.forFeature([
       { name: Observation.name, schema: ObservationSchema },
-      { name: Eleve.name,       schema: EleveSchema },
-      { name: Section.name,     schema: SectionSchema },
-      { name: School.name,      schema: SchoolSchema },
+      { name: Eleve.name, schema: EleveSchema },
+      { name: Section.name, schema: SectionSchema },
+      { name: School.name, schema: SchoolSchema },
     ]),
     SectionsModule,
     CryptoModule,

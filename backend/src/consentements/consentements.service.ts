@@ -46,16 +46,22 @@ export class ConsentsService {
       throw new ForbiddenException('Accès refusé : école non autorisée');
     }
     if (user.roles.includes(Role.PARENT)) {
-      const owned = (eleve.parentIds ?? []).some((p) => p.toString() === user.userId);
+      const owned = (eleve.parentIds ?? []).some(
+        (p) => p.toString() === user.userId,
+      );
       if (!owned) throw new ForbiddenException('Accès refusé');
     }
     const sectionIds = await this.sectionAccess.getSectionIdsForUser(
-      user.userId, user.roles, ecoleId,
+      user.userId,
+      user.roles,
+      ecoleId,
     );
     if (sectionIds !== null) {
       const sid = eleve.sectionId?.toString();
       if (!sid || !sectionIds.includes(sid)) {
-        throw new ForbiddenException('Accès refusé : élève hors de votre périmètre de section');
+        throw new ForbiddenException(
+          'Accès refusé : élève hors de votre périmètre de section',
+        );
       }
     }
   }
@@ -71,20 +77,29 @@ export class ConsentsService {
     return eleve.consentementImage ?? null;
   }
 
-  async createConsentement(dto: CreateConsentementDto, ecoleId: string, user: RequestUser) {
+  async createConsentement(
+    dto: CreateConsentementDto,
+    ecoleId: string,
+    user: RequestUser,
+  ) {
     const eleve = await this.eleveModel.findById(dto.eleveId).exec();
     if (!eleve) throw new NotFoundException('Élève introuvable');
     await this.assertAccesEleve(eleve, ecoleId, user);
 
-    if (eleve.consentementImage?.accord && !eleve.consentementImage.dateRetrait) {
-      throw new BadRequestException('Un consentement actif existe déjà pour cet élève');
+    if (
+      eleve.consentementImage?.accord &&
+      !eleve.consentementImage.dateRetrait
+    ) {
+      throw new BadRequestException(
+        'Un consentement actif existe déjà pour cet élève',
+      );
     }
 
     eleve.consentementImage = {
-      accord:         dto.accord,
-      dateSignature:  new Date(),
+      accord: dto.accord,
+      dateSignature: new Date(),
       fichierSigneUrl: dto.fichierSigneUrl ?? undefined,
-      dateRetrait:    null,
+      dateRetrait: null,
     };
 
     await eleve.save();
@@ -94,7 +109,11 @@ export class ConsentsService {
   /**
    * Retrait immédiat du consentement + suppression de la photo MinIO
    */
-  async revoquerConsentement(eleveId: string, ecoleId: string, user: RequestUser) {
+  async revoquerConsentement(
+    eleveId: string,
+    ecoleId: string,
+    user: RequestUser,
+  ) {
     const eleve = await this.eleveModel.findById(eleveId).exec();
     if (!eleve) throw new NotFoundException('Élève introuvable');
     await this.assertAccesEleve(eleve, ecoleId, user);
@@ -116,6 +135,9 @@ export class ConsentsService {
     eleve.consentementImage.dateRetrait = new Date();
     await eleve.save();
 
-    return { message: 'Consentement révoqué et photo supprimée', dateRetrait: eleve.consentementImage.dateRetrait };
+    return {
+      message: 'Consentement révoqué et photo supprimée',
+      dateRetrait: eleve.consentementImage.dateRetrait,
+    };
   }
 }

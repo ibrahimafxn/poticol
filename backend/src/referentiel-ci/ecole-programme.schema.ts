@@ -60,7 +60,8 @@ export class EcoleProgramme {
   customise: boolean;
 }
 
-export const EcoleProgrammeSchema = SchemaFactory.createForClass(EcoleProgramme);
+export const EcoleProgrammeSchema =
+  SchemaFactory.createForClass(EcoleProgramme);
 EcoleProgrammeSchema.index(
   { ecoleId: 1, niveau: 1, serie: 1 },
   { unique: true, partialFilterExpression: { serie: { $exists: true } } },

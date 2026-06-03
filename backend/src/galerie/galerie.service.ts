@@ -1,4 +1,9 @@
-import { Injectable, NotFoundException, UnauthorizedException, ForbiddenException } from '@nestjs/common';
+import {
+  Injectable,
+  NotFoundException,
+  UnauthorizedException,
+  ForbiddenException,
+} from '@nestjs/common';
 import { InjectModel } from '@nestjs/mongoose';
 import { Model, Types } from 'mongoose';
 import { v4 as uuidv4 } from 'uuid';
@@ -26,12 +31,18 @@ export class GalerieService {
     userId?: string,
     roles?: string[],
   ) {
-    const filter: Record<string, unknown> = { ecoleId: new Types.ObjectId(ecoleId) };
-    if (album)   filter.album = album;
+    const filter: Record<string, unknown> = {
+      ecoleId: new Types.ObjectId(ecoleId),
+    };
+    if (album) filter.album = album;
     if (eleveId) filter.eleveId = new Types.ObjectId(eleveId);
 
     if (userId && roles) {
-      const sectionIds = await this.sectionAccess.getSectionIdsForUser(userId, roles, ecoleId);
+      const sectionIds = await this.sectionAccess.getSectionIdsForUser(
+        userId,
+        roles,
+        ecoleId,
+      );
       if (sectionIds !== null) {
         // Enseignant/ATSEM : photos sans section (événements école) + photos de ses sections
         if (sectionIds.length === 0) {
@@ -59,7 +70,11 @@ export class GalerieService {
       filter.sectionId = new Types.ObjectId(sectionId);
     }
 
-    const photos = await this.model.find(filter).sort({ createdAt: -1 }).lean().exec();
+    const photos = await this.model
+      .find(filter)
+      .sort({ createdAt: -1 })
+      .lean()
+      .exec();
     return Promise.all(
       photos.map(async (p) => ({
         ...p,
@@ -79,7 +94,12 @@ export class GalerieService {
   ) {
     // ENSEIGNANT/ATSEM : ne peut publier dans une section que si c'est l'une des leurs.
     if (sectionId) {
-      await this.sectionAccess.assertSectionAllowed(user.userId, user.roles, ecoleId, sectionId);
+      await this.sectionAccess.assertSectionAllowed(
+        user.userId,
+        user.roles,
+        ecoleId,
+        sectionId,
+      );
     }
 
     const ext = file.mimetype.split('/')[1] ?? 'jpg';
@@ -87,12 +107,12 @@ export class GalerieService {
     await this.uploadService.uploadFile(objectPath, file.buffer, file.mimetype);
 
     const photo = await this.model.create({
-      ecoleId:    new Types.ObjectId(ecoleId),
-      sectionId:  sectionId ? new Types.ObjectId(sectionId) : null,
-      eleveId:    eleveId   ? new Types.ObjectId(eleveId)   : null,
+      ecoleId: new Types.ObjectId(ecoleId),
+      sectionId: sectionId ? new Types.ObjectId(sectionId) : null,
+      eleveId: eleveId ? new Types.ObjectId(eleveId) : null,
       album,
-      minioPath:  objectPath,
-      legende:    legende ?? null,
+      minioPath: objectPath,
+      legende: legende ?? null,
       uploadedBy: user.userId,
     });
 
@@ -102,17 +122,28 @@ export class GalerieService {
 
   // ── Partage sécurisé ──────────────────────────────────────────────────────
 
-  generatePartageToken(ecoleId: string, album: string): { token: string; expiresAt: string } {
+  generatePartageToken(
+    ecoleId: string,
+    album: string,
+  ): { token: string; expiresAt: string } {
     const payload = { sub: ecoleId, album, type: 'galerie-partage' };
-    const token = this.jwtService.sign(payload, { expiresIn: PARTAGE_TTL_SECONDS });
-    const expiresAt = new Date(Date.now() + PARTAGE_TTL_SECONDS * 1000).toISOString();
+    const token = this.jwtService.sign(payload, {
+      expiresIn: PARTAGE_TTL_SECONDS,
+    });
+    const expiresAt = new Date(
+      Date.now() + PARTAGE_TTL_SECONDS * 1000,
+    ).toISOString();
     return { token, expiresAt };
   }
 
   async getAlbumByToken(token: string) {
     let payload: { sub: string; album: string; type: string };
     try {
-      payload = this.jwtService.verify<{ sub: string; album: string; type: string }>(token);
+      payload = this.jwtService.verify<{
+        sub: string;
+        album: string;
+        type: string;
+      }>(token);
     } catch {
       throw new UnauthorizedException('Lien de partage invalide ou expiré');
     }
@@ -122,7 +153,11 @@ export class GalerieService {
     return this.findByEcole(payload.sub, undefined, payload.album);
   }
 
-  async remove(id: string, ecoleId: string, user: { userId: string; roles: string[] }) {
+  async remove(
+    id: string,
+    ecoleId: string,
+    user: { userId: string; roles: string[] },
+  ) {
     const photo = await this.model.findById(id).lean().exec();
     if (!photo) throw new NotFoundException('Photo introuvable');
     if (photo.ecoleId.toString() !== ecoleId) {
@@ -131,18 +166,26 @@ export class GalerieService {
 
     // ENSEIGNANT/ATSEM : ne peut supprimer qu'une photo de ses sections
     // ou une photo qu'il a lui-même téléversée.
-    const sectionIds = await this.sectionAccess.getSectionIdsForUser(user.userId, user.roles, ecoleId);
+    const sectionIds = await this.sectionAccess.getSectionIdsForUser(
+      user.userId,
+      user.roles,
+      ecoleId,
+    );
     if (sectionIds !== null) {
       const sid = photo.sectionId?.toString();
       const ownUpload = photo.uploadedBy === user.userId;
       if (!ownUpload && (!sid || !sectionIds.includes(sid))) {
-        throw new ForbiddenException('Accès refusé : photo hors de votre périmètre');
+        throw new ForbiddenException(
+          'Accès refusé : photo hors de votre périmètre',
+        );
       }
     }
 
     try {
       await this.uploadService.deletePhoto(photo.minioPath);
-    } catch { /* MinIO peut être indisponible */ }
+    } catch {
+      /* MinIO peut être indisponible */
+    }
     await this.model.deleteOne({ _id: new Types.ObjectId(id) });
     return { deleted: true };
   }

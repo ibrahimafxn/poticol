@@ -1,4 +1,8 @@
-import { ForbiddenException, Injectable, NotFoundException } from '@nestjs/common';
+import {
+  ForbiddenException,
+  Injectable,
+  NotFoundException,
+} from '@nestjs/common';
 import { InjectModel } from '@nestjs/mongoose';
 import { Model, Types } from 'mongoose';
 import { Observation, ObservationDocument } from './observation.schema';
@@ -28,12 +32,13 @@ interface RequestUser {
 @Injectable()
 export class ObservationsService {
   constructor(
-    @InjectModel(Observation.name) private observationModel: Model<ObservationDocument>,
-    @InjectModel(Eleve.name)       private eleveModel:       Model<EleveDocument>,
-    @InjectModel(Section.name)     private sectionModel:     Model<SectionDocument>,
+    @InjectModel(Observation.name)
+    private observationModel: Model<ObservationDocument>,
+    @InjectModel(Eleve.name) private eleveModel: Model<EleveDocument>,
+    @InjectModel(Section.name) private sectionModel: Model<SectionDocument>,
     private readonly sectionAccess: SectionAccessService,
-    private readonly crypto:        CryptoService,
-    private readonly logs:          LogsService,
+    private readonly crypto: CryptoService,
+    private readonly logs: LogsService,
   ) {}
 
   /**
@@ -55,16 +60,25 @@ export class ObservationsService {
       throw new ForbiddenException('Accès refusé : école non autorisée');
     }
     if (user.roles.includes(Role.PARENT)) {
-      const owned = (eleve.parentIds ?? []).some((p) => p.toString() === user.userId);
-      if (!owned) throw new ForbiddenException('Accès refusé : élève hors périmètre parent');
+      const owned = (eleve.parentIds ?? []).some(
+        (p) => p.toString() === user.userId,
+      );
+      if (!owned)
+        throw new ForbiddenException(
+          'Accès refusé : élève hors périmètre parent',
+        );
     }
     const sectionIds = await this.sectionAccess.getSectionIdsForUser(
-      user.userId, user.roles, ecoleId,
+      user.userId,
+      user.roles,
+      ecoleId,
     );
     if (sectionIds !== null) {
       const sid = eleve.sectionId?.toString();
       if (!sid || !sectionIds.includes(sid)) {
-        throw new ForbiddenException('Accès refusé : élève hors de votre périmètre de section');
+        throw new ForbiddenException(
+          'Accès refusé : élève hors de votre périmètre de section',
+        );
       }
     }
     return { sectionId: eleve.sectionId?.toString() ?? null };
@@ -76,37 +90,59 @@ export class ObservationsService {
     fourni?: CycleScolaire,
   ): Promise<CycleScolaire> {
     if (sectionId) {
-      const section = await this.sectionModel.findById(sectionId).select('niveau').lean().exec();
+      const section = await this.sectionModel
+        .findById(sectionId)
+        .select('niveau')
+        .lean()
+        .exec();
       const niveau = section?.niveau as NiveauSection | undefined;
       if (niveau && NIVEAU_TO_CYCLE[niveau]) return NIVEAU_TO_CYCLE[niveau];
     }
     if (fourni) return fourni;
-    throw new ForbiddenException('Cycle indéterminable : élève sans section et cycle non fourni');
+    throw new ForbiddenException(
+      'Cycle indéterminable : élève sans section et cycle non fourni',
+    );
   }
 
   async create(dto: CreateObservationDto, ecoleId: string, user: RequestUser) {
-    const { sectionId } = await this.assertAccesEleve(dto.eleveId, ecoleId, user);
+    const { sectionId } = await this.assertAccesEleve(
+      dto.eleveId,
+      ecoleId,
+      user,
+    );
     const cycle = await this.resolveCycle(sectionId, dto.cycle);
 
     const created = await this.observationModel.create({
-      ecoleId:       new Types.ObjectId(ecoleId),
-      eleveId:       new Types.ObjectId(dto.eleveId),
-      auteurId:      user.userId,
-      auteurNom:     [user.prenom, user.nom].filter(Boolean).join(' ') || null,
+      ecoleId: new Types.ObjectId(ecoleId),
+      eleveId: new Types.ObjectId(dto.eleveId),
+      auteurId: user.userId,
+      auteurNom: [user.prenom, user.nom].filter(Boolean).join(' ') || null,
       cycle,
-      periode:       dto.periode,
-      texteChiffre:  this.crypto.encrypt(dto.texte),
+      periode: dto.periode,
+      texteChiffre: this.crypto.encrypt(dto.texte),
       visibleParent: false,
-      valideePar:    null,
-      valideeAt:     null,
+      valideePar: null,
+      valideeAt: null,
     });
 
-    this.logs.logAudit(ActionLog.CREATE_OBSERVATION, `observation:${created._id.toString()}`, {
-      userId: user.userId, userEmail: user.email, ecoleId,
-      resourceId: dto.eleveId, details: `cycle=${cycle};periode=${dto.periode}`,
-    }).catch(() => {});
+    this.logs
+      .logAudit(
+        ActionLog.CREATE_OBSERVATION,
+        `observation:${created._id.toString()}`,
+        {
+          userId: user.userId,
+          userEmail: user.email,
+          ecoleId,
+          resourceId: dto.eleveId,
+          details: `cycle=${cycle};periode=${dto.periode}`,
+        },
+      )
+      .catch(() => {});
 
-    return this.toDto(created.toObject() as Observation & { _id: Types.ObjectId }, user);
+    return this.toDto(
+      created.toObject() as Observation & { _id: Types.ObjectId },
+      user,
+    );
   }
 
   /** Validation direction : rend l'observation visible au parent. */
@@ -121,12 +157,19 @@ export class ObservationsService {
     obs.valideeAt = new Date();
     await obs.save();
 
-    this.logs.logAudit(ActionLog.VALIDATE_OBSERVATION, `observation:${id}`, {
-      userId: user.userId, userEmail: user.email, ecoleId,
-      resourceId: obs.eleveId.toString(),
-    }).catch(() => {});
+    this.logs
+      .logAudit(ActionLog.VALIDATE_OBSERVATION, `observation:${id}`, {
+        userId: user.userId,
+        userEmail: user.email,
+        ecoleId,
+        resourceId: obs.eleveId.toString(),
+      })
+      .catch(() => {});
 
-    return this.toDto(obs.toObject() as Observation & { _id: Types.ObjectId }, user);
+    return this.toDto(
+      obs.toObject() as Observation & { _id: Types.ObjectId },
+      user,
+    );
   }
 
   async findByEleve(eleveId: string, ecoleId: string, user: RequestUser) {
@@ -147,17 +190,25 @@ export class ObservationsService {
   }
 
   async remove(id: string, ecoleId: string, user: RequestUser) {
-    const obs = await this.observationModel.findById(id).select('ecoleId eleveId').lean().exec();
+    const obs = await this.observationModel
+      .findById(id)
+      .select('ecoleId eleveId')
+      .lean()
+      .exec();
     if (!obs) throw new NotFoundException('Observation introuvable');
     if (obs.ecoleId.toString() !== ecoleId) {
       throw new ForbiddenException('Accès refusé : école non autorisée');
     }
     await this.observationModel.findByIdAndDelete(id).exec();
 
-    this.logs.logAudit(ActionLog.DELETE_OBSERVATION, `observation:${id}`, {
-      userId: user.userId, userEmail: user.email, ecoleId,
-      resourceId: obs.eleveId.toString(),
-    }).catch(() => {});
+    this.logs
+      .logAudit(ActionLog.DELETE_OBSERVATION, `observation:${id}`, {
+        userId: user.userId,
+        userEmail: user.email,
+        ecoleId,
+        resourceId: obs.eleveId.toString(),
+      })
+      .catch(() => {});
 
     return { deleted: true };
   }
@@ -165,16 +216,16 @@ export class ObservationsService {
   /** Sérialise une observation en déchiffrant le texte. */
   private toDto(o: Observation & { _id: Types.ObjectId }, _user: RequestUser) {
     return {
-      id:            o._id.toString(),
-      eleveId:       o.eleveId.toString(),
-      auteurId:      o.auteurId,
-      auteurNom:     o.auteurNom,
-      cycle:         o.cycle,
-      periode:       o.periode,
-      texte:         this.crypto.decrypt(o.texteChiffre),
+      id: o._id.toString(),
+      eleveId: o.eleveId.toString(),
+      auteurId: o.auteurId,
+      auteurNom: o.auteurNom,
+      cycle: o.cycle,
+      periode: o.periode,
+      texte: this.crypto.decrypt(o.texteChiffre),
       visibleParent: o.visibleParent,
-      valideePar:    o.valideePar,
-      valideeAt:     o.valideeAt,
+      valideePar: o.valideePar,
+      valideeAt: o.valideeAt,
     };
   }
 }

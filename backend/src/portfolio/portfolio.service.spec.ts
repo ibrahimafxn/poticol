@@ -9,7 +9,7 @@ const USER = { userId: 'user-1', roles: ['DIRECTEUR'] };
 
 function makeUpload(overrides: Partial<Record<string, jest.Mock>> = {}) {
   return {
-    uploadFile:  jest.fn().mockResolvedValue('portfolio/path.jpg'),
+    uploadFile: jest.fn().mockResolvedValue('portfolio/path.jpg'),
     deletePhoto: jest.fn().mockResolvedValue(undefined),
     ...overrides,
   };
@@ -17,10 +17,16 @@ function makeUpload(overrides: Partial<Record<string, jest.Mock>> = {}) {
 
 function makeModel(overrides: Partial<Record<string, jest.Mock>> = {}) {
   return {
-    find:             jest.fn().mockReturnValue({ lean: () => ({ exec: jest.fn().mockResolvedValue([]) }) }),
-    create:           jest.fn().mockResolvedValue({ _id: 'new-id', titre: 'Test' }),
-    findById:         jest.fn().mockReturnValue({ exec: jest.fn().mockResolvedValue(null) }),
-    findByIdAndDelete: jest.fn().mockReturnValue({ exec: jest.fn().mockResolvedValue(null) }),
+    find: jest.fn().mockReturnValue({
+      lean: () => ({ exec: jest.fn().mockResolvedValue([]) }),
+    }),
+    create: jest.fn().mockResolvedValue({ _id: 'new-id', titre: 'Test' }),
+    findById: jest
+      .fn()
+      .mockReturnValue({ exec: jest.fn().mockResolvedValue(null) }),
+    findByIdAndDelete: jest
+      .fn()
+      .mockReturnValue({ exec: jest.fn().mockResolvedValue(null) }),
     ...overrides,
   };
 }
@@ -45,17 +51,33 @@ function makeSectionAccess() {
 }
 
 const fakeFile = (mimetype = 'image/jpeg'): Express.Multer.File => ({
-  fieldname: 'fichier', originalname: 'test.jpg', encoding: '7bit',
-  mimetype, size: 100, buffer: Buffer.from('fake'),
-  destination: '', filename: '', path: '', stream: null as never,
+  fieldname: 'fichier',
+  originalname: 'test.jpg',
+  encoding: '7bit',
+  mimetype,
+  size: 100,
+  buffer: Buffer.from('fake'),
+  destination: '',
+  filename: '',
+  path: '',
+  stream: null as never,
 });
 
 describe('PortfolioService', () => {
   describe('findByEleve', () => {
-    it('retourne les items d\'un élève', async () => {
+    it("retourne les items d'un élève", async () => {
       const docs = [{ titre: 'Dessin', typeFichier: TypeFichier.IMAGE }];
-      const model = makeModel({ find: jest.fn().mockReturnValue({ lean: () => ({ exec: jest.fn().mockResolvedValue(docs) }) }) });
-      const service = new PortfolioService(model as never, makeEleveModel() as never, makeUpload() as never, makeSectionAccess() as never);
+      const model = makeModel({
+        find: jest.fn().mockReturnValue({
+          lean: () => ({ exec: jest.fn().mockResolvedValue(docs) }),
+        }),
+      });
+      const service = new PortfolioService(
+        model as never,
+        makeEleveModel() as never,
+        makeUpload() as never,
+        makeSectionAccess() as never,
+      );
       const result = await service.findByEleve(ELEVE_ID, ECOLE_ID, USER);
       expect(result).toHaveLength(1);
     });
@@ -63,20 +85,44 @@ describe('PortfolioService', () => {
 
   describe('addItem', () => {
     it('rejette les types MIME non autorisés', async () => {
-      const service = new PortfolioService(makeModel() as never, makeEleveModel() as never, makeUpload() as never, makeSectionAccess() as never);
-      await expect(service.addItem(
-        { eleveId: ELEVE_ID, ecoleId: ECOLE_ID, titre: 'Test', typeFichier: TypeFichier.DOCUMENT },
-        fakeFile('application/exe'),
-        USER,
-      )).rejects.toThrow(BadRequestException);
+      const service = new PortfolioService(
+        makeModel() as never,
+        makeEleveModel() as never,
+        makeUpload() as never,
+        makeSectionAccess() as never,
+      );
+      await expect(
+        service.addItem(
+          {
+            eleveId: ELEVE_ID,
+            ecoleId: ECOLE_ID,
+            titre: 'Test',
+            typeFichier: TypeFichier.DOCUMENT,
+          },
+          fakeFile('application/exe'),
+          USER,
+        ),
+      ).rejects.toThrow(BadRequestException);
     });
 
-    it('upload et crée l\'item pour un MIME autorisé', async () => {
+    it("upload et crée l'item pour un MIME autorisé", async () => {
       const upload = makeUpload();
-      const model = makeModel({ create: jest.fn().mockResolvedValue({ _id: 'new', titre: 'Dessin' }) });
-      const service = new PortfolioService(model as never, makeEleveModel() as never, upload as never, makeSectionAccess() as never);
+      const model = makeModel({
+        create: jest.fn().mockResolvedValue({ _id: 'new', titre: 'Dessin' }),
+      });
+      const service = new PortfolioService(
+        model as never,
+        makeEleveModel() as never,
+        upload as never,
+        makeSectionAccess() as never,
+      );
       const result = await service.addItem(
-        { eleveId: ELEVE_ID, ecoleId: ECOLE_ID, titre: 'Dessin', typeFichier: TypeFichier.IMAGE },
+        {
+          eleveId: ELEVE_ID,
+          ecoleId: ECOLE_ID,
+          titre: 'Dessin',
+          typeFichier: TypeFichier.IMAGE,
+        },
         fakeFile('image/jpeg'),
         USER,
       );
@@ -85,43 +131,94 @@ describe('PortfolioService', () => {
     });
 
     it('accepte les PDF', async () => {
-      const service = new PortfolioService(makeModel() as never, makeEleveModel() as never, makeUpload() as never, makeSectionAccess() as never);
-      await expect(service.addItem(
-        { eleveId: ELEVE_ID, ecoleId: ECOLE_ID, titre: 'Rapport', typeFichier: TypeFichier.DOCUMENT },
-        fakeFile('application/pdf'),
-        USER,
-      )).resolves.toBeDefined();
+      const service = new PortfolioService(
+        makeModel() as never,
+        makeEleveModel() as never,
+        makeUpload() as never,
+        makeSectionAccess() as never,
+      );
+      await expect(
+        service.addItem(
+          {
+            eleveId: ELEVE_ID,
+            ecoleId: ECOLE_ID,
+            titre: 'Rapport',
+            typeFichier: TypeFichier.DOCUMENT,
+          },
+          fakeFile('application/pdf'),
+          USER,
+        ),
+      ).resolves.toBeDefined();
     });
   });
 
   describe('deleteItem', () => {
     it('lève NotFoundException si item inexistant', async () => {
-      const service = new PortfolioService(makeModel() as never, makeEleveModel() as never, makeUpload() as never, makeSectionAccess() as never);
-      await expect(service.deleteItem('nonexistent', ECOLE_ID, USER)).rejects.toThrow(NotFoundException);
+      const service = new PortfolioService(
+        makeModel() as never,
+        makeEleveModel() as never,
+        makeUpload() as never,
+        makeSectionAccess() as never,
+      );
+      await expect(
+        service.deleteItem('nonexistent', ECOLE_ID, USER),
+      ).rejects.toThrow(NotFoundException);
     });
 
-    it('supprime le fichier MinIO et l\'item', async () => {
+    it("supprime le fichier MinIO et l'item", async () => {
       const upload = makeUpload();
-      const doc = { _id: '1', ecoleId: new Types.ObjectId(ECOLE_ID), eleveId: new Types.ObjectId(ELEVE_ID), minioPath: 'portfolio/test.jpg' };
+      const doc = {
+        _id: '1',
+        ecoleId: new Types.ObjectId(ECOLE_ID),
+        eleveId: new Types.ObjectId(ELEVE_ID),
+        minioPath: 'portfolio/test.jpg',
+      };
       const model = makeModel({
-        findById:          jest.fn().mockReturnValue({ exec: jest.fn().mockResolvedValue(doc) }),
-        findByIdAndDelete: jest.fn().mockReturnValue({ exec: jest.fn().mockResolvedValue(doc) }),
+        findById: jest
+          .fn()
+          .mockReturnValue({ exec: jest.fn().mockResolvedValue(doc) }),
+        findByIdAndDelete: jest
+          .fn()
+          .mockReturnValue({ exec: jest.fn().mockResolvedValue(doc) }),
       });
-      const service = new PortfolioService(model as never, makeEleveModel() as never, upload as never, makeSectionAccess() as never);
+      const service = new PortfolioService(
+        model as never,
+        makeEleveModel() as never,
+        upload as never,
+        makeSectionAccess() as never,
+      );
       const result = await service.deleteItem('1', ECOLE_ID, USER);
       expect(upload.deletePhoto).toHaveBeenCalledWith('portfolio/test.jpg');
       expect(result.message).toBe('Fichier supprimé');
     });
 
-    it('supprime l\'item même si MinIO échoue', async () => {
-      const upload = makeUpload({ deletePhoto: jest.fn().mockRejectedValue(new Error('MinIO down')) });
-      const doc = { _id: '1', ecoleId: new Types.ObjectId(ECOLE_ID), eleveId: new Types.ObjectId(ELEVE_ID), minioPath: 'portfolio/test.jpg' };
-      const model = makeModel({
-        findById:          jest.fn().mockReturnValue({ exec: jest.fn().mockResolvedValue(doc) }),
-        findByIdAndDelete: jest.fn().mockReturnValue({ exec: jest.fn().mockResolvedValue(doc) }),
+    it("supprime l'item même si MinIO échoue", async () => {
+      const upload = makeUpload({
+        deletePhoto: jest.fn().mockRejectedValue(new Error('MinIO down')),
       });
-      const service = new PortfolioService(model as never, makeEleveModel() as never, upload as never, makeSectionAccess() as never);
-      await expect(service.deleteItem('1', ECOLE_ID, USER)).resolves.toEqual({ message: 'Fichier supprimé' });
+      const doc = {
+        _id: '1',
+        ecoleId: new Types.ObjectId(ECOLE_ID),
+        eleveId: new Types.ObjectId(ELEVE_ID),
+        minioPath: 'portfolio/test.jpg',
+      };
+      const model = makeModel({
+        findById: jest
+          .fn()
+          .mockReturnValue({ exec: jest.fn().mockResolvedValue(doc) }),
+        findByIdAndDelete: jest
+          .fn()
+          .mockReturnValue({ exec: jest.fn().mockResolvedValue(doc) }),
+      });
+      const service = new PortfolioService(
+        model as never,
+        makeEleveModel() as never,
+        upload as never,
+        makeSectionAccess() as never,
+      );
+      await expect(service.deleteItem('1', ECOLE_ID, USER)).resolves.toEqual({
+        message: 'Fichier supprimé',
+      });
     });
   });
 });

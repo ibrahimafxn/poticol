@@ -11,9 +11,9 @@ import { User, UserSchema } from '../auth/user.schema';
 @Module({
   imports: [
     MongooseModule.forFeature([
-      { name: SmsLog.name,      schema: SmsLogSchema },
+      { name: SmsLog.name, schema: SmsLogSchema },
       { name: SmsSettings.name, schema: SmsSettingsSchema },
-      { name: User.name,        schema: UserSchema },
+      { name: User.name, schema: UserSchema },
     ]),
     BullModule.registerQueue({ name: SMS_QUEUE }),
   ],

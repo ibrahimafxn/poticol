@@ -26,7 +26,9 @@ describe('ConnecteurSigeService.validateSchema', () => {
     const result = service.validateSchema();
 
     expect(result.statut).toBe('document_de_travail_a_valider_DISI_DPS');
-    expect(result.recommandations.some((r) => /document de travail/i.test(r))).toBe(true);
+    expect(
+      result.recommandations.some((r) => /document de travail/i.test(r)),
+    ).toBe(true);
   });
 
   it('détecte un champ manquant par rapport à la référence', () => {
@@ -37,19 +39,34 @@ describe('ConnecteurSigeService.validateSchema', () => {
       statut: 'document_de_travail_a_valider_DISI_DPS',
       objets: {
         etablissement: ['CODE_ETAB', 'NOM_ETAB'],
-        indicateurs: [...ConnecteurSigeService.REFERENCE_SCHEMA.objets.indicateurs],
-        synchronisation: [...ConnecteurSigeService.REFERENCE_SCHEMA.objets.synchronisation],
+        indicateurs: [
+          ...ConnecteurSigeService.REFERENCE_SCHEMA.objets.indicateurs,
+        ],
+        synchronisation: [
+          ...ConnecteurSigeService.REFERENCE_SCHEMA.objets.synchronisation,
+        ],
       },
       principes: [],
     });
 
     const result = service.validateSchema();
     expect(result.conforme).toBe(false);
-    const ecartEtab = result.ecartsDetectes.find((e) => e.objet === 'etablissement');
-    expect(ecartEtab?.champsManquants).toEqual(
-      expect.arrayContaining(['VILLE', 'REGION_DRENA', 'CODE_IEPP', 'TYPE_GESTION', 'TYPE_ETAB', 'STATUT']),
+    const ecartEtab = result.ecartsDetectes.find(
+      (e) => e.objet === 'etablissement',
     );
-    expect(result.recommandations.some((r) => /aligner les champs/i.test(r))).toBe(true);
+    expect(ecartEtab?.champsManquants).toEqual(
+      expect.arrayContaining([
+        'VILLE',
+        'REGION_DRENA',
+        'CODE_IEPP',
+        'TYPE_GESTION',
+        'TYPE_ETAB',
+        'STATUT',
+      ]),
+    );
+    expect(
+      result.recommandations.some((r) => /aligner les champs/i.test(r)),
+    ).toBe(true);
   });
 
   it('détecte un champ en trop par rapport à la référence', () => {
@@ -58,16 +75,25 @@ describe('ConnecteurSigeService.validateSchema', () => {
       format: 'SIGE-MENA-CI-v1-pilote',
       statut: 'document_de_travail_a_valider_DISI_DPS',
       objets: {
-        etablissement: [...ConnecteurSigeService.REFERENCE_SCHEMA.objets.etablissement, 'CHAMP_FANTOME'],
-        indicateurs: [...ConnecteurSigeService.REFERENCE_SCHEMA.objets.indicateurs],
-        synchronisation: [...ConnecteurSigeService.REFERENCE_SCHEMA.objets.synchronisation],
+        etablissement: [
+          ...ConnecteurSigeService.REFERENCE_SCHEMA.objets.etablissement,
+          'CHAMP_FANTOME',
+        ],
+        indicateurs: [
+          ...ConnecteurSigeService.REFERENCE_SCHEMA.objets.indicateurs,
+        ],
+        synchronisation: [
+          ...ConnecteurSigeService.REFERENCE_SCHEMA.objets.synchronisation,
+        ],
       },
       principes: [],
     });
 
     const result = service.validateSchema();
     expect(result.conforme).toBe(false);
-    const ecartEtab = result.ecartsDetectes.find((e) => e.objet === 'etablissement');
+    const ecartEtab = result.ecartsDetectes.find(
+      (e) => e.objet === 'etablissement',
+    );
     expect(ecartEtab?.champsEnTrop).toContain('CHAMP_FANTOME');
   });
 
@@ -77,15 +103,23 @@ describe('ConnecteurSigeService.validateSchema', () => {
       format: 'SIGE-MENA-CI-v1-pilote',
       statut: 'valide_DISI_DPS',
       objets: {
-        etablissement: [...ConnecteurSigeService.REFERENCE_SCHEMA.objets.etablissement],
-        indicateurs: [...ConnecteurSigeService.REFERENCE_SCHEMA.objets.indicateurs],
-        synchronisation: [...ConnecteurSigeService.REFERENCE_SCHEMA.objets.synchronisation],
+        etablissement: [
+          ...ConnecteurSigeService.REFERENCE_SCHEMA.objets.etablissement,
+        ],
+        indicateurs: [
+          ...ConnecteurSigeService.REFERENCE_SCHEMA.objets.indicateurs,
+        ],
+        synchronisation: [
+          ...ConnecteurSigeService.REFERENCE_SCHEMA.objets.synchronisation,
+        ],
       },
       principes: [],
     });
 
     const result = service.validateSchema();
     expect(result.conforme).toBe(true);
-    expect(result.recommandations.some((r) => /document de travail/i.test(r))).toBe(false);
+    expect(
+      result.recommandations.some((r) => /document de travail/i.test(r)),
+    ).toBe(false);
   });
 });

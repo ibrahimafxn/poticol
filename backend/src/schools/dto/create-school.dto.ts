@@ -22,7 +22,7 @@ import type { TypeEtablissement } from '../school.schema';
 export class CreateSchoolDto {
   // ── Identité ──────────────────────────────────────────────────────────────
   @IsString()
-  @IsNotEmpty({ message: 'Le nom de l\'établissement est obligatoire.' })
+  @IsNotEmpty({ message: "Le nom de l'établissement est obligatoire." })
   @MaxLength(160)
   nom: string;
 
@@ -35,9 +35,20 @@ export class CreateSchoolDto {
   @IsOptional()
   pays?: string;
 
-  @IsEnum(['prescolaire', 'maternelle', 'maternelle_primaire', 'primaire', 'college', 'lycee', 'mixte'], {
-    message: 'Type d\'établissement invalide.',
-  })
+  @IsEnum(
+    [
+      'prescolaire',
+      'maternelle',
+      'maternelle_primaire',
+      'primaire',
+      'college',
+      'lycee',
+      'mixte',
+    ],
+    {
+      message: "Type d'établissement invalide.",
+    },
+  )
   typeEtablissement: TypeEtablissement;
 
   // ── Administrateur initial ────────────────────────────────────────────────
@@ -71,9 +82,19 @@ export class CreateSchoolDto {
 
   // ── Référentiel administratif MENA-CI ─────────────────────────────────────
   /** Type de gestion STATMEN — distingue privé/public/communautaire. */
-  @IsEnum(['prive_laic', 'prive_catholique', 'prive_protestant', 'prive_musulman', 'public', 'communautaire'], {
-    message: 'Type de gestion invalide.',
-  })
+  @IsEnum(
+    [
+      'prive_laic',
+      'prive_catholique',
+      'prive_protestant',
+      'prive_musulman',
+      'public',
+      'communautaire',
+    ],
+    {
+      message: 'Type de gestion invalide.',
+    },
+  )
   @IsOptional()
   typeGestion?: string;
 
@@ -114,7 +135,9 @@ export class CreateSchoolDto {
    */
   @IsString()
   @IsOptional()
-  @MinLength(8, { message: 'Le mot de passe administrateur doit faire au moins 8 caractères.' })
+  @MinLength(8, {
+    message: 'Le mot de passe administrateur doit faire au moins 8 caractères.',
+  })
   @MaxLength(72)
   adminPassword?: string;
 

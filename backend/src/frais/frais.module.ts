@@ -12,15 +12,15 @@ import { SmsModule } from '../sms/sms.module';
 @Module({
   imports: [
     MongooseModule.forFeature([
-      { name: Frais.name,    schema: FraisSchema },
+      { name: Frais.name, schema: FraisSchema },
       { name: Paiement.name, schema: PaiementSchema },
-      { name: Eleve.name,    schema: EleveSchema },
-      { name: School.name,   schema: SchoolSchema },
+      { name: Eleve.name, schema: EleveSchema },
+      { name: School.name, schema: SchoolSchema },
     ]),
     SmsModule,
   ],
-  providers:   [FraisService, RappelsService],
+  providers: [FraisService, RappelsService],
   controllers: [FraisController],
-  exports:     [FraisService, RappelsService],
+  exports: [FraisService, RappelsService],
 })
 export class FraisModule {}

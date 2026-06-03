@@ -17,8 +17,8 @@ import { NotificationsModule } from '../notifications/notifications.module';
   imports: [
     MongooseModule.forFeature([
       { name: Message.name, schema: MessageSchema },
-      { name: User.name,    schema: UserSchema },
-      { name: Eleve.name,   schema: EleveSchema },
+      { name: User.name, schema: UserSchema },
+      { name: Eleve.name, schema: EleveSchema },
       { name: Section.name, schema: SectionSchema },
     ]),
     JwtModule.registerAsync({

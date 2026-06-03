@@ -4,13 +4,18 @@ import { JwtModule } from '@nestjs/jwt';
 import { ConfigModule, ConfigService } from '@nestjs/config';
 import { GaleriePhoto, GaleriePhotoSchema } from './galerie-photo.schema';
 import { GalerieService } from './galerie.service';
-import { GalerieController, GaleriePartagePublicController } from './galerie.controller';
+import {
+  GalerieController,
+  GaleriePartagePublicController,
+} from './galerie.controller';
 import { UploadModule } from '../upload/upload.module';
 import { SectionsModule } from '../sections/sections.module';
 
 @Module({
   imports: [
-    MongooseModule.forFeature([{ name: GaleriePhoto.name, schema: GaleriePhotoSchema }]),
+    MongooseModule.forFeature([
+      { name: GaleriePhoto.name, schema: GaleriePhotoSchema },
+    ]),
     UploadModule,
     SectionsModule,
     JwtModule.registerAsync({

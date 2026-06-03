@@ -1,4 +1,12 @@
-import { Controller, Get, Patch, Body, Query, UseGuards, Request } from '@nestjs/common';
+import {
+  Controller,
+  Get,
+  Patch,
+  Body,
+  Query,
+  UseGuards,
+  Request,
+} from '@nestjs/common';
 import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
 import { Roles } from '../auth/decorators/roles.decorator';
 import { RolesGuard } from '../auth/guards/roles.guard';
@@ -13,8 +21,14 @@ export class SmsController {
 
   @Get('logs')
   @Roles(Role.DIRECTEUR, Role.ADMIN)
-  getLogs(@Request() req: Express.Request & { user: { ecoleId: string } }, @Query('limit') limit?: string) {
-    return this.smsService.getLogs(req.user.ecoleId, limit ? parseInt(limit) : 100);
+  getLogs(
+    @Request() req: Express.Request & { user: { ecoleId: string } },
+    @Query('limit') limit?: string,
+  ) {
+    return this.smsService.getLogs(
+      req.user.ecoleId,
+      limit ? parseInt(limit) : 100,
+    );
   }
 
   @Get('settings')

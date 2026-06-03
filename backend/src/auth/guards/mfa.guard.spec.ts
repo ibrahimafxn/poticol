@@ -36,6 +36,8 @@ describe('MfaGuard', () => {
   });
 
   it('refuse ADMIN sans MFA vérifié', () => {
-    expect(() => guard.canActivate(mockContext(['ADMIN'], false))).toThrow(ForbiddenException);
+    expect(() => guard.canActivate(mockContext(['ADMIN'], false))).toThrow(
+      ForbiddenException,
+    );
   });
 });

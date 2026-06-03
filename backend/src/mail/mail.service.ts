@@ -15,8 +15,8 @@ export class MailService {
     this.appUrl = config.get<string>('APP_URL', 'http://localhost:4200');
 
     this.transporter = nodemailer.createTransport({
-      host:   config.get<string>('SMTP_HOST', 'smtp.gmail.com'),
-      port:   config.get<number>('SMTP_PORT', 587),
+      host: config.get<string>('SMTP_HOST', 'smtp.gmail.com'),
+      port: config.get<number>('SMTP_PORT', 587),
       secure: config.get<number>('SMTP_PORT', 587) === 465,
       auth: {
         user: config.get<string>('SMTP_USER', ''),
@@ -32,15 +32,18 @@ export class MailService {
     typeEtablissement: string;
   }): Promise<void> {
     const setupUrl = `${this.appUrl}/setup-compte?token=${opts.setupToken}`;
-    const typeLabel = ({
-      prescolaire: 'préscolaire',
-      maternelle:  'maternelle',
-      maternelle_primaire: 'maternelle et primaire',
-      primaire:    'primaire',
-      college:     'collège',
-      lycee:       'lycée',
-      mixte:       'établissement mixte',
-    } as Record<string, string>)[opts.typeEtablissement] ?? opts.typeEtablissement;
+    const typeLabel =
+      (
+        {
+          prescolaire: 'préscolaire',
+          maternelle: 'maternelle',
+          maternelle_primaire: 'maternelle et primaire',
+          primaire: 'primaire',
+          college: 'collège',
+          lycee: 'lycée',
+          mixte: 'établissement mixte',
+        } as Record<string, string>
+      )[opts.typeEtablissement] ?? opts.typeEtablissement;
 
     const html = `
 <!DOCTYPE html>
@@ -90,18 +93,24 @@ export class MailService {
 
     try {
       await this.transporter.sendMail({
-        from:    this.from,
-        to:      opts.to,
+        from: this.from,
+        to: opts.to,
         subject: `Activez votre compte Donisô — ${opts.nomEcole}`,
         html,
       });
     } catch (err) {
-      this.logger.error(`Échec envoi email à ${opts.to}: ${(err as Error).message}`);
+      this.logger.error(
+        `Échec envoi email à ${opts.to}: ${(err as Error).message}`,
+      );
       // Ne pas bloquer l'inscription si l'email échoue — on log et on continue
     }
   }
 
-  async sendWelcome(opts: { to: string; prenom: string; nomEcole: string }): Promise<void> {
+  async sendWelcome(opts: {
+    to: string;
+    prenom: string;
+    nomEcole: string;
+  }): Promise<void> {
     const html = `
 <!DOCTYPE html>
 <html lang="fr">
@@ -128,22 +137,24 @@ export class MailService {
 
     try {
       await this.transporter.sendMail({
-        from:    this.from,
-        to:      opts.to,
+        from: this.from,
+        to: opts.to,
         subject: `Votre espace Donisô est prêt — ${opts.nomEcole}`,
         html,
       });
     } catch (err) {
-      this.logger.error(`Échec email bienvenue à ${opts.to}: ${(err as Error).message}`);
+      this.logger.error(
+        `Échec email bienvenue à ${opts.to}: ${(err as Error).message}`,
+      );
     }
   }
 
   async sendPaiementConfirme(opts: {
-    to:            string;
-    nomEcole:      string;
-    plan:          string;
-    montant:       number;
-    dateFin:       Date;
+    to: string;
+    nomEcole: string;
+    plan: string;
+    montant: number;
+    dateFin: Date;
     numeroFacture: string;
   }): Promise<void> {
     const dateFinStr = opts.dateFin.toLocaleDateString('fr-CI');
@@ -187,17 +198,23 @@ export class MailService {
 
     try {
       await this.transporter.sendMail({
-        from:    this.from,
-        to:      opts.to,
+        from: this.from,
+        to: opts.to,
         subject: `Paiement confirmé — Donisô ${opts.plan}`,
         html,
       });
     } catch (err) {
-      this.logger.error(`Échec email paiement confirmé à ${opts.to}: ${(err as Error).message}`);
+      this.logger.error(
+        `Échec email paiement confirmé à ${opts.to}: ${(err as Error).message}`,
+      );
     }
   }
 
-  async sendAbonnementSuspendu(opts: { to: string; nomEcole: string; plan: string }): Promise<void> {
+  async sendAbonnementSuspendu(opts: {
+    to: string;
+    nomEcole: string;
+    plan: string;
+  }): Promise<void> {
     const html = `
 <!DOCTYPE html>
 <html lang="fr">
@@ -228,22 +245,24 @@ export class MailService {
 
     try {
       await this.transporter.sendMail({
-        from:    this.from,
-        to:      opts.to,
+        from: this.from,
+        to: opts.to,
         subject: `Accès Donisô suspendu — ${opts.nomEcole}`,
         html,
       });
     } catch (err) {
-      this.logger.error(`Échec email suspension à ${opts.to}: ${(err as Error).message}`);
+      this.logger.error(
+        `Échec email suspension à ${opts.to}: ${(err as Error).message}`,
+      );
     }
   }
 
   async sendExpirationAbonnement(opts: {
-    to:           string;
-    nomEcole:     string;
+    to: string;
+    nomEcole: string;
     joursRestants: number;
-    plan:         string;
-    dateFin:      Date;
+    plan: string;
+    dateFin: Date;
   }): Promise<void> {
     const dateFinStr = opts.dateFin.toLocaleDateString('fr-CI');
     const html = `
@@ -272,17 +291,23 @@ export class MailService {
 
     try {
       await this.transporter.sendMail({
-        from:    this.from,
-        to:      opts.to,
+        from: this.from,
+        to: opts.to,
         subject: `Abonnement Donisô expire dans ${opts.joursRestants} jour${opts.joursRestants > 1 ? 's' : ''}`,
         html,
       });
     } catch (err) {
-      this.logger.error(`Échec email expiration abonnement à ${opts.to}: ${(err as Error).message}`);
+      this.logger.error(
+        `Échec email expiration abonnement à ${opts.to}: ${(err as Error).message}`,
+      );
     }
   }
 
-  async sendExpirationWarning(opts: { to: string; nomEcole: string; joursRestants: number }): Promise<void> {
+  async sendExpirationWarning(opts: {
+    to: string;
+    nomEcole: string;
+    joursRestants: number;
+  }): Promise<void> {
     const html = `
 <!DOCTYPE html>
 <html lang="fr">
@@ -309,13 +334,15 @@ export class MailService {
 
     try {
       await this.transporter.sendMail({
-        from:    this.from,
-        to:      opts.to,
+        from: this.from,
+        to: opts.to,
         subject: `⚠️ Votre essai Donisô expire dans ${opts.joursRestants} jour${opts.joursRestants > 1 ? 's' : ''}`,
         html,
       });
     } catch (err) {
-      this.logger.error(`Échec email expiration à ${opts.to}: ${(err as Error).message}`);
+      this.logger.error(
+        `Échec email expiration à ${opts.to}: ${(err as Error).message}`,
+      );
     }
   }
 }

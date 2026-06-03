@@ -1,4 +1,8 @@
-import { Injectable, NotFoundException, ForbiddenException } from '@nestjs/common';
+import {
+  Injectable,
+  NotFoundException,
+  ForbiddenException,
+} from '@nestjs/common';
 import { InjectModel } from '@nestjs/mongoose';
 import { Model } from 'mongoose';
 import { Eleve, EleveDocument } from '../eleves/eleve.schema';
@@ -28,23 +32,27 @@ export class SanteService {
     // ENSEIGNANT/ATSEM : la fiche santé n'est lisible que pour les élèves
     // de leurs propres sections.
     const sectionIds = await this.sectionAccess.getSectionIdsForUser(
-      user.userId, user.roles, ecoleId,
+      user.userId,
+      user.roles,
+      ecoleId,
     );
     if (sectionIds !== null) {
       const sid = eleve.sectionId?.toString();
       if (!sid || !sectionIds.includes(sid)) {
-        throw new ForbiddenException('Accès refusé : élève hors de votre périmètre de section');
+        throw new ForbiddenException(
+          'Accès refusé : élève hors de votre périmètre de section',
+        );
       }
     }
 
     if (!eleve.sante) return null;
 
     return {
-      allergies:      this.crypto.decryptIfPresent(eleve.sante.allergies),
-      pathologies:    this.crypto.decryptIfPresent(eleve.sante.pathologies),
-      traitements:    this.crypto.decryptIfPresent(eleve.sante.traitements),
+      allergies: this.crypto.decryptIfPresent(eleve.sante.allergies),
+      pathologies: this.crypto.decryptIfPresent(eleve.sante.pathologies),
+      traitements: this.crypto.decryptIfPresent(eleve.sante.traitements),
       medecinContact: this.crypto.decryptIfPresent(eleve.sante.medecinContact),
-      updatedAt:      eleve.sante.updatedAt,
+      updatedAt: eleve.sante.updatedAt,
     };
   }
 
@@ -56,21 +64,21 @@ export class SanteService {
     }
 
     eleve.sante = {
-      allergies:      this.crypto.encryptIfPresent(dto.allergies ?? null),
-      pathologies:    this.crypto.encryptIfPresent(dto.pathologies ?? null),
-      traitements:    this.crypto.encryptIfPresent(dto.traitements ?? null),
+      allergies: this.crypto.encryptIfPresent(dto.allergies ?? null),
+      pathologies: this.crypto.encryptIfPresent(dto.pathologies ?? null),
+      traitements: this.crypto.encryptIfPresent(dto.traitements ?? null),
       medecinContact: this.crypto.encryptIfPresent(dto.medecinContact ?? null),
-      updatedAt:      new Date(),
+      updatedAt: new Date(),
     };
 
     await eleve.save();
 
     return {
-      allergies:      dto.allergies ?? null,
-      pathologies:    dto.pathologies ?? null,
-      traitements:    dto.traitements ?? null,
+      allergies: dto.allergies ?? null,
+      pathologies: dto.pathologies ?? null,
+      traitements: dto.traitements ?? null,
       medecinContact: dto.medecinContact ?? null,
-      updatedAt:      eleve.sante.updatedAt,
+      updatedAt: eleve.sante.updatedAt,
     };
   }
 }

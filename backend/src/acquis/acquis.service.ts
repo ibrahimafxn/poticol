@@ -1,4 +1,8 @@
-import { Injectable, ForbiddenException, NotFoundException } from '@nestjs/common';
+import {
+  Injectable,
+  ForbiddenException,
+  NotFoundException,
+} from '@nestjs/common';
 import { InjectModel } from '@nestjs/mongoose';
 import { Model, Types } from 'mongoose';
 import { Acquis, AcquisDocument, NiveauMaitrise } from './acquis.schema';
@@ -18,7 +22,7 @@ interface RequestUser {
 export class AcquisService {
   constructor(
     @InjectModel(Acquis.name) private acquisModel: Model<AcquisDocument>,
-    @InjectModel(Eleve.name)  private eleveModel:  Model<EleveDocument>,
+    @InjectModel(Eleve.name) private eleveModel: Model<EleveDocument>,
     private notifService: NotificationsService,
     private sectionAccess: SectionAccessService,
   ) {}
@@ -42,22 +46,35 @@ export class AcquisService {
       throw new ForbiddenException('Accès refusé : école non autorisée');
     }
     if (user.roles.includes(Role.PARENT)) {
-      const owned = (eleve.parentIds ?? []).some((p) => p.toString() === user.userId);
-      if (!owned) throw new ForbiddenException('Accès refusé : élève hors périmètre parent');
+      const owned = (eleve.parentIds ?? []).some(
+        (p) => p.toString() === user.userId,
+      );
+      if (!owned)
+        throw new ForbiddenException(
+          'Accès refusé : élève hors périmètre parent',
+        );
     }
     const sectionIds = await this.sectionAccess.getSectionIdsForUser(
-      user.userId, user.roles, ecoleId,
+      user.userId,
+      user.roles,
+      ecoleId,
     );
     if (sectionIds !== null) {
       const sid = eleve.sectionId?.toString();
       if (!sid || !sectionIds.includes(sid)) {
-        throw new ForbiddenException('Accès refusé : élève hors de votre périmètre de section');
+        throw new ForbiddenException(
+          'Accès refusé : élève hors de votre périmètre de section',
+        );
       }
     }
   }
 
   async remove(id: string, ecoleId: string, user: RequestUser) {
-    const acquis = await this.acquisModel.findById(id).select('ecoleId eleveId').lean().exec();
+    const acquis = await this.acquisModel
+      .findById(id)
+      .select('ecoleId eleveId')
+      .lean()
+      .exec();
     if (!acquis) throw new NotFoundException('Acquis introuvable');
     if (acquis.ecoleId.toString() !== ecoleId) {
       throw new ForbiddenException('Accès refusé : école non autorisée');
@@ -67,14 +84,23 @@ export class AcquisService {
     return { deleted: true };
   }
 
-  async findByEleve(eleveId: string, ecoleId: string, user: RequestUser, periode?: string) {
+  async findByEleve(
+    eleveId: string,
+    ecoleId: string,
+    user: RequestUser,
+    periode?: string,
+  ) {
     await this.assertAccesEleve(eleveId, ecoleId, user);
     const filter: Record<string, unknown> = {
       ecoleId: new Types.ObjectId(ecoleId),
       eleveId: new Types.ObjectId(eleveId),
     };
     if (periode) filter.periode = periode;
-    return this.acquisModel.find(filter).sort({ domaine: 1, competence: 1 }).lean().exec();
+    return this.acquisModel
+      .find(filter)
+      .sort({ domaine: 1, competence: 1 })
+      .lean()
+      .exec();
   }
 
   async upsert(dto: UpsertAcquisDto, user: RequestUser) {
@@ -82,42 +108,51 @@ export class AcquisService {
     await this.assertAccesEleve(dto.eleveId, dto.ecoleId, user);
 
     const setFields: Record<string, unknown> = {
-      ecoleId:     new Types.ObjectId(dto.ecoleId),
-      eleveId:     new Types.ObjectId(dto.eleveId),
-      competence:  dto.competence,
-      niveau:      dto.niveau,
+      ecoleId: new Types.ObjectId(dto.ecoleId),
+      eleveId: new Types.ObjectId(dto.eleveId),
+      competence: dto.competence,
+      niveau: dto.niveau,
       commentaire: dto.commentaire ?? null,
-      saisiPar:    user.userId,
-      periode:     dto.periode,
+      saisiPar: user.userId,
+      periode: dto.periode,
     };
     // Ne mettre à jour le domaine que s'il est explicitement fourni,
     // pour ne pas écraser un domaine existant lors d'un simple changement de niveau
     if (dto.domaine !== undefined) setFields['domaine'] = dto.domaine;
 
-    const result = await this.acquisModel.findOneAndUpdate(
-      {
-        ecoleId:     new Types.ObjectId(dto.ecoleId),
-        eleveId:    new Types.ObjectId(dto.eleveId),
-        competence: dto.competence,
-        periode:    dto.periode,
-      },
-      { $set: setFields },
-      { upsert: true, returnDocument: 'after' },
-    ).lean().exec();
+    const result = await this.acquisModel
+      .findOneAndUpdate(
+        {
+          ecoleId: new Types.ObjectId(dto.ecoleId),
+          eleveId: new Types.ObjectId(dto.eleveId),
+          competence: dto.competence,
+          periode: dto.periode,
+        },
+        { $set: setFields },
+        { upsert: true, returnDocument: 'after' },
+      )
+      .lean()
+      .exec();
 
     // Notifier les parents si la compétence est nouvellement acquise
     if (dto.niveau === NiveauMaitrise.ACQUIS) {
-      const eleve = await this.eleveModel.findById(dto.eleveId).select('prenom nom parentIds').lean().exec();
+      const eleve = await this.eleveModel
+        .findById(dto.eleveId)
+        .select('prenom nom parentIds')
+        .lean()
+        .exec();
       if (eleve?.parentIds?.length) {
         for (const parentId of eleve.parentIds) {
-          this.notifService.create({
-            ecoleId:        dto.ecoleId,
-            destinataireId: parentId.toString(),
-            type:           TypeNotification.NOUVEAU_ACQUIS,
-            titre:          `Nouvelle compétence acquise — ${eleve.prenom}`,
-            corps:          `${eleve.prenom} a acquis : « ${dto.competence} ».`,
-            ressourceId:    dto.eleveId,
-          }).catch(() => {});
+          this.notifService
+            .create({
+              ecoleId: dto.ecoleId,
+              destinataireId: parentId.toString(),
+              type: TypeNotification.NOUVEAU_ACQUIS,
+              titre: `Nouvelle compétence acquise — ${eleve.prenom}`,
+              corps: `${eleve.prenom} a acquis : « ${dto.competence} ».`,
+              ressourceId: dto.eleveId,
+            })
+            .catch(() => {});
         }
       }
     }
@@ -159,7 +194,10 @@ export class AcquisService {
   }
 
   /** Répare les acquis qui ont domaine: null en les reliant aux domaines du référentiel */
-  async repairDomaines(ecoleId: string, entries: Array<{ libelle: string; domaine: string }>) {
+  async repairDomaines(
+    ecoleId: string,
+    entries: Array<{ libelle: string; domaine: string }>,
+  ) {
     if (entries.length === 0) return { fixed: 0 };
     const libelleMap = new Map(entries.map((e) => [e.libelle, e.domaine]));
     const acquis = await this.acquisModel
@@ -186,21 +224,36 @@ export class AcquisService {
     sectionId?: string,
   ) {
     const ecoleObjId = new Types.ObjectId(ecoleId);
-    const emptyResult = { eleves: [], totaux: { acquis: 0, enCours: 0, nonEvalue: 0, total: 0 } };
+    const emptyResult = {
+      eleves: [],
+      totaux: { acquis: 0, enCours: 0, nonEvalue: 0, total: 0 },
+    };
 
     // ENSEIGNANT/ATSEM : restreint à leurs sections ; une section demandée
     // doit leur appartenir (sinon ForbiddenException).
     const allowedSectionIds = await this.sectionAccess.resolveAllowedSections(
-      user.userId, user.roles, ecoleId, sectionId,
+      user.userId,
+      user.roles,
+      ecoleId,
+      sectionId,
     );
 
     // 1. Elèves actifs (filtrés par section selon le périmètre)
-    const eleveFilter: Record<string, unknown> = { ecoleId: ecoleObjId, actif: true };
+    const eleveFilter: Record<string, unknown> = {
+      ecoleId: ecoleObjId,
+      actif: true,
+    };
     if (allowedSectionIds !== null) {
       if (allowedSectionIds.length === 0) return emptyResult;
-      eleveFilter.sectionId = { $in: allowedSectionIds.map((id) => new Types.ObjectId(id)) };
+      eleveFilter.sectionId = {
+        $in: allowedSectionIds.map((id) => new Types.ObjectId(id)),
+      };
     }
-    const eleves = await this.eleveModel.find(eleveFilter).select('_id prenom nom sectionId').lean().exec();
+    const eleves = await this.eleveModel
+      .find(eleveFilter)
+      .select('_id prenom nom sectionId')
+      .lean()
+      .exec();
     if (eleves.length === 0) return emptyResult;
 
     const eleveIds = eleves.map((e) => e._id);
@@ -221,26 +274,36 @@ export class AcquisService {
 
     const rows = eleves.map((eleve) => {
       const list = acquisParEleve.get(eleve._id.toString()) ?? [];
-      const acquis    = list.filter((a) => a.niveau === NiveauMaitrise.ACQUIS).length;
-      const enCours   = list.filter((a) => a.niveau === NiveauMaitrise.EN_COURS).length;
-      const nonEvalue = list.filter((a) => a.niveau === NiveauMaitrise.NON_EVALUE).length;
-      const total     = list.length;
-      const pct       = total > 0 ? Math.round((acquis / total) * 100) : 0;
+      const acquis = list.filter(
+        (a) => a.niveau === NiveauMaitrise.ACQUIS,
+      ).length;
+      const enCours = list.filter(
+        (a) => a.niveau === NiveauMaitrise.EN_COURS,
+      ).length;
+      const nonEvalue = list.filter(
+        (a) => a.niveau === NiveauMaitrise.NON_EVALUE,
+      ).length;
+      const total = list.length;
+      const pct = total > 0 ? Math.round((acquis / total) * 100) : 0;
       return {
-        eleveId:    eleve._id.toString(),
-        prenom:     eleve.prenom,
-        nom:        eleve.nom,
-        sectionId:  eleve.sectionId?.toString() ?? null,
-        acquis, enCours, nonEvalue, total, pct,
+        eleveId: eleve._id.toString(),
+        prenom: eleve.prenom,
+        nom: eleve.nom,
+        sectionId: eleve.sectionId?.toString() ?? null,
+        acquis,
+        enCours,
+        nonEvalue,
+        total,
+        pct,
       };
     });
 
     const totaux = rows.reduce(
       (acc, r) => ({
-        acquis:    acc.acquis    + r.acquis,
-        enCours:   acc.enCours   + r.enCours,
+        acquis: acc.acquis + r.acquis,
+        enCours: acc.enCours + r.enCours,
         nonEvalue: acc.nonEvalue + r.nonEvalue,
-        total:     acc.total     + r.total,
+        total: acc.total + r.total,
       }),
       { acquis: 0, enCours: 0, nonEvalue: 0, total: 0 },
     );
@@ -248,14 +311,24 @@ export class AcquisService {
     return { eleves: rows, totaux };
   }
 
-  async countByCompetenceLibelle(ecoleId: string, libelle: string): Promise<number> {
-    return this.acquisModel.countDocuments({
-      ecoleId:    new Types.ObjectId(ecoleId),
-      competence: libelle,
-    }).exec();
+  async countByCompetenceLibelle(
+    ecoleId: string,
+    libelle: string,
+  ): Promise<number> {
+    return this.acquisModel
+      .countDocuments({
+        ecoleId: new Types.ObjectId(ecoleId),
+        competence: libelle,
+      })
+      .exec();
   }
 
-  async getSynthese(eleveId: string, periode: string, ecoleId: string, user: RequestUser) {
+  async getSynthese(
+    eleveId: string,
+    periode: string,
+    ecoleId: string,
+    user: RequestUser,
+  ) {
     await this.assertAccesEleve(eleveId, ecoleId, user);
     const items = await this.acquisModel
       .find({ eleveId: new Types.ObjectId(eleveId), periode })
@@ -274,7 +347,12 @@ export class AcquisService {
     return { eleveId, periode, total: items.length, parDomaine };
   }
 
-  async getAssistantPedagogique(eleveId: string, periode: string, ecoleId: string, user: RequestUser) {
+  async getAssistantPedagogique(
+    eleveId: string,
+    periode: string,
+    ecoleId: string,
+    user: RequestUser,
+  ) {
     await this.assertAccesEleve(eleveId, ecoleId, user);
     const [eleve, items] = await Promise.all([
       this.eleveModel.findById(eleveId).select('prenom nom').lean().exec(),
@@ -287,16 +365,38 @@ export class AcquisService {
     if (!eleve) throw new NotFoundException('Élève introuvable');
 
     const total = items.length;
-    const acquis = items.filter((item) => item.niveau === NiveauMaitrise.ACQUIS);
-    const enCours = items.filter((item) => item.niveau === NiveauMaitrise.EN_COURS);
-    const nonEvalue = items.filter((item) => item.niveau === NiveauMaitrise.NON_EVALUE);
+    const acquis = items.filter(
+      (item) => item.niveau === NiveauMaitrise.ACQUIS,
+    );
+    const enCours = items.filter(
+      (item) => item.niveau === NiveauMaitrise.EN_COURS,
+    );
+    const nonEvalue = items.filter(
+      (item) => item.niveau === NiveauMaitrise.NON_EVALUE,
+    );
     const priorites = [...enCours, ...nonEvalue].slice(0, 5);
     const pct = total > 0 ? Math.round((acquis.length / total) * 100) : 0;
 
-    const parDomaine = new Map<string, { domaine: string; acquis: number; enCours: number; nonEvalue: number; total: number }>();
+    const parDomaine = new Map<
+      string,
+      {
+        domaine: string;
+        acquis: number;
+        enCours: number;
+        nonEvalue: number;
+        total: number;
+      }
+    >();
     for (const item of items) {
       const domaine = item.domaine ?? 'Général';
-      if (!parDomaine.has(domaine)) parDomaine.set(domaine, { domaine, acquis: 0, enCours: 0, nonEvalue: 0, total: 0 });
+      if (!parDomaine.has(domaine))
+        parDomaine.set(domaine, {
+          domaine,
+          acquis: 0,
+          enCours: 0,
+          nonEvalue: 0,
+          total: 0,
+        });
       const row = parDomaine.get(domaine)!;
       row.total += 1;
       if (item.niveau === NiveauMaitrise.ACQUIS) row.acquis += 1;
@@ -320,9 +420,10 @@ export class AcquisService {
       ],
     }));
 
-    const resume = total === 0
-      ? `${eleve.prenom} ${eleve.nom} n'a pas encore d'évaluation enregistrée pour ${periode}.`
-      : `${eleve.prenom} ${eleve.nom} maîtrise ${acquis.length} compétence(s) sur ${total} (${pct} %). ${enCours.length} compétence(s) sont en consolidation et ${nonEvalue.length} restent à évaluer.`;
+    const resume =
+      total === 0
+        ? `${eleve.prenom} ${eleve.nom} n'a pas encore d'évaluation enregistrée pour ${periode}.`
+        : `${eleve.prenom} ${eleve.nom} maîtrise ${acquis.length} compétence(s) sur ${total} (${pct} %). ${enCours.length} compétence(s) sont en consolidation et ${nonEvalue.length} restent à évaluer.`;
 
     return {
       eleveId,

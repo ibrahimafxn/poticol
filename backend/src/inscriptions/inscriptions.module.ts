@@ -8,7 +8,7 @@ import { Section, SectionSchema } from '../sections/section.schema';
 @Module({
   imports: [
     MongooseModule.forFeature([
-      { name: Eleve.name,   schema: EleveSchema },
+      { name: Eleve.name, schema: EleveSchema },
       { name: Section.name, schema: SectionSchema },
     ]),
   ],

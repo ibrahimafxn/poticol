@@ -60,7 +60,11 @@ export class ReferentielCiController {
     @Query('niveau') niveau: NiveauSection,
     @Query('serie') serie?: SerieLycee,
   ) {
-    return this.service.resolveMatieresForSection(ecoleId, niveau, serie ?? null);
+    return this.service.resolveMatieresForSection(
+      ecoleId,
+      niveau,
+      serie ?? null,
+    );
   }
 
   /** Crée ou met à jour le programme d'une école pour un (niveau, série?). */

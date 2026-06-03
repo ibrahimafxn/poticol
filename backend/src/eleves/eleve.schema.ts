@@ -6,16 +6,16 @@ export type EleveDocument = Eleve & Document;
 @Schema({ _id: false })
 export class SanteSubdoc {
   @Prop({ type: String, default: null })
-  allergies: string | null;       // chiffré AES-256
+  allergies: string | null; // chiffré AES-256
 
   @Prop({ type: String, default: null })
-  pathologies: string | null;     // chiffré AES-256
+  pathologies: string | null; // chiffré AES-256
 
   @Prop({ type: String, default: null })
-  traitements: string | null;     // chiffré AES-256
+  traitements: string | null; // chiffré AES-256
 
   @Prop({ type: String, default: null })
-  medecinContact: string | null;  // chiffré AES-256
+  medecinContact: string | null; // chiffré AES-256
 
   @Prop({ type: Date, default: null })
   updatedAt: Date | null;
@@ -66,7 +66,7 @@ export class ResponsableLegalSubdoc {
   adresse: string | null;
 
   @Prop({ type: String, default: null })
-  situationFamiliale: string | null;  // chiffré AES-256
+  situationFamiliale: string | null; // chiffré AES-256
 
   @Prop({ default: false })
   autoriteParentale: boolean;
@@ -86,7 +86,15 @@ export class VulnerabiliteSubdoc {
 
   @Prop({
     type: String,
-    enum: ['moteur', 'visuel', 'auditif', 'intellectuel', 'langage', 'multiple', 'autre'],
+    enum: [
+      'moteur',
+      'visuel',
+      'auditif',
+      'intellectuel',
+      'langage',
+      'multiple',
+      'autre',
+    ],
     default: null,
   })
   typeHandicap: string | null;
@@ -108,7 +116,11 @@ export class VulnerabiliteSubdoc {
   enfantRefugie: boolean;
 
   /** Niveau de risque de décrochage scolaire. */
-  @Prop({ type: String, enum: ['aucun', 'surveille', 'eleve'], default: 'aucun' })
+  @Prop({
+    type: String,
+    enum: ['aucun', 'surveille', 'eleve'],
+    default: 'aucun',
+  })
   risqueDecrochage: string;
 
   /** Bénéficie d'une prise en charge sociale (bourse, cantine gratuite, kit). */

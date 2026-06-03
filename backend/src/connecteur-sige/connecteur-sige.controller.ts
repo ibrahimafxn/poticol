@@ -16,7 +16,14 @@ import { auditContext } from '../admin/audit-context';
  */
 @Controller(['api/v1/connecteur-sige', 'api/v2/connecteur-sige'])
 @UseGuards(JwtAuthGuard, RolesGuard)
-@Roles(Role.SUPER_ADMIN, Role.SUPERVISEUR_MENA, Role.MINISTRE, Role.DGPE, Role.DPS, Role.DISI)
+@Roles(
+  Role.SUPER_ADMIN,
+  Role.SUPERVISEUR_MENA,
+  Role.MINISTRE,
+  Role.DGPE,
+  Role.DPS,
+  Role.DISI,
+)
 export class ConnecteurSigeController {
   constructor(
     private readonly service: ConnecteurSigeService,
@@ -55,13 +62,13 @@ export class ConnecteurSigeController {
   @Get('export')
   async export(
     @Query('anneeScol') anneeScol: string,
-    @Query('format')    format: 'csv' | 'xml' | 'json' = 'csv',
-    @Req()              req: Request,
-    @Res()              res: Response,
+    @Query('format') format: 'csv' | 'xml' | 'json' = 'csv',
+    @Req() req: Request,
+    @Res() res: Response,
   ): Promise<void> {
     await this.audit.log({
       ...auditContext(req),
-      action:   'SIGE.EXPORT',
+      action: 'SIGE.EXPORT',
       metadata: { anneeScol, format },
     });
 
@@ -70,20 +77,29 @@ export class ConnecteurSigeController {
     if (format === 'csv') {
       const csv = await this.service.toCsv(anneeScol);
       res.setHeader('Content-Type', 'text/csv; charset=utf-8');
-      res.setHeader('Content-Disposition', `attachment; filename="${filenameBase}.csv"`);
+      res.setHeader(
+        'Content-Disposition',
+        `attachment; filename="${filenameBase}.csv"`,
+      );
       res.send(csv);
       return;
     }
     if (format === 'xml') {
       const xml = await this.service.toXml(anneeScol);
       res.setHeader('Content-Type', 'application/xml; charset=utf-8');
-      res.setHeader('Content-Disposition', `attachment; filename="${filenameBase}.xml"`);
+      res.setHeader(
+        'Content-Disposition',
+        `attachment; filename="${filenameBase}.xml"`,
+      );
       res.send(xml);
       return;
     }
     const json = await this.service.getApercu(anneeScol);
     res.setHeader('Content-Type', 'application/json; charset=utf-8');
-    res.setHeader('Content-Disposition', `attachment; filename="${filenameBase}.json"`);
+    res.setHeader(
+      'Content-Disposition',
+      `attachment; filename="${filenameBase}.json"`,
+    );
     res.send(JSON.stringify(json, null, 2));
   }
 }

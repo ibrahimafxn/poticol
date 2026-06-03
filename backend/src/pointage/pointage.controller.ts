@@ -34,14 +34,22 @@ export class PointageController {
   async getHistorique(
     @CurrentEcole() ecoleId: string,
     @Query('dateDebut') dateDebut: string,
-    @Query('dateFin')   dateFin: string,
+    @Query('dateFin') dateFin: string,
     @Query('sectionId') sectionId: string | undefined,
     @Request() req: AuthRequest,
   ) {
     const allowedSectionIds = await this.sectionAccess.resolveAllowedSections(
-      req.user.userId, req.user.roles, ecoleId, sectionId,
+      req.user.userId,
+      req.user.roles,
+      ecoleId,
+      sectionId,
     );
-    return this.pointageService.getHistorique(ecoleId, dateDebut, dateFin, allowedSectionIds);
+    return this.pointageService.getHistorique(
+      ecoleId,
+      dateDebut,
+      dateFin,
+      allowedSectionIds,
+    );
   }
 
   @Get()
@@ -53,7 +61,10 @@ export class PointageController {
     @Request() req: AuthRequest,
   ) {
     await this.sectionAccess.assertSectionAllowed(
-      req.user.userId, req.user.roles, ecoleId, sectionId,
+      req.user.userId,
+      req.user.roles,
+      ecoleId,
+      sectionId,
     );
     return this.pointageService.getBySection(ecoleId, sectionId, date);
   }

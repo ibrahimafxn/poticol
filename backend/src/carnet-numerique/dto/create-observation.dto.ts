@@ -1,4 +1,11 @@
-import { IsEnum, IsMongoId, IsOptional, IsString, MaxLength, MinLength } from 'class-validator';
+import {
+  IsEnum,
+  IsMongoId,
+  IsOptional,
+  IsString,
+  MaxLength,
+  MinLength,
+} from 'class-validator';
 import { CycleScolaire } from '../../sections/section.schema';
 
 export class CreateObservationDto {

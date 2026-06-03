@@ -4,24 +4,24 @@ import { HydratedDocument, Types } from 'mongoose';
 export type TeacherProfileDocument = HydratedDocument<TeacherProfile>;
 
 export enum StatutEmploi {
-  CDI         = 'CDI',
-  CDD         = 'CDD',
-  VACATAIRE   = 'vacataire',
+  CDI = 'CDI',
+  CDD = 'CDD',
+  VACATAIRE = 'vacataire',
   CONTRACTUEL = 'contractuel',
-  BENEVOLE    = 'benevole',
+  BENEVOLE = 'benevole',
 }
 
 export enum NiveauDiplome {
   SANS_DIPLOME = 'sans_diplome',
-  BEPC         = 'BEPC',
-  BAC          = 'BAC',
-  BTS          = 'BTS',
-  LICENCE      = 'licence',
-  MASTER       = 'master',
-  DOCTORAT     = 'doctorat',
-  CAFPE        = 'CAFPE',  // Certificat d'Aptitude aux Fonctions de Professeur des Écoles
-  CEAP         = 'CEAP',   // Certificat Élémentaire d'Aptitude Pédagogique (CI)
-  CAP          = 'CAP',
+  BEPC = 'BEPC',
+  BAC = 'BAC',
+  BTS = 'BTS',
+  LICENCE = 'licence',
+  MASTER = 'master',
+  DOCTORAT = 'doctorat',
+  CAFPE = 'CAFPE', // Certificat d'Aptitude aux Fonctions de Professeur des Écoles
+  CEAP = 'CEAP', // Certificat Élémentaire d'Aptitude Pédagogique (CI)
+  CAP = 'CAP',
 }
 
 /**
@@ -31,15 +31,15 @@ export enum NiveauDiplome {
  */
 export const DIPLOME_RANG: Record<NiveauDiplome, number> = {
   [NiveauDiplome.SANS_DIPLOME]: 0,
-  [NiveauDiplome.BEPC]:         1,
-  [NiveauDiplome.CAP]:          1,
-  [NiveauDiplome.CEAP]:         2,
-  [NiveauDiplome.BAC]:          3,
-  [NiveauDiplome.BTS]:          4,
-  [NiveauDiplome.CAFPE]:        4,
-  [NiveauDiplome.LICENCE]:      5,
-  [NiveauDiplome.MASTER]:       6,
-  [NiveauDiplome.DOCTORAT]:     7,
+  [NiveauDiplome.BEPC]: 1,
+  [NiveauDiplome.CAP]: 1,
+  [NiveauDiplome.CEAP]: 2,
+  [NiveauDiplome.BAC]: 3,
+  [NiveauDiplome.BTS]: 4,
+  [NiveauDiplome.CAFPE]: 4,
+  [NiveauDiplome.LICENCE]: 5,
+  [NiveauDiplome.MASTER]: 6,
+  [NiveauDiplome.DOCTORAT]: 7,
 };
 
 @Schema({ _id: false })
@@ -87,7 +87,8 @@ export class TeacherProfile {
   diplomePrincipal: NiveauDiplome | null;
 }
 
-export const TeacherProfileSchema = SchemaFactory.createForClass(TeacherProfile);
+export const TeacherProfileSchema =
+  SchemaFactory.createForClass(TeacherProfile);
 TeacherProfileSchema.index({ ecoleId: 1 });
 // Un seul profil par enseignant et par école — cohérent avec le filtre d'upsert.
 TeacherProfileSchema.index({ ecoleId: 1, enseignantId: 1 }, { unique: true });

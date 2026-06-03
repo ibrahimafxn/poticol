@@ -9,11 +9,11 @@ export class SmsSettings {
   ecoleId: Types.ObjectId;
 
   /** Activer/désactiver chaque type d'envoi */
-  @Prop({ default: true })  absenceEnabled: boolean;
-  @Prop({ default: true })  messageEnabled: boolean;
-  @Prop({ default: true })  bulletinEnabled: boolean;
-  @Prop({ default: true })  paiementRetardEnabled: boolean;
-  @Prop({ default: true })  compteCreéEnabled: boolean;
+  @Prop({ default: true }) absenceEnabled: boolean;
+  @Prop({ default: true }) messageEnabled: boolean;
+  @Prop({ default: true }) bulletinEnabled: boolean;
+  @Prop({ default: true }) paiementRetardEnabled: boolean;
+  @Prop({ default: true }) compteCreéEnabled: boolean;
   @Prop({ default: false }) agendaJ1Enabled: boolean;
 
   /** Expéditeur affiché (11 car max pour Africa's Talking) */

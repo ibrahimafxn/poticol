@@ -20,7 +20,8 @@ export interface AuditEntryInput {
 @Injectable()
 export class AdminAuditService {
   constructor(
-    @InjectModel(AdminAudit.name) private readonly model: Model<AdminAuditDocument>,
+    @InjectModel(AdminAudit.name)
+    private readonly model: Model<AdminAuditDocument>,
   ) {}
 
   /**
@@ -33,24 +34,24 @@ export class AdminAuditService {
       const timestamp = new Date();
       const prevHash = await this.getLastHash();
       const currentHash = AdminAuditService.computeHash(prevHash, {
-        action:      entry.action,
-        actorId:     entry.actorId,
-        actorEmail:  entry.actorEmail,
-        targetId:    entry.targetId ?? null,
+        action: entry.action,
+        actorId: entry.actorId,
+        actorEmail: entry.actorEmail,
+        targetId: entry.targetId ?? null,
         targetLabel: entry.targetLabel ?? null,
-        metadata:    entry.metadata ?? {},
+        metadata: entry.metadata ?? {},
         timestamp,
       });
       await this.model.create({
-        actorEmail:  entry.actorEmail,
-        actorId:     entry.actorId,
-        actorRoles:  entry.actorRoles ?? [],
-        action:      entry.action,
-        targetId:    entry.targetId ?? null,
+        actorEmail: entry.actorEmail,
+        actorId: entry.actorId,
+        actorRoles: entry.actorRoles ?? [],
+        action: entry.action,
+        targetId: entry.targetId ?? null,
         targetLabel: entry.targetLabel ?? null,
-        metadata:    entry.metadata ?? {},
-        ip:          entry.ip ?? null,
-        userAgent:   entry.userAgent ?? null,
+        metadata: entry.metadata ?? {},
+        ip: entry.ip ?? null,
+        userAgent: entry.userAgent ?? null,
         prevHash,
         currentHash,
       });
@@ -61,28 +62,38 @@ export class AdminAuditService {
 
   /** Chaîne globale admin_audit — pas de tenant, une seule chaîne plateforme. */
   private async getLastHash(): Promise<string> {
-    const findOne = (this.model as unknown as {
-      findOne?: (filter: unknown) => {
-        sort: (s: unknown) => { lean: () => { exec: () => Promise<{ currentHash?: string | null } | null> } };
-      };
-    }).findOne;
+    const findOne = (
+      this.model as unknown as {
+        findOne?: (filter: unknown) => {
+          sort: (s: unknown) => {
+            lean: () => {
+              exec: () => Promise<{ currentHash?: string | null } | null>;
+            };
+          };
+        };
+      }
+    ).findOne;
     if (typeof findOne !== 'function') return GENESIS_HASH;
-    const last = await findOne.call(this.model, {})
+    const last = await findOne
+      .call(this.model, {})
       .sort({ createdAt: -1 })
       .lean()
       .exec();
     return last?.currentHash ?? GENESIS_HASH;
   }
 
-  static computeHash(prevHash: string, entry: {
-    action: string;
-    actorId: string;
-    actorEmail: string;
-    targetId: string | null;
-    targetLabel: string | null;
-    metadata: Record<string, unknown>;
-    timestamp: Date;
-  }): string {
+  static computeHash(
+    prevHash: string,
+    entry: {
+      action: string;
+      actorId: string;
+      actorEmail: string;
+      targetId: string | null;
+      targetLabel: string | null;
+      metadata: Record<string, unknown>;
+      timestamp: Date;
+    },
+  ): string {
     const payload = [
       prevHash,
       entry.action,
@@ -100,22 +111,26 @@ export class AdminAuditService {
    * Lecture paginée pour la console concepteur. Filtres facultatifs :
    * action prefix (ex : "SCHOOL."), email acteur, targetId.
    */
-  async list(opts: {
-    page?: number;
-    pageSize?: number;
-    action?: string;
-    actorEmail?: string;
-    targetId?: string;
-  } = {}) {
-    const page     = Math.max(1, opts.page ?? 1);
+  async list(
+    opts: {
+      page?: number;
+      pageSize?: number;
+      action?: string;
+      actorEmail?: string;
+      targetId?: string;
+    } = {},
+  ) {
+    const page = Math.max(1, opts.page ?? 1);
     const pageSize = Math.min(200, Math.max(1, opts.pageSize ?? 50));
     const filter: Record<string, unknown> = {};
-    if (opts.action)     filter.action     = { $regex: '^' + this.escapeRegex(opts.action) };
+    if (opts.action)
+      filter.action = { $regex: '^' + this.escapeRegex(opts.action) };
     if (opts.actorEmail) filter.actorEmail = opts.actorEmail.toLowerCase();
-    if (opts.targetId)   filter.targetId   = opts.targetId;
+    if (opts.targetId) filter.targetId = opts.targetId;
 
     const [items, total] = await Promise.all([
-      this.model.find(filter)
+      this.model
+        .find(filter)
         .sort({ createdAt: -1 })
         .skip((page - 1) * pageSize)
         .limit(pageSize)

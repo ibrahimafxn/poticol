@@ -1,7 +1,17 @@
 import {
-  Controller, Get, Post, Put, Delete,
-  Body, Param, Query, UseGuards, Request, Res,
-  HttpCode, HttpStatus,
+  Controller,
+  Get,
+  Post,
+  Put,
+  Delete,
+  Body,
+  Param,
+  Query,
+  UseGuards,
+  Request,
+  Res,
+  HttpCode,
+  HttpStatus,
 } from '@nestjs/common';
 import type { Response } from 'express';
 import { EvaluationsService } from './evaluations.service';
@@ -18,7 +28,11 @@ import { Role } from '../common/enums/roles.enum';
 import { ParseObjectIdPipe } from '../common/pipes/parse-object-id.pipe';
 import type { AuthRequest } from '../auth/interfaces/auth-request.interface';
 
-@Controller(['api/v1/evaluations', 'api/v2/evaluations', 'api/v2/carnet-numerique'])
+@Controller([
+  'api/v1/evaluations',
+  'api/v2/evaluations',
+  'api/v2/carnet-numerique',
+])
 @UseGuards(JwtAuthGuard, RolesGuard, TenantGuard)
 export class EvaluationsController {
   constructor(
@@ -35,10 +49,14 @@ export class EvaluationsController {
     @CurrentEcole() ecoleId: string,
     @Request() req: AuthRequest,
   ) {
-    return this.evalService.create(ecoleId, {
-      userId: req.user.userId,
-      roles: req.user.roles,
-    }, dto);
+    return this.evalService.create(
+      ecoleId,
+      {
+        userId: req.user.userId,
+        roles: req.user.roles,
+      },
+      dto,
+    );
   }
 
   /** PUT /:id — Corriger une note (ENSEIGNANT, DIRECTEUR, ADMIN) */
@@ -51,17 +69,25 @@ export class EvaluationsController {
     @CurrentEcole() ecoleId: string,
     @Request() req: AuthRequest,
   ) {
-    return this.evalService.update(id, ecoleId, {
-      userId: req.user.userId,
-      roles: req.user.roles,
-    }, dto);
+    return this.evalService.update(
+      id,
+      ecoleId,
+      {
+        userId: req.user.userId,
+        roles: req.user.roles,
+      },
+      dto,
+    );
   }
 
   /** DELETE /:id (DIRECTEUR, ADMIN seulement — audit) */
   @Delete(':id')
   @Roles(Role.DIRECTEUR, Role.ADMIN)
   @HttpCode(HttpStatus.OK)
-  remove(@Param('id', ParseObjectIdPipe) id: string, @CurrentEcole() ecoleId: string) {
+  remove(
+    @Param('id', ParseObjectIdPipe) id: string,
+    @CurrentEcole() ecoleId: string,
+  ) {
     return this.evalService.remove(id, ecoleId);
   }
 
@@ -75,10 +101,16 @@ export class EvaluationsController {
     @Query('anneeScol') anneeScol: string,
     @Query('trimestre') trimestre?: Trimestre,
   ) {
-    return this.evalService.findByEleve(eleveId, ecoleId, anneeScol, trimestre, {
-      userId: req.user.userId,
-      roles: req.user.roles,
-    });
+    return this.evalService.findByEleve(
+      eleveId,
+      ecoleId,
+      anneeScol,
+      trimestre,
+      {
+        userId: req.user.userId,
+        roles: req.user.roles,
+      },
+    );
   }
 
   /** GET /bulletin/:eleveId — Bulletin trimestriel d'un élève */
@@ -91,10 +123,17 @@ export class EvaluationsController {
     @Query('anneeScol') anneeScol: string,
     @Query('trimestre') trimestre: Trimestre,
   ) {
-    return this.evalService.getBulletinTrimestre(eleveId, ecoleId, anneeScol, trimestre, true, {
-      userId: req.user.userId,
-      roles: req.user.roles,
-    });
+    return this.evalService.getBulletinTrimestre(
+      eleveId,
+      ecoleId,
+      anneeScol,
+      trimestre,
+      true,
+      {
+        userId: req.user.userId,
+        roles: req.user.roles,
+      },
+    );
   }
 
   /**
@@ -145,9 +184,15 @@ export class EvaluationsController {
     @Query('anneeScol') anneeScol: string,
     @Query('trimestre') trimestre: Trimestre,
   ) {
-    return this.evalService.classementSection(sectionId, ecoleId, anneeScol, trimestre, {
-      userId: req.user.userId,
-      roles: req.user.roles,
-    });
+    return this.evalService.classementSection(
+      sectionId,
+      ecoleId,
+      anneeScol,
+      trimestre,
+      {
+        userId: req.user.userId,
+        roles: req.user.roles,
+      },
+    );
   }
 }

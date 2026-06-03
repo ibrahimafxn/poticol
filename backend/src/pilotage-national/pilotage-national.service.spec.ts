@@ -4,11 +4,11 @@ import { PilotageNationalService } from './pilotage-national.service';
 function makeModel(overrides: Record<string, jest.Mock> = {}): unknown {
   return {
     countDocuments: jest.fn().mockResolvedValue(0),
-    aggregate:      jest.fn().mockResolvedValue([]),
-    find:           jest.fn().mockReturnValue({
+    aggregate: jest.fn().mockResolvedValue([]),
+    find: jest.fn().mockReturnValue({
       select: jest.fn().mockReturnThis(),
-      lean:   jest.fn().mockReturnThis(),
-      exec:   jest.fn().mockResolvedValue([]),
+      lean: jest.fn().mockReturnThis(),
+      exec: jest.fn().mockResolvedValue([]),
     }),
     ...overrides,
   };
@@ -22,22 +22,42 @@ describe('PilotageNationalService', () => {
     it('agrège total + par statut/type/région + adoption mensuelle', async () => {
       const schoolModel = makeModel({
         countDocuments: jest.fn().mockResolvedValue(42),
-        aggregate: jest.fn()
-          .mockResolvedValueOnce([{ _id: 'active', count: 30 }, { _id: 'trial', count: 12 }])
-          .mockResolvedValueOnce([{ _id: 'lycee', count: 20 }, { _id: 'primaire', count: 22 }])
-          .mockResolvedValueOnce([{ _id: 'Abidjan 1', count: 15 }, { _id: null, count: 2 }])
-          .mockResolvedValueOnce([{ _id: '2026-04', count: 3 }, { _id: '2026-05', count: 5 }]),
+        aggregate: jest
+          .fn()
+          .mockResolvedValueOnce([
+            { _id: 'active', count: 30 },
+            { _id: 'trial', count: 12 },
+          ])
+          .mockResolvedValueOnce([
+            { _id: 'lycee', count: 20 },
+            { _id: 'primaire', count: 22 },
+          ])
+          .mockResolvedValueOnce([
+            { _id: 'Abidjan 1', count: 15 },
+            { _id: null, count: 2 },
+          ])
+          .mockResolvedValueOnce([
+            { _id: '2026-04', count: 3 },
+            { _id: '2026-05', count: 5 },
+          ]),
       });
       const svc = new PilotageNationalService(
-        schoolModel as never, makeModel() as never, makeModel() as never,
-        makeModel() as never, makeModel() as never, makeModel() as never, makeModel() as never,
+        schoolModel as never,
+        makeModel() as never,
+        makeModel() as never,
+        makeModel() as never,
+        makeModel() as never,
+        makeModel() as never,
+        makeModel() as never,
         makeModel() as never,
       );
       const out = await svc.getCouverture();
       expect(out.totalEcoles).toBe(42);
       expect(out.parStatut).toEqual({ active: 30, trial: 12 });
       expect(out.parType[0].type).toBe('lycee');
-      expect(out.parRegion.find((r) => r.region === 'Non renseignée')).toBeDefined();
+      expect(
+        out.parRegion.find((r) => r.region === 'Non renseignée'),
+      ).toBeDefined();
       expect(out.adoption.length).toBe(2);
     });
   });
@@ -45,20 +65,28 @@ describe('PilotageNationalService', () => {
   describe('getDemographie', () => {
     it('calcule la parité filles correctement', async () => {
       const eleveModel = makeModel({
-        aggregate: jest.fn()
+        aggregate: jest
+          .fn()
           .mockResolvedValueOnce([
             { _id: { niveau: 'CP1' }, count: 100 },
-            { _id: { niveau: '6e' },  count: 80 },
+            { _id: { niveau: '6e' }, count: 80 },
           ])
           .mockResolvedValueOnce([
-            { _id: 'Fille',  count: 90 },
+            { _id: 'Fille', count: 90 },
             { _id: 'Garçon', count: 90 },
           ]),
       });
-      const userModel = makeModel({ countDocuments: jest.fn().mockResolvedValue(12) });
+      const userModel = makeModel({
+        countDocuments: jest.fn().mockResolvedValue(12),
+      });
       const svc = new PilotageNationalService(
-        makeModel() as never, eleveModel as never, makeModel() as never,
-        userModel as never, makeModel() as never, makeModel() as never, makeModel() as never,
+        makeModel() as never,
+        eleveModel as never,
+        makeModel() as never,
+        userModel as never,
+        makeModel() as never,
+        makeModel() as never,
+        makeModel() as never,
         makeModel() as never,
       );
       const out = await svc.getDemographie();
@@ -68,20 +96,32 @@ describe('PilotageNationalService', () => {
       expect(out.tauxFilles).toBe(50);
       expect(out.totalEnseignants).toBe(12);
       expect(out.ratioGlobal).toBe(15); // 180 / 12
-      expect(out.parCycle.find((c) => c.cycle === 'primaire')?.nbEleves).toBe(100);
-      expect(out.parCycle.find((c) => c.cycle === 'college')?.nbEleves).toBe(80);
+      expect(out.parCycle.find((c) => c.cycle === 'primaire')?.nbEleves).toBe(
+        100,
+      );
+      expect(out.parCycle.find((c) => c.cycle === 'college')?.nbEleves).toBe(
+        80,
+      );
     });
 
     it('ratioGlobal vaut null si aucun enseignant', async () => {
       const eleveModel = makeModel({
-        aggregate: jest.fn()
+        aggregate: jest
+          .fn()
           .mockResolvedValueOnce([])
           .mockResolvedValueOnce([{ _id: 'Fille', count: 10 }]),
       });
-      const userModel = makeModel({ countDocuments: jest.fn().mockResolvedValue(0) });
+      const userModel = makeModel({
+        countDocuments: jest.fn().mockResolvedValue(0),
+      });
       const svc = new PilotageNationalService(
-        makeModel() as never, eleveModel as never, makeModel() as never,
-        userModel as never, makeModel() as never, makeModel() as never, makeModel() as never,
+        makeModel() as never,
+        eleveModel as never,
+        makeModel() as never,
+        userModel as never,
+        makeModel() as never,
+        makeModel() as never,
+        makeModel() as never,
         makeModel() as never,
       );
       const out = await svc.getDemographie();
@@ -92,9 +132,15 @@ describe('PilotageNationalService', () => {
   describe('getResultats', () => {
     it('normalise les moyennes sur /20 et joint les noms des top écoles', async () => {
       const evalModel = makeModel({
-        aggregate: jest.fn()
-          .mockResolvedValueOnce([{ _id: 'Mathématiques', moyenne: 13.45, nbNotes: 240 }])
-          .mockResolvedValueOnce([{ _id: 'Bien', count: 50 }, { _id: 'Passable', count: 120 }])
+        aggregate: jest
+          .fn()
+          .mockResolvedValueOnce([
+            { _id: 'Mathématiques', moyenne: 13.45, nbNotes: 240 },
+          ])
+          .mockResolvedValueOnce([
+            { _id: 'Bien', count: 50 },
+            { _id: 'Passable', count: 120 },
+          ])
           .mockResolvedValueOnce([
             { _id: ecoleId1, moyenneEcole: 16.5, nbNotes: 80 },
             { _id: ecoleId2, moyenneEcole: 15.1, nbNotes: 70 },
@@ -103,23 +149,47 @@ describe('PilotageNationalService', () => {
       const schoolModel = makeModel({
         find: jest.fn().mockReturnValue({
           select: jest.fn().mockReturnThis(),
-          lean:   jest.fn().mockReturnThis(),
-          exec:   jest.fn().mockResolvedValue([
-            { _id: ecoleId1, nom: 'Lycée Pilote', ville: 'Abidjan', regionDrena: 'Abidjan 1' },
-            { _id: ecoleId2, nom: 'École Sainte-Marie', ville: 'Bouaké', regionDrena: 'Bouaké' },
+          lean: jest.fn().mockReturnThis(),
+          exec: jest.fn().mockResolvedValue([
+            {
+              _id: ecoleId1,
+              nom: 'Lycée Pilote',
+              ville: 'Abidjan',
+              regionDrena: 'Abidjan 1',
+            },
+            {
+              _id: ecoleId2,
+              nom: 'École Sainte-Marie',
+              ville: 'Bouaké',
+              regionDrena: 'Bouaké',
+            },
           ]),
         }),
       });
       const svc = new PilotageNationalService(
-        schoolModel as never, makeModel() as never, makeModel() as never,
-        makeModel() as never, evalModel as never, makeModel() as never, makeModel() as never,
+        schoolModel as never,
+        makeModel() as never,
+        makeModel() as never,
+        makeModel() as never,
+        evalModel as never,
+        makeModel() as never,
+        makeModel() as never,
         makeModel() as never,
       );
       const out = await svc.getResultats('2025-2026');
       expect(out.anneeScol).toBe('2025-2026');
-      expect(out.parMatiere[0]).toEqual({ matiere: 'Mathématiques', moyenne: 13.45, nbNotes: 240 });
-      expect(out.distribution.find((d) => d.mention === 'Bien')?.count).toBe(50);
-      expect(out.topEcoles[0]).toMatchObject({ nom: 'Lycée Pilote', moyenne: 16.5 });
+      expect(out.parMatiere[0]).toEqual({
+        matiere: 'Mathématiques',
+        moyenne: 13.45,
+        nbNotes: 240,
+      });
+      expect(out.distribution.find((d) => d.mention === 'Bien')?.count).toBe(
+        50,
+      );
+      expect(out.topEcoles[0]).toMatchObject({
+        nom: 'Lycée Pilote',
+        moyenne: 16.5,
+      });
     });
   });
 
@@ -127,16 +197,27 @@ describe('PilotageNationalService', () => {
     it('calcule taux de recouvrement et ventile par mode', async () => {
       const fraisModel = makeModel({
         aggregate: jest.fn().mockResolvedValue([
-          { _id: 'SOLDE',   count: 100, totalDu: 5_000_000, totalPaye: 5_000_000 },
-          { _id: 'PARTIEL', count: 40,  totalDu: 2_000_000, totalPaye: 1_200_000 },
-          { _id: 'IMPAYE',  count: 60,  totalDu: 3_000_000, totalPaye: 0 },
+          {
+            _id: 'SOLDE',
+            count: 100,
+            totalDu: 5_000_000,
+            totalPaye: 5_000_000,
+          },
+          {
+            _id: 'PARTIEL',
+            count: 40,
+            totalDu: 2_000_000,
+            totalPaye: 1_200_000,
+          },
+          { _id: 'IMPAYE', count: 60, totalDu: 3_000_000, totalPaye: 0 },
         ]),
       });
       const paiementModel = makeModel({
-        aggregate: jest.fn()
+        aggregate: jest
+          .fn()
           .mockResolvedValueOnce([
-            { _id: 'ESPECES',      count: 80,  total: 3_500_000 },
-            { _id: 'MOBILE_MONEY', count: 50,  total: 2_500_000 },
+            { _id: 'ESPECES', count: 80, total: 3_500_000 },
+            { _id: 'MOBILE_MONEY', count: 50, total: 2_500_000 },
           ])
           .mockResolvedValueOnce([
             { _id: '2026-04', total: 800_000, count: 12 },
@@ -144,8 +225,13 @@ describe('PilotageNationalService', () => {
           ]),
       });
       const svc = new PilotageNationalService(
-        makeModel() as never, makeModel() as never, makeModel() as never,
-        makeModel() as never, makeModel() as never, fraisModel as never, paiementModel as never,
+        makeModel() as never,
+        makeModel() as never,
+        makeModel() as never,
+        makeModel() as never,
+        makeModel() as never,
+        fraisModel as never,
+        paiementModel as never,
         makeModel() as never,
       );
       const out = await svc.getFinancier('2025-2026');
@@ -153,28 +239,43 @@ describe('PilotageNationalService', () => {
       expect(out.totalEncaisse).toBe(6_200_000);
       expect(out.tauxRecouvrement).toBe(62);
       expect(out.parMode[0].mode).toBe('ESPECES');
-      expect(out.volumeMobileMoney[1]).toEqual({ mois: '2026-05', total: 1_200_000, nbTransactions: 18 });
-      expect(paiementModel.aggregate).toHaveBeenNthCalledWith(1, expect.arrayContaining([
-        expect.objectContaining({
-          $lookup: expect.objectContaining({
-            from: 'frais',
-            localField: 'fraisId',
-            foreignField: '_id',
+      expect(out.volumeMobileMoney[1]).toEqual({
+        mois: '2026-05',
+        total: 1_200_000,
+        nbTransactions: 18,
+      });
+      expect(paiementModel.aggregate).toHaveBeenNthCalledWith(
+        1,
+        expect.arrayContaining([
+          expect.objectContaining({
+            $lookup: expect.objectContaining({
+              from: 'frais',
+              localField: 'fraisId',
+              foreignField: '_id',
+            }),
           }),
-        }),
-        { $unwind: '$frais' },
-        { $match: { 'frais.anneeScol': '2025-2026' } },
-      ]));
-      expect(paiementModel.aggregate).toHaveBeenNthCalledWith(2, expect.arrayContaining([
-        { $match: expect.objectContaining({ modePaiement: 'MOBILE_MONEY' }) },
-        { $match: { 'frais.anneeScol': '2025-2026' } },
-      ]));
+          { $unwind: '$frais' },
+          { $match: { 'frais.anneeScol': '2025-2026' } },
+        ]),
+      );
+      expect(paiementModel.aggregate).toHaveBeenNthCalledWith(
+        2,
+        expect.arrayContaining([
+          { $match: expect.objectContaining({ modePaiement: 'MOBILE_MONEY' }) },
+          { $match: { 'frais.anneeScol': '2025-2026' } },
+        ]),
+      );
     });
 
     it('tauxRecouvrement = 0 si aucun frais', async () => {
       const svc = new PilotageNationalService(
-        makeModel() as never, makeModel() as never, makeModel() as never,
-        makeModel() as never, makeModel() as never, makeModel() as never, makeModel() as never,
+        makeModel() as never,
+        makeModel() as never,
+        makeModel() as never,
+        makeModel() as never,
+        makeModel() as never,
+        makeModel() as never,
+        makeModel() as never,
         makeModel() as never,
       );
       const out = await svc.getFinancier('2025-2026');
@@ -186,25 +287,38 @@ describe('PilotageNationalService', () => {
   describe('getCarteScolaire', () => {
     it('joint les enseignants aux écoles malgré ecoleId stocké en chaîne', async () => {
       const schoolModel = makeModel({
-        aggregate: jest.fn().mockResolvedValue([
-          { _id: 'Abidjan 1', nbEcoles: 2, types: ['primaire'] },
-        ]),
+        aggregate: jest
+          .fn()
+          .mockResolvedValue([
+            { _id: 'Abidjan 1', nbEcoles: 2, types: ['primaire'] },
+          ]),
       });
       const eleveModel = makeModel({
-        aggregate: jest.fn().mockResolvedValue([
-          { _id: 'Abidjan 1', nbEleves: 120, nbFilles: 60 },
-        ]),
+        aggregate: jest
+          .fn()
+          .mockResolvedValue([
+            { _id: 'Abidjan 1', nbEleves: 120, nbFilles: 60 },
+          ]),
       });
-      const evalModel = makeModel({ aggregate: jest.fn().mockResolvedValue([]) });
-      const fraisModel = makeModel({ aggregate: jest.fn().mockResolvedValue([]) });
+      const evalModel = makeModel({
+        aggregate: jest.fn().mockResolvedValue([]),
+      });
+      const fraisModel = makeModel({
+        aggregate: jest.fn().mockResolvedValue([]),
+      });
       const userModel = makeModel({
-        aggregate: jest.fn().mockResolvedValue([
-          { _id: 'Abidjan 1', nbEnseignants: 6 },
-        ]),
+        aggregate: jest
+          .fn()
+          .mockResolvedValue([{ _id: 'Abidjan 1', nbEnseignants: 6 }]),
       });
       const svc = new PilotageNationalService(
-        schoolModel as never, eleveModel as never, makeModel() as never,
-        userModel as never, evalModel as never, fraisModel as never, makeModel() as never,
+        schoolModel as never,
+        eleveModel as never,
+        makeModel() as never,
+        userModel as never,
+        evalModel as never,
+        fraisModel as never,
+        makeModel() as never,
         makeModel() as never,
       );
 
@@ -212,42 +326,46 @@ describe('PilotageNationalService', () => {
 
       expect(out.totaux.nbEnseignants).toBe(6);
       expect(out.regions[0].ratioElevesEnseignant).toBe(20);
-      expect(userModel.aggregate).toHaveBeenCalledWith(expect.arrayContaining([
-        expect.objectContaining({
-          $addFields: expect.objectContaining({
-            ecoleObjectId: expect.objectContaining({
-              $convert: expect.objectContaining({
-                input: '$ecoleId',
-                to: 'objectId',
+      expect(userModel.aggregate).toHaveBeenCalledWith(
+        expect.arrayContaining([
+          expect.objectContaining({
+            $addFields: expect.objectContaining({
+              ecoleObjectId: expect.objectContaining({
+                $convert: expect.objectContaining({
+                  input: '$ecoleId',
+                  to: 'objectId',
+                }),
               }),
             }),
           }),
-        }),
-        expect.objectContaining({
-          $lookup: expect.objectContaining({
-            localField: 'ecoleObjectId',
-            foreignField: '_id',
+          expect.objectContaining({
+            $lookup: expect.objectContaining({
+              localField: 'ecoleObjectId',
+              foreignField: '_id',
+            }),
           }),
-        }),
-      ]));
-      expect(eleveModel.aggregate).toHaveBeenCalledWith(expect.arrayContaining([
-        expect.objectContaining({
-          $addFields: expect.objectContaining({
-            ecoleObjectId: expect.objectContaining({
-              $convert: expect.objectContaining({
-                input: '$ecoleId',
-                to: 'objectId',
+        ]),
+      );
+      expect(eleveModel.aggregate).toHaveBeenCalledWith(
+        expect.arrayContaining([
+          expect.objectContaining({
+            $addFields: expect.objectContaining({
+              ecoleObjectId: expect.objectContaining({
+                $convert: expect.objectContaining({
+                  input: '$ecoleId',
+                  to: 'objectId',
+                }),
               }),
             }),
           }),
-        }),
-        expect.objectContaining({
-          $lookup: expect.objectContaining({
-            localField: 'ecoleObjectId',
-            foreignField: '_id',
+          expect.objectContaining({
+            $lookup: expect.objectContaining({
+              localField: 'ecoleObjectId',
+              foreignField: '_id',
+            }),
           }),
-        }),
-      ]));
+        ]),
+      );
     });
   });
 
@@ -256,40 +374,53 @@ describe('PilotageNationalService', () => {
       const schoolModel = makeModel({
         find: jest.fn().mockReturnValue({
           select: jest.fn().mockReturnThis(),
-          lean:   jest.fn().mockReturnThis(),
-          exec:   jest.fn().mockResolvedValue([{
-            _id: ecoleId1,
-            nom: 'La Coccinelle Montessori',
-            ville: 'Abidjan',
-            regionDrena: 'Abidjan 1',
-            codeIepp: 'IEPP-ABJ-01',
-            typeEtablissement: 'maternelle_primaire',
-            statut: 'active',
-            latitude: 5.341125,
-            longitude: -4.022008,
-            statutGeolocalisation: 'a_verifier',
-            sourceGeolocalisation: 'demo_estimee_ville',
-          }]),
+          lean: jest.fn().mockReturnThis(),
+          exec: jest.fn().mockResolvedValue([
+            {
+              _id: ecoleId1,
+              nom: 'La Coccinelle Montessori',
+              ville: 'Abidjan',
+              regionDrena: 'Abidjan 1',
+              codeIepp: 'IEPP-ABJ-01',
+              typeEtablissement: 'maternelle_primaire',
+              statut: 'active',
+              latitude: 5.341125,
+              longitude: -4.022008,
+              statutGeolocalisation: 'a_verifier',
+              sourceGeolocalisation: 'demo_estimee_ville',
+            },
+          ]),
         }),
       });
       const eleveModel = makeModel({
-        aggregate: jest.fn().mockResolvedValue([{ _id: ecoleId1.toString(), count: 183 }]),
+        aggregate: jest
+          .fn()
+          .mockResolvedValue([{ _id: ecoleId1.toString(), count: 183 }]),
       });
       const userModel = makeModel({
-        aggregate: jest.fn().mockResolvedValue([{ _id: ecoleId1.toString(), count: 12 }]),
+        aggregate: jest
+          .fn()
+          .mockResolvedValue([{ _id: ecoleId1.toString(), count: 12 }]),
       });
       const facilityModel = makeModel({
-        aggregate: jest.fn().mockResolvedValue([{
-          _id: ecoleId1,
-          total: 26,
-          degrade: 0,
-          urgents: 0,
-          capaciteClasses: 280,
-        }]),
+        aggregate: jest.fn().mockResolvedValue([
+          {
+            _id: ecoleId1,
+            total: 26,
+            degrade: 0,
+            urgents: 0,
+            capaciteClasses: 280,
+          },
+        ]),
       });
       const svc = new PilotageNationalService(
-        schoolModel as never, eleveModel as never, makeModel() as never,
-        userModel as never, makeModel() as never, makeModel() as never, makeModel() as never,
+        schoolModel as never,
+        eleveModel as never,
+        makeModel() as never,
+        userModel as never,
+        makeModel() as never,
+        makeModel() as never,
+        makeModel() as never,
         facilityModel as never,
       );
 
@@ -300,20 +431,22 @@ describe('PilotageNationalService', () => {
         nbEnseignants: 12,
         ratioElevesEnseignant: 15.3,
       });
-      expect(eleveModel.aggregate).toHaveBeenCalledWith(expect.arrayContaining([
-        expect.objectContaining({
-          $match: {
-            ecoleId: { $in: [ecoleId1, ecoleId1.toString()] },
-            actif: true,
-          },
-        }),
-        expect.objectContaining({
-          $group: {
-            _id: { $toString: '$ecoleId' },
-            count: { $sum: 1 },
-          },
-        }),
-      ]));
+      expect(eleveModel.aggregate).toHaveBeenCalledWith(
+        expect.arrayContaining([
+          expect.objectContaining({
+            $match: {
+              ecoleId: { $in: [ecoleId1, ecoleId1.toString()] },
+              actif: true,
+            },
+          }),
+          expect.objectContaining({
+            $group: {
+              _id: { $toString: '$ecoleId' },
+              count: { $sum: 1 },
+            },
+          }),
+        ]),
+      );
     });
   });
 });

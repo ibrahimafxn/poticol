@@ -86,7 +86,9 @@ describe('AppController (e2e)', () => {
       .useValue({
         onModuleInit: async () => {},
         uploadPhoto: jest.fn().mockResolvedValue('ecole/eleve/photo.jpg'),
-        getSignedUrl: jest.fn().mockResolvedValue('https://minio.test/photo.jpg'),
+        getSignedUrl: jest
+          .fn()
+          .mockResolvedValue('https://minio.test/photo.jpg'),
         deletePhoto: jest.fn().mockResolvedValue(undefined),
         uploadFile: jest.fn().mockResolvedValue('portfolio/test-file.jpg'),
       })
@@ -97,16 +99,18 @@ describe('AppController (e2e)', () => {
     await app.init();
 
     jwtService = moduleFixture.get<JwtService>(JwtService);
-    eleveModel = moduleFixture.get<Model<EleveDocument>>(getModelToken(Eleve.name));
+    eleveModel = moduleFixture.get<Model<EleveDocument>>(
+      getModelToken(Eleve.name),
+    );
     journalModel = moduleFixture.get<Model<InstanceType<typeof JournalAcces>>>(
       getModelToken(JournalAcces.name),
     );
     presenceModel = moduleFixture.get<Model<InstanceType<typeof Presence>>>(
       getModelToken(Presence.name),
     );
-    portfolioModel = moduleFixture.get<Model<InstanceType<typeof PortfolioItem>>>(
-      getModelToken(PortfolioItem.name),
-    );
+    portfolioModel = moduleFixture.get<
+      Model<InstanceType<typeof PortfolioItem>>
+    >(getModelToken(PortfolioItem.name));
     acquisModel = moduleFixture.get<Model<InstanceType<typeof Acquis>>>(
       getModelToken(Acquis.name),
     );
@@ -116,9 +120,9 @@ describe('AppController (e2e)', () => {
     notifModel = moduleFixture.get<Model<InstanceType<typeof Notification>>>(
       getModelToken(Notification.name),
     );
-    notifSettingsModel = moduleFixture.get<Model<InstanceType<typeof NotificationSettings>>>(
-      getModelToken(NotificationSettings.name),
-    );
+    notifSettingsModel = moduleFixture.get<
+      Model<InstanceType<typeof NotificationSettings>>
+    >(getModelToken(NotificationSettings.name));
     sectionModel = moduleFixture.get<Model<InstanceType<typeof Section>>>(
       getModelToken(Section.name),
     );
@@ -152,7 +156,10 @@ describe('AppController (e2e)', () => {
   // ── Route racine ─────────────────────────────────────────────────────────
   describe('GET /', () => {
     it('retourne 200 Hello World!', () => {
-      return request(app.getHttpServer()).get('/').expect(200).expect('Hello World!');
+      return request(app.getHttpServer())
+        .get('/')
+        .expect(200)
+        .expect('Hello World!');
     });
   });
 
@@ -220,7 +227,9 @@ describe('AppController (e2e)', () => {
     });
 
     it('retourne 403 si MFA non vérifié pour DIRECTEUR', () => {
-      const token = makeToken(jwtService, ['DIRECTEUR'], { mfaVerified: false });
+      const token = makeToken(jwtService, ['DIRECTEUR'], {
+        mfaVerified: false,
+      });
       return request(app.getHttpServer())
         .get(`/api/v1/eleves?ecoleId=${ecoleId}`)
         .set('Authorization', `Bearer ${token}`)
@@ -271,7 +280,7 @@ describe('AppController (e2e)', () => {
   });
 
   describe('GET /api/v1/eleves/:id', () => {
-    it('retourne 404 si l\'élève n\'existe pas', () => {
+    it("retourne 404 si l'élève n'existe pas", () => {
       const token = makeToken(jwtService, ['DIRECTEUR'], { mfaVerified: true });
       return request(app.getHttpServer())
         .get(`/api/v1/eleves/${new Types.ObjectId()}`)
@@ -279,7 +288,7 @@ describe('AppController (e2e)', () => {
         .expect(404);
     });
 
-    it('retourne 200 et l\'élève pour DIRECTEUR', async () => {
+    it("retourne 200 et l'élève pour DIRECTEUR", async () => {
       const token = makeToken(jwtService, ['DIRECTEUR'], { mfaVerified: true });
       const createRes = await request(app.getHttpServer())
         .post('/api/v1/eleves')
@@ -302,7 +311,9 @@ describe('AppController (e2e)', () => {
     });
 
     it('retourne 403 si PARENT accède à un élève non lié', async () => {
-      const dirToken = makeToken(jwtService, ['DIRECTEUR'], { mfaVerified: true });
+      const dirToken = makeToken(jwtService, ['DIRECTEUR'], {
+        mfaVerified: true,
+      });
       const parentId = new Types.ObjectId().toHexString();
       const parentToken = makeToken(jwtService, ['PARENT'], {
         userId: parentId,
@@ -328,8 +339,10 @@ describe('AppController (e2e)', () => {
   });
 
   describe('PUT /api/v1/eleves/:id', () => {
-    it('retourne 200 et met à jour l\'élève (ENSEIGNANT)', async () => {
-      const token = makeToken(jwtService, ['ENSEIGNANT', 'DIRECTEUR'], { mfaVerified: true });
+    it("retourne 200 et met à jour l'élève (ENSEIGNANT)", async () => {
+      const token = makeToken(jwtService, ['ENSEIGNANT', 'DIRECTEUR'], {
+        mfaVerified: true,
+      });
       const createRes = await request(app.getHttpServer())
         .post('/api/v1/eleves')
         .set('Authorization', `Bearer ${token}`)
@@ -351,7 +364,7 @@ describe('AppController (e2e)', () => {
       expect(putRes.body.prenom).toBe('Ibou');
     });
 
-    it('retourne 404 si l\'élève n\'existe pas', () => {
+    it("retourne 404 si l'élève n'existe pas", () => {
       const token = makeToken(jwtService, ['DIRECTEUR'], { mfaVerified: true });
       return request(app.getHttpServer())
         .put(`/api/v1/eleves/${new Types.ObjectId()}`)
@@ -362,7 +375,7 @@ describe('AppController (e2e)', () => {
   });
 
   describe('DELETE /api/v1/eleves/:id', () => {
-    it('retourne 204 et archive l\'élève (DIRECTEUR)', async () => {
+    it("retourne 204 et archive l'élève (DIRECTEUR)", async () => {
       const token = makeToken(jwtService, ['DIRECTEUR'], { mfaVerified: true });
       const createRes = await request(app.getHttpServer())
         .post('/api/v1/eleves')
@@ -387,11 +400,13 @@ describe('AppController (e2e)', () => {
         .set('Authorization', `Bearer ${token}`)
         .expect(200);
 
-      const archived = (listRes.body as Array<{ _id: string }>).find((e) => e._id === id);
+      const archived = (listRes.body as Array<{ _id: string }>).find(
+        (e) => e._id === id,
+      );
       expect(archived).toBeUndefined();
     });
 
-    it('retourne 404 si l\'élève n\'existe pas', () => {
+    it("retourne 404 si l'élève n'existe pas", () => {
       const token = makeToken(jwtService, ['DIRECTEUR'], { mfaVerified: true });
       return request(app.getHttpServer())
         .delete(`/api/v1/eleves/${new Types.ObjectId()}`)
@@ -399,7 +414,7 @@ describe('AppController (e2e)', () => {
         .expect(404);
     });
 
-    it('retourne 403 si PARENT tente d\'archiver', () => {
+    it("retourne 403 si PARENT tente d'archiver", () => {
       const token = makeToken(jwtService, ['PARENT'], { mfaVerified: true });
       return request(app.getHttpServer())
         .delete(`/api/v1/eleves/${new Types.ObjectId()}`)
@@ -453,7 +468,10 @@ describe('AppController (e2e)', () => {
     it('retourne 401 sans authentification', () => {
       return request(app.getHttpServer())
         .post(`/api/v1/eleves/${new Types.ObjectId()}/photo`)
-        .attach('photo', Buffer.from('fake-image'), { filename: 'test.jpg', contentType: 'image/jpeg' })
+        .attach('photo', Buffer.from('fake-image'), {
+          filename: 'test.jpg',
+          contentType: 'image/jpeg',
+        })
         .expect(401);
     });
 
@@ -470,20 +488,26 @@ describe('AppController (e2e)', () => {
       return request(app.getHttpServer())
         .post(`/api/v1/eleves/${new Types.ObjectId()}/photo`)
         .set('Authorization', `Bearer ${token}`)
-        .attach('photo', Buffer.from('fake-pdf'), { filename: 'test.pdf', contentType: 'application/pdf' })
+        .attach('photo', Buffer.from('fake-pdf'), {
+          filename: 'test.pdf',
+          contentType: 'application/pdf',
+        })
         .expect(400);
     });
 
-    it('retourne 400 si l\'élève n\'existe pas', async () => {
+    it("retourne 400 si l'élève n'existe pas", async () => {
       const token = makeToken(jwtService, ['DIRECTEUR'], { mfaVerified: true });
       return request(app.getHttpServer())
         .post(`/api/v1/eleves/${new Types.ObjectId()}/photo`)
         .set('Authorization', `Bearer ${token}`)
-        .attach('photo', Buffer.from('fake-image'), { filename: 'photo.jpg', contentType: 'image/jpeg' })
+        .attach('photo', Buffer.from('fake-image'), {
+          filename: 'photo.jpg',
+          contentType: 'image/jpeg',
+        })
         .expect(400);
     });
 
-    it('retourne 200 et l\'URL de la photo pour un élève existant (DIRECTEUR)', async () => {
+    it("retourne 200 et l'URL de la photo pour un élève existant (DIRECTEUR)", async () => {
       const token = makeToken(jwtService, ['DIRECTEUR'], { mfaVerified: true });
       const createRes = await request(app.getHttpServer())
         .post('/api/v1/eleves')
@@ -509,19 +533,22 @@ describe('AppController (e2e)', () => {
       expect(uploadRes.body.photoUrl).toBeTruthy();
     });
 
-    it('retourne 403 si PARENT tente d\'uploader', () => {
+    it("retourne 403 si PARENT tente d'uploader", () => {
       const token = makeToken(jwtService, ['PARENT'], { mfaVerified: true });
       return request(app.getHttpServer())
         .post(`/api/v1/eleves/${new Types.ObjectId()}/photo`)
         .set('Authorization', `Bearer ${token}`)
-        .attach('photo', Buffer.from('fake'), { filename: 'photo.jpg', contentType: 'image/jpeg' })
+        .attach('photo', Buffer.from('fake'), {
+          filename: 'photo.jpg',
+          contentType: 'image/jpeg',
+        })
         .expect(403);
     });
   });
 
   // ── Élève avec photoMinioPath ─────────────────────────────────────────────
   describe('GET /api/v1/eleves/:id — avec photo', () => {
-    it('retourne l\'URL signée quand l\'élève a une photo', async () => {
+    it("retourne l'URL signée quand l'élève a une photo", async () => {
       const token = makeToken(jwtService, ['DIRECTEUR'], { mfaVerified: true });
 
       // Créer un élève avec photoMinioPath directement en base
@@ -574,10 +601,14 @@ describe('AppController (e2e)', () => {
 
   // ── JwtStrategy — branches spéciales ─────────────────────────────────────
   describe('JwtStrategy — branches', () => {
-    it('retourne 401 si le JWT n\'a pas de sub (payload invalide)', async () => {
+    it("retourne 401 si le JWT n'a pas de sub (payload invalide)", async () => {
       // Signer un token sans le champ sub
       const tokenWithoutSub = jwtService.sign(
-        { email: 'test@test.ml', realm_access: { roles: ['DIRECTEUR'] }, mfa_verified: true },
+        {
+          email: 'test@test.ml',
+          realm_access: { roles: ['DIRECTEUR'] },
+          mfa_verified: true,
+        },
         { secret: JWT_SECRET },
       );
       return request(app.getHttpServer())
@@ -586,9 +617,13 @@ describe('AppController (e2e)', () => {
         .expect(401);
     });
 
-    it('retourne 200 si le JWT n\'a pas realm_access (rôles vides → 403)', async () => {
+    it("retourne 200 si le JWT n'a pas realm_access (rôles vides → 403)", async () => {
       const tokenNoRoles = jwtService.sign(
-        { sub: new Types.ObjectId().toHexString(), email: 'test@test.ml', mfa_verified: true },
+        {
+          sub: new Types.ObjectId().toHexString(),
+          email: 'test@test.ml',
+          mfa_verified: true,
+        },
         { secret: JWT_SECRET },
       );
       // Pas de roles → MfaGuard passe (pas de rôle sensible) → RolesGuard : pas de rôle requis manquant
@@ -599,7 +634,7 @@ describe('AppController (e2e)', () => {
         .expect(403);
     });
 
-    it('retourne 200 si le JWT n\'a pas mfa_verified (mfa_verified = false → 403 si rôle sensible)', async () => {
+    it("retourne 200 si le JWT n'a pas mfa_verified (mfa_verified = false → 403 si rôle sensible)", async () => {
       const tokenNoMfa = jwtService.sign(
         {
           sub: new Types.ObjectId().toHexString(),
@@ -675,7 +710,12 @@ describe('AppController (e2e)', () => {
       const res = await request(app.getHttpServer())
         .post('/api/v1/eleves')
         .set('Authorization', `Bearer ${token}`)
-        .send({ ecoleId: ecoleId.toHexString(), prenom: 'Santé', nom: 'Test', dateNaissance: '2020-01-01' })
+        .send({
+          ecoleId: ecoleId.toHexString(),
+          prenom: 'Santé',
+          nom: 'Test',
+          dateNaissance: '2020-01-01',
+        })
         .expect(201);
       eleveId = res.body._id as string;
     });
@@ -697,13 +737,17 @@ describe('AppController (e2e)', () => {
     });
 
     it('GET 200 — ENSEIGNANT peut lire la santé (vide si non renseigné)', async () => {
-      const token = makeToken(jwtService, ['ENSEIGNANT'], { mfaVerified: true });
+      const token = makeToken(jwtService, ['ENSEIGNANT'], {
+        mfaVerified: true,
+      });
       const res = await request(app.getHttpServer())
         .get(`/api/v1/eleves/${eleveId}/sante`)
         .set('Authorization', `Bearer ${token}`)
         .expect(200);
       // NestJS sérialise null en body vide ({})
-      expect(res.body === null || Object.keys(res.body as object).length === 0).toBe(true);
+      expect(
+        res.body === null || Object.keys(res.body as object).length === 0,
+      ).toBe(true);
     });
 
     it('GET 200 — DIRECTEUR peut lire la santé', () => {
@@ -715,7 +759,9 @@ describe('AppController (e2e)', () => {
     });
 
     it('PUT 403 — ENSEIGNANT ne peut pas modifier la santé', () => {
-      const token = makeToken(jwtService, ['ENSEIGNANT'], { mfaVerified: true });
+      const token = makeToken(jwtService, ['ENSEIGNANT'], {
+        mfaVerified: true,
+      });
       return request(app.getHttpServer())
         .put(`/api/v1/eleves/${eleveId}/sante`)
         .set('Authorization', `Bearer ${token}`)
@@ -777,13 +823,20 @@ describe('AppController (e2e)', () => {
       const res = await request(app.getHttpServer())
         .post('/api/v1/eleves')
         .set('Authorization', `Bearer ${token}`)
-        .send({ ecoleId: ecoleId.toHexString(), prenom: 'Famille', nom: 'Test', dateNaissance: '2020-01-01' })
+        .send({
+          ecoleId: ecoleId.toHexString(),
+          prenom: 'Famille',
+          nom: 'Test',
+          dateNaissance: '2020-01-01',
+        })
         .expect(201);
       eleveId = res.body._id as string;
     });
 
     it('GET 403 — ENSEIGNANT ne peut pas accéder à la famille', () => {
-      const token = makeToken(jwtService, ['ENSEIGNANT'], { mfaVerified: true });
+      const token = makeToken(jwtService, ['ENSEIGNANT'], {
+        mfaVerified: true,
+      });
       return request(app.getHttpServer())
         .get(`/api/v1/eleves/${eleveId}/famille`)
         .set('Authorization', `Bearer ${token}`)
@@ -814,12 +867,14 @@ describe('AppController (e2e)', () => {
         .put(`/api/v1/eleves/${eleveId}/famille`)
         .set('Authorization', `Bearer ${token}`)
         .send({
-          responsablesLegaux: [{
-            type: 'mere',
-            prenom: 'Fatoumata',
-            nom: 'Diallo',
-            autoriteParentale: true,
-          }],
+          responsablesLegaux: [
+            {
+              type: 'mere',
+              prenom: 'Fatoumata',
+              nom: 'Diallo',
+              autoriteParentale: true,
+            },
+          ],
         })
         .expect(200);
       expect(res.body).toHaveLength(1);
@@ -832,13 +887,15 @@ describe('AppController (e2e)', () => {
         .put(`/api/v1/eleves/${eleveId}/famille`)
         .set('Authorization', `Bearer ${token}`)
         .send({
-          responsablesLegaux: [{
-            type: 'pere',
-            prenom: 'Ibrahima',
-            nom: 'Coulibaly',
-            situationFamiliale: 'marié',
-            autoriteParentale: true,
-          }],
+          responsablesLegaux: [
+            {
+              type: 'pere',
+              prenom: 'Ibrahima',
+              nom: 'Coulibaly',
+              situationFamiliale: 'marié',
+              autoriteParentale: true,
+            },
+          ],
         })
         .expect(200);
 
@@ -857,11 +914,13 @@ describe('AppController (e2e)', () => {
         .put(`/api/v1/eleves/${eleveId}/famille`)
         .set('Authorization', `Bearer ${token}`)
         .send({
-          responsablesLegaux: [{
-            type: 'inconnu',
-            prenom: 'Test',
-            nom: 'Test',
-          }],
+          responsablesLegaux: [
+            {
+              type: 'inconnu',
+              prenom: 'Test',
+              nom: 'Test',
+            },
+          ],
         })
         .expect(400);
     });
@@ -885,7 +944,12 @@ describe('AppController (e2e)', () => {
       const res = await request(app.getHttpServer())
         .post('/api/v1/eleves')
         .set('Authorization', `Bearer ${token}`)
-        .send({ ecoleId: ecoleId.toHexString(), prenom: 'Consent', nom: 'Test', dateNaissance: '2020-01-01' })
+        .send({
+          ecoleId: ecoleId.toHexString(),
+          prenom: 'Consent',
+          nom: 'Test',
+          dateNaissance: '2020-01-01',
+        })
         .expect(201);
       eleveId = res.body._id as string;
     });
@@ -906,12 +970,17 @@ describe('AppController (e2e)', () => {
 
     it('GET 200 — PARENT peut lire le consentement (vide si absent)', async () => {
       const parentId = new Types.ObjectId().toHexString();
-      const token = makeToken(jwtService, ['PARENT'], { userId: parentId, mfaVerified: true });
+      const token = makeToken(jwtService, ['PARENT'], {
+        userId: parentId,
+        mfaVerified: true,
+      });
       const res = await request(app.getHttpServer())
         .get(`/api/v1/consentements/${eleveId}`)
         .set('Authorization', `Bearer ${token}`)
         .expect(200);
-      expect(res.body === null || Object.keys(res.body as object).length === 0).toBe(true);
+      expect(
+        res.body === null || Object.keys(res.body as object).length === 0,
+      ).toBe(true);
     });
 
     it('POST 201 — DIRECTEUR crée un consentement', async () => {
@@ -974,7 +1043,9 @@ describe('AppController (e2e)', () => {
     });
 
     it('DELETE 403 — ENSEIGNANT ne peut pas révoquer', () => {
-      const token = makeToken(jwtService, ['ENSEIGNANT'], { mfaVerified: true });
+      const token = makeToken(jwtService, ['ENSEIGNANT'], {
+        mfaVerified: true,
+      });
       return request(app.getHttpServer())
         .delete(`/api/v1/consentements/${eleveId}`)
         .set('Authorization', `Bearer ${token}`)
@@ -991,7 +1062,7 @@ describe('AppController (e2e)', () => {
   });
 
   // ── Logs d'accès ──────────────────────────────────────────────────────────
-  describe('Logs d\'accès', () => {
+  describe("Logs d'accès", () => {
     it('GET 401 — sans token', () => {
       return request(app.getHttpServer())
         .get(`/api/v1/logs/${ecoleId}`)
@@ -999,7 +1070,9 @@ describe('AppController (e2e)', () => {
     });
 
     it('GET 403 — ENSEIGNANT ne peut pas lire les logs', () => {
-      const token = makeToken(jwtService, ['ENSEIGNANT'], { mfaVerified: true });
+      const token = makeToken(jwtService, ['ENSEIGNANT'], {
+        mfaVerified: true,
+      });
       return request(app.getHttpServer())
         .get(`/api/v1/logs/${ecoleId}`)
         .set('Authorization', `Bearer ${token}`)
@@ -1054,14 +1127,24 @@ describe('AppController (e2e)', () => {
 
     it('les accès aux données sensibles génèrent un log', async () => {
       const logEcoleId = new Types.ObjectId();
-      const dirToken = makeToken(jwtService, ['DIRECTEUR'], { mfaVerified: true, ecoleId: logEcoleId.toHexString() });
-      const adminToken = makeToken(jwtService, ['ADMIN'], { mfaVerified: true });
+      const dirToken = makeToken(jwtService, ['DIRECTEUR'], {
+        mfaVerified: true,
+        ecoleId: logEcoleId.toHexString(),
+      });
+      const adminToken = makeToken(jwtService, ['ADMIN'], {
+        mfaVerified: true,
+      });
 
       // Créer un élève
       const eleveRes = await request(app.getHttpServer())
         .post('/api/v1/eleves')
         .set('Authorization', `Bearer ${dirToken}`)
-        .send({ ecoleId: logEcoleId.toHexString(), prenom: 'LogTest', nom: 'Test', dateNaissance: '2020-01-01' })
+        .send({
+          ecoleId: logEcoleId.toHexString(),
+          prenom: 'LogTest',
+          nom: 'Test',
+          dateNaissance: '2020-01-01',
+        })
         .expect(201);
       const logEleveId = eleveRes.body._id as string;
 
@@ -1079,7 +1162,9 @@ describe('AppController (e2e)', () => {
         .set('Authorization', `Bearer ${adminToken}`)
         .expect(200);
 
-      const actions = (logsRes.body.items as Array<{ action: string }>).map((l) => l.action);
+      const actions = (logsRes.body.items as Array<{ action: string }>).map(
+        (l) => l.action,
+      );
       expect(actions).toContain('ACCESS_SANTE');
 
       await eleveModel.deleteMany({ ecoleId: logEcoleId });
@@ -1088,10 +1173,12 @@ describe('AppController (e2e)', () => {
 
   // ── Isolation multi-tenant ────────────────────────────────────────────────
   describe('Isolation multi-tenant', () => {
-    it('un DIRECTEUR d\'une école ne voit pas les élèves d\'une autre école', async () => {
+    it("un DIRECTEUR d'une école ne voit pas les élèves d'une autre école", async () => {
       const ecoleA = new Types.ObjectId();
       const ecoleB = new Types.ObjectId();
-      const tokenA = makeToken(jwtService, ['DIRECTEUR'], { mfaVerified: true });
+      const tokenA = makeToken(jwtService, ['DIRECTEUR'], {
+        mfaVerified: true,
+      });
 
       // Créer un élève dans ecoleB directement en base
       await eleveModel.create({
@@ -1108,13 +1195,15 @@ describe('AppController (e2e)', () => {
         .set('Authorization', `Bearer ${tokenA}`)
         .expect(200);
 
-      const prenoms = (res.body as Array<{ prenom: string }>).map((e) => e.prenom);
+      const prenoms = (res.body as Array<{ prenom: string }>).map(
+        (e) => e.prenom,
+      );
       expect(prenoms).not.toContain('EcoleB');
 
       await eleveModel.deleteMany({ ecoleId: ecoleB });
     });
 
-    it('la santé d\'un élève sans données santé retourne un corps vide', async () => {
+    it("la santé d'un élève sans données santé retourne un corps vide", async () => {
       const token = makeToken(jwtService, ['DIRECTEUR'], { mfaVerified: true });
 
       const e = await eleveModel.create({
@@ -1130,7 +1219,9 @@ describe('AppController (e2e)', () => {
         .set('Authorization', `Bearer ${token}`)
         .expect(200);
 
-      expect(res.body === null || Object.keys(res.body as object).length === 0).toBe(true);
+      expect(
+        res.body === null || Object.keys(res.body as object).length === 0,
+      ).toBe(true);
       await eleveModel.deleteOne({ _id: e._id });
     });
   });
@@ -1168,7 +1259,9 @@ describe('AppController (e2e)', () => {
     });
 
     it('POST /api/v1/presences/bulk crée des présences', async () => {
-      const token = makeToken(jwtService, ['ENSEIGNANT'], { mfaVerified: true });
+      const token = makeToken(jwtService, ['ENSEIGNANT'], {
+        mfaVerified: true,
+      });
       const res = await request(app.getHttpServer())
         .post('/api/v1/presences/bulk')
         .set('Authorization', `Bearer ${token}`)
@@ -1176,8 +1269,14 @@ describe('AppController (e2e)', () => {
           ecoleId: presEcoleId.toHexString(),
           date: '2026-01-15',
           presences: [
-            { eleveId: presEleveId.toHexString(), statut: StatutPresence.PRESENT },
-            { eleveId: new Types.ObjectId().toHexString(), statut: StatutPresence.ABSENT },
+            {
+              eleveId: presEleveId.toHexString(),
+              statut: StatutPresence.PRESENT,
+            },
+            {
+              eleveId: new Types.ObjectId().toHexString(),
+              statut: StatutPresence.ABSENT,
+            },
           ],
         })
         .expect(200);
@@ -1186,18 +1285,28 @@ describe('AppController (e2e)', () => {
     });
 
     it('POST /api/v1/presences/bulk retourne 400 si date invalide', () => {
-      const token = makeToken(jwtService, ['ENSEIGNANT'], { mfaVerified: true });
+      const token = makeToken(jwtService, ['ENSEIGNANT'], {
+        mfaVerified: true,
+      });
       return request(app.getHttpServer())
         .post('/api/v1/presences/bulk')
         .set('Authorization', `Bearer ${token}`)
-        .send({ ecoleId: presEcoleId.toHexString(), date: 'pas-une-date', presences: [] })
+        .send({
+          ecoleId: presEcoleId.toHexString(),
+          date: 'pas-une-date',
+          presences: [],
+        })
         .expect(400);
     });
 
     it('GET /api/v1/presences/stats retourne 403 pour ENSEIGNANT', () => {
-      const token = makeToken(jwtService, ['ENSEIGNANT'], { mfaVerified: true });
+      const token = makeToken(jwtService, ['ENSEIGNANT'], {
+        mfaVerified: true,
+      });
       return request(app.getHttpServer())
-        .get(`/api/v1/presences/stats?ecoleId=${presEcoleId}&dateDebut=2026-01-01&dateFin=2026-01-31`)
+        .get(
+          `/api/v1/presences/stats?ecoleId=${presEcoleId}&dateDebut=2026-01-01&dateFin=2026-01-31`,
+        )
         .set('Authorization', `Bearer ${token}`)
         .expect(403);
     });
@@ -1205,7 +1314,9 @@ describe('AppController (e2e)', () => {
     it('GET /api/v1/presences/stats retourne 200 pour DIRECTEUR', async () => {
       const token = makeToken(jwtService, ['DIRECTEUR'], { mfaVerified: true });
       const res = await request(app.getHttpServer())
-        .get(`/api/v1/presences/stats?ecoleId=${presEcoleId}&dateDebut=2026-01-01&dateFin=2026-01-31`)
+        .get(
+          `/api/v1/presences/stats?ecoleId=${presEcoleId}&dateDebut=2026-01-01&dateFin=2026-01-31`,
+        )
         .set('Authorization', `Bearer ${token}`)
         .expect(200);
       expect(res.body).toHaveProperty('total');
@@ -1256,7 +1367,9 @@ describe('AppController (e2e)', () => {
     });
 
     it('POST /api/v1/acquis crée un acquis', async () => {
-      const token = makeToken(jwtService, ['ENSEIGNANT'], { mfaVerified: true });
+      const token = makeToken(jwtService, ['ENSEIGNANT'], {
+        mfaVerified: true,
+      });
       const res = await request(app.getHttpServer())
         .post('/api/v1/acquis')
         .set('Authorization', `Bearer ${token}`)
@@ -1273,11 +1386,13 @@ describe('AppController (e2e)', () => {
     });
 
     it('POST /api/v1/acquis met à jour si même compétence + période', async () => {
-      const token = makeToken(jwtService, ['ENSEIGNANT'], { mfaVerified: true });
+      const token = makeToken(jwtService, ['ENSEIGNANT'], {
+        mfaVerified: true,
+      });
       const body = {
         ecoleId: acqEcoleId.toHexString(),
         eleveId: acqEleveId.toHexString(),
-        competence: 'Compter jusqu\'à 10',
+        competence: "Compter jusqu'à 10",
         niveau: NiveauMaitrise.NON_ACQUIS,
         periode: '2026-S1',
       };
@@ -1295,7 +1410,9 @@ describe('AppController (e2e)', () => {
     });
 
     it('GET /api/v1/acquis/:eleveId/synthese retourne les totaux', async () => {
-      const token = makeToken(jwtService, ['ENSEIGNANT'], { mfaVerified: true });
+      const token = makeToken(jwtService, ['ENSEIGNANT'], {
+        mfaVerified: true,
+      });
       const res = await request(app.getHttpServer())
         .get(`/api/v1/acquis/${acqEleveId}/synthese?periode=2026-S1`)
         .set('Authorization', `Bearer ${token}`)
@@ -1330,7 +1447,9 @@ describe('AppController (e2e)', () => {
     });
 
     it('POST /api/v1/portfolio crée un item avec un fichier image', async () => {
-      const token = makeToken(jwtService, ['ENSEIGNANT'], { mfaVerified: true });
+      const token = makeToken(jwtService, ['ENSEIGNANT'], {
+        mfaVerified: true,
+      });
       const res = await request(app.getHttpServer())
         .post('/api/v1/portfolio')
         .set('Authorization', `Bearer ${token}`)
@@ -1338,13 +1457,18 @@ describe('AppController (e2e)', () => {
         .field('ecoleId', portEcoleId.toHexString())
         .field('titre', 'Dessin du printemps')
         .field('typeFichier', TypeFichier.IMAGE)
-        .attach('fichier', Buffer.from('fake-image-data'), { filename: 'dessin.jpg', contentType: 'image/jpeg' })
+        .attach('fichier', Buffer.from('fake-image-data'), {
+          filename: 'dessin.jpg',
+          contentType: 'image/jpeg',
+        })
         .expect(201);
       expect(res.body).toHaveProperty('titre', 'Dessin du printemps');
     });
 
     it('POST /api/v1/portfolio retourne 400 pour un MIME non autorisé', async () => {
-      const token = makeToken(jwtService, ['ENSEIGNANT'], { mfaVerified: true });
+      const token = makeToken(jwtService, ['ENSEIGNANT'], {
+        mfaVerified: true,
+      });
       return request(app.getHttpServer())
         .post('/api/v1/portfolio')
         .set('Authorization', `Bearer ${token}`)
@@ -1352,12 +1476,17 @@ describe('AppController (e2e)', () => {
         .field('ecoleId', portEcoleId.toHexString())
         .field('titre', 'Fichier malveillant')
         .field('typeFichier', TypeFichier.DOCUMENT)
-        .attach('fichier', Buffer.from('fake'), { filename: 'virus.exe', contentType: 'application/exe' })
+        .attach('fichier', Buffer.from('fake'), {
+          filename: 'virus.exe',
+          contentType: 'application/exe',
+        })
         .expect(400);
     });
 
     it('DELETE /api/v1/portfolio/:id retourne 404 si item inexistant', () => {
-      const token = makeToken(jwtService, ['ENSEIGNANT'], { mfaVerified: true });
+      const token = makeToken(jwtService, ['ENSEIGNANT'], {
+        mfaVerified: true,
+      });
       return request(app.getHttpServer())
         .delete(`/api/v1/portfolio/${new Types.ObjectId().toHexString()}`)
         .set('Authorization', `Bearer ${token}`)
@@ -1389,7 +1518,9 @@ describe('AppController (e2e)', () => {
         dateNaissance: new Date('2021-03-10'),
         actif: true,
       });
-      const token = makeToken(jwtService, ['ENSEIGNANT'], { mfaVerified: true });
+      const token = makeToken(jwtService, ['ENSEIGNANT'], {
+        mfaVerified: true,
+      });
       await request(app.getHttpServer())
         .get(`/api/v1/eleves/${eleve._id.toString()}/export`)
         .set('Authorization', `Bearer ${token}`)
@@ -1478,7 +1609,10 @@ describe('AppController (e2e)', () => {
     });
 
     it('GET /api/v1/messages/inbox retourne une boîte vide', async () => {
-      const token = makeToken(jwtService, ['PARENT'], { mfaVerified: true, userId: userA.toHexString() });
+      const token = makeToken(jwtService, ['PARENT'], {
+        mfaVerified: true,
+        userId: userA.toHexString(),
+      });
       const res = await request(app.getHttpServer())
         .get(`/api/v1/messages/inbox?ecoleId=${msgEcoleId}`)
         .set('Authorization', `Bearer ${token}`)
@@ -1488,15 +1622,18 @@ describe('AppController (e2e)', () => {
     });
 
     it('POST /api/v1/messages envoie un message', async () => {
-      const token = makeToken(jwtService, ['ENSEIGNANT'], { mfaVerified: true, userId: userA.toHexString() });
+      const token = makeToken(jwtService, ['ENSEIGNANT'], {
+        mfaVerified: true,
+        userId: userA.toHexString(),
+      });
       const res = await request(app.getHttpServer())
         .post('/api/v1/messages')
         .set('Authorization', `Bearer ${token}`)
         .send({
-          ecoleId:        msgEcoleId.toHexString(),
+          ecoleId: msgEcoleId.toHexString(),
           destinataireId: userB.toHexString(),
-          sujet:          'Réunion parents',
-          corps:          'Bonjour, réunion vendredi à 17h.',
+          sujet: 'Réunion parents',
+          corps: 'Bonjour, réunion vendredi à 17h.',
         })
         .expect(201);
       expect(res.body).toHaveProperty('sujet', 'Réunion parents');
@@ -1505,22 +1642,40 @@ describe('AppController (e2e)', () => {
     });
 
     it('POST /api/v1/messages retourne 400 si corps manquant', () => {
-      const token = makeToken(jwtService, ['ENSEIGNANT'], { mfaVerified: true, userId: userA.toHexString() });
+      const token = makeToken(jwtService, ['ENSEIGNANT'], {
+        mfaVerified: true,
+        userId: userA.toHexString(),
+      });
       return request(app.getHttpServer())
         .post('/api/v1/messages')
         .set('Authorization', `Bearer ${token}`)
-        .send({ ecoleId: msgEcoleId.toHexString(), destinataireId: userB.toHexString(), sujet: 'Test' })
+        .send({
+          ecoleId: msgEcoleId.toHexString(),
+          destinataireId: userB.toHexString(),
+          sujet: 'Test',
+        })
         .expect(400);
     });
 
     it('GET /api/v1/messages/:id retourne 403 si tiers', async () => {
-      const tokenA = makeToken(jwtService, ['ENSEIGNANT'], { mfaVerified: true, userId: userA.toHexString() });
-      const tokenC = makeToken(jwtService, ['PARENT'], { mfaVerified: true, userId: new Types.ObjectId().toHexString() });
+      const tokenA = makeToken(jwtService, ['ENSEIGNANT'], {
+        mfaVerified: true,
+        userId: userA.toHexString(),
+      });
+      const tokenC = makeToken(jwtService, ['PARENT'], {
+        mfaVerified: true,
+        userId: new Types.ObjectId().toHexString(),
+      });
       // Envoyer un message
       const sent = await request(app.getHttpServer())
         .post('/api/v1/messages')
         .set('Authorization', `Bearer ${tokenA}`)
-        .send({ ecoleId: msgEcoleId.toHexString(), destinataireId: userB.toHexString(), sujet: 'Test', corps: 'contenu' })
+        .send({
+          ecoleId: msgEcoleId.toHexString(),
+          destinataireId: userB.toHexString(),
+          sujet: 'Test',
+          corps: 'contenu',
+        })
         .expect(201);
       // Un tiers ne peut pas le lire
       await request(app.getHttpServer())
@@ -1530,12 +1685,23 @@ describe('AppController (e2e)', () => {
     });
 
     it('PATCH /:id/lu marque le message comme lu', async () => {
-      const tokenA = makeToken(jwtService, ['ENSEIGNANT'], { mfaVerified: true, userId: userA.toHexString() });
-      const tokenB = makeToken(jwtService, ['PARENT'], { mfaVerified: true, userId: userB.toHexString() });
+      const tokenA = makeToken(jwtService, ['ENSEIGNANT'], {
+        mfaVerified: true,
+        userId: userA.toHexString(),
+      });
+      const tokenB = makeToken(jwtService, ['PARENT'], {
+        mfaVerified: true,
+        userId: userB.toHexString(),
+      });
       const sent = await request(app.getHttpServer())
         .post('/api/v1/messages')
         .set('Authorization', `Bearer ${tokenA}`)
-        .send({ ecoleId: msgEcoleId.toHexString(), destinataireId: userB.toHexString(), sujet: 'Lu', corps: 'contenu' })
+        .send({
+          ecoleId: msgEcoleId.toHexString(),
+          destinataireId: userB.toHexString(),
+          sujet: 'Lu',
+          corps: 'contenu',
+        })
         .expect(201);
       await request(app.getHttpServer())
         .patch(`/api/v1/messages/${sent.body._id as string}/lu`)
@@ -1544,11 +1710,19 @@ describe('AppController (e2e)', () => {
     });
 
     it('DELETE /:id supprime le message', async () => {
-      const token = makeToken(jwtService, ['ENSEIGNANT'], { mfaVerified: true, userId: userA.toHexString() });
+      const token = makeToken(jwtService, ['ENSEIGNANT'], {
+        mfaVerified: true,
+        userId: userA.toHexString(),
+      });
       const sent = await request(app.getHttpServer())
         .post('/api/v1/messages')
         .set('Authorization', `Bearer ${token}`)
-        .send({ ecoleId: msgEcoleId.toHexString(), destinataireId: userB.toHexString(), sujet: 'Del', corps: 'contenu' })
+        .send({
+          ecoleId: msgEcoleId.toHexString(),
+          destinataireId: userB.toHexString(),
+          sujet: 'Del',
+          corps: 'contenu',
+        })
         .expect(201);
       const res = await request(app.getHttpServer())
         .delete(`/api/v1/messages/${sent.body._id as string}`)
@@ -1558,7 +1732,10 @@ describe('AppController (e2e)', () => {
     });
 
     it('GET /non-lus retourne le compteur', async () => {
-      const token = makeToken(jwtService, ['PARENT'], { mfaVerified: true, userId: userA.toHexString() });
+      const token = makeToken(jwtService, ['PARENT'], {
+        mfaVerified: true,
+        userId: userA.toHexString(),
+      });
       const res = await request(app.getHttpServer())
         .get(`/api/v1/messages/non-lus?ecoleId=${msgEcoleId}`)
         .set('Authorization', `Bearer ${token}`)
@@ -1584,7 +1761,10 @@ describe('AppController (e2e)', () => {
     });
 
     it('GET /api/v1/notifications retourne 200 avec liste vide', async () => {
-      const token = makeToken(jwtService, ['PARENT'], { mfaVerified: true, ecoleId: notifEcoleId.toHexString() });
+      const token = makeToken(jwtService, ['PARENT'], {
+        mfaVerified: true,
+        ecoleId: notifEcoleId.toHexString(),
+      });
       const res = await request(app.getHttpServer())
         .get(`/api/v1/notifications?ecoleId=${notifEcoleId}`)
         .set('Authorization', `Bearer ${token}`)
@@ -1594,7 +1774,10 @@ describe('AppController (e2e)', () => {
     });
 
     it('GET /non-lues retourne un nombre', async () => {
-      const token = makeToken(jwtService, ['ENSEIGNANT'], { mfaVerified: true, ecoleId: notifEcoleId.toHexString() });
+      const token = makeToken(jwtService, ['ENSEIGNANT'], {
+        mfaVerified: true,
+        ecoleId: notifEcoleId.toHexString(),
+      });
       const res = await request(app.getHttpServer())
         .get(`/api/v1/notifications/non-lues?ecoleId=${notifEcoleId}`)
         .set('Authorization', `Bearer ${token}`)
@@ -1604,7 +1787,10 @@ describe('AppController (e2e)', () => {
     });
 
     it('PATCH /lue-tout retourne updated', async () => {
-      const token = makeToken(jwtService, ['DIRECTEUR'], { mfaVerified: true, ecoleId: notifEcoleId.toHexString() });
+      const token = makeToken(jwtService, ['DIRECTEUR'], {
+        mfaVerified: true,
+        ecoleId: notifEcoleId.toHexString(),
+      });
       const res = await request(app.getHttpServer())
         .patch(`/api/v1/notifications/lue-tout?ecoleId=${notifEcoleId}`)
         .set('Authorization', `Bearer ${token}`)
@@ -1613,7 +1799,10 @@ describe('AppController (e2e)', () => {
     });
 
     it('GET /settings retourne les préférences par défaut', async () => {
-      const token = makeToken(jwtService, ['PARENT'], { mfaVerified: true, ecoleId: notifEcoleId.toHexString() });
+      const token = makeToken(jwtService, ['PARENT'], {
+        mfaVerified: true,
+        ecoleId: notifEcoleId.toHexString(),
+      });
       const res = await request(app.getHttpServer())
         .get(`/api/v1/notifications/settings?ecoleId=${notifEcoleId}`)
         .set('Authorization', `Bearer ${token}`)
@@ -1629,7 +1818,10 @@ describe('AppController (e2e)', () => {
     });
 
     it('PATCH /settings applique immédiatement une préférence', async () => {
-      const token = makeToken(jwtService, ['PARENT'], { mfaVerified: true, ecoleId: notifEcoleId.toHexString() });
+      const token = makeToken(jwtService, ['PARENT'], {
+        mfaVerified: true,
+        ecoleId: notifEcoleId.toHexString(),
+      });
       const res = await request(app.getHttpServer())
         .patch(`/api/v1/notifications/settings?ecoleId=${notifEcoleId}`)
         .set('Authorization', `Bearer ${token}`)
@@ -1662,8 +1854,11 @@ describe('AppController (e2e)', () => {
 
     it('GET /api/v1/rgpd/export/:id retourne 401 sans token', async () => {
       const eleve = await eleveModel.create({
-        ecoleId: new Types.ObjectId(), prenom: 'RGPD', nom: 'Test',
-        dateNaissance: new Date('2021-01-01'), actif: true,
+        ecoleId: new Types.ObjectId(),
+        prenom: 'RGPD',
+        nom: 'Test',
+        dateNaissance: new Date('2021-01-01'),
+        actif: true,
       });
       await request(app.getHttpServer())
         .get(`/api/v1/rgpd/export/${eleve._id.toString()}`)
@@ -1673,10 +1868,15 @@ describe('AppController (e2e)', () => {
 
     it('GET /api/v1/rgpd/export/:id retourne 403 pour ENSEIGNANT', async () => {
       const eleve = await eleveModel.create({
-        ecoleId: new Types.ObjectId(), prenom: 'RGPD', nom: 'Test2',
-        dateNaissance: new Date('2021-01-01'), actif: true,
+        ecoleId: new Types.ObjectId(),
+        prenom: 'RGPD',
+        nom: 'Test2',
+        dateNaissance: new Date('2021-01-01'),
+        actif: true,
       });
-      const token = makeToken(jwtService, ['ENSEIGNANT'], { mfaVerified: true });
+      const token = makeToken(jwtService, ['ENSEIGNANT'], {
+        mfaVerified: true,
+      });
       await request(app.getHttpServer())
         .get(`/api/v1/rgpd/export/${eleve._id.toString()}`)
         .set('Authorization', `Bearer ${token}`)
@@ -1686,8 +1886,11 @@ describe('AppController (e2e)', () => {
 
     it('GET /api/v1/rgpd/export/:id retourne le dossier complet pour DIRECTEUR', async () => {
       const eleve = await eleveModel.create({
-        ecoleId: new Types.ObjectId(), prenom: 'Export', nom: 'Complet',
-        dateNaissance: new Date('2021-06-01'), actif: true,
+        ecoleId: new Types.ObjectId(),
+        prenom: 'Export',
+        nom: 'Complet',
+        dateNaissance: new Date('2021-06-01'),
+        actif: true,
       });
       const token = makeToken(jwtService, ['DIRECTEUR'], { mfaVerified: true });
       const res = await request(app.getHttpServer())
@@ -1701,10 +1904,13 @@ describe('AppController (e2e)', () => {
       await eleveModel.deleteOne({ _id: eleve._id });
     });
 
-    it('DELETE /api/v1/rgpd/effacement/:id anonymise l\'élève', async () => {
+    it("DELETE /api/v1/rgpd/effacement/:id anonymise l'élève", async () => {
       const eleve = await eleveModel.create({
-        ecoleId: new Types.ObjectId(), prenom: 'AEffacer', nom: 'Dossier',
-        dateNaissance: new Date('2020-01-01'), actif: false,
+        ecoleId: new Types.ObjectId(),
+        prenom: 'AEffacer',
+        nom: 'Dossier',
+        dateNaissance: new Date('2020-01-01'),
+        actif: false,
       });
       const token = makeToken(jwtService, ['DIRECTEUR'], { mfaVerified: true });
       const res = await request(app.getHttpServer())
@@ -1718,16 +1924,23 @@ describe('AppController (e2e)', () => {
       await eleveModel.deleteOne({ _id: eleve._id });
     });
 
-    it('POST /api/v1/rgpd/opposition enregistre l\'opposition pour PARENT', async () => {
+    it("POST /api/v1/rgpd/opposition enregistre l'opposition pour PARENT", async () => {
       const eleve = await eleveModel.create({
-        ecoleId: new Types.ObjectId(), prenom: 'Opposition', nom: 'Test',
-        dateNaissance: new Date('2021-01-01'), actif: true,
+        ecoleId: new Types.ObjectId(),
+        prenom: 'Opposition',
+        nom: 'Test',
+        dateNaissance: new Date('2021-01-01'),
+        actif: true,
       });
       const token = makeToken(jwtService, ['PARENT'], { mfaVerified: true });
       const res = await request(app.getHttpServer())
         .post('/api/v1/rgpd/opposition')
         .set('Authorization', `Bearer ${token}`)
-        .send({ eleveId: eleve._id.toString(), module: 'sante', motif: 'Vie privée' })
+        .send({
+          eleveId: eleve._id.toString(),
+          module: 'sante',
+          motif: 'Vie privée',
+        })
         .expect(200);
       expect(res.body.module).toBe('sante');
       await eleveModel.deleteOne({ _id: eleve._id });
@@ -1771,9 +1984,9 @@ describe('AppController (e2e)', () => {
         .post('/api/v1/sections')
         .set('Authorization', `Bearer ${token}`)
         .send({
-          ecoleId:   secEcoleId.toHexString(),
-          nom:       'PS Baobab',
-          niveau:    NiveauSection.PS,
+          ecoleId: secEcoleId.toHexString(),
+          nom: 'PS Baobab',
+          niveau: NiveauSection.PS,
           anneeScol: '2025-2026',
         })
         .expect(201);
@@ -1782,7 +1995,12 @@ describe('AppController (e2e)', () => {
 
     it('POST /api/v1/sections retourne 409 si doublon', async () => {
       const token = makeToken(jwtService, ['DIRECTEUR'], { mfaVerified: true });
-      const body = { ecoleId: secEcoleId.toHexString(), nom: 'MS A', niveau: NiveauSection.MS, anneeScol: '2025-2026' };
+      const body = {
+        ecoleId: secEcoleId.toHexString(),
+        nom: 'MS A',
+        niveau: NiveauSection.MS,
+        anneeScol: '2025-2026',
+      };
       await request(app.getHttpServer())
         .post('/api/v1/sections')
         .set('Authorization', `Bearer ${token}`)
@@ -1798,8 +2016,12 @@ describe('AppController (e2e)', () => {
     it('GET /api/v1/sections/:id/eleves retourne les élèves de la section', async () => {
       const token = makeToken(jwtService, ['DIRECTEUR'], { mfaVerified: true });
       const sec = await sectionModel.create({
-        ecoleId: secEcoleId, nom: 'GS C', niveau: NiveauSection.GS,
-        capacite: 25, anneeScol: '2025-2026', active: true,
+        ecoleId: secEcoleId,
+        nom: 'GS C',
+        niveau: NiveauSection.GS,
+        capacite: 25,
+        anneeScol: '2025-2026',
+        active: true,
       });
       const res = await request(app.getHttpServer())
         .get(`/api/v1/sections/${sec._id.toString()}/eleves`)
@@ -1812,7 +2034,7 @@ describe('AppController (e2e)', () => {
   // ── Agenda ────────────────────────────────────────────────────────────────
   describe('Agenda', () => {
     const agEcoleId = new Types.ObjectId();
-    const agUserId  = new Types.ObjectId();
+    const agUserId = new Types.ObjectId();
 
     afterEach(async () => {
       await evenementModel.deleteMany({ ecoleId: agEcoleId });
@@ -1834,16 +2056,19 @@ describe('AppController (e2e)', () => {
     });
 
     it('POST /api/v1/agenda crée un événement', async () => {
-      const token = makeToken(jwtService, ['ENSEIGNANT'], { mfaVerified: true, userId: agUserId.toHexString() });
+      const token = makeToken(jwtService, ['ENSEIGNANT'], {
+        mfaVerified: true,
+        userId: agUserId.toHexString(),
+      });
       const res = await request(app.getHttpServer())
         .post('/api/v1/agenda')
         .set('Authorization', `Bearer ${token}`)
         .send({
-          ecoleId:   agEcoleId.toHexString(),
-          titre:     'Réunion parents',
+          ecoleId: agEcoleId.toHexString(),
+          titre: 'Réunion parents',
           dateDebut: '2026-05-01T17:00:00Z',
-          dateFin:   '2026-05-01T19:00:00Z',
-          type:      TypeEvenement.REUNION,
+          dateFin: '2026-05-01T19:00:00Z',
+          type: TypeEvenement.REUNION,
         })
         .expect(201);
       expect(res.body).toHaveProperty('titre', 'Réunion parents');
@@ -1855,8 +2080,10 @@ describe('AppController (e2e)', () => {
         .post('/api/v1/agenda')
         .set('Authorization', `Bearer ${token}`)
         .send({
-          ecoleId: agEcoleId.toHexString(), titre: 'Test',
-          dateDebut: '2026-05-01T17:00:00Z', dateFin: '2026-05-01T19:00:00Z',
+          ecoleId: agEcoleId.toHexString(),
+          titre: 'Test',
+          dateDebut: '2026-05-01T17:00:00Z',
+          dateFin: '2026-05-01T19:00:00Z',
           type: TypeEvenement.AUTRE,
         })
         .expect(403);
@@ -1882,7 +2109,9 @@ describe('AppController (e2e)', () => {
     });
 
     it('GET /api/v1/dashboard/compteurs retourne 403 pour ENSEIGNANT', () => {
-      const token = makeToken(jwtService, ['ENSEIGNANT'], { mfaVerified: true });
+      const token = makeToken(jwtService, ['ENSEIGNANT'], {
+        mfaVerified: true,
+      });
       return request(app.getHttpServer())
         .get(`/api/v1/dashboard/compteurs?ecoleId=${dashEcoleId}`)
         .set('Authorization', `Bearer ${token}`)
@@ -1902,7 +2131,9 @@ describe('AppController (e2e)', () => {
     it('GET /api/v1/dashboard/presences retourne le taux du jour', async () => {
       const token = makeToken(jwtService, ['DIRECTEUR'], { mfaVerified: true });
       const res = await request(app.getHttpServer())
-        .get(`/api/v1/dashboard/presences?ecoleId=${dashEcoleId}&date=2026-04-01`)
+        .get(
+          `/api/v1/dashboard/presences?ecoleId=${dashEcoleId}&date=2026-04-01`,
+        )
         .set('Authorization', `Bearer ${token}`)
         .expect(200);
       expect(res.body).toHaveProperty('tauxPresence');
@@ -1922,7 +2153,9 @@ describe('AppController (e2e)', () => {
     it('GET /api/v1/dashboard/vue-ensemble retourne les trois sections', async () => {
       const token = makeToken(jwtService, ['DIRECTEUR'], { mfaVerified: true });
       const res = await request(app.getHttpServer())
-        .get(`/api/v1/dashboard/vue-ensemble?ecoleId=${dashEcoleId}&periode=2026-S1`)
+        .get(
+          `/api/v1/dashboard/vue-ensemble?ecoleId=${dashEcoleId}&periode=2026-S1`,
+        )
         .set('Authorization', `Bearer ${token}`)
         .expect(200);
       expect(res.body).toHaveProperty('compteurs');
@@ -1942,16 +2175,26 @@ describe('AppController (e2e)', () => {
     it('POST /api/v1/inscriptions retourne 401 sans token', () => {
       return request(app.getHttpServer())
         .post('/api/v1/inscriptions')
-        .send({ eleveId: new Types.ObjectId(), sectionId: new Types.ObjectId(), anneeScol: '2025-2026' })
+        .send({
+          eleveId: new Types.ObjectId(),
+          sectionId: new Types.ObjectId(),
+          anneeScol: '2025-2026',
+        })
         .expect(401);
     });
 
     it('POST /api/v1/inscriptions retourne 403 pour ENSEIGNANT', () => {
-      const token = makeToken(jwtService, ['ENSEIGNANT'], { mfaVerified: true });
+      const token = makeToken(jwtService, ['ENSEIGNANT'], {
+        mfaVerified: true,
+      });
       return request(app.getHttpServer())
         .post('/api/v1/inscriptions')
         .set('Authorization', `Bearer ${token}`)
-        .send({ eleveId: new Types.ObjectId(), sectionId: new Types.ObjectId(), anneeScol: '2025-2026' })
+        .send({
+          eleveId: new Types.ObjectId(),
+          sectionId: new Types.ObjectId(),
+          anneeScol: '2025-2026',
+        })
         .expect(403);
     });
 
@@ -1961,7 +2204,7 @@ describe('AppController (e2e)', () => {
         .post('/api/v1/inscriptions')
         .set('Authorization', `Bearer ${token}`)
         .send({
-          eleveId:   new Types.ObjectId().toHexString(),
+          eleveId: new Types.ObjectId().toHexString(),
           sectionId: new Types.ObjectId().toHexString(),
           anneeScol: '2025-2026',
         })

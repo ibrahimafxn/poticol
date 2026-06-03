@@ -1,7 +1,15 @@
 import {
-  Controller, Get, Delete, Post,
-  Param, Body, UseGuards, Request, Res,
-  HttpCode, HttpStatus,
+  Controller,
+  Get,
+  Delete,
+  Post,
+  Param,
+  Body,
+  UseGuards,
+  Request,
+  Res,
+  HttpCode,
+  HttpStatus,
 } from '@nestjs/common';
 import type { Response } from 'express';
 import { RgpdService } from './rgpd.service';
@@ -13,7 +21,9 @@ import { Role } from '../common/enums/roles.enum';
 import { LogsService } from '../logs/logs.service';
 import { ActionLog } from '../logs/journal-acces.schema';
 
-interface AuthRequest { user: { userId: string; email?: string; ecoleId?: string } }
+interface AuthRequest {
+  user: { userId: string; email?: string; ecoleId?: string };
+}
 
 @Controller(['api/v1/rgpd', 'api/v2/rgpd'])
 @UseGuards(JwtAuthGuard, RolesGuard)
@@ -29,10 +39,17 @@ export class RgpdController {
    */
   @Get('export/:eleveId')
   @Roles(Role.PARENT, Role.DIRECTEUR, Role.ADMIN)
-  async exportPortabilite(@Param('eleveId') eleveId: string, @Request() req: AuthRequest) {
+  async exportPortabilite(
+    @Param('eleveId') eleveId: string,
+    @Request() req: AuthRequest,
+  ) {
     const data = await this.rgpdService.exportPortabilite(eleveId);
     this.logsService
-      .log(ActionLog.EXPORT, `rgpd-export:${eleveId}`, { userId: req.user.userId, userEmail: req.user.email, ecoleId: req.user.ecoleId ?? '' })
+      .log(ActionLog.EXPORT, `rgpd-export:${eleveId}`, {
+        userId: req.user.userId,
+        userEmail: req.user.email,
+        ecoleId: req.user.ecoleId ?? '',
+      })
       .catch(() => {});
     return data;
   }
@@ -50,7 +67,11 @@ export class RgpdController {
   ) {
     const buffer = await this.rgpdService.exportPortabilitePdf(eleveId);
     this.logsService
-      .log(ActionLog.EXPORT, `rgpd-export-pdf:${eleveId}`, { userId: req.user.userId, userEmail: req.user.email, ecoleId: req.user.ecoleId ?? '' })
+      .log(ActionLog.EXPORT, `rgpd-export-pdf:${eleveId}`, {
+        userId: req.user.userId,
+        userEmail: req.user.email,
+        ecoleId: req.user.ecoleId ?? '',
+      })
       .catch(() => {});
     res.set({
       'Content-Type': 'application/pdf',
@@ -67,10 +88,17 @@ export class RgpdController {
   @Delete('effacement/:eleveId')
   @Roles(Role.DIRECTEUR, Role.ADMIN)
   @HttpCode(HttpStatus.OK)
-  async effacer(@Param('eleveId') eleveId: string, @Request() req: AuthRequest) {
+  async effacer(
+    @Param('eleveId') eleveId: string,
+    @Request() req: AuthRequest,
+  ) {
     const result = await this.rgpdService.effacer(eleveId);
     this.logsService
-      .log(ActionLog.DELETE, `rgpd-effacement:${eleveId}`, { userId: req.user.userId, userEmail: req.user.email, ecoleId: req.user.ecoleId ?? '' })
+      .log(ActionLog.DELETE, `rgpd-effacement:${eleveId}`, {
+        userId: req.user.userId,
+        userEmail: req.user.email,
+        ecoleId: req.user.ecoleId ?? '',
+      })
       .catch(() => {});
     return result;
   }

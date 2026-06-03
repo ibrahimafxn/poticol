@@ -1,7 +1,19 @@
 import {
-  Controller, Get, Post, Put, Delete,
-  Param, Body, Query, UseGuards, Request,
-  HttpCode, HttpStatus, UseInterceptors, UploadedFile, BadRequestException,
+  Controller,
+  Get,
+  Post,
+  Put,
+  Delete,
+  Param,
+  Body,
+  Query,
+  UseGuards,
+  Request,
+  HttpCode,
+  HttpStatus,
+  UseInterceptors,
+  UploadedFile,
+  BadRequestException,
 } from '@nestjs/common';
 import { FileInterceptor } from '@nestjs/platform-express';
 import { AgendaService } from './agenda.service';
@@ -15,9 +27,16 @@ import { Role } from '../common/enums/roles.enum';
 import { ParseObjectIdPipe } from '../common/pipes/parse-object-id.pipe';
 import type { AuthRequest } from '../auth/interfaces/auth-request.interface';
 
-const AGENDA_IMAGE_FILTER = (_: unknown, file: { mimetype: string }, cb: (e: Error | null, ok: boolean) => void) => {
+const AGENDA_IMAGE_FILTER = (
+  _: unknown,
+  file: { mimetype: string },
+  cb: (e: Error | null, ok: boolean) => void,
+) => {
   if (!file.mimetype.match(/^image\/(jpeg|png|webp)$/)) {
-    return cb(new BadRequestException('Format accepté : JPEG, PNG, WebP'), false);
+    return cb(
+      new BadRequestException('Format accepté : JPEG, PNG, WebP'),
+      false,
+    );
   }
   cb(null, true);
 };
@@ -71,10 +90,12 @@ export class AgendaController {
   /** POST /cover — téléverser une image de couverture avant création/édition */
   @Post('cover')
   @Roles(Role.ENSEIGNANT, Role.DIRECTEUR, Role.ADMIN)
-  @UseInterceptors(FileInterceptor('photo', {
-    limits: { fileSize: 10 * 1024 * 1024 },
-    fileFilter: AGENDA_IMAGE_FILTER,
-  }))
+  @UseInterceptors(
+    FileInterceptor('photo', {
+      limits: { fileSize: 10 * 1024 * 1024 },
+      fileFilter: AGENDA_IMAGE_FILTER,
+    }),
+  )
   @HttpCode(HttpStatus.CREATED)
   uploadCover(
     @CurrentEcole() ecoleId: string,
@@ -82,10 +103,14 @@ export class AgendaController {
     @Request() req: AuthRequest,
   ) {
     if (!file) throw new BadRequestException('Aucune image fournie');
-    return this.agendaService.uploadCover(ecoleId, {
-      userId: req.user.userId,
-      roles: req.user.roles,
-    }, file);
+    return this.agendaService.uploadCover(
+      ecoleId,
+      {
+        userId: req.user.userId,
+        roles: req.user.roles,
+      },
+      file,
+    );
   }
 
   /** PUT /:id — modifier */
@@ -105,7 +130,10 @@ export class AgendaController {
   @Delete(':id')
   @Roles(Role.ENSEIGNANT, Role.DIRECTEUR, Role.ADMIN)
   @HttpCode(HttpStatus.OK)
-  remove(@Param('id', ParseObjectIdPipe) id: string, @Request() req: AuthRequest) {
+  remove(
+    @Param('id', ParseObjectIdPipe) id: string,
+    @Request() req: AuthRequest,
+  ) {
     const isDirecteur = req.user.roles?.includes(Role.DIRECTEUR) ?? false;
     return this.agendaService.remove(id, req.user.userId, isDirecteur);
   }

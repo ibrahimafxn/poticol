@@ -37,8 +37,7 @@ describe('UploadService', () => {
               };
               return config[key] ?? '';
             },
-            get: (key: string) =>
-              key === 'MINIO_USE_SSL' ? 'false' : '',
+            get: (key: string) => (key === 'MINIO_USE_SSL' ? 'false' : ''),
           },
         },
       ],
@@ -53,27 +52,37 @@ describe('UploadService', () => {
     const configWithSSL = {
       getOrThrow: (key: string) => {
         const map: Record<string, string> = {
-          MINIO_ENDPOINT: 'localhost', MINIO_PORT: '9000',
-          MINIO_ACCESS_KEY: 'key', MINIO_SECRET_KEY: 'secret',
-          MINIO_BUCKET_PHOTOS: 'bucket', MINIO_USE_SSL: 'true',
+          MINIO_ENDPOINT: 'localhost',
+          MINIO_PORT: '9000',
+          MINIO_ACCESS_KEY: 'key',
+          MINIO_SECRET_KEY: 'secret',
+          MINIO_BUCKET_PHOTOS: 'bucket',
+          MINIO_USE_SSL: 'true',
         };
         return map[key] ?? '';
       },
-      get: (key: string) => key === 'MINIO_USE_SSL' ? 'true' : '',
+      get: (key: string) => (key === 'MINIO_USE_SSL' ? 'true' : ''),
     };
-    new UploadService(configWithSSL as unknown as import('@nestjs/config').ConfigService);
-    expect(Minio.Client).toHaveBeenCalledWith(expect.objectContaining({ useSSL: true }));
+    new UploadService(
+      configWithSSL as unknown as import('@nestjs/config').ConfigService,
+    );
+    expect(Minio.Client).toHaveBeenCalledWith(
+      expect.objectContaining({ useSSL: true }),
+    );
   });
 
   describe('onModuleInit', () => {
-    it('crée le bucket s\'il n\'existe pas', async () => {
+    it("crée le bucket s'il n'existe pas", async () => {
       mockMinioClient.bucketExists.mockResolvedValueOnce(false);
       mockMinioClient.makeBucket.mockResolvedValueOnce(undefined);
       await service.onModuleInit();
-      expect(mockMinioClient.makeBucket).toHaveBeenCalledWith('ent-photos', 'eu-west-1');
+      expect(mockMinioClient.makeBucket).toHaveBeenCalledWith(
+        'ent-photos',
+        'eu-west-1',
+      );
     });
 
-    it('ne crée pas le bucket s\'il existe déjà', async () => {
+    it("ne crée pas le bucket s'il existe déjà", async () => {
       mockMinioClient.bucketExists.mockResolvedValueOnce(true);
       await service.onModuleInit();
       expect(mockMinioClient.makeBucket).not.toHaveBeenCalled();
@@ -83,7 +92,12 @@ describe('UploadService', () => {
   describe('uploadPhoto', () => {
     it('upload une photo et retourne le chemin objet (JPEG)', async () => {
       mockMinioClient.putObject.mockResolvedValueOnce({});
-      const path = await service.uploadPhoto('eleve1', 'ecole1', Buffer.from('data'), 'image/jpeg');
+      const path = await service.uploadPhoto(
+        'eleve1',
+        'ecole1',
+        Buffer.from('data'),
+        'image/jpeg',
+      );
       expect(path).toBe('ecole1/eleve1/photo.jpeg');
       expect(mockMinioClient.putObject).toHaveBeenCalled();
     });
@@ -91,11 +105,16 @@ describe('UploadService', () => {
     it('utilise "jpg" comme extension par défaut si mimetype sans slash', async () => {
       mockMinioClient.putObject.mockResolvedValueOnce({});
       // 'jpeg'.split('/')[1] === undefined → fallback 'jpg'
-      const path = await service.uploadPhoto('e1', 'ec1', Buffer.from('data'), 'jpeg');
+      const path = await service.uploadPhoto(
+        'e1',
+        'ec1',
+        Buffer.from('data'),
+        'jpeg',
+      );
       expect(path).toBe('ec1/e1/photo.jpg');
     });
 
-    it('lève InternalServerErrorException si l\'upload échoue', async () => {
+    it("lève InternalServerErrorException si l'upload échoue", async () => {
       mockMinioClient.putObject.mockRejectedValueOnce(new Error('S3 error'));
       await expect(
         service.uploadPhoto('e1', 'ecole1', Buffer.from('data'), 'image/jpeg'),
@@ -105,17 +124,22 @@ describe('UploadService', () => {
 
   describe('getSignedUrl', () => {
     it('retourne une URL signée', async () => {
-      mockMinioClient.presignedGetObject.mockResolvedValueOnce('https://minio/signed');
+      mockMinioClient.presignedGetObject.mockResolvedValueOnce(
+        'https://minio/signed',
+      );
       const url = await service.getSignedUrl('ecole1/eleve1/photo.jpeg');
       expect(url).toBe('https://minio/signed');
     });
   });
 
   describe('deletePhoto', () => {
-    it('supprime l\'objet MinIO', async () => {
+    it("supprime l'objet MinIO", async () => {
       mockMinioClient.removeObject.mockResolvedValueOnce(undefined);
       await service.deletePhoto('ecole1/eleve1/photo.jpeg');
-      expect(mockMinioClient.removeObject).toHaveBeenCalledWith('ent-photos', 'ecole1/eleve1/photo.jpeg');
+      expect(mockMinioClient.removeObject).toHaveBeenCalledWith(
+        'ent-photos',
+        'ecole1/eleve1/photo.jpeg',
+      );
     });
   });
 });

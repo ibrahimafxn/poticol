@@ -5,7 +5,10 @@ import { ConfigModule, ConfigService } from '@nestjs/config';
 import { NotificationsService } from './notifications.service';
 import { NotificationsController } from './notifications.controller';
 import { Notification, NotificationSchema } from './notification.schema';
-import { NotificationSettings, NotificationSettingsSchema } from './notification-settings.schema';
+import {
+  NotificationSettings,
+  NotificationSettingsSchema,
+} from './notification-settings.schema';
 import { NotificationsGateway } from './notifications.gateway';
 import { DevicesModule } from '../devices/devices.module';
 

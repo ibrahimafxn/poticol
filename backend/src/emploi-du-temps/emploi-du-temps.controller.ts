@@ -1,10 +1,21 @@
 import {
-  Controller, Get, Post, Patch, Delete,
-  Param, Body, Query, UseGuards,
-  HttpCode, HttpStatus,
+  Controller,
+  Get,
+  Post,
+  Patch,
+  Delete,
+  Param,
+  Body,
+  Query,
+  UseGuards,
+  HttpCode,
+  HttpStatus,
 } from '@nestjs/common';
 import { EmploiDuTempsService } from './emploi-du-temps.service';
-import type { ConformiteRapport, CreateCreneauDto } from './emploi-du-temps.service';
+import type {
+  ConformiteRapport,
+  CreateCreneauDto,
+} from './emploi-du-temps.service';
 import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
 import { RolesGuard } from '../auth/guards/roles.guard';
 import { TenantGuard } from '../auth/guards/tenant.guard';

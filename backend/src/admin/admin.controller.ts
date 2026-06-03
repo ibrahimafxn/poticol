@@ -1,10 +1,4 @@
-import {
-  Controller,
-  Get,
-  Param,
-  Query,
-  UseGuards,
-} from '@nestjs/common';
+import { Controller, Get, Param, Query, UseGuards } from '@nestjs/common';
 import { AdminService } from './admin.service';
 import { AdminAuditService } from './admin-audit.service';
 import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
@@ -56,16 +50,18 @@ export class AdminController {
    */
   @Get('audit')
   getAudit(
-    @Query('page')       page?: string,
-    @Query('pageSize')   pageSize?: string,
-    @Query('action')     action?: string,
+    @Query('page') page?: string,
+    @Query('pageSize') pageSize?: string,
+    @Query('action') action?: string,
     @Query('actorEmail') actorEmail?: string,
-    @Query('targetId')   targetId?: string,
+    @Query('targetId') targetId?: string,
   ) {
     return this.auditService.list({
-      page:     page     ? parseInt(page, 10)     : undefined,
+      page: page ? parseInt(page, 10) : undefined,
       pageSize: pageSize ? parseInt(pageSize, 10) : undefined,
-      action, actorEmail, targetId,
+      action,
+      actorEmail,
+      targetId,
     });
   }
 }

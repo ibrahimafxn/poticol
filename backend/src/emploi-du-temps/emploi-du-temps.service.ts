@@ -3,7 +3,11 @@ import { InjectModel } from '@nestjs/mongoose';
 import { Model, Types, isValidObjectId } from 'mongoose';
 import { EmploiDuTemps, EmploiDuTempsDocument } from './emploi-du-temps.schema';
 
-export type EmploiDuTempsCategory = 'langues' | 'mathsSciences' | 'autres' | 'inconnu';
+export type EmploiDuTempsCategory =
+  | 'langues'
+  | 'mathsSciences'
+  | 'autres'
+  | 'inconnu';
 
 export interface ConformiteDomain {
   label: string;
@@ -41,7 +45,8 @@ export interface CreateCreneauDto {
 @Injectable()
 export class EmploiDuTempsService {
   constructor(
-    @InjectModel(EmploiDuTemps.name) private model: Model<EmploiDuTempsDocument>,
+    @InjectModel(EmploiDuTemps.name)
+    private model: Model<EmploiDuTempsDocument>,
   ) {}
 
   /** Convertit un identifiant d'enseignant en ObjectId, ou null si vide/invalide. */
@@ -71,30 +76,36 @@ export class EmploiDuTempsService {
     } else {
       filter.semaine = null;
     }
-    return this.model.find(filter).sort({ jour: 1, heureDebut: 1 }).lean().exec();
+    return this.model
+      .find(filter)
+      .sort({ jour: 1, heureDebut: 1 })
+      .lean()
+      .exec();
   }
 
   async create(dto: CreateCreneauDto) {
     return this.model.create({
-      ecoleId:          new Types.ObjectId(dto.ecoleId),
-      sectionId:        new Types.ObjectId(dto.sectionId),
-      jour:             dto.jour,
-      heureDebut:       dto.heureDebut,
-      heureFin:         dto.heureFin,
-      matiere:          dto.matiere,
-      enseignantId:     this.toEnseignantObjectId(dto.enseignantId),
-      salle:            this.toNullableString(dto.salle),
-      semaine:          this.toNullableString(dto.semaine),
-      semainesAnnulees: Array.isArray(dto.semainesAnnulees) ? dto.semainesAnnulees : [],
-      description:      dto.description ?? null,
-      couleur:          dto.couleur ?? '#1565c0',
+      ecoleId: new Types.ObjectId(dto.ecoleId),
+      sectionId: new Types.ObjectId(dto.sectionId),
+      jour: dto.jour,
+      heureDebut: dto.heureDebut,
+      heureFin: dto.heureFin,
+      matiere: dto.matiere,
+      enseignantId: this.toEnseignantObjectId(dto.enseignantId),
+      salle: this.toNullableString(dto.salle),
+      semaine: this.toNullableString(dto.semaine),
+      semainesAnnulees: Array.isArray(dto.semainesAnnulees)
+        ? dto.semainesAnnulees
+        : [],
+      description: dto.description ?? null,
+      couleur: dto.couleur ?? '#1565c0',
     });
   }
 
   private durationMinutes(heureDebut: string, heureFin: string): number {
     const [h1, m1] = heureDebut.split(':').map(Number);
     const [h2, m2] = heureFin.split(':').map(Number);
-    return Math.max(0, (h2 * 60 + m2) - (h1 * 60 + m1));
+    return Math.max(0, h2 * 60 + m2 - (h1 * 60 + m1));
   }
 
   private normalizeMatiere(matiere: string): string {
@@ -107,22 +118,49 @@ export class EmploiDuTempsService {
 
   private getCategory(matiere: string): EmploiDuTempsCategory {
     const normalized = this.normalizeMatiere(matiere);
-    if (/^(dict(e|ée)|lecture|animation lecture)/i.test(normalized) || normalized.includes('lecture')) {
+    if (
+      /^(dict(e|ée)|lecture|animation lecture)/i.test(normalized) ||
+      normalized.includes('lecture')
+    ) {
       return 'langues';
     }
-    if (normalized.includes('francais') || normalized.includes('langage') || normalized.includes('anglais')) {
+    if (
+      normalized.includes('francais') ||
+      normalized.includes('langage') ||
+      normalized.includes('anglais')
+    ) {
       return 'langues';
     }
-    if (normalized.includes('mathematique') || normalized.includes('math') || normalized.includes('science') || normalized.includes('technologie') || normalized.includes('tice') || normalized.includes('snte')) {
+    if (
+      normalized.includes('mathematique') ||
+      normalized.includes('math') ||
+      normalized.includes('science') ||
+      normalized.includes('technologie') ||
+      normalized.includes('tice') ||
+      normalized.includes('snte')
+    ) {
       return 'mathsSciences';
     }
-    if (normalized.includes('histoire') || normalized.includes('geographie') || normalized.includes('hg') || normalized.includes('edhc') || normalized.includes('eps') || normalized.includes('arts') || normalized.includes('aec') || normalized.includes('vie')) {
+    if (
+      normalized.includes('histoire') ||
+      normalized.includes('geographie') ||
+      normalized.includes('hg') ||
+      normalized.includes('edhc') ||
+      normalized.includes('eps') ||
+      normalized.includes('arts') ||
+      normalized.includes('aec') ||
+      normalized.includes('vie')
+    ) {
       return 'autres';
     }
     return 'inconnu';
   }
 
-  async getConformiteBySection(ecoleId: string, sectionId: string, semaine?: string) {
+  async getConformiteBySection(
+    ecoleId: string,
+    sectionId: string,
+    semaine?: string,
+  ) {
     const creneaux = await this.findBySection(ecoleId, sectionId, semaine);
     const totals: Record<EmploiDuTempsCategory, number> = {
       langues: 0,
@@ -145,7 +183,10 @@ export class EmploiDuTempsService {
       if (normalized.includes('dictee') || normalized.includes('dict')) {
         dicteeSessions += 1;
       }
-      if (normalized.includes('lecture') || normalized.includes('animation lecture')) {
+      if (
+        normalized.includes('lecture') ||
+        normalized.includes('animation lecture')
+      ) {
         lectureSessions += 1;
       }
     }
@@ -153,7 +194,7 @@ export class EmploiDuTempsService {
     const targets: Record<EmploiDuTempsCategory, number> = {
       langues: 0.45,
       mathsSciences: 0.35,
-      autres: 0.20,
+      autres: 0.2,
       inconnu: 0,
     };
 
@@ -161,13 +202,24 @@ export class EmploiDuTempsService {
       (Object.keys(totals) as EmploiDuTempsCategory[]).map((key) => {
         const minutes = totals[key];
         const ratio = totalMinutes ? minutes / totalMinutes : 0;
-        return [key, {
-          label: key === 'langues' ? 'Langues' : key === 'mathsSciences' ? 'Maths + Sciences' : key === 'autres' ? 'Univers social / Autres' : 'Non classé',
-          minutes,
-          ratio,
-          target: targets[key],
-          compliant: key === 'inconnu' ? true : Math.abs(ratio - targets[key]) <= 0.1,
-        } as ConformiteDomain];
+        return [
+          key,
+          {
+            label:
+              key === 'langues'
+                ? 'Langues'
+                : key === 'mathsSciences'
+                  ? 'Maths + Sciences'
+                  : key === 'autres'
+                    ? 'Univers social / Autres'
+                    : 'Non classé',
+            minutes,
+            ratio,
+            target: targets[key],
+            compliant:
+              key === 'inconnu' ? true : Math.abs(ratio - targets[key]) <= 0.1,
+          } as ConformiteDomain,
+        ];
       }),
     ) as Record<EmploiDuTempsCategory, ConformiteDomain>;
 
@@ -200,7 +252,8 @@ export class EmploiDuTempsService {
       patch.enseignantId = this.toEnseignantObjectId(patch.enseignantId);
     }
     if ('salle' in patch) patch.salle = this.toNullableString(patch.salle);
-    if ('semaine' in patch) patch.semaine = this.toNullableString(patch.semaine);
+    if ('semaine' in patch)
+      patch.semaine = this.toNullableString(patch.semaine);
     const updated = await this.model
       .findByIdAndUpdate(id, { $set: patch }, { returnDocument: 'after' })
       .lean()

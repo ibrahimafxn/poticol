@@ -26,7 +26,7 @@ const SALT_ROUNDS = 12;
 export class SchoolsService {
   constructor(
     @InjectModel(School.name) private schoolModel: Model<SchoolDocument>,
-    @InjectModel(User.name)   private userModel:   Model<UserDocument>,
+    @InjectModel(User.name) private userModel: Model<UserDocument>,
     private readonly mailService: MailService,
     private readonly referentiel: ReferentielTerritorialService,
     private readonly uploadService: UploadService,
@@ -44,33 +44,43 @@ export class SchoolsService {
     const adminEmail = dto.adminEmail.toLowerCase();
 
     const exists = await this.schoolModel.findOne({ adminEmail });
-    if (exists) throw new ConflictException('Un établissement existe déjà pour cet email admin');
+    if (exists)
+      throw new ConflictException(
+        'Un établissement existe déjà pour cet email admin',
+      );
 
     // Si on doit créer le compte, on refuse d'avancer si l'email est déjà pris.
     if (dto.adminPassword) {
       const userExists = await this.userModel.findOne({ email: adminEmail });
       if (userExists) {
-        throw new ConflictException('Un compte utilisateur existe déjà pour cet email.');
+        throw new ConflictException(
+          'Un compte utilisateur existe déjà pour cet email.',
+        );
       }
     }
 
     // Champs école uniquement — on retire les champs du compte admin
     // et l'ieppId (qui sert seulement à dériver le rattachement).
-    const { adminPassword, adminNom, adminPrenom, ieppId, ...ecoleFields } = dto;
+    const { adminPassword, adminNom, adminPrenom, ieppId, ...ecoleFields } =
+      dto;
 
     // Si un IEPP du référentiel est fourni, il fait autorité : codeIepp et
     // regionDrena en sont dérivés de façon cohérente (IEPP ⊂ DRENA).
     if (ieppId) {
       const rattachement = await this.referentiel.resoudreRattachement(ieppId);
-      ecoleFields.codeIepp    = rattachement.codeIepp;
+      ecoleFields.codeIepp = rattachement.codeIepp;
       ecoleFields.regionDrena = rattachement.regionDrena;
     }
 
     const ecole = await this.schoolModel.create({
       ...ecoleFields,
-      ...this.geolocationFields(dto.latitude, dto.longitude, 'saisie_enrolement'),
+      ...this.geolocationFields(
+        dto.latitude,
+        dto.longitude,
+        'saisie_enrolement',
+      ),
       typeEtablissement: ecoleFields.typeEtablissement ?? 'prescolaire',
-      typeGestion:       ecoleFields.typeGestion ?? 'prive_laic',
+      typeGestion: ecoleFields.typeGestion ?? 'prive_laic',
       adminEmail,
       statut: 'trial',
       adminCompteActif: !!adminPassword,
@@ -80,12 +90,12 @@ export class SchoolsService {
       try {
         const passwordHash = await hash(adminPassword, SALT_ROUNDS);
         await this.userModel.create({
-          email:     adminEmail,
+          email: adminEmail,
           passwordHash,
-          roles:     [Role.ADMIN],
-          ecoleId:   ecole._id.toString(),
-          nom:       adminNom ?? null,
-          prenom:    adminPrenom ?? null,
+          roles: [Role.ADMIN],
+          ecoleId: ecole._id.toString(),
+          nom: adminNom ?? null,
+          prenom: adminPrenom ?? null,
           mfaSecret: null,
         });
       } catch (err) {
@@ -103,78 +113,97 @@ export class SchoolsService {
     const email = dto.adminEmail.toLowerCase();
 
     const exists = await this.schoolModel.findOne({ adminEmail: email });
-    if (exists) throw new ConflictException('Un établissement existe déjà pour cet email');
+    if (exists)
+      throw new ConflictException(
+        'Un établissement existe déjà pour cet email',
+      );
 
-    const setupToken       = randomUUID();
+    const setupToken = randomUUID();
     const setupTokenExpiresAt = new Date(Date.now() + SETUP_TOKEN_TTL_MS);
 
     await this.schoolModel.create({
-      nom:              dto.nom,
-      ville:            dto.ville,
-      pays:             dto.pays ?? 'CI',
+      nom: dto.nom,
+      ville: dto.ville,
+      pays: dto.pays ?? 'CI',
       typeEtablissement: dto.typeEtablissement,
-      typeGestion:      dto.typeGestion ?? 'prive_laic',
-      adminEmail:       email,
-      telephone:        dto.telephone ?? null,
-      adresse:          dto.adresse ?? null,
-      statut:           'trial',
+      typeGestion: dto.typeGestion ?? 'prive_laic',
+      adminEmail: email,
+      telephone: dto.telephone ?? null,
+      adresse: dto.adresse ?? null,
+      statut: 'trial',
       setupToken,
       setupTokenExpiresAt,
       adminCompteActif: false,
     });
 
     await this.mailService.sendSetupInvitation({
-      to:               email,
-      nomEcole:         dto.nom,
+      to: email,
+      nomEcole: dto.nom,
       setupToken,
       typeEtablissement: dto.typeEtablissement,
     });
 
-    return { message: 'Inscription reçue. Vérifiez votre email pour activer votre compte.' };
+    return {
+      message:
+        'Inscription reçue. Vérifiez votre email pour activer votre compte.',
+    };
   }
 
   // ── Finalisation du compte directeur ────────────────────────────────────
-  async setup(token: string, dto: SetupSchoolDto): Promise<{ message: string }> {
+  async setup(
+    token: string,
+    dto: SetupSchoolDto,
+  ): Promise<{ message: string }> {
     const school = await this.schoolModel.findOne({ setupToken: token });
 
     if (!school) {
-      throw new BadRequestException('Lien d\'activation invalide ou déjà utilisé');
+      throw new BadRequestException(
+        "Lien d'activation invalide ou déjà utilisé",
+      );
     }
     if (school.setupTokenExpiresAt && school.setupTokenExpiresAt < new Date()) {
-      throw new BadRequestException('Lien d\'activation expiré. Contactez le support.');
+      throw new BadRequestException(
+        "Lien d'activation expiré. Contactez le support.",
+      );
     }
     if (school.adminCompteActif) {
       throw new BadRequestException('Ce compte a déjà été activé');
     }
 
-    const existingUser = await this.userModel.findOne({ email: school.adminEmail });
-    if (existingUser) throw new ConflictException('Un compte existe déjà pour cet email');
+    const existingUser = await this.userModel.findOne({
+      email: school.adminEmail,
+    });
+    if (existingUser)
+      throw new ConflictException('Un compte existe déjà pour cet email');
 
     const passwordHash = await hash(dto.password, SALT_ROUNDS);
 
     await this.userModel.create({
-      email:        school.adminEmail,
+      email: school.adminEmail,
       passwordHash,
-      roles:        [Role.DIRECTEUR],
-      ecoleId:      school._id.toString(),
-      nom:          dto.nom,
-      prenom:       dto.prenom,
-      mfaSecret:    null,
+      roles: [Role.DIRECTEUR],
+      ecoleId: school._id.toString(),
+      nom: dto.nom,
+      prenom: dto.prenom,
+      mfaSecret: null,
     });
 
     await this.schoolModel.findByIdAndUpdate(school._id, {
-      setupToken:       null,
+      setupToken: null,
       setupTokenExpiresAt: null,
       adminCompteActif: true,
     });
 
     await this.mailService.sendWelcome({
-      to:       school.adminEmail,
-      prenom:   dto.prenom,
+      to: school.adminEmail,
+      prenom: dto.prenom,
       nomEcole: school.nom,
     });
 
-    return { message: 'Compte activé avec succès. Vous pouvez maintenant vous connecter.' };
+    return {
+      message:
+        'Compte activé avec succès. Vous pouvez maintenant vous connecter.',
+    };
   }
 
   // ── Lecture ──────────────────────────────────────────────────────────────
@@ -225,8 +254,12 @@ export class SchoolsService {
     const school = await this.schoolModel.findById(id).lean().exec();
     if (!school) throw new NotFoundException('Établissement introuvable');
     const enriched = await this.enrichSchool(school);
-    const appUrl = (process.env.APP_URL ?? 'http://localhost:4200').replace(/\/$/, '');
-    const iconUrl = enriched.logoUrl ?? `${appUrl}/assets/icons/doniso-symbol.svg`;
+    const appUrl = (process.env.APP_URL ?? 'http://localhost:4200').replace(
+      /\/$/,
+      '',
+    );
+    const iconUrl =
+      enriched.logoUrl ?? `${appUrl}/assets/icons/doniso-symbol.svg`;
     const name = enriched.nom ?? 'Doniso';
 
     return {
@@ -243,8 +276,18 @@ export class SchoolsService {
       categories: ['education'],
       orientation: 'portrait-primary',
       icons: [
-        { src: iconUrl, sizes: '192x192', type: this.iconMimeType(iconUrl), purpose: 'any' },
-        { src: iconUrl, sizes: '512x512', type: this.iconMimeType(iconUrl), purpose: 'maskable' },
+        {
+          src: iconUrl,
+          sizes: '192x192',
+          type: this.iconMimeType(iconUrl),
+          purpose: 'any',
+        },
+        {
+          src: iconUrl,
+          sizes: '512x512',
+          type: this.iconMimeType(iconUrl),
+          purpose: 'maskable',
+        },
       ],
       shortcuts: [
         {
@@ -252,21 +295,27 @@ export class SchoolsService {
           short_name: 'Journal',
           description: 'Voir le journal de vie',
           url: `${appUrl}/journal-de-vie`,
-          icons: [{ src: iconUrl, sizes: '96x96', type: this.iconMimeType(iconUrl) }],
+          icons: [
+            { src: iconUrl, sizes: '96x96', type: this.iconMimeType(iconUrl) },
+          ],
         },
         {
           name: 'Galerie',
           short_name: 'Galerie',
           description: 'Voir les photos de l ecole',
           url: `${appUrl}/galerie`,
-          icons: [{ src: iconUrl, sizes: '96x96', type: this.iconMimeType(iconUrl) }],
+          icons: [
+            { src: iconUrl, sizes: '96x96', type: this.iconMimeType(iconUrl) },
+          ],
         },
         {
           name: 'Messages',
           short_name: 'Messages',
           description: 'Ouvrir la messagerie',
           url: `${appUrl}/messages`,
-          icons: [{ src: iconUrl, sizes: '96x96', type: this.iconMimeType(iconUrl) }],
+          icons: [
+            { src: iconUrl, sizes: '96x96', type: this.iconMimeType(iconUrl) },
+          ],
         },
       ],
       prefer_related_applications: false,
@@ -291,7 +340,9 @@ export class SchoolsService {
       .lean()
       .exec();
 
-    const enriched = await Promise.all(schools.map((school) => this.enrichSchool(school)));
+    const enriched = await Promise.all(
+      schools.map((school) => this.enrichSchool(school)),
+    );
     return enriched.map((school) => ({
       _id: school._id,
       nom: school.nom,
@@ -306,7 +357,10 @@ export class SchoolsService {
    * Les champs sensibles (adminEmail, statut, tokens) ne sont pas exposés
    * via le DTO et sont donc protégés naturellement.
    */
-  async updateMonEcole(ecoleId: string, dto: UpdateMonEcoleDto): Promise<SchoolDocument> {
+  async updateMonEcole(
+    ecoleId: string,
+    dto: UpdateMonEcoleDto,
+  ): Promise<SchoolDocument> {
     return this.updateSchool(ecoleId, dto, false);
   }
 
@@ -314,7 +368,10 @@ export class SchoolsService {
    * Mise à jour d'un établissement par le SUPER_ADMIN.
    * Les champs sensibles restent hors de portée et sont gérés par des routes dédiées.
    */
-  async updateById(ecoleId: string, dto: UpdateMonEcoleDto): Promise<SchoolDocument> {
+  async updateById(
+    ecoleId: string,
+    dto: UpdateMonEcoleDto,
+  ): Promise<SchoolDocument> {
     return this.updateSchool(ecoleId, dto, true);
   }
 
@@ -328,20 +385,31 @@ export class SchoolsService {
     // du formulaire.
     const $set: Record<string, unknown> = {};
     for (const [k, v] of Object.entries(dto)) {
-      if (['latitude', 'longitude', 'statutGeolocalisation', 'sourceGeolocalisation'].includes(k)) continue;
+      if (
+        [
+          'latitude',
+          'longitude',
+          'statutGeolocalisation',
+          'sourceGeolocalisation',
+        ].includes(k)
+      )
+        continue;
       if (v !== undefined) $set[k] = v;
     }
 
     const geolocation = this.geolocationFields(
       dto.latitude,
       dto.longitude,
-      dto.sourceGeolocalisation ?? (canValidateGeolocation ? 'saisie_supervision' : 'saisie_ecole'),
+      dto.sourceGeolocalisation ??
+        (canValidateGeolocation ? 'saisie_supervision' : 'saisie_ecole'),
     );
     Object.assign($set, geolocation);
 
     if (canValidateGeolocation) {
-      if (dto.statutGeolocalisation !== undefined) $set['statutGeolocalisation'] = dto.statutGeolocalisation;
-      if (dto.sourceGeolocalisation !== undefined) $set['sourceGeolocalisation'] = dto.sourceGeolocalisation;
+      if (dto.statutGeolocalisation !== undefined)
+        $set['statutGeolocalisation'] = dto.statutGeolocalisation;
+      if (dto.sourceGeolocalisation !== undefined)
+        $set['sourceGeolocalisation'] = dto.sourceGeolocalisation;
     }
 
     if (Object.keys($set).length === 0) {
@@ -362,7 +430,9 @@ export class SchoolsService {
   ): Record<string, unknown> {
     if (latitude === undefined && longitude === undefined) return {};
     if (latitude === undefined || longitude === undefined) {
-      throw new BadRequestException('La latitude et la longitude doivent être renseignées ensemble.');
+      throw new BadRequestException(
+        'La latitude et la longitude doivent être renseignées ensemble.',
+      );
     }
     return {
       latitude,
@@ -381,18 +451,29 @@ export class SchoolsService {
     if (!school) throw new NotFoundException('Établissement introuvable');
 
     const ext = file.mimetype.split('/')[1] ?? 'jpg';
-    const objectPath = kind === 'logo'
-      ? `schools/${ecoleId}/branding/logo.${ext}`
-      : `schools/${ecoleId}/branding/login-visual.${ext}`;
+    const objectPath =
+      kind === 'logo'
+        ? `schools/${ecoleId}/branding/logo.${ext}`
+        : `schools/${ecoleId}/branding/login-visual.${ext}`;
     const field = kind === 'logo' ? 'logoMinioPath' : 'loginMarketingMinioPath';
-    const uploadedPath = await this.uploadService.uploadFile(objectPath, file.buffer, file.mimetype);
+    const uploadedPath = await this.uploadService.uploadFile(
+      objectPath,
+      file.buffer,
+      file.mimetype,
+    );
 
     const updated = await this.schoolModel
-      .findByIdAndUpdate(ecoleId, { $set: { [field]: uploadedPath } }, { returnDocument: 'after' })
+      .findByIdAndUpdate(
+        ecoleId,
+        { $set: { [field]: uploadedPath } },
+        { returnDocument: 'after' },
+      )
       .lean()
       .exec();
     if (!updated) throw new NotFoundException('Établissement introuvable');
-    const url = await this.uploadService.getSignedUrl(uploadedPath).catch(() => null);
+    const url = await this.uploadService
+      .getSignedUrl(uploadedPath)
+      .catch(() => null);
     return {
       field,
       path: uploadedPath,
@@ -421,20 +502,26 @@ export class SchoolsService {
 
   // ── Renvoi du lien d'activation ─────────────────────────────────────────
   async resendSetupEmail(adminEmail: string): Promise<{ message: string }> {
-    const school = await this.schoolModel.findOne({ adminEmail: adminEmail.toLowerCase() });
-    if (!school) throw new NotFoundException('Aucun établissement trouvé pour cet email');
+    const school = await this.schoolModel.findOne({
+      adminEmail: adminEmail.toLowerCase(),
+    });
+    if (!school)
+      throw new NotFoundException('Aucun établissement trouvé pour cet email');
     if (school.adminCompteActif) {
       throw new BadRequestException('Ce compte est déjà activé');
     }
 
-    const setupToken       = randomUUID();
+    const setupToken = randomUUID();
     const setupTokenExpiresAt = new Date(Date.now() + SETUP_TOKEN_TTL_MS);
 
-    await this.schoolModel.findByIdAndUpdate(school._id, { setupToken, setupTokenExpiresAt });
+    await this.schoolModel.findByIdAndUpdate(school._id, {
+      setupToken,
+      setupTokenExpiresAt,
+    });
 
     await this.mailService.sendSetupInvitation({
-      to:               school.adminEmail,
-      nomEcole:         school.nom,
+      to: school.adminEmail,
+      nomEcole: school.nom,
       setupToken,
       typeEtablissement: school.typeEtablissement,
     });
@@ -442,10 +529,20 @@ export class SchoolsService {
     return { message: 'Email de configuration renvoyé.' };
   }
 
-  private async enrichSchool<T extends Record<string, any>>(school: T): Promise<T & { logoUrl: string | null; loginMarketingUrl: string | null }> {
+  private async enrichSchool<T extends Record<string, any>>(
+    school: T,
+  ): Promise<T & { logoUrl: string | null; loginMarketingUrl: string | null }> {
     const [logoUrl, loginMarketingUrl] = await Promise.all([
-      school.logoMinioPath ? this.uploadService.getSignedUrl(school.logoMinioPath).catch(() => null) : Promise.resolve(null),
-      school.loginMarketingMinioPath ? this.uploadService.getSignedUrl(school.loginMarketingMinioPath).catch(() => null) : Promise.resolve(null),
+      school.logoMinioPath
+        ? this.uploadService
+            .getSignedUrl(school.logoMinioPath)
+            .catch(() => null)
+        : Promise.resolve(null),
+      school.loginMarketingMinioPath
+        ? this.uploadService
+            .getSignedUrl(school.loginMarketingMinioPath)
+            .catch(() => null)
+        : Promise.resolve(null),
     ]);
     return {
       ...school,
@@ -456,7 +553,10 @@ export class SchoolsService {
 
   private shortAppName(name: string): string {
     const cleaned = name
-      .replace(/\b(abidjan|maternelle|primaire|college|lycee|ecole|école)\b/gi, '')
+      .replace(
+        /\b(abidjan|maternelle|primaire|college|lycee|ecole|école)\b/gi,
+        '',
+      )
       .replace(/\s+/g, ' ')
       .trim();
     return (cleaned || name).slice(0, 24);

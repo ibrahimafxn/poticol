@@ -1,7 +1,8 @@
 import { Prop, Schema, SchemaFactory } from '@nestjs/mongoose';
 import { HydratedDocument, Types } from 'mongoose';
 
-export type NotificationSettingsDocument = HydratedDocument<NotificationSettings>;
+export type NotificationSettingsDocument =
+  HydratedDocument<NotificationSettings>;
 
 export const NOTIFICATION_SETTING_KEYS = [
   'presence',
@@ -41,5 +42,6 @@ export class NotificationSettings {
   devoir: boolean;
 }
 
-export const NotificationSettingsSchema = SchemaFactory.createForClass(NotificationSettings);
+export const NotificationSettingsSchema =
+  SchemaFactory.createForClass(NotificationSettings);
 NotificationSettingsSchema.index({ ecoleId: 1, userId: 1 }, { unique: true });

@@ -5,61 +5,61 @@ export type JournalAccesDocument = JournalAcces & Document;
 
 export enum ActionLog {
   // Auth
-  LOGIN               = 'LOGIN',
+  LOGIN = 'LOGIN',
   // Santé
-  ACCESS_SANTE        = 'ACCESS_SANTE',
-  CREATE_SANTE        = 'CREATE_SANTE',
-  UPDATE_SANTE        = 'UPDATE_SANTE',
+  ACCESS_SANTE = 'ACCESS_SANTE',
+  CREATE_SANTE = 'CREATE_SANTE',
+  UPDATE_SANTE = 'UPDATE_SANTE',
   // Famille
-  ACCESS_FAMILLE      = 'ACCESS_FAMILLE',
-  UPDATE_FAMILLE      = 'UPDATE_FAMILLE',
+  ACCESS_FAMILLE = 'ACCESS_FAMILLE',
+  UPDATE_FAMILLE = 'UPDATE_FAMILLE',
   // Consentements
   ACCESS_CONSENTEMENT = 'ACCESS_CONSENTEMENT',
   CREATE_CONSENTEMENT = 'CREATE_CONSENTEMENT',
   REVOKE_CONSENTEMENT = 'REVOKE_CONSENTEMENT',
   // Export / Delete générique
-  EXPORT              = 'EXPORT',
-  DELETE              = 'DELETE',
+  EXPORT = 'EXPORT',
+  DELETE = 'DELETE',
   // Élèves
-  CREATE_ELEVE        = 'CREATE_ELEVE',
-  UPDATE_ELEVE        = 'UPDATE_ELEVE',
-  DELETE_ELEVE        = 'DELETE_ELEVE',
+  CREATE_ELEVE = 'CREATE_ELEVE',
+  UPDATE_ELEVE = 'UPDATE_ELEVE',
+  DELETE_ELEVE = 'DELETE_ELEVE',
   // Sections
-  CREATE_SECTION      = 'CREATE_SECTION',
-  UPDATE_SECTION      = 'UPDATE_SECTION',
-  DELETE_SECTION      = 'DELETE_SECTION',
+  CREATE_SECTION = 'CREATE_SECTION',
+  UPDATE_SECTION = 'UPDATE_SECTION',
+  DELETE_SECTION = 'DELETE_SECTION',
   // Présences
-  CREATE_PRESENCE     = 'CREATE_PRESENCE',
-  UPDATE_PRESENCE     = 'UPDATE_PRESENCE',
-  DELETE_PRESENCE     = 'DELETE_PRESENCE',
+  CREATE_PRESENCE = 'CREATE_PRESENCE',
+  UPDATE_PRESENCE = 'UPDATE_PRESENCE',
+  DELETE_PRESENCE = 'DELETE_PRESENCE',
   // Utilisateurs
-  CREATE_UTILISATEUR  = 'CREATE_UTILISATEUR',
-  UPDATE_UTILISATEUR  = 'UPDATE_UTILISATEUR',
-  DELETE_UTILISATEUR  = 'DELETE_UTILISATEUR',
+  CREATE_UTILISATEUR = 'CREATE_UTILISATEUR',
+  UPDATE_UTILISATEUR = 'UPDATE_UTILISATEUR',
+  DELETE_UTILISATEUR = 'DELETE_UTILISATEUR',
   // Inscriptions
-  CREATE_INSCRIPTION  = 'CREATE_INSCRIPTION',
-  DELETE_INSCRIPTION  = 'DELETE_INSCRIPTION',
+  CREATE_INSCRIPTION = 'CREATE_INSCRIPTION',
+  DELETE_INSCRIPTION = 'DELETE_INSCRIPTION',
   // Messages
-  ACCESS_MESSAGE      = 'ACCESS_MESSAGE',
-  CREATE_MESSAGE      = 'CREATE_MESSAGE',
-  DELETE_MESSAGE      = 'DELETE_MESSAGE',
+  ACCESS_MESSAGE = 'ACCESS_MESSAGE',
+  CREATE_MESSAGE = 'CREATE_MESSAGE',
+  DELETE_MESSAGE = 'DELETE_MESSAGE',
   // Agenda
-  CREATE_AGENDA       = 'CREATE_AGENDA',
-  UPDATE_AGENDA       = 'UPDATE_AGENDA',
-  DELETE_AGENDA       = 'DELETE_AGENDA',
+  CREATE_AGENDA = 'CREATE_AGENDA',
+  UPDATE_AGENDA = 'UPDATE_AGENDA',
+  DELETE_AGENDA = 'DELETE_AGENDA',
   // Acquis
-  CREATE_ACQUIS       = 'CREATE_ACQUIS',
-  UPDATE_ACQUIS       = 'UPDATE_ACQUIS',
+  CREATE_ACQUIS = 'CREATE_ACQUIS',
+  UPDATE_ACQUIS = 'UPDATE_ACQUIS',
   // Portfolio
-  CREATE_PORTFOLIO    = 'CREATE_PORTFOLIO',
-  DELETE_PORTFOLIO    = 'DELETE_PORTFOLIO',
+  CREATE_PORTFOLIO = 'CREATE_PORTFOLIO',
+  DELETE_PORTFOLIO = 'DELETE_PORTFOLIO',
   // Compétences (référentiel)
-  CREATE_COMPETENCE   = 'CREATE_COMPETENCE',
-  UPDATE_COMPETENCE   = 'UPDATE_COMPETENCE',
-  DELETE_COMPETENCE   = 'DELETE_COMPETENCE',
+  CREATE_COMPETENCE = 'CREATE_COMPETENCE',
+  UPDATE_COMPETENCE = 'UPDATE_COMPETENCE',
+  DELETE_COMPETENCE = 'DELETE_COMPETENCE',
   // Galerie
-  CREATE_GALERIE      = 'CREATE_GALERIE',
-  DELETE_GALERIE      = 'DELETE_GALERIE',
+  CREATE_GALERIE = 'CREATE_GALERIE',
+  DELETE_GALERIE = 'DELETE_GALERIE',
   // Emploi du temps
   CREATE_EMPLOI_DU_TEMPS = 'CREATE_EMPLOI_DU_TEMPS',
   UPDATE_EMPLOI_DU_TEMPS = 'UPDATE_EMPLOI_DU_TEMPS',
@@ -69,14 +69,14 @@ export enum ActionLog {
   UPDATE_INFRASTRUCTURE = 'UPDATE_INFRASTRUCTURE',
   DELETE_INFRASTRUCTURE = 'DELETE_INFRASTRUCTURE',
   // Carnet numérique — observations enseignant (V2-22)
-  CREATE_OBSERVATION   = 'CREATE_OBSERVATION',
+  CREATE_OBSERVATION = 'CREATE_OBSERVATION',
   VALIDATE_OBSERVATION = 'VALIDATE_OBSERVATION',
-  DELETE_OBSERVATION   = 'DELETE_OBSERVATION',
+  DELETE_OBSERVATION = 'DELETE_OBSERVATION',
 }
 
 export enum AuditCategorie {
   STANDARD = 'standard',
-  DISI     = 'disi',
+  DISI = 'disi',
 }
 
 // Actions sensibles classées DISI : accès à des données personnelles,
@@ -84,21 +84,39 @@ export enum AuditCategorie {
 // applicative gère la rétention longue exigée par la DISI, > 12 mois).
 export const DISI_ACTIONS: ReadonlySet<ActionLog> = new Set<ActionLog>([
   ActionLog.LOGIN,
-  ActionLog.ACCESS_SANTE, ActionLog.CREATE_SANTE, ActionLog.UPDATE_SANTE,
-  ActionLog.ACCESS_FAMILLE, ActionLog.UPDATE_FAMILLE,
-  ActionLog.ACCESS_CONSENTEMENT, ActionLog.CREATE_CONSENTEMENT, ActionLog.REVOKE_CONSENTEMENT,
+  ActionLog.ACCESS_SANTE,
+  ActionLog.CREATE_SANTE,
+  ActionLog.UPDATE_SANTE,
+  ActionLog.ACCESS_FAMILLE,
+  ActionLog.UPDATE_FAMILLE,
+  ActionLog.ACCESS_CONSENTEMENT,
+  ActionLog.CREATE_CONSENTEMENT,
+  ActionLog.REVOKE_CONSENTEMENT,
   ActionLog.ACCESS_MESSAGE,
-  ActionLog.EXPORT, ActionLog.DELETE,
-  ActionLog.DELETE_ELEVE, ActionLog.DELETE_SECTION, ActionLog.DELETE_PRESENCE,
-  ActionLog.DELETE_UTILISATEUR, ActionLog.DELETE_INSCRIPTION, ActionLog.DELETE_MESSAGE,
-  ActionLog.DELETE_AGENDA, ActionLog.DELETE_PORTFOLIO, ActionLog.DELETE_COMPETENCE,
-  ActionLog.DELETE_GALERIE, ActionLog.DELETE_EMPLOI_DU_TEMPS, ActionLog.DELETE_INFRASTRUCTURE,
+  ActionLog.EXPORT,
+  ActionLog.DELETE,
+  ActionLog.DELETE_ELEVE,
+  ActionLog.DELETE_SECTION,
+  ActionLog.DELETE_PRESENCE,
+  ActionLog.DELETE_UTILISATEUR,
+  ActionLog.DELETE_INSCRIPTION,
+  ActionLog.DELETE_MESSAGE,
+  ActionLog.DELETE_AGENDA,
+  ActionLog.DELETE_PORTFOLIO,
+  ActionLog.DELETE_COMPETENCE,
+  ActionLog.DELETE_GALERIE,
+  ActionLog.DELETE_EMPLOI_DU_TEMPS,
+  ActionLog.DELETE_INFRASTRUCTURE,
   // Carnet numérique — observations = données personnelles enfant
-  ActionLog.CREATE_OBSERVATION, ActionLog.VALIDATE_OBSERVATION, ActionLog.DELETE_OBSERVATION,
+  ActionLog.CREATE_OBSERVATION,
+  ActionLog.VALIDATE_OBSERVATION,
+  ActionLog.DELETE_OBSERVATION,
 ]);
 
 export function categorieOf(action: ActionLog): AuditCategorie {
-  return DISI_ACTIONS.has(action) ? AuditCategorie.DISI : AuditCategorie.STANDARD;
+  return DISI_ACTIONS.has(action)
+    ? AuditCategorie.DISI
+    : AuditCategorie.STANDARD;
 }
 
 // Hash genesis (64 zéros) — première entrée d'une chaîne d'un tenant.
@@ -142,7 +160,12 @@ export class JournalAcces {
   // Classification rétention. `standard` (TTL Mongo 12 mois) vs `disi`
   // (rétention longue, purge applicative). Calculée à l'insertion à partir
   // de l'action via `categorieOf(action)`.
-  @Prop({ type: String, enum: AuditCategorie, default: AuditCategorie.STANDARD, index: true })
+  @Prop({
+    type: String,
+    enum: AuditCategorie,
+    default: AuditCategorie.STANDARD,
+    index: true,
+  })
   categorie: AuditCategorie;
 
   // Chaînage append-only. `prevHash` = currentHash de l'entrée précédente

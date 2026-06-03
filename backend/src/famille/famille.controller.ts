@@ -56,8 +56,14 @@ export class UsersListController {
   @Roles(Role.DIRECTEUR, Role.ADMIN)
   async downloadEnseignantsTemplate(@Res() res: Response): Promise<void> {
     const buf = await this.enseignantsImport.genererTemplate();
-    res.setHeader('Content-Type', 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
-    res.setHeader('Content-Disposition', 'attachment; filename="modele-import-enseignants.xlsx"');
+    res.setHeader(
+      'Content-Type',
+      'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+    );
+    res.setHeader(
+      'Content-Disposition',
+      'attachment; filename="modele-import-enseignants.xlsx"',
+    );
     res.send(buf);
   }
 
@@ -67,15 +73,25 @@ export class UsersListController {
    */
   @Post('enseignants/import')
   @Roles(Role.DIRECTEUR, Role.ADMIN)
-  @UseInterceptors(FileInterceptor('fichier', {
-    limits: { fileSize: 5 * 1024 * 1024 },
-    fileFilter: (_: unknown, file: { mimetype: string; originalname: string }, cb: (e: Error | null, ok: boolean) => void) => {
-      const ok = /\.(xlsx|xls)$/i.test(file.originalname)
-        || file.mimetype.includes('spreadsheet')
-        || file.mimetype.includes('excel');
-      cb(ok ? null : new BadRequestException('Fichier Excel (.xlsx) attendu'), ok);
-    },
-  }))
+  @UseInterceptors(
+    FileInterceptor('fichier', {
+      limits: { fileSize: 5 * 1024 * 1024 },
+      fileFilter: (
+        _: unknown,
+        file: { mimetype: string; originalname: string },
+        cb: (e: Error | null, ok: boolean) => void,
+      ) => {
+        const ok =
+          /\.(xlsx|xls)$/i.test(file.originalname) ||
+          file.mimetype.includes('spreadsheet') ||
+          file.mimetype.includes('excel');
+        cb(
+          ok ? null : new BadRequestException('Fichier Excel (.xlsx) attendu'),
+          ok,
+        );
+      },
+    }),
+  )
   importEnseignants(
     @UploadedFile() file: Express.Multer.File | undefined,
     @Request() req: AuthRequest,
@@ -83,21 +99,31 @@ export class UsersListController {
   ) {
     if (!file) throw new BadRequestException('Aucun fichier reçu.');
     const ecoleId = req.user.ecoleId;
-    if (!ecoleId) throw new BadRequestException('Aucune école associée à ce compte.');
-    return this.enseignantsImport.analyser(file.buffer, ecoleId, commit === 'true');
+    if (!ecoleId)
+      throw new BadRequestException('Aucune école associée à ce compte.');
+    return this.enseignantsImport.analyser(
+      file.buffer,
+      ecoleId,
+      commit === 'true',
+    );
   }
 
   @Get()
-  @Roles(Role.DIRECTEUR, Role.ADMIN, Role.ENSEIGNANT, Role.ATSEM, Role.SUPER_ADMIN)
+  @Roles(
+    Role.DIRECTEUR,
+    Role.ADMIN,
+    Role.ENSEIGNANT,
+    Role.ATSEM,
+    Role.SUPER_ADMIN,
+  )
   listUsers(@Request() req: AuthRequest, @Query('role') role?: string) {
     // SUPER_ADMIN n'est rattaché à aucune école → on passe ecoleId='' pour
     // demander la liste globale. Les autres rôles restent scopés à leur école
     // ET à leur périmètre métier (enseignant = staff + parents de ses élèves).
-    return this.familleService.listUsersByRole(
-      req.user.ecoleId ?? '',
-      role,
-      { userId: req.user.userId, roles: req.user.roles },
-    );
+    return this.familleService.listUsersByRole(req.user.ecoleId ?? '', role, {
+      userId: req.user.userId,
+      roles: req.user.roles,
+    });
   }
 
   @Get('enseignants')
@@ -115,7 +141,10 @@ export class UsersListController {
   @Patch(':userId/reset-password')
   @Roles(Role.DIRECTEUR, Role.ADMIN, Role.SUPER_ADMIN)
   @HttpCode(HttpStatus.OK)
-  resetPassword(@Param('userId') userId: string, @Body() dto: { password: string }) {
+  resetPassword(
+    @Param('userId') userId: string,
+    @Body() dto: { password: string },
+  ) {
     return this.familleService.resetPassword(userId, dto.password);
   }
 
@@ -147,7 +176,8 @@ export class UsersListController {
   @Roles(Role.DIRECTEUR, Role.ADMIN, Role.SUPER_ADMIN)
   updateUser(
     @Param('userId') userId: string,
-    @Body() dto: { nom?: string; prenom?: string; email?: string; roles?: string[] },
+    @Body()
+    dto: { nom?: string; prenom?: string; email?: string; roles?: string[] },
   ) {
     return this.familleService.updateUser(userId, dto);
   }
@@ -181,13 +211,17 @@ export class FamilleController {
   @Roles(Role.DIRECTEUR, Role.ADMIN, Role.ENSEIGNANT, Role.ATSEM, Role.PARENT)
   async getFamille(@Param('id') id: string, @Request() req: AuthRequest) {
     const result = await this.familleService.getFamille(id);
-    this.logsService.log(ActionLog.ACCESS_FAMILLE, `eleve:${id}`, {
-      userId:    req.user.userId,
-      userEmail: req.user.email,
-      ecoleId:   req.user.ecoleId ?? 'unknown',
-      ipAddress: req.ip,
-      userAgent: req.headers['user-agent'],
-    }).catch(() => {/* non-bloquant */});
+    this.logsService
+      .log(ActionLog.ACCESS_FAMILLE, `eleve:${id}`, {
+        userId: req.user.userId,
+        userEmail: req.user.email,
+        ecoleId: req.user.ecoleId ?? 'unknown',
+        ipAddress: req.ip,
+        userAgent: req.headers['user-agent'],
+      })
+      .catch(() => {
+        /* non-bloquant */
+      });
     return result;
   }
 
@@ -197,15 +231,23 @@ export class FamilleController {
   @Put()
   @Roles(Role.DIRECTEUR, Role.ADMIN)
   @HttpCode(HttpStatus.OK)
-  async updateFamille(@Param('id') id: string, @Body() dto: UpdateFamilleDto, @Request() req: AuthRequest) {
+  async updateFamille(
+    @Param('id') id: string,
+    @Body() dto: UpdateFamilleDto,
+    @Request() req: AuthRequest,
+  ) {
     const result = await this.familleService.updateFamille(id, dto);
-    this.logsService.log(ActionLog.UPDATE_FAMILLE, `eleve:${id}`, {
-      userId:    req.user.userId,
-      userEmail: req.user.email,
-      ecoleId:   req.user.ecoleId ?? 'unknown',
-      ipAddress: req.ip,
-      userAgent: req.headers['user-agent'],
-    }).catch(() => {/* non-bloquant */});
+    this.logsService
+      .log(ActionLog.UPDATE_FAMILLE, `eleve:${id}`, {
+        userId: req.user.userId,
+        userEmail: req.user.email,
+        ecoleId: req.user.ecoleId ?? 'unknown',
+        ipAddress: req.ip,
+        userAgent: req.headers['user-agent'],
+      })
+      .catch(() => {
+        /* non-bloquant */
+      });
     return result;
   }
 
@@ -220,7 +262,11 @@ export class FamilleController {
   @Post('parents')
   @Roles(Role.DIRECTEUR, Role.ADMIN)
   @HttpCode(HttpStatus.CREATED)
-  createParent(@Param('id') id: string, @Body() dto: CreateParentDto, @Request() req: AuthRequest) {
+  createParent(
+    @Param('id') id: string,
+    @Body() dto: CreateParentDto,
+    @Request() req: AuthRequest,
+  ) {
     const ecoleId = req.user.ecoleId ?? '';
     return this.familleService.createParent(id, dto, ecoleId);
   }
