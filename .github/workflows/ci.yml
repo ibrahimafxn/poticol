@@ -35,12 +35,11 @@ jobs:
       - name: Install dependencies
         run: npm ci
 
-      # Lint non-bloquant : dette de lint préexistante (config typed-linting
-      # à reprendre). Les barrières réelles restent tsc + tests + coverage.
-      # Cf. ticket de remédiation lint backend.
+      # Lint BLOQUANT : dette de formatage résorbée (prettier format-the-world)
+      # + règles typées « any-flavored » dégradées en warn (cf. eslint.config.mjs).
+      # Zéro erreur attendue ; toute nouvelle erreur fait échouer la CI.
       - name: Lint
         run: npm run lint
-        continue-on-error: true
 
       - name: TypeScript check
         run: npx tsc --noEmit

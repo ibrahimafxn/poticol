@@ -1,11 +1,6 @@
-import {
-  Injectable,
-  BadRequestException,
-  NotFoundException,
-  Logger,
-} from '@nestjs/common';
+import { Injectable, BadRequestException, Logger } from '@nestjs/common';
 import { InjectModel } from '@nestjs/mongoose';
-import { Model, Types } from 'mongoose';
+import { Model } from 'mongoose';
 import { randomUUID } from 'crypto';
 import {
   Subscription,
@@ -51,7 +46,7 @@ export class SubscriptionsService {
 
     const transactionId = randomUUID();
 
-    const payment = await this.paymentModel.create({
+    await this.paymentModel.create({
       ecoleId,
       subscriptionId: subscription._id,
       cinetpayTransId: transactionId,
