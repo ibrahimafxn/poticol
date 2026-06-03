@@ -59,11 +59,21 @@ jobs:
           MINIO_SECRET_KEY: ci-test-secret
           MINIO_BUCKET_PHOTOS: ent-photos-test
 
-      # E2E non-bloquant : la suite app.e2e-spec exige une infra réelle
-      # (MinIO + Vault) non provisionnée dans ce workflow — health check 503
-      # sinon. Les barrières réelles restent tsc + tests unitaires + coverage.
-      # Remédiation prévue : ajouter les services MinIO/Vault au job CI (ticket dédié).
-      - name: API Tests (E2E) + Coverage
+      # E2E Isolation BLOQUANT : suites autonomes (mongodb-memory-server, services
+      # infra overridés) — cross-tenant-matrix (oracle SEC-07) + tenant-isolation.
+      # Ne dépend d'aucune infra externe ⇒ doit toujours passer.
+      - name: E2E — Isolation cross-tenant (bloquant)
+        run: npm run test:e2e:isolation
+        env:
+          NODE_ENV: test
+          JWT_SECRET: ci-test-secret-256-bits-minimum-length-here
+          ENCRYPTION_KEY: 0000000000000000000000000000000000000000000000000000000000000000
+
+      # E2E complet non-bloquant : app.e2e-spec exige une infra réelle (MinIO +
+      # Vault) non provisionnée ici — health check 503 sinon. Les barrières
+      # réelles : tsc + tests unitaires + coverage + E2E isolation ci-dessus.
+      # Remédiation prévue : provisionner MinIO/Vault OU rendre app.e2e-spec autonome.
+      - name: API Tests (E2E complet) + Coverage
         run: npm run test:e2e:cov
         continue-on-error: true
         env:
