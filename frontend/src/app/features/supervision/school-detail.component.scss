@@ -364,6 +364,20 @@
   }
 }
 
+.geo-actions {
+  display: flex;
+  align-items: center;
+  gap: .75rem;
+  margin-top: 1rem;
+
+  p {
+    margin: 0;
+    color: var(--sd-green);
+    font-size: .84rem;
+    font-weight: 700;
+  }
+}
+
 .empty {
   margin: 0;
   color: var(--sd-slate);
@@ -391,6 +405,11 @@
 
   .panel-header,
   .detail-hero {
+    flex-direction: column;
+  }
+
+  .geo-actions {
+    align-items: stretch;
     flex-direction: column;
   }
 }

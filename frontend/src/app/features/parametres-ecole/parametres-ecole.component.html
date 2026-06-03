@@ -135,6 +135,54 @@
         </label>
       </div>
 
+      <h3 class="sub-section">Géolocalisation de l'établissement</h3>
+      <div class="geo-panel">
+        <div class="geo-panel__intro">
+          <div>
+            <strong>Position GPS du site principal</strong>
+            <p>
+              Capturez la position depuis l'établissement. Elle apparaîtra sur
+              la carte nationale après validation par la supervision.
+            </p>
+          </div>
+          <span class="geo-status">{{ geolocationLabel() }}</span>
+        </div>
+
+        <div class="form-grid">
+          <label>
+            Latitude
+            <input type="number"
+                   min="-90"
+                   max="90"
+                   step="0.000001"
+                   [value]="form().latitude ?? ''"
+                   (input)="setField('latitude', coordinateValue($any($event.target).value))"
+                   placeholder="ex: 5.348404" />
+          </label>
+          <label>
+            Longitude
+            <input type="number"
+                   min="-180"
+                   max="180"
+                   step="0.000001"
+                   [value]="form().longitude ?? ''"
+                   (input)="setField('longitude', coordinateValue($any($event.target).value))"
+                   placeholder="ex: -4.017107" />
+          </label>
+        </div>
+
+        <button type="button"
+                class="btn btn-geo"
+                (click)="localiserEcole()"
+                [disabled]="geoLocating() || saving()">
+          {{ geoLocating() ? 'Recherche GPS…' : 'Utiliser ma position actuelle' }}
+        </button>
+
+        @if (geoMessage()) {
+          <p class="geo-message">{{ geoMessage() }}</p>
+        }
+      </div>
+
       <div class="form-actions">
         <button class="btn btn-secondary" (click)="charger()" [disabled]="saving()">
           Annuler les modifications

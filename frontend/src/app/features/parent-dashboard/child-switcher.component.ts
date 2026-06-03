@@ -27,9 +27,13 @@ import { Eleve } from '../../core/services/eleves-api.service';
     .p-child-switcher {
       display: flex;
       gap: .55rem;
+      max-width: 100%;
+      min-width: 0;
       overflow-x: auto;
       padding: .25rem 0 1rem;
       scrollbar-width: none;
+      scroll-snap-type: x proximity;
+      -webkit-overflow-scrolling: touch;
     }
 
     .p-child-switcher::-webkit-scrollbar { display: none; }
@@ -51,6 +55,7 @@ import { Eleve } from '../../core/services/eleves-api.service';
       cursor: pointer;
       white-space: nowrap;
       box-shadow: 0 1px 4px rgba(15, 23, 42, .06);
+      scroll-snap-align: start;
     }
 
     .p-chip--active {

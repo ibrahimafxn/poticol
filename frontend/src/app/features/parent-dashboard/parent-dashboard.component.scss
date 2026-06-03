@@ -1,6 +1,8 @@
 /* Dashboard parent — overrides natifs iOS */
 .p-page.np-page {
   background: var(--ios-bg);
+  min-width: 0;
+  max-width: 100%;
 }
 
 .p-msg-action {
@@ -34,6 +36,8 @@
 .p-page .np-large-title { background: transparent; }
 
 .p-page .p-body {
+  width: 100%;
+  min-width: 0;
   padding: .25rem 1rem 2rem;
 }
 
@@ -239,6 +243,7 @@
 }
 
 .p-critical-card {
+  min-width: 0;
   min-height: 92px;
   padding: .85rem;
   border-radius: 12px;
@@ -261,6 +266,7 @@
     color: var(--p-slate-900);
     font-size: .92rem;
     line-height: 1.2;
+    overflow-wrap: anywhere;
   }
 
   span:last-child {
@@ -307,6 +313,7 @@
 }
 
 .p-feed-card {
+  min-width: 0;
   min-height: 122px;
   padding: .85rem;
   border-radius: 12px;
@@ -331,7 +338,13 @@
     font-size: .78rem;
     font-weight: 800;
 
+    span {
+      min-width: 0;
+      overflow-wrap: anywhere;
+    }
+
     strong {
+      flex: 0 0 auto;
       color: var(--p-violet);
       font-size: .95rem;
     }
@@ -475,6 +488,7 @@
     color: var(--p-slate-900);
     letter-spacing: -.02em;
     margin: 0 0 .15rem;
+    overflow-wrap: anywhere;
   }
 
   &__meta {
@@ -606,6 +620,7 @@
     color: var(--p-slate-400);
     margin-top: .2rem;
     text-align: center;
+    overflow-wrap: anywhere;
   }
 }
 
@@ -753,6 +768,7 @@
 }
 
 .p-action-btn {
+  min-width: 0;
   display: flex;
   align-items: center;
   gap: .4rem;
@@ -765,6 +781,8 @@
   transition: all .15s;
   cursor: pointer;
   background: transparent;
+  overflow-wrap: anywhere;
+  text-align: center;
 
   &--outline {
     border-color: var(--p-slate-200);
@@ -803,7 +821,7 @@
 
   &__leg-item {
     display: grid;
-    grid-template-columns: 90px 1fr 36px;
+    grid-template-columns: minmax(0, 90px) minmax(0, 1fr) 36px;
     align-items: center;
     gap: .5rem;
     font-size: .75rem;
@@ -834,14 +852,17 @@
   padding: 1.25rem 1.5rem;
   margin-bottom: 1.25rem;
 
-  &__header {
+  &__header,
+  &__head {
     display: flex;
     align-items: center;
     justify-content: space-between;
+    gap: .75rem;
     margin-bottom: 1rem;
   }
 
   &__title {
+    min-width: 0;
     font-size: .9rem;
     font-weight: 700;
     color: var(--p-slate-900);
@@ -1103,9 +1124,9 @@
     white-space: normal;
   }
 
-  .p-body {
+  .p-page .p-body {
     margin: -1.4rem auto 0;
-    padding: 0 .75rem;
+    padding: .25rem .75rem 2rem;
   }
 
   .p-skeleton {
@@ -1176,6 +1197,11 @@
     border-bottom: 1px solid var(--p-slate-100);
   }
 
+  .p-secondary-followup-card,
+  .p-cantine-history {
+    margin-inline: 1rem;
+  }
+
   .p-month-stats__item:nth-last-child(-n+2) {
     border-bottom: none;
   }
@@ -1210,7 +1236,8 @@
     padding: 1rem;
   }
 
-  .p-section__header {
+  .p-section__header,
+  .p-section__head {
     flex-direction: column;
     align-items: flex-start;
     gap: .35rem;
@@ -1275,10 +1302,6 @@
 }
 
 @media (max-width: 480px) {
-  .p-month-stats {
-    grid-template-columns: 1fr;
-  }
-
   .p-actions {
     grid-template-columns: 1fr;
   }
@@ -1461,11 +1484,11 @@
 
 @media (max-width: 640px) {
   .p-parent-feed {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-template-columns: 1fr;
   }
 
   .p-photo-strip {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-template-columns: repeat(4, minmax(0, 1fr));
   }
 
   .p-agenda-preview__item {
@@ -1480,11 +1503,15 @@
   }
 
   .p-photo-strip {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-template-columns: repeat(3, minmax(0, 1fr));
   }
 
   .p-agenda-preview__item {
     grid-template-columns: 42px minmax(0, 1fr);
+  }
+
+  .p-cantine-history__head {
+    flex-direction: column;
   }
 }
 

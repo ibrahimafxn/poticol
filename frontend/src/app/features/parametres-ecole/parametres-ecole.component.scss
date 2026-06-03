@@ -96,6 +96,47 @@
     border-top: 1px solid #f0f0f0;
   }
 
+  .geo-panel {
+    display: grid;
+    gap: 1rem;
+    padding: 1rem;
+    border: 1px solid #bfdbfe;
+    border-radius: 12px;
+    background: #f8fbff;
+  }
+
+  .geo-panel__intro {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 1rem;
+
+    strong { color: #0d47a1; }
+    p {
+      margin: .3rem 0 0;
+      color: #64748b;
+      font-size: .85rem;
+      line-height: 1.45;
+    }
+  }
+
+  .geo-status {
+    flex: none;
+    padding: .3rem .65rem;
+    border-radius: 999px;
+    background: #e3f2fd;
+    color: #0d47a1;
+    font-size: .78rem;
+    font-weight: 700;
+  }
+
+  .geo-message {
+    margin: 0;
+    color: #2e7d32;
+    font-size: .85rem;
+    font-weight: 600;
+  }
+
   .btn {
     padding: 0.65rem 1.4rem;
     border: 1px solid #ddd;
@@ -111,6 +152,14 @@
       border-color: #1565c0;
     }
     &.btn-secondary { background: #f5f5f5; color: #555; }
+    &.btn-geo {
+      min-height: 44px;
+      justify-self: start;
+      border-color: #93c5fd;
+      background: #eff6ff;
+      color: #0d47a1;
+      font-weight: 700;
+    }
     &:disabled      { opacity: 0.5; cursor: not-allowed; }
   }
 
@@ -186,5 +235,18 @@
     padding: .7rem 1rem;
 
     input { display: none; }
+  }
+
+  @media (max-width: 700px) {
+    padding: 1rem;
+
+    .card { padding: 1rem; }
+    .geo-panel__intro { flex-direction: column; }
+    .btn-geo { justify-self: stretch; width: 100%; }
+    .form-actions {
+      flex-direction: column-reverse;
+
+      .btn { width: 100%; min-height: 44px; }
+    }
   }
 }

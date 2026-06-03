@@ -9,10 +9,12 @@ import { LogsApiService, JournalPage } from '../../core/services/logs-api.servic
 import {
   SchoolsApiService,
   SchoolProfile,
+  StatutGeolocalisation,
   TypeEtablissement,
   UpdateMonEcoleDto,
 } from '../../core/services/schools-api.service';
 import { ToastService } from '../../core/services/toast.service';
+import { getBrowserCoordinates } from '../../shared/utils/browser-geolocation';
 import { currentSchoolYear, schoolYearOptions } from '../../shared/utils/school-year';
 
 type LogAction = string;
@@ -27,6 +29,10 @@ interface SchoolDraft extends UpdateMonEcoleDto {
   numeroAgrement: string;
   codeIepp: string;
   regionDrena: string;
+  latitude?: number;
+  longitude?: number;
+  statutGeolocalisation: StatutGeolocalisation;
+  sourceGeolocalisation: string;
 }
 
 @Component({
@@ -52,6 +58,8 @@ export class SchoolDetailComponent implements OnInit {
   readonly saving = signal(false);
   readonly actionLoading = signal(false);
   readonly logLoading = signal(false);
+  readonly geoLocating = signal(false);
+  readonly geoMessage = signal<string | null>(null);
   readonly error = signal<string | null>(null);
   readonly success = signal<string | null>(null);
   readonly logPage = signal(1);
@@ -66,6 +74,8 @@ export class SchoolDetailComponent implements OnInit {
     numeroAgrement: '',
     codeIepp: '',
     regionDrena: '',
+    statutGeolocalisation: 'non_renseignee',
+    sourceGeolocalisation: '',
   });
 
   readonly schoolId = computed(() => this.route.snapshot.paramMap.get('id') ?? '');
@@ -158,6 +168,10 @@ export class SchoolDetailComponent implements OnInit {
       numeroAgrement: school.numeroAgrement ?? '',
       codeIepp: school.codeIepp ?? '',
       regionDrena: school.regionDrena ?? '',
+      latitude: school.latitude ?? undefined,
+      longitude: school.longitude ?? undefined,
+      statutGeolocalisation: school.statutGeolocalisation ?? 'non_renseignee',
+      sourceGeolocalisation: school.sourceGeolocalisation ?? '',
     });
   }
 
@@ -165,10 +179,41 @@ export class SchoolDetailComponent implements OnInit {
     this.draft.update((draft) => ({ ...draft, [key]: value }));
   }
 
+  coordinateValue(value: string | number | null | undefined): number | undefined {
+    if (value === null || value === undefined || value === '') return undefined;
+    const parsed = Number(value);
+    return Number.isNaN(parsed) ? undefined : parsed;
+  }
+
+  async utiliserPositionActuelle(): Promise<void> {
+    this.geoLocating.set(true);
+    this.geoMessage.set(null);
+    this.error.set(null);
+    try {
+      const position = await getBrowserCoordinates();
+      this.draft.update((draft) => ({
+        ...draft,
+        latitude: position.latitude,
+        longitude: position.longitude,
+        statutGeolocalisation: 'a_valider',
+        sourceGeolocalisation: 'gps_navigateur_supervision',
+      }));
+      this.geoMessage.set(`Position détectée à ${position.accuracy} m près. Vérifiez puis enregistrez.`);
+    } catch (error) {
+      this.error.set(error instanceof Error ? error.message : 'Impossible de récupérer la position GPS.');
+    } finally {
+      this.geoLocating.set(false);
+    }
+  }
+
   async saveSchool(): Promise<void> {
     const id = this.schoolId();
     const school = this.school();
     if (!id || !school) return;
+    if ((this.draft().latitude === undefined) !== (this.draft().longitude === undefined)) {
+      this.error.set('Renseignez la latitude et la longitude ensemble.');
+      return;
+    }
 
     const ok = await this.confirm.confirm({
       title: 'Enregistrer les modifications',
@@ -191,6 +236,10 @@ export class SchoolDetailComponent implements OnInit {
       numeroAgrement: this.draft().numeroAgrement.trim(),
       codeIepp: this.draft().codeIepp.trim(),
       regionDrena: this.draft().regionDrena.trim(),
+      latitude: this.draft().latitude,
+      longitude: this.draft().longitude,
+      statutGeolocalisation: this.draft().statutGeolocalisation,
+      sourceGeolocalisation: this.draft().sourceGeolocalisation.trim(),
     };
 
     this.schoolsApi.updateSchool(id, dto)
@@ -304,6 +353,16 @@ export class SchoolDetailComponent implements OnInit {
       suspended: 'status-suspended',
     };
     return status ? (classes[status] ?? '') : '';
+  }
+
+  geolocationLabel(status?: StatutGeolocalisation): string {
+    const labels: Record<StatutGeolocalisation, string> = {
+      non_renseignee: 'Non renseignée',
+      a_verifier: 'À vérifier',
+      a_valider: 'À valider',
+      validee: 'Validée',
+    };
+    return status ? labels[status] : labels.non_renseignee;
   }
 
   actionLabel(action: LogAction): string {

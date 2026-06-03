@@ -99,6 +99,17 @@
             <span>Code IEPP</span>
             <strong>{{ school.codeIepp || 'Non renseigné' }}</strong>
           </div>
+          <div>
+            <span>Géolocalisation</span>
+            <strong>{{ geolocationLabel(school.statutGeolocalisation) }}</strong>
+          </div>
+          <div>
+            <span>Coordonnées GPS</span>
+            <strong>
+              {{ school.latitude !== null && school.latitude !== undefined ? school.latitude : '—' }},
+              {{ school.longitude !== null && school.longitude !== undefined ? school.longitude : '—' }}
+            </strong>
+          </div>
         </div>
 
         <div class="address-box">
@@ -226,7 +237,58 @@
             <span>Région DRENA</span>
             <input type="text" name="regionDrena" [ngModel]="draft().regionDrena" (ngModelChange)="updateDraft('regionDrena', $event)" />
           </label>
+          <label>
+            <span>Latitude GPS</span>
+            <input type="number"
+                   name="latitude"
+                   min="-90"
+                   max="90"
+                   step="0.000001"
+                   [ngModel]="draft().latitude"
+                   (ngModelChange)="updateDraft('latitude', coordinateValue($event))" />
+          </label>
+          <label>
+            <span>Longitude GPS</span>
+            <input type="number"
+                   name="longitude"
+                   min="-180"
+                   max="180"
+                   step="0.000001"
+                   [ngModel]="draft().longitude"
+                   (ngModelChange)="updateDraft('longitude', coordinateValue($event))" />
+          </label>
+          <label>
+            <span>Validation GPS</span>
+            <select name="statutGeolocalisation"
+                    [ngModel]="draft().statutGeolocalisation"
+                    (ngModelChange)="updateDraft('statutGeolocalisation', $event)">
+              <option value="non_renseignee">Non renseignée</option>
+              <option value="a_verifier">À vérifier</option>
+              <option value="a_valider">À valider</option>
+              <option value="validee">Validée</option>
+            </select>
+          </label>
+          <label>
+            <span>Source GPS</span>
+            <input type="text"
+                   name="sourceGeolocalisation"
+                   [ngModel]="draft().sourceGeolocalisation"
+                   (ngModelChange)="updateDraft('sourceGeolocalisation', $event)"
+                   placeholder="ex: relevé terrain" />
+          </label>
         </form>
+
+        <div class="geo-actions">
+          <button type="button"
+                  class="btn-soft"
+                  (click)="utiliserPositionActuelle()"
+                  [disabled]="geoLocating() || saving()">
+            {{ geoLocating() ? 'Recherche GPS…' : 'Utiliser ma position actuelle' }}
+          </button>
+          @if (geoMessage()) {
+            <p>{{ geoMessage() }}</p>
+          }
+        </div>
       </article>
 
       <article class="panel">
