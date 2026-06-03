@@ -16,6 +16,13 @@ export interface Iepp {
   code: string;
   nom: string;
   drenaId: string;
+  email?: string | null;
+  source?: string | null;
+  sourceUrl?: string | null;
+  sourcePage?: number | null;
+  sourceRow?: number | null;
+  niveauValidation?: string | null;
+  sourceDuplicateIndex?: number | null;
   actif: boolean;
 }
 

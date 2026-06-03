@@ -179,18 +179,16 @@ export class SanteComponent implements OnInit {
 
         forkJoin(
           eleves.map((e) =>
-            this.santeApi
-              .getSante(e._id)
-              .pipe(
-                catchError(() =>
-                  of<SanteDto>({
-                    allergies: '',
-                    pathologies: '',
-                    traitements: '',
-                    medecinContact: '',
-                  }),
-                ),
+            this.santeApi.getSante(e._id).pipe(
+              catchError(() =>
+                of<SanteDto>({
+                  allergies: '',
+                  pathologies: '',
+                  traitements: '',
+                  medecinContact: '',
+                }),
               ),
+            ),
           ),
         )
           .pipe(finalize(() => this.loading.set(false)))

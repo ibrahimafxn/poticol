@@ -17,9 +17,16 @@ export interface EcoleAggregee {
   codeIepp: string | null;
   regionDrena: string | null;
   typeEtablissement: string;
+  localisation: {
+    latitude: number | null;
+    longitude: number | null;
+    statut: 'non_renseignee' | 'a_verifier' | 'a_valider' | 'validee';
+    source: string | null;
+  };
   nbEleves: number;
   nbSections: number;
   nbEnseignants: number;
+  alertes: string[];
 }
 
 export interface ConsolidationTerritoriale {

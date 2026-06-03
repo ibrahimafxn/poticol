@@ -239,22 +239,46 @@
 
   li {
     display: flex;
-    align-items: center;
+    align-items: flex-start;
     gap: 0.6rem;
     padding: 0.35rem 0.6rem;
     background: #f8f6ef;
     border-radius: 6px;
+    .iepp-main {
+      display: flex;
+      flex: 1;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 0.35rem 0.6rem;
+      min-width: 0;
+    }
     .iepp-nom {
+      flex-basis: 100%;
       color: #3e2723;
       font-size: 0.9rem;
+      font-weight: 700;
     }
     .iepp-code {
       font-family: ui-monospace, monospace;
       font-size: 0.75rem;
       color: #5d4037;
     }
+    .iepp-source {
+      padding: 0.08rem 0.45rem;
+      border-radius: 999px;
+      background: #e8f5e9;
+      color: #1b5e20;
+      font-size: 0.72rem;
+      font-weight: 700;
+    }
+    .iepp-email {
+      color: #6d5a23;
+      font-size: 0.76rem;
+      overflow-wrap: anywhere;
+    }
     .btn-suppr--sm {
       margin-left: auto;
+      margin-top: 0.15rem;
     }
   }
 }

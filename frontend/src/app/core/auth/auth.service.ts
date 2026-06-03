@@ -18,6 +18,8 @@ interface JwtPayload {
   mfa_verified?: boolean;
   mfa_setup_required?: boolean;
   ecole_id?: string;
+  scope_iepp?: string | null;
+  scope_region?: string | null;
 }
 
 @Injectable({ providedIn: 'root' })
@@ -103,6 +105,8 @@ export class AuthService {
         mfaVerified: payload.mfa_verified ?? false,
         mfaSetupRequired: payload.mfa_setup_required ?? false,
         ecoleId: payload.ecole_id ?? '',
+        scopeIepp: payload.scope_iepp ?? null,
+        scopeRegion: payload.scope_region ?? null,
       };
     } catch {
       return null;

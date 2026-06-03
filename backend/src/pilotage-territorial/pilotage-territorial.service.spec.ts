@@ -135,6 +135,10 @@ describe('PilotageTerritorialService', () => {
         regionDrena: 'Bouaké',
         typeEtablissement: 'primaire',
         statut: 'active',
+        latitude: 7.6905,
+        longitude: -5.03,
+        statutGeolocalisation: 'validee',
+        sourceGeolocalisation: 'gps_navigateur_supervision',
       },
       {
         _id: ECOLE_2,
@@ -202,5 +206,12 @@ describe('PilotageTerritorialService', () => {
     expect(result.parCycle.find((c) => c.cycle === 'lycee')?.nbEleves).toBe(5);
     // Tri décroissant par effectif
     expect(result.ecoles[0].ecoleId).toBe(ECOLE_1.toString());
+    expect(result.ecoles[0].localisation).toEqual({
+      latitude: 7.6905,
+      longitude: -5.03,
+      statut: 'validee',
+      source: 'gps_navigateur_supervision',
+    });
+    expect(result.ecoles[0].alertes).not.toContain('GEOLOCALISATION_A_VALIDER');
   });
 });

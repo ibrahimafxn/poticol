@@ -109,8 +109,16 @@
                 <ul class="iepp-liste">
                   @for (i of d.iepps; track i._id) {
                     <li>
-                      <span class="iepp-nom">{{ i.nom }}</span>
-                      <span class="iepp-code">{{ i.code }}</span>
+                      <div class="iepp-main">
+                        <span class="iepp-nom">{{ i.nom }}</span>
+                        <span class="iepp-code">{{ i.code }}</span>
+                        @if (i.niveauValidation === 'officiel_public') {
+                          <span class="iepp-source">DELC officiel</span>
+                        }
+                        @if (i.email) {
+                          <a class="iepp-email" [href]="'mailto:' + i.email">{{ i.email }}</a>
+                        }
+                      </div>
                       <button class="btn-suppr btn-suppr--sm" (click)="supprimerIepp(i)">×</button>
                     </li>
                   }
@@ -125,7 +133,7 @@
                     type="text"
                     [ngModel]="ieppCode()"
                     (ngModelChange)="ieppCode.set($event)"
-                    placeholder="Code (ex : IEPP-ABJ-01-A)"
+                    placeholder="Code (ex : IEPP-ABJ-1-ADJAME-220-LOGEMENTS)"
                   />
                   <input
                     type="text"
