@@ -3,6 +3,8 @@
   "version": "0.0.0",
   "scripts": {
     "ng": "ng",
+    "lint": "prettier --check \"src/**/*.{ts,html,scss}\"",
+    "format": "prettier --write \"src/**/*.{ts,html,scss}\"",
     "start": "ng serve",
     "start:mobile": "ng serve --host 0.0.0.0",
     "build": "ng build",

@@ -1,0 +1,4 @@
+# Fichier orphelin : extension .scss mais contenu TypeScript (classe HapticFeedback).
+# Non référencé dans angular.json ni importé → non parsable par Prettier.
+# Candidat à suppression ; ignoré en attendant.
+src/styles-mobile-first-implementation.scss
