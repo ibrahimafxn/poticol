@@ -43,6 +43,11 @@
           <input type="text" [ngModel]="drenaVille()" (ngModelChange)="drenaVille.set($event)"
                  placeholder="Ex : Plateau" />
         </label>
+        <label>
+          Région ou district administratif
+          <input type="text" [ngModel]="drenaTerritoire()" (ngModelChange)="drenaTerritoire.set($event)"
+                 placeholder="Ex : District autonome d'Abidjan" />
+        </label>
       </div>
       <button class="btn-primary" (click)="creerDrena()" [disabled]="saving()">
         {{ saving() ? 'Création…' : 'Créer la DRENA' }}
@@ -64,6 +69,7 @@
             <span class="chevron">{{ drenaOuverte() === d._id ? '▾' : '▸' }}</span>
             <span class="drena-nom">{{ d.nom }}</span>
             <span class="drena-code">{{ d.code }}</span>
+            <span class="drena-territoire">{{ d.territoireAdministratif ?? 'Territoire non renseigné' }}</span>
             <span class="drena-compte">{{ d.iepps.length }} IEPP</span>
             <button class="btn-suppr" (click)="$event.stopPropagation(); supprimerDrena(d)">
               Supprimer

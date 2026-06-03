@@ -12,43 +12,30 @@ import {
   PilotageNationalApiService,
   RegionCarte,
 } from '../../../core/services/pilotage-national-api.service';
+import { DRENA_OFFICIELLES, DrenaOfficielle } from '../../../core/constants/drena-officielles';
 import { currentSchoolYear } from '../../../shared/utils/school-year';
 
 /**
- * Centres approximatifs des DRENA de Côte d'Ivoire (lat, lng).
- * Permet de projeter chaque agrégat régional sur la carte sans
- * dépendance externe (Leaflet/Mapbox) — suffisant pour la démo
- * ministérielle. Les 4 DRENA d'Abidjan sont écartées artificiellement
- * pour éviter les chevauchements.
+ * Centres des sièges des 41 DRENA officielles. L'alias Bouaké conserve la
+ * compatibilité avec les anciennes données de démonstration antérieures au
+ * découpage explicite Bouaké 1 / Bouaké 2.
  */
 const DRENA_COORDS: Record<string, { lat: number; lng: number } | undefined> = {
-  'Abidjan 1':       { lat: 5.42, lng: -3.95 },
-  'Abidjan 2':       { lat: 5.30, lng: -4.12 },
-  'Abidjan 3':       { lat: 5.28, lng: -3.90 },
-  'Abidjan 4':       { lat: 5.20, lng: -4.02 },
-  'Bouaké':          { lat: 7.69, lng: -5.03 },
-  'Korhogo':         { lat: 9.45, lng: -5.63 },
-  'San-Pédro':       { lat: 4.85, lng: -6.64 },
-  'Yamoussoukro':    { lat: 6.82, lng: -5.27 },
-  'Daloa':           { lat: 6.88, lng: -6.45 },
-  'Gagnoa':          { lat: 6.13, lng: -5.95 },
-  'Man':             { lat: 7.41, lng: -7.55 },
-  'Bondoukou':       { lat: 8.04, lng: -2.80 },
-  'Abengourou':      { lat: 6.73, lng: -3.49 },
-  'Aboisso':         { lat: 5.47, lng: -3.20 },
-  'Divo':            { lat: 5.83, lng: -5.36 },
-  'Odienné':         { lat: 9.50, lng: -7.56 },
-  'Agboville':       { lat: 5.93, lng: -4.21 },
-  'Dimbokro':        { lat: 6.65, lng: -4.71 },
-  'Adzopé':          { lat: 6.10, lng: -3.86 },
-  'Soubré':          { lat: 5.78, lng: -6.59 },
-  'Boundiali':       { lat: 9.52, lng: -6.49 },
-  'Ferkessédougou':  { lat: 9.59, lng: -5.20 },
-  'Séguéla':         { lat: 7.96, lng: -6.67 },
-  'Touba':           { lat: 8.28, lng: -7.68 },
-  'Bouna':           { lat: 9.27, lng: -3.00 },
-  'Bondoukou Est':   { lat: 8.20, lng: -2.65 },
+  ...Object.fromEntries(DRENA_OFFICIELLES.map((drena) => [
+    drena.nom,
+    { lat: drena.latitude, lng: drena.longitude },
+  ])),
+  'Bouaké': { lat: 7.6905, lng: -5.0300 },
 };
+
+function normalizeTerritorialName(value: string): string {
+  return value
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .replace(/[’']/g, '')
+    .toLowerCase()
+    .trim();
+}
 
 // Dimensions du viewBox SVG.
 const VIEW_W = 800;
@@ -70,6 +57,7 @@ const PROJECTION_SCALE = Math.min(
 const MAP_OFFSET_X = (VIEW_W - (LNG_MAX - LNG_MIN) * LONGITUDE_CORRECTION * PROJECTION_SCALE) / 2;
 const MAP_OFFSET_Y = (VIEW_H - (LAT_MAX - LAT_MIN) * PROJECTION_SCALE) / 2;
 const KM_PER_LATITUDE_DEGREE = 111.32;
+const EXPLORER_VISIBLE_ITEMS = 6;
 
 /**
  * Contour de secours si le fond ADM2 embarqué ne peut pas être chargé.
@@ -135,7 +123,14 @@ interface AdministrativeRegionPath {
     nbAlertes: number;
     gpsValides: number;
     drenas: string[];
+    drenasRaccordees: string[];
   };
+}
+
+interface DrenaReferencePoint extends DrenaOfficielle {
+  cx: number;
+  cy: number;
+  raccordee: boolean;
 }
 
 @Component({
@@ -169,8 +164,9 @@ export class CarteScolaireComponent implements OnInit {
 
   administrativeRegions = computed<AdministrativeRegionPath[]>(() => {
     const ecoles = this.ecolesGeolocalisees();
-    return (this.carteAdministrative()?.features ?? []).map((feature) => {
-      const label = this.labelPointFor(feature.geometry);
+    const features = this.carteAdministrative()?.features ?? [];
+    // 1er passage : stats par région, pour normaliser la choroplèthe au maximum national.
+    const prepared = features.map((feature) => {
       const ecolesRegion = ecoles.filter((ecole) =>
         this.geometryContains(
           feature.geometry,
@@ -178,7 +174,17 @@ export class CarteScolaireComponent implements OnInit {
           ecole.localisation.longitude!,
         )
       );
-      const stats = this.buildAdministrativeStats(ecolesRegion);
+      return {
+        feature,
+        stats: this.buildAdministrativeStats(
+          ecolesRegion,
+          this.administrativeRegionLabel(feature.properties.shapeName),
+        ),
+      };
+    });
+    const maxEcoles = Math.max(1, ...prepared.map((p) => p.stats.nbEcoles));
+    return prepared.map(({ feature, stats }) => {
+      const label = this.labelPointFor(feature.geometry);
       return {
         id: feature.properties.shapeID,
         name: this.administrativeRegionLabel(feature.properties.shapeName),
@@ -188,8 +194,24 @@ export class CarteScolaireComponent implements OnInit {
         tooltipLeft: Math.min(84, Math.max(16, (label.x / VIEW_W) * 100)),
         tooltipTop: Math.min(82, Math.max(18, (label.y / VIEW_H) * 100)),
         autonomous: feature.properties.shapeName.startsWith('District Autonome'),
-        fill: this.administrativeRegionFill(stats),
+        fill: this.administrativeRegionFill(stats, maxEcoles),
         stats,
+      };
+    });
+  });
+
+  drenaReferencePoints = computed<DrenaReferencePoint[]>(() => {
+    const drenasRaccordees = new Set(
+      (this.carte()?.regions ?? []).map((region) => normalizeTerritorialName(region.region))
+    );
+    return DRENA_OFFICIELLES.map((drena) => {
+      const point = this.project(drena.latitude, drena.longitude);
+      return {
+        ...drena,
+        cx: point.x,
+        cy: point.y,
+        raccordee: drenasRaccordees.has(normalizeTerritorialName(drena.nom))
+          || (drena.nom === 'Bouaké 1' && drenasRaccordees.has('bouake')),
       };
     });
   });
@@ -242,6 +264,22 @@ export class CarteScolaireComponent implements OnInit {
       ].join(' ')).includes(query))
       .sort((a, b) => b.alertes.length - a.alertes.length || a.nom.localeCompare(b.nom, 'fr'));
   });
+
+  ecolesExplorer = computed(() =>
+    this.ecolesAffichees().slice(0, EXPLORER_VISIBLE_ITEMS)
+  );
+
+  ecolesExplorerRestantes = computed(() =>
+    Math.max(0, this.ecolesAffichees().length - EXPLORER_VISIBLE_ITEMS)
+  );
+
+  regionsExplorer = computed(() =>
+    (this.carte()?.regions ?? []).slice(0, EXPLORER_VISIBLE_ITEMS)
+  );
+
+  regionsExplorerRestantes = computed(() =>
+    Math.max(0, (this.carte()?.regions.length ?? 0) - EXPLORER_VISIBLE_ITEMS)
+  );
 
   ecolesSansCoordonnees = computed(() =>
     (this.cartographie()?.ecoles ?? []).filter((ecole) => !this.hasCoords(ecole))
@@ -420,7 +458,10 @@ export class CarteScolaireComponent implements OnInit {
     } as Record<string, string | undefined>)[name] ?? name;
   }
 
-  private buildAdministrativeStats(ecoles: CartographieEcole[]): AdministrativeRegionPath['stats'] {
+  private buildAdministrativeStats(
+    ecoles: CartographieEcole[],
+    territoireAdministratif: string,
+  ): AdministrativeRegionPath['stats'] {
     const nbEleves = ecoles.reduce((total, ecole) => total + ecole.indicateurs.nbEleves, 0);
     const nbEnseignants = ecoles.reduce((total, ecole) => total + ecole.indicateurs.nbEnseignants, 0);
     return {
@@ -433,7 +474,13 @@ export class CarteScolaireComponent implements OnInit {
       besoinsUrgents: ecoles.reduce((total, ecole) => total + ecole.indicateurs.besoinsUrgents, 0),
       nbAlertes: ecoles.filter((ecole) => ecole.alertes.length > 0).length,
       gpsValides: ecoles.filter((ecole) => ecole.localisation.statut === 'validee').length,
-      drenas: [...new Set(
+      drenas: DRENA_OFFICIELLES
+        .filter((drena) =>
+          normalizeTerritorialName(drena.territoireAdministratif)
+            === normalizeTerritorialName(territoireAdministratif)
+        )
+        .map((drena) => drena.nom),
+      drenasRaccordees: [...new Set(
         ecoles
           .map((ecole) => ecole.regionDrena)
           .filter((drena): drena is string => Boolean(drena))
@@ -441,11 +488,27 @@ export class CarteScolaireComponent implements OnInit {
     };
   }
 
-  private administrativeRegionFill(stats: AdministrativeRegionPath['stats']): string {
-    if (stats.nbEcoles === 0) return 'rgba(255, 252, 229, .035)';
-    if (stats.besoinsUrgents > 0 || stats.locauxDegrades > 0) return 'rgba(217, 119, 6, .17)';
-    if (stats.nbAlertes > 0) return 'rgba(234, 179, 58, .16)';
-    return 'rgba(22, 163, 74, .14)';
+  /** Cinq paliers chauds de couverture scolaire (faible → forte), lisibles sur le fond vert. */
+  private static readonly COVERAGE_PALETTE = [
+    'rgba(254, 240, 138, .46)', // couverture faible
+    'rgba(253, 199, 71, .52)',
+    'rgba(251, 146, 60, .56)',
+    'rgba(234, 88, 12, .60)',
+    'rgba(194, 65, 12, .66)',    // couverture forte
+  ];
+
+  /**
+   * Choroplèthe de couverture scolaire : intensité chaude proportionnelle au
+   * nombre d'écoles géolocalisées de la région, normalisée au maximum national
+   * (échelle racine carrée pour étaler les faibles densités). Les régions sans
+   * école restent en teinte neutre pour faire ressortir les déserts scolaires.
+   */
+  private administrativeRegionFill(stats: AdministrativeRegionPath['stats'], maxEcoles: number): string {
+    if (stats.nbEcoles === 0) return 'rgba(255, 252, 229, .06)';
+    const intensite = Math.sqrt(stats.nbEcoles / Math.max(1, maxEcoles));
+    const palette = CarteScolaireComponent.COVERAGE_PALETTE;
+    const index = Math.min(palette.length - 1, Math.floor(intensite * palette.length));
+    return palette[index];
   }
 
   private geometryContains(geometry: AdministrativeGeometry, lat: number, lng: number): boolean {

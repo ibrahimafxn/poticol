@@ -160,6 +160,20 @@ describe('CarteScolaireComponent', () => {
     expect(component.pointsEcoles()).toHaveLength(1);
   });
 
+  it('limite l’explorateur pour éviter le scroll interne', () => {
+    const ecoles = Array.from({ length: 8 }, (_, index) => ({
+      ...cartographie.ecoles[0],
+      ecoleId: `school-extra-${index}`,
+      nom: `École test ${index}`,
+      alertes: [],
+    }));
+
+    component.cartographie.set({ ...cartographie, ecoles });
+
+    expect(component.ecolesExplorer()).toHaveLength(6);
+    expect(component.ecolesExplorerRestantes()).toBe(2);
+  });
+
   it('réinitialise la sélection école lors du passage en vue DRENA', () => {
     component.selectionnerEcole(cartographie.ecoles[0]);
 
@@ -184,6 +198,16 @@ describe('CarteScolaireComponent', () => {
       autonomous: true,
     });
     expect(component.scaleBarWidth).toBeGreaterThan(90);
+  });
+
+  it('superpose les 41 sièges DRENA et rattache les circonscriptions au territoire administratif', () => {
+    const gbeke = component.administrativeRegions().find((region) => region.name === 'Gbêkê');
+    const bouake1 = component.drenaReferencePoints().find((drena) => drena.nom === 'Bouaké 1');
+
+    expect(component.drenaReferencePoints()).toHaveLength(41);
+    expect(bouake1?.raccordee).toBe(true);
+    expect(gbeke?.stats.drenas).toEqual(['Bouaké 1', 'Bouaké 2']);
+    expect(gbeke?.stats.drenasRaccordees).toEqual(['Bouaké']);
   });
 
   it('affiche une infobulle au survol et ouvre la synthèse régionale au clic', () => {

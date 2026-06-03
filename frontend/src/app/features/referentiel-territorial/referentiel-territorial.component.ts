@@ -36,6 +36,7 @@ export class ReferentielTerritorialComponent implements OnInit {
   drenaCode     = signal('');
   drenaNom      = signal('');
   drenaVille    = signal('');
+  drenaTerritoire = signal('');
 
   // Formulaire nouvel IEPP (rattaché à la DRENA ouverte)
   showIeppForm = signal<string | null>(null); // _id de la DRENA cible
@@ -72,12 +73,17 @@ export class ReferentielTerritorialComponent implements OnInit {
     if (!code || !nom) { this.error.set('Code et nom de la DRENA obligatoires.'); return; }
     this.saving.set(true);
     this.error.set(null);
-    this.api.createDrena({ code, nom, villeSiege: this.drenaVille().trim() || null })
+    this.api.createDrena({
+      code,
+      nom,
+      villeSiege: this.drenaVille().trim() || null,
+      territoireAdministratif: this.drenaTerritoire().trim() || null,
+    })
       .pipe(finalize(() => this.saving.set(false)))
       .subscribe({
         next: () => {
           this.success.set(`DRENA « ${nom} » créée.`);
-          this.drenaCode.set(''); this.drenaNom.set(''); this.drenaVille.set('');
+          this.drenaCode.set(''); this.drenaNom.set(''); this.drenaVille.set(''); this.drenaTerritoire.set('');
           this.showDrenaForm.set(false);
           this.charger();
         },

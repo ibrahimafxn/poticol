@@ -7,6 +7,7 @@ export interface Drena {
   code: string;
   nom: string;
   villeSiege: string | null;
+  territoireAdministratif: string | null;
   actif: boolean;
 }
 
@@ -42,11 +43,11 @@ export class ReferentielTerritorialApiService {
   }
 
   // ── CRUD DRENA (SUPER_ADMIN) ───────────────────────────────────────────────
-  createDrena(dto: { code: string; nom: string; villeSiege?: string | null }) {
+  createDrena(dto: { code: string; nom: string; villeSiege?: string | null; territoireAdministratif?: string | null }) {
     return this.http.post<Drena>(`${this.base}/drena`, dto);
   }
 
-  updateDrena(id: string, dto: Partial<{ code: string; nom: string; villeSiege: string | null; actif: boolean }>) {
+  updateDrena(id: string, dto: Partial<{ code: string; nom: string; villeSiege: string | null; territoireAdministratif: string | null; actif: boolean }>) {
     return this.http.patch<Drena>(`${this.base}/drena/${id}`, dto);
   }
 

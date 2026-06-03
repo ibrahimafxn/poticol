@@ -13,6 +13,7 @@ export interface CreateDrenaInput {
   code: string;
   nom: string;
   villeSiege?: string | null;
+  territoireAdministratif?: string | null;
 }
 
 export interface CreateIeppInput {
@@ -40,6 +41,7 @@ export class ReferentielTerritorialService {
       code:       dto.code.trim(),
       nom:        dto.nom.trim(),
       villeSiege: dto.villeSiege ?? null,
+      territoireAdministratif: dto.territoireAdministratif ?? null,
     });
   }
 
@@ -50,6 +52,7 @@ export class ReferentielTerritorialService {
     if (patch.code !== undefined)       set.code = patch.code.trim();
     if (patch.nom !== undefined)        set.nom = patch.nom.trim();
     if (patch.villeSiege !== undefined) set.villeSiege = patch.villeSiege;
+    if (patch.territoireAdministratif !== undefined) set.territoireAdministratif = patch.territoireAdministratif;
     if (patch.actif !== undefined)      set.actif = patch.actif;
     return this.drenaModel.findByIdAndUpdate(id, { $set: set }, { new: true }).lean().exec();
   }
