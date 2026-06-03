@@ -140,6 +140,11 @@ jobs:
 
   # ============================================================
   # JOB 3 : Coverage gate (bloquant)
+  #
+  # L'application réelle du seuil est portée par `coverageThreshold` (Jest) dans
+  # les jobs backend/frontend : ce job échoue si l'un d'eux échoue (needs).
+  # Seuils backend actuels (package.json) : statements/lines 43, branches 35,
+  # functions 37 — ratchet au-dessus du réel mesuré, trajectoire cible 85 %.
   # ============================================================
   coverage-gate:
     name: Coverage Gate
@@ -148,9 +153,9 @@ jobs:
     steps:
       - name: Coverage gate passed
         run: |
-          echo "✅ Backend unitaire : >= 85% (jest.config.json)"
-          echo "✅ Backend E2E      : >= 90% (jest-e2e.config.json)"
-          echo "✅ Frontend         : >= 85% (jest.config.js)"
+          echo "✅ Seuils de couverture respectés (appliqués par coverageThreshold Jest)."
+          echo "   Backend : statements/lines ≥ 43 · branches ≥ 35 · functions ≥ 37."
+          echo "   Trajectoire : montée incrémentale vers 85 % (ratchet à chaque PR métier)."
 
   # ============================================================
   # JOB 4 : Build & Push image Docker → GHCR
