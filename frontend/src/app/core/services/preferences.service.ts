@@ -105,23 +105,54 @@ export class PreferencesService {
 
   private normalize(value: Partial<UiPreferences>): UiPreferences {
     return {
-      theme: this.oneOf(value.theme, ['system', 'light', 'dark', 'contrast'], DEFAULT_PREFERENCES.theme),
-      accent: this.oneOf(value.accent, ['institution', 'school', 'family', 'ministere'], DEFAULT_PREFERENCES.accent),
-      density: this.oneOf(value.density, ['comfortable', 'standard', 'compact'], DEFAULT_PREFERENCES.density),
-      fontSize: this.oneOf(value.fontSize, ['small', 'normal', 'large', 'xlarge'], DEFAULT_PREFERENCES.fontSize),
-      reduceMotion: typeof value.reduceMotion === 'boolean' ? value.reduceMotion : DEFAULT_PREFERENCES.reduceMotion,
-      datasetMode: this.oneOf(value.datasetMode, ['live', 'demo-ministere', 'pilot'], DEFAULT_PREFERENCES.datasetMode),
-      schoolYear: typeof value.schoolYear === 'string' && value.schoolYear.trim()
-        ? value.schoolYear.trim()
-        : DEFAULT_PREFERENCES.schoolYear,
-      defaultScope: this.oneOf(value.defaultScope, ['auto', 'national', 'territorial', 'school'], DEFAULT_PREFERENCES.defaultScope),
+      theme: this.oneOf(
+        value.theme,
+        ['system', 'light', 'dark', 'contrast'],
+        DEFAULT_PREFERENCES.theme,
+      ),
+      accent: this.oneOf(
+        value.accent,
+        ['institution', 'school', 'family', 'ministere'],
+        DEFAULT_PREFERENCES.accent,
+      ),
+      density: this.oneOf(
+        value.density,
+        ['comfortable', 'standard', 'compact'],
+        DEFAULT_PREFERENCES.density,
+      ),
+      fontSize: this.oneOf(
+        value.fontSize,
+        ['small', 'normal', 'large', 'xlarge'],
+        DEFAULT_PREFERENCES.fontSize,
+      ),
+      reduceMotion:
+        typeof value.reduceMotion === 'boolean'
+          ? value.reduceMotion
+          : DEFAULT_PREFERENCES.reduceMotion,
+      datasetMode: this.oneOf(
+        value.datasetMode,
+        ['live', 'demo-ministere', 'pilot'],
+        DEFAULT_PREFERENCES.datasetMode,
+      ),
+      schoolYear:
+        typeof value.schoolYear === 'string' && value.schoolYear.trim()
+          ? value.schoolYear.trim()
+          : DEFAULT_PREFERENCES.schoolYear,
+      defaultScope: this.oneOf(
+        value.defaultScope,
+        ['auto', 'national', 'territorial', 'school'],
+        DEFAULT_PREFERENCES.defaultScope,
+      ),
       tableRows: this.oneOf(value.tableRows, [10, 25, 50, 100], DEFAULT_PREFERENCES.tableRows),
-      hideResolved: typeof value.hideResolved === 'boolean' ? value.hideResolved : DEFAULT_PREFERENCES.hideResolved,
+      hideResolved:
+        typeof value.hideResolved === 'boolean'
+          ? value.hideResolved
+          : DEFAULT_PREFERENCES.hideResolved,
     };
   }
 
   private oneOf<T extends string | number>(value: unknown, allowed: readonly T[], fallback: T): T {
-    return allowed.includes(value as T) ? value as T : fallback;
+    return allowed.includes(value as T) ? (value as T) : fallback;
   }
 
   private savePreferences(preferences: UiPreferences): void {

@@ -40,14 +40,14 @@ export interface PresenceStats {
 }
 
 export interface StatEleveRow {
-  eleveId:    string;
-  present:    number;
-  absent:     number;
-  justifie:   number;
-  cantine:    number;
-  total:      number;
+  eleveId: string;
+  present: number;
+  absent: number;
+  justifie: number;
+  cantine: number;
+  total: number;
   pctPresent: number;
-  pctAbsent:  number;
+  pctAbsent: number;
 }
 
 export interface PresenceQrToken {
@@ -104,16 +104,16 @@ export class PresencesApiService {
       .set('dateFin', dateFin);
     if (session) params = params.set('session', session);
     return this.http.get<(PresenceRecord & { prenom: string; nom: string })[]>(
-      `${this.base}/historique`, { params },
+      `${this.base}/historique`,
+      { params },
     );
   }
 
   getAlertes(ecoleId: string, seuil = 3, jours = 14) {
-    const params = new HttpParams()
-      .set('ecoleId', ecoleId)
-      .set('seuil', seuil)
-      .set('jours', jours);
-    return this.http.get<{ eleveId: string; absences: number }[]>(`${this.base}/alertes`, { params });
+    const params = new HttpParams().set('ecoleId', ecoleId).set('seuil', seuil).set('jours', jours);
+    return this.http.get<{ eleveId: string; absences: number }[]>(`${this.base}/alertes`, {
+      params,
+    });
   }
 
   generateQr(eleveId: string, ecoleId: string) {
@@ -121,12 +121,20 @@ export class PresencesApiService {
     return this.http.get<PresenceQrToken>(`${this.base}/qr/${eleveId}`, { params });
   }
 
-  scanQr(dto: { token: string; date?: string; session?: SessionPresence; statut?: PresenceEntry['statut'] }, ecoleId: string) {
+  scanQr(
+    dto: {
+      token: string;
+      date?: string;
+      session?: SessionPresence;
+      statut?: PresenceEntry['statut'];
+    },
+    ecoleId: string,
+  ) {
     const params = new HttpParams().set('ecoleId', ecoleId);
-    return this.http.post<{ presence: PresenceRecord; eleve: { _id: string; prenom: string; nom: string }; mode: 'qr' }>(
-      `${this.base}/qr/scan`,
-      dto,
-      { params },
-    );
+    return this.http.post<{
+      presence: PresenceRecord;
+      eleve: { _id: string; prenom: string; nom: string };
+      mode: 'qr';
+    }>(`${this.base}/qr/scan`, dto, { params });
   }
 }

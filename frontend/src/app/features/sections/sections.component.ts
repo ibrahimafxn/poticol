@@ -13,8 +13,15 @@ import {
 import { AuthService } from '../../core/auth/auth.service';
 import { ConfirmService } from '../../core/services/confirm.service';
 import { ReferentielApiService, CompetenceRef } from '../../core/services/referentiel-api.service';
-import { PresencesApiService, PresenceStats, PresenceRecord } from '../../core/services/presences-api.service';
-import { UtilisateursApiService, UtilisateurStaff } from '../../core/services/utilisateurs-api.service';
+import {
+  PresencesApiService,
+  PresenceStats,
+  PresenceRecord,
+} from '../../core/services/presences-api.service';
+import {
+  UtilisateursApiService,
+  UtilisateurStaff,
+} from '../../core/services/utilisateurs-api.service';
 import { SchoolsApiService, SchoolProfile } from '../../core/services/schools-api.service';
 import { smartFilter } from '../../shared/utils/smart-filter';
 import { currentSchoolYear } from '../../shared/utils/school-year';
@@ -28,13 +35,13 @@ import { TranslationService } from '../../core/services/translation.service';
   styleUrls: ['./sections.component.scss'],
 })
 export class SectionsComponent implements OnInit {
-  private sectionsApi     = inject(SectionsApiService);
-  private schoolsApi      = inject(SchoolsApiService);
-  private referentielApi  = inject(ReferentielApiService);
-  private presencesApi    = inject(PresencesApiService);
+  private sectionsApi = inject(SectionsApiService);
+  private schoolsApi = inject(SchoolsApiService);
+  private referentielApi = inject(ReferentielApiService);
+  private presencesApi = inject(PresencesApiService);
   private utilisateursApi = inject(UtilisateursApiService);
   readonly auth = inject(AuthService);
-  readonly ts   = inject(TranslationService);
+  readonly ts = inject(TranslationService);
   private confirmSvc = inject(ConfirmService);
 
   readonly ecoleId = this.auth.currentUser()?.ecoleId ?? '';
@@ -44,8 +51,8 @@ export class SectionsComponent implements OnInit {
   showForm = signal(false);
 
   // Filtre sur la liste des sections
-  searchSections  = signal('');
-  filterNiveau    = signal<string>('');
+  searchSections = signal('');
+  filterNiveau = signal<string>('');
   readonly niveauxParCycle = NIVEAUX_PAR_CYCLE;
   readonly niveauFilterGroups = [
     { label: 'Maternelle', niveaux: NIVEAUX_PAR_CYCLE.maternelle },
@@ -64,7 +71,9 @@ export class SectionsComponent implements OnInit {
   });
   readonly visibleNiveauFilterGroups = computed(() => {
     const cycles = this.allowedCycles() as readonly string[];
-    return this.niveauFilterGroups.filter((group) => cycles.includes(this.cycleForGroup(group.label)));
+    return this.niveauFilterGroups.filter((group) =>
+      cycles.includes(this.cycleForGroup(group.label)),
+    );
   });
   readonly niveauFilterOptions: NiveauSection[] = [
     ...NIVEAUX_PAR_CYCLE.maternelle,
@@ -80,10 +89,16 @@ export class SectionsComponent implements OnInit {
     const byType = byNiveau.filter((s) => allowed.has(s.niveau));
     return smartFilter(byType, this.searchSections(), ['nom', 'niveau', 'anneeScol']);
   });
-  readonly visibleNiveauOptions = computed(() => this.niveauFilterOptions.filter((n) => this.allowedNiveaux().includes(n)));
+  readonly visibleNiveauOptions = computed(() =>
+    this.niveauFilterOptions.filter((n) => this.allowedNiveaux().includes(n)),
+  );
 
-  onSearchSections(q: string): void    { this.searchSections.set(q); }
-  onFilterNiveau(n: string): void      { this.filterNiveau.set(n); }
+  onSearchSections(q: string): void {
+    this.searchSections.set(q);
+  }
+  onFilterNiveau(n: string): void {
+    this.filterNiveau.set(n);
+  }
 
   // Recherche dans les élèves d'une section (par sectionId)
   eleveSearch = signal<Record<string, string | undefined>>({});
@@ -153,7 +168,10 @@ export class SectionsComponent implements OnInit {
     });
     this.loadSections();
     this.utilisateursApi.list().subscribe({
-      next: (data) => this.staff.set(data.filter((u) => u.roles.some((r) => ['ENSEIGNANT','ATSEM','DIRECTEUR'].includes(r)))),
+      next: (data) =>
+        this.staff.set(
+          data.filter((u) => u.roles.some((r) => ['ENSEIGNANT', 'ATSEM', 'DIRECTEUR'].includes(r))),
+        ),
       error: () => {},
     });
   }
@@ -172,10 +190,13 @@ export class SectionsComponent implements OnInit {
   }
 
   cycleForGroup(label: string) {
-    return label === 'Maternelle' ? 'maternelle'
-      : label === 'Primaire' ? 'primaire'
-      : label === 'Collège' ? 'college'
-      : 'lycee';
+    return label === 'Maternelle'
+      ? 'maternelle'
+      : label === 'Primaire'
+        ? 'primaire'
+        : label === 'Collège'
+          ? 'college'
+          : 'lycee';
   }
 
   allowedNiveaux(): NiveauSection[] {
@@ -206,30 +227,37 @@ export class SectionsComponent implements OnInit {
     const today = new Date().toISOString().slice(0, 10);
     const firstOfMonth = today.slice(0, 7) + '-01';
 
-    this.sectionsApi.getEleves(section._id).pipe(
-      switchMap((eleves) => {
-        this.detailEleves.set(eleves);
-        const eleveIds = eleves.map((e) => e._id);
-        // Référentiel actuellement limité à la maternelle : ne filtrer par niveau
-        // que pour TPS/PS/MS/GS ; les niveaux primaire/secondaire utiliseront le
-        // module Évaluations à la place.
-        const niveauMat = this.isMaternelle(section) ? section.niveau as 'TPS' | 'PS' | 'MS' | 'GS' : null;
-        return forkJoin({
-          competences: niveauMat ? this.referentielApi.getAll(this.ecoleId, niveauMat) : of<CompetenceRef[]>([]),
-          stats: this.presencesApi.getStats(this.ecoleId, firstOfMonth, today, eleveIds),
-          presences: this.presencesApi.getByDate(this.ecoleId, this.presenceDate()),
-        });
-      }),
-      finalize(() => this.detailLoading.set(false)),
-    ).subscribe({
-      next: ({ competences, stats, presences }) => {
-        this.detailCompetences.set(competences);
-        this.detailStats.set(stats);
-        const eleveIds = new Set(this.detailEleves().map((e) => e._id));
-        this.detailPresences.set(presences.filter((p) => eleveIds.has(p.eleveId)));
-      },
-      error: () => {},
-    });
+    this.sectionsApi
+      .getEleves(section._id)
+      .pipe(
+        switchMap((eleves) => {
+          this.detailEleves.set(eleves);
+          const eleveIds = eleves.map((e) => e._id);
+          // Référentiel actuellement limité à la maternelle : ne filtrer par niveau
+          // que pour TPS/PS/MS/GS ; les niveaux primaire/secondaire utiliseront le
+          // module Évaluations à la place.
+          const niveauMat = this.isMaternelle(section)
+            ? (section.niveau as 'TPS' | 'PS' | 'MS' | 'GS')
+            : null;
+          return forkJoin({
+            competences: niveauMat
+              ? this.referentielApi.getAll(this.ecoleId, niveauMat)
+              : of<CompetenceRef[]>([]),
+            stats: this.presencesApi.getStats(this.ecoleId, firstOfMonth, today, eleveIds),
+            presences: this.presencesApi.getByDate(this.ecoleId, this.presenceDate()),
+          });
+        }),
+        finalize(() => this.detailLoading.set(false)),
+      )
+      .subscribe({
+        next: ({ competences, stats, presences }) => {
+          this.detailCompetences.set(competences);
+          this.detailStats.set(stats);
+          const eleveIds = new Set(this.detailEleves().map((e) => e._id));
+          this.detailPresences.set(presences.filter((p) => eleveIds.has(p.eleveId)));
+        },
+        error: () => {},
+      });
   }
 
   presenceOf(eleveId: string): PresenceRecord | undefined {
@@ -278,14 +306,14 @@ export class SectionsComponent implements OnInit {
       })
       .pipe(finalize(() => this.loading.set(false)))
       .subscribe({
-      next: () => {
-        this.success.set('Section créée.');
-        this.nom.set('');
-        this.serie.set('');
-        this.ensureValidSectionLevel();
-        this.showForm.set(false);
-        this.loadSections();
-      },
+        next: () => {
+          this.success.set('Section créée.');
+          this.nom.set('');
+          this.serie.set('');
+          this.ensureValidSectionLevel();
+          this.showForm.set(false);
+          this.loadSections();
+        },
         error: () => this.error.set('Impossible de créer la section.'),
       });
   }
@@ -293,7 +321,7 @@ export class SectionsComponent implements OnInit {
   affecterEnseignant(section: Section, enseignantId: string): void {
     this.sectionsApi.update(section._id, { enseignantId: enseignantId || undefined }).subscribe({
       next: (updated) => {
-        this.sections.update((list) => list.map((s) => s._id === updated._id ? updated : s));
+        this.sections.update((list) => list.map((s) => (s._id === updated._id ? updated : s)));
         this.success.set('Enseignant affecté.');
       },
       error: () => this.error.set("Impossible d'affecter l'enseignant."),

@@ -11,7 +11,9 @@ import { SchoolsApiService } from '../../../core/services/schools-api.service';
 describe('LoginComponent', () => {
   let authService: { login: jest.Mock; hasRole: jest.Mock };
   let router: Router;
-  let activatedRoute: { snapshot: { queryParamMap: { get: jest.Mock }; paramMap: { get: jest.Mock } } };
+  let activatedRoute: {
+    snapshot: { queryParamMap: { get: jest.Mock }; paramMap: { get: jest.Mock } };
+  };
 
   beforeEach(async () => {
     authService = {
@@ -34,7 +36,10 @@ describe('LoginComponent', () => {
         provideRouter([{ path: 'eleves', component: LoginComponent }]),
         { provide: AuthService, useValue: authService },
         { provide: ActivatedRoute, useValue: activatedRoute },
-        { provide: SchoolsApiService, useValue: { getPublicLoginBranding: jest.fn().mockReturnValue(of(null)) } },
+        {
+          provide: SchoolsApiService,
+          useValue: { getPublicLoginBranding: jest.fn().mockReturnValue(of(null)) },
+        },
       ],
     }).compileComponents();
     router = TestBed.inject(Router);
@@ -87,7 +92,9 @@ describe('LoginComponent', () => {
     comp.password.set('pass');
     comp.onSubmit();
 
-    expect(authService.login).toHaveBeenCalledWith('test@test.com', 'pass', { portal: 'ministere' });
+    expect(authService.login).toHaveBeenCalledWith('test@test.com', 'pass', {
+      portal: 'ministere',
+    });
     await fixture.whenStable();
     expect(navigateSpy).toHaveBeenCalledWith(['/eleves']);
   });
@@ -130,7 +137,7 @@ describe('LoginComponent', () => {
     });
   });
 
-  it('onSubmit affiche une erreur en cas d\'échec', () => {
+  it("onSubmit affiche une erreur en cas d'échec", () => {
     authService.login.mockReturnValue(
       throwError(
         () =>
@@ -171,19 +178,19 @@ describe('LoginComponent', () => {
     comp.password.set('pass');
     comp.onSubmit();
 
-    expect(comp.error()).toBe("Impossible de joindre le backend. Vérifie la connexion ou l'URL de l'API.");
+    expect(comp.error()).toBe(
+      "Impossible de joindre le backend. Vérifie la connexion ou l'URL de l'API.",
+    );
     expect(comp.loading()).toBe(false);
   });
 
   it('onSubmit gère aussi les objets erreur non typés', () => {
     authService.login.mockReturnValue(
-      throwError(
-        () => ({
-          status: 502,
-          statusText: 'Bad Gateway',
-          message: 'Gateway unavailable',
-        }),
-      ),
+      throwError(() => ({
+        status: 502,
+        statusText: 'Bad Gateway',
+        message: 'Gateway unavailable',
+      })),
     );
 
     const fixture = TestBed.createComponent(LoginComponent);
@@ -198,7 +205,7 @@ describe('LoginComponent', () => {
   });
 
   it('onSubmit affiche un fallback explicite pour une erreur opaque', () => {
-    authService.login.mockReturnValue(throwError(() => ({ })));
+    authService.login.mockReturnValue(throwError(() => ({})));
 
     const fixture = TestBed.createComponent(LoginComponent);
     const comp = fixture.componentInstance;

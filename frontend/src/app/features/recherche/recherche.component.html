@@ -1,5 +1,4 @@
 <div class="page-container">
-
   <div class="page-header">
     <h1>{{ ts.t('recherche.title') }}</h1>
   </div>
@@ -14,11 +13,13 @@
     />
   </div>
 
-  @if (loading()) { <p class="loading">{{ ts.t('recherche.chargement') }}</p> }
+  @if (loading()) {
+    <p class="loading">{{ ts.t('recherche.chargement') }}</p>
+  }
 
   @if (!loading()) {
     @if (query()) {
-      <p class="result-count" style="margin-bottom:1rem;color:var(--color-text-light)">
+      <p class="result-count" style="margin-bottom: 1rem; color: var(--color-text-light)">
         {{ totalResults() }} {{ ts.t('recherche.resultats') }} "{{ query() }}"
       </p>
 
@@ -50,7 +51,9 @@
               <li class="recherche-item">
                 <a [routerLink]="['/sections']">
                   <span class="recherche-item-main">{{ s.nom }}</span>
-                  <span class="recherche-item-sub">{{ s.niveau }} · {{ s.capacite }} {{ ts.t('recherche.places') }}</span>
+                  <span class="recherche-item-sub"
+                    >{{ s.niveau }} · {{ s.capacite }} {{ ts.t('recherche.places') }}</span
+                  >
                 </a>
               </li>
             }
@@ -62,10 +65,9 @@
         <p class="empty">{{ ts.t('recherche.aucunResultat') }} "{{ query() }}".</p>
       }
     } @else {
-      <p class="empty" style="margin-top:2rem">
+      <p class="empty" style="margin-top: 2rem">
         {{ ts.t('recherche.inviteRecherche') }}
       </p>
     }
   }
-
 </div>

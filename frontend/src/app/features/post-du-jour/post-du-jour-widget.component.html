@@ -1,5 +1,4 @@
 <div class="pdj-widget">
-
   <!-- En-tête ─────────────────────────────────────────────────────────── -->
   <div class="pdj-header">
     <span class="pdj-title">📸 Photo du jour</span>
@@ -12,16 +11,16 @@
 
   @if (loading()) {
     <div class="pdj-sk"></div>
-  }
 
-  @else {
-
+  } @else {
     <!-- Post existant ─────────────────────────────────────────────────── -->
     @if (postDuJour() && !preview()) {
       <div class="pdj-photo-wrap">
-        <img [src]="postDuJour()!.url"
-             [alt]="postDuJour()!.legende ?? 'Photo du jour'"
-             class="pdj-photo" />
+        <img
+          [src]="postDuJour()!.url"
+          [alt]="postDuJour()!.legende ?? 'Photo du jour'"
+          class="pdj-photo"
+        />
         @if (postDuJour()!.legende) {
           <p class="pdj-legende">{{ postDuJour()!.legende }}</p>
         }
@@ -29,20 +28,33 @@
 
       @if (!readonly) {
         <div class="pdj-actions">
-          <label class="pdj-btn pdj-btn--secondary" for="pdj-file-replace">
-            🔄 Remplacer
-          </label>
-          <input id="pdj-file-replace" type="file" accept="image/jpeg,image/png,image/webp"
-                 class="pdj-file-input" (change)="onFileSelected($event)" />
+          <label class="pdj-btn pdj-btn--secondary" for="pdj-file-replace"> 🔄 Remplacer </label>
+          <input
+            id="pdj-file-replace"
+            type="file"
+            accept="image/jpeg,image/png,image/webp"
+            class="pdj-file-input"
+            (change)="onFileSelected($event)"
+          />
 
           @if (!confirmDel()) {
-            <button class="pdj-btn pdj-btn--danger-ghost" (click)="confirmDel.set(true)" type="button">
+            <button
+              class="pdj-btn pdj-btn--danger-ghost"
+              (click)="confirmDel.set(true)"
+              type="button"
+            >
               🗑️ Supprimer
             </button>
           } @else {
             <span class="pdj-confirm-text">Confirmer ?</span>
             <button class="pdj-btn pdj-btn--danger" (click)="supprimer()" type="button">Oui</button>
-            <button class="pdj-btn pdj-btn--secondary" (click)="confirmDel.set(false)" type="button">Non</button>
+            <button
+              class="pdj-btn pdj-btn--secondary"
+              (click)="confirmDel.set(false)"
+              type="button"
+            >
+              Non
+            </button>
           }
         </div>
       }
@@ -55,8 +67,13 @@
         <div class="pdj-dropzone-text">Cliquez pour ajouter la photo du jour</div>
         <div class="pdj-dropzone-sub">JPEG, PNG, WebP — max 10 Mo</div>
       </label>
-      <input id="pdj-file-new" type="file" accept="image/jpeg,image/png,image/webp"
-             class="pdj-file-input" (change)="onFileSelected($event)" />
+      <input
+        id="pdj-file-new"
+        type="file"
+        accept="image/jpeg,image/png,image/webp"
+        class="pdj-file-input"
+        (change)="onFileSelected($event)"
+      />
     }
 
     <!-- Prévisualisation avant envoi ─────────────────────────────────── -->
@@ -64,17 +81,29 @@
       <div class="pdj-preview-wrap">
         <img [src]="preview()!" alt="Prévisualisation" class="pdj-photo pdj-photo--preview" />
         <div class="pdj-legend-row">
-          <input class="pdj-legend-input"
-                 type="text"
-                 [value]="legende()"
-                 (input)="legende.set($any($event.target).value)"
-                 placeholder="Légende (ex : Atelier peinture 🎨)" />
+          <input
+            class="pdj-legend-input"
+            type="text"
+            [value]="legende()"
+            (input)="legende.set($any($event.target).value)"
+            placeholder="Légende (ex : Atelier peinture 🎨)"
+          />
         </div>
         <div class="pdj-actions">
-          <button class="pdj-btn pdj-btn--primary" (click)="publier()" [disabled]="uploading()" type="button">
+          <button
+            class="pdj-btn pdj-btn--primary"
+            (click)="publier()"
+            [disabled]="uploading()"
+            type="button"
+          >
             {{ uploading() ? '⏳ Publication…' : '📤 Publier' }}
           </button>
-          <button class="pdj-btn pdj-btn--secondary" (click)="annulerSelection()" [disabled]="uploading()" type="button">
+          <button
+            class="pdj-btn pdj-btn--secondary"
+            (click)="annulerSelection()"
+            [disabled]="uploading()"
+            type="button"
+          >
             Annuler
           </button>
         </div>
@@ -88,5 +117,4 @@
       </div>
     }
   }
-
 </div>

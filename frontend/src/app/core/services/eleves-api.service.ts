@@ -33,19 +33,19 @@ export interface Eleve {
 }
 
 export interface PersonneAutorisee {
-  _id:             string;
-  prenom:          string;
-  nom:             string;
-  telephone:       string | null;
-  lienAvecEnfant:  string;
-  photoMinioPath:  string | null;
-  photoUrl:        string | null;
+  _id: string;
+  prenom: string;
+  nom: string;
+  telephone: string | null;
+  lienAvecEnfant: string;
+  photoMinioPath: string | null;
+  photoUrl: string | null;
 }
 
 export interface AddPersonneDto {
-  prenom:         string;
-  nom:            string;
-  telephone?:     string;
+  prenom: string;
+  nom: string;
+  telephone?: string;
   lienAvecEnfant: string;
 }
 
@@ -93,7 +93,8 @@ export class ElevesApiService {
 
   updateVulnerabilite(id: string, patch: Partial<Vulnerabilite>) {
     return this.http.patch<{ vulnerabilite: Vulnerabilite }>(
-      `${this.base}/${id}/vulnerabilite`, patch,
+      `${this.base}/${id}/vulnerabilite`,
+      patch,
     );
   }
 
@@ -107,8 +108,8 @@ export class ElevesApiService {
 
   exportAcquisPdf(id: string, periode?: string, appreciation?: string) {
     let params = new HttpParams();
-    if (periode)       params = params.set('periode', periode);
-    if (appreciation)  params = params.set('appreciation', appreciation);
+    if (periode) params = params.set('periode', periode);
+    if (appreciation) params = params.set('appreciation', appreciation);
     return this.http.get(`${this.base}/${id}/export-acquis`, { responseType: 'blob', params });
   }
 
@@ -120,18 +121,24 @@ export class ElevesApiService {
 
   addPersonneAutorisee(eleveId: string, dto: AddPersonneDto, photo?: File) {
     const formData = new FormData();
-    formData.append('prenom',         dto.prenom);
-    formData.append('nom',            dto.nom);
+    formData.append('prenom', dto.prenom);
+    formData.append('nom', dto.nom);
     formData.append('lienAvecEnfant', dto.lienAvecEnfant);
     if (dto.telephone) formData.append('telephone', dto.telephone);
-    if (photo)         formData.append('photo', photo);
-    return this.http.post<PersonneAutorisee[]>(`${this.base}/${eleveId}/personnes-autorisees`, formData);
+    if (photo) formData.append('photo', photo);
+    return this.http.post<PersonneAutorisee[]>(
+      `${this.base}/${eleveId}/personnes-autorisees`,
+      formData,
+    );
   }
 
   uploadPhotoPersonne(eleveId: string, personneId: string, photo: File) {
     const formData = new FormData();
     formData.append('photo', photo);
-    return this.http.post<PersonneAutorisee>(`${this.base}/${eleveId}/personnes-autorisees/${personneId}/photo`, formData);
+    return this.http.post<PersonneAutorisee>(
+      `${this.base}/${eleveId}/personnes-autorisees/${personneId}/photo`,
+      formData,
+    );
   }
 
   removePersonneAutorisee(eleveId: string, personneId: string) {

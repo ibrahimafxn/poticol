@@ -29,33 +29,45 @@ export class LogsApiService {
   private http = inject(HttpClient);
   private base = `${environment.apiUrl}/logs`;
 
-  getAll(ecoleId: string, opts: {
-    page?: number; limit?: number;
-    action?: string; userId?: string;
-    from?: string; to?: string;
-  } = {}) {
+  getAll(
+    ecoleId: string,
+    opts: {
+      page?: number;
+      limit?: number;
+      action?: string;
+      userId?: string;
+      from?: string;
+      to?: string;
+    } = {},
+  ) {
     let params = new HttpParams()
-      .set('page',  String(opts.page  ?? 1))
+      .set('page', String(opts.page ?? 1))
       .set('limit', String(opts.limit ?? 50));
     if (opts.action) params = params.set('action', opts.action);
     if (opts.userId) params = params.set('userId', opts.userId);
-    if (opts.from)   params = params.set('from',   opts.from);
-    if (opts.to)     params = params.set('to',      opts.to);
+    if (opts.from) params = params.set('from', opts.from);
+    if (opts.to) params = params.set('to', opts.to);
     return this.http.get<JournalPage>(`${this.base}/${ecoleId}`, { params });
   }
 
-  getSchoolLogs(ecoleId: string, opts: {
-    page?: number;
-    limit?: number;
-    action?: string;
-    userId?: string;
-    from?: string;
-    to?: string;
-  } = {}) {
+  getSchoolLogs(
+    ecoleId: string,
+    opts: {
+      page?: number;
+      limit?: number;
+      action?: string;
+      userId?: string;
+      from?: string;
+      to?: string;
+    } = {},
+  ) {
     return this.getAll(ecoleId, opts);
   }
 
-  auditDisiUrl(format: AuditDisiFormat, opts: { from?: string; to?: string; action?: string; ecoleId?: string } = {}) {
+  auditDisiUrl(
+    format: AuditDisiFormat,
+    opts: { from?: string; to?: string; action?: string; ecoleId?: string } = {},
+  ) {
     let params = new HttpParams().set('format', format);
     if (opts.from) params = params.set('from', opts.from);
     if (opts.to) params = params.set('to', opts.to);
@@ -64,7 +76,11 @@ export class LogsApiService {
     return `${this.base}/export/disi?${params.toString()}`;
   }
 
-  async telechargerAuditDisi(format: AuditDisiFormat, token: string, opts: { from?: string; to?: string; action?: string; ecoleId?: string } = {}) {
+  async telechargerAuditDisi(
+    format: AuditDisiFormat,
+    token: string,
+    opts: { from?: string; to?: string; action?: string; ecoleId?: string } = {},
+  ) {
     const res = await fetch(this.auditDisiUrl(format, opts), {
       headers: { Authorization: `Bearer ${token}` },
     });

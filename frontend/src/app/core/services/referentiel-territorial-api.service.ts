@@ -43,11 +43,25 @@ export class ReferentielTerritorialApiService {
   }
 
   // ── CRUD DRENA (SUPER_ADMIN) ───────────────────────────────────────────────
-  createDrena(dto: { code: string; nom: string; villeSiege?: string | null; territoireAdministratif?: string | null }) {
+  createDrena(dto: {
+    code: string;
+    nom: string;
+    villeSiege?: string | null;
+    territoireAdministratif?: string | null;
+  }) {
     return this.http.post<Drena>(`${this.base}/drena`, dto);
   }
 
-  updateDrena(id: string, dto: Partial<{ code: string; nom: string; villeSiege: string | null; territoireAdministratif: string | null; actif: boolean }>) {
+  updateDrena(
+    id: string,
+    dto: Partial<{
+      code: string;
+      nom: string;
+      villeSiege: string | null;
+      territoireAdministratif: string | null;
+      actif: boolean;
+    }>,
+  ) {
     return this.http.patch<Drena>(`${this.base}/drena/${id}`, dto);
   }
 
@@ -60,7 +74,10 @@ export class ReferentielTerritorialApiService {
     return this.http.post<Iepp>(`${this.base}/iepp`, dto);
   }
 
-  updateIepp(id: string, dto: Partial<{ code: string; nom: string; drenaId: string; actif: boolean }>) {
+  updateIepp(
+    id: string,
+    dto: Partial<{ code: string; nom: string; drenaId: string; actif: boolean }>,
+  ) {
     return this.http.patch<Iepp>(`${this.base}/iepp/${id}`, dto);
   }
 

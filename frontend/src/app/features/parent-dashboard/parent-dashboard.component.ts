@@ -19,7 +19,11 @@ import {
 } from '../../core/services/parent-api.service';
 import { NotificationsApiService } from '../../core/services/notifications-api.service';
 import { AnimationsApiService, Animation } from '../../core/services/animations-api.service';
-import { SectionsApiService, Section, NIVEAU_TO_CYCLE } from '../../core/services/sections-api.service';
+import {
+  SectionsApiService,
+  Section,
+  NIVEAU_TO_CYCLE,
+} from '../../core/services/sections-api.service';
 import { ChildSwitcherComponent } from './child-switcher.component';
 
 @Component({
@@ -30,48 +34,51 @@ import { ChildSwitcherComponent } from './child-switcher.component';
   styleUrls: ['./parent-dashboard.component.scss'],
 })
 export class ParentDashboardComponent implements OnInit {
-  readonly auth           = inject(AuthService);
-  readonly ts             = inject(TranslationService);
-  private router          = inject(Router);
-  private elevesApi       = inject(ElevesApiService);
-  private agendaApi       = inject(AgendaApiService);
-  private sectionsApi     = inject(SectionsApiService);
-  private messagesApi     = inject(MessagesApiService);
-  private parentApi       = inject(ParentApiService);
-  private notifApi        = inject(NotificationsApiService);
-  private animApi         = inject(AnimationsApiService);
+  readonly auth = inject(AuthService);
+  readonly ts = inject(TranslationService);
+  private router = inject(Router);
+  private elevesApi = inject(ElevesApiService);
+  private agendaApi = inject(AgendaApiService);
+  private sectionsApi = inject(SectionsApiService);
+  private messagesApi = inject(MessagesApiService);
+  private parentApi = inject(ParentApiService);
+  private notifApi = inject(NotificationsApiService);
+  private animApi = inject(AnimationsApiService);
 
   readonly ecoleId = this.auth.currentUser()?.ecoleId ?? '';
   readonly periode = currentSchoolYear();
 
   readonly RADAR_DOMAINS = [
-    { key: 'Langage',                     short: 'Langage' },
-    { key: 'Mathématiques',               short: 'Maths' },
-    { key: 'Activités artistiques',       short: 'Arts' },
-    { key: 'Éducation physique',          short: 'Sport' },
-    { key: 'Découverte du monde',         short: 'Découverte' },
+    { key: 'Langage', short: 'Langage' },
+    { key: 'Mathématiques', short: 'Maths' },
+    { key: 'Activités artistiques', short: 'Arts' },
+    { key: 'Éducation physique', short: 'Sport' },
+    { key: 'Découverte du monde', short: 'Découverte' },
     { key: 'Comportement / Vie de classe', short: 'Vie de classe' },
   ];
-  readonly CX = 170; readonly CY = 160; readonly R = 120; readonly N = 6;
+  readonly CX = 170;
+  readonly CY = 160;
+  readonly R = 120;
+  readonly N = 6;
 
-  enfants              = signal<Eleve[]>([]);
-  selectedChildId      = signal<string | null>(null);
+  enfants = signal<Eleve[]>([]);
+  selectedChildId = signal<string | null>(null);
   selectedChildSummary = signal<ParentSummary | null>(null);
-  sections             = signal<Section[]>([]);
-  childBadges          = signal<Record<string, number>>({});
-  summaryLoading       = signal(false);
-  evenements           = signal<Evenement[]>([]);
-  messagesNonLus       = signal(0);
-  notifsNonLues        = this.notifApi.unreadCount;
-  loading              = signal(true);
-  exportingBulletinId  = signal<string | null>(null);
+  sections = signal<Section[]>([]);
+  childBadges = signal<Record<string, number>>({});
+  summaryLoading = signal(false);
+  evenements = signal<Evenement[]>([]);
+  messagesNonLus = signal(0);
+  notifsNonLues = this.notifApi.unreadCount;
+  loading = signal(true);
+  exportingBulletinId = signal<string | null>(null);
 
-  radarLightboxId       = signal<string | null>(null);
-  dernieresAnimations   = signal<Animation[]>([]);
+  radarLightboxId = signal<string | null>(null);
+  dernieresAnimations = signal<Animation[]>([]);
   private readonly summaryCachePrefix = 'parent-summary';
   private readonly summaryCacheTtl = 5 * 60 * 1000;
 
-  readonly moisActuel   = new Date().getMonth() + 1;
+  readonly moisActuel = new Date().getMonth() + 1;
   readonly anneeActuelle = new Date().getFullYear();
 
   ngOnInit(): void {
@@ -92,7 +99,7 @@ export class ParentDashboardComponent implements OnInit {
 
   load(): void {
     const today = new Date().toISOString().slice(0, 10);
-    const in30  = new Date(Date.now() + 30 * 86400_000).toISOString().slice(0, 10);
+    const in30 = new Date(Date.now() + 30 * 86400_000).toISOString().slice(0, 10);
 
     forkJoin({
       enfants: this.elevesApi.getEleves(this.ecoleId),
@@ -117,7 +124,7 @@ export class ParentDashboardComponent implements OnInit {
     });
 
     this.agendaApi.getByEcole(this.ecoleId, today, in30).subscribe({
-      next: (evts) => this.evenements.set(evts.filter(e => e.visibleParents).slice(0, 5)),
+      next: (evts) => this.evenements.set(evts.filter((e) => e.visibleParents).slice(0, 5)),
     });
 
     this.messagesApi.countUnread(this.ecoleId).subscribe({
@@ -156,10 +163,13 @@ export class ParentDashboardComponent implements OnInit {
   private fetchChildSummary(childId: string, showLoading: boolean): void {
     if (showLoading) this.summaryLoading.set(true);
 
-    this.parentApi.getSummary(childId, this.anneeActuelle, this.moisActuel)
-      .pipe(finalize(() => {
-        if (showLoading) this.summaryLoading.set(false);
-      }))
+    this.parentApi
+      .getSummary(childId, this.anneeActuelle, this.moisActuel)
+      .pipe(
+        finalize(() => {
+          if (showLoading) this.summaryLoading.set(false);
+        }),
+      )
       .subscribe({
         next: (summary) => {
           if (this.selectedChildId() === childId) {
@@ -205,7 +215,10 @@ export class ParentDashboardComponent implements OnInit {
 
   private saveSummaryToCache(childId: string, summary: ParentSummary): void {
     try {
-      localStorage.setItem(this.getSummaryCacheKey(childId), JSON.stringify({ summary, timestamp: Date.now() }));
+      localStorage.setItem(
+        this.getSummaryCacheKey(childId),
+        JSON.stringify({ summary, timestamp: Date.now() }),
+      );
     } catch {
       // ignore storage failures
     }
@@ -303,15 +316,15 @@ export class ParentDashboardComponent implements OnInit {
 
   // ── KPI par enfant ────────────────────────────────────────────────
   acquisCount(enfantId: string): number {
-    return this.getAcquisFor(enfantId).filter(a => a.niveau === 'acquis').length;
+    return this.getAcquisFor(enfantId).filter((a) => a.niveau === 'acquis').length;
   }
 
   presentsCountFor(enfantId: string): number {
-    return this.getPresencesFor(enfantId).filter(p => p.statut === 'present').length;
+    return this.getPresencesFor(enfantId).filter((p) => p.statut === 'present').length;
   }
 
   absentsCountFor(enfantId: string): number {
-    return this.getPresencesFor(enfantId).filter(p => p.statut === 'absent').length;
+    return this.getPresencesFor(enfantId).filter((p) => p.statut === 'absent').length;
   }
 
   tauxPresenceFor(enfantId: string): number {
@@ -325,7 +338,7 @@ export class ParentDashboardComponent implements OnInit {
     if (n >= 30) return { icon: '🏆', label: 'Champion !' };
     if (n >= 20) return { icon: '🥇', label: '20+ acquis' };
     if (n >= 10) return { icon: '🥈', label: '10+ acquis' };
-    if (n >= 5)  return { icon: '⭐', label: '5+ acquis' };
+    if (n >= 5) return { icon: '⭐', label: '5+ acquis' };
     return null;
   }
 
@@ -347,7 +360,7 @@ export class ParentDashboardComponent implements OnInit {
   })();
 
   presenceStatusFor(enfantId: string, dateIso: string): 'present' | 'absent' | 'justifie' | 'none' {
-    const record = this.getPresencesFor(enfantId).find(p => p.date.slice(0, 10) === dateIso);
+    const record = this.getPresencesFor(enfantId).find((p) => p.date.slice(0, 10) === dateIso);
     if (!record) return 'none';
     if (record.statut === 'absent') return 'absent';
     if (record.statut === 'justifie') return 'justifie';
@@ -366,8 +379,8 @@ export class ParentDashboardComponent implements OnInit {
 
   todayPresenceLabel(): string {
     const map: Record<TodayPresenceStatus, string> = {
-      present: 'Présent(e) aujourd\'hui',
-      absent: 'Absent(e) aujourd\'hui',
+      present: "Présent(e) aujourd'hui",
+      absent: "Absent(e) aujourd'hui",
       justifie: 'Absence justifiée',
       cantine: 'Présence cantine enregistrée',
       unknown: 'Pas encore pointé(e)',
@@ -392,9 +405,11 @@ export class ParentDashboardComponent implements OnInit {
   menuLabel(item: CantineHistoryItem): string {
     const menuCantine = this.normalizeMenuCantine(item.menuCantine);
     if (menuCantine.length > 0) return menuCantine.join(' · ');
-    return [item.platPrincipal, item.accompagnement, item.dessert, item.boisson]
-      .filter(Boolean)
-      .join(' · ') || 'Menu non renseigné';
+    return (
+      [item.platPrincipal, item.accompagnement, item.dessert, item.boisson]
+        .filter(Boolean)
+        .join(' · ') || 'Menu non renseigné'
+    );
   }
 
   private normalizeMenuCantine(value: CantineHistoryItem['menuCantine']): string[] {
@@ -410,11 +425,13 @@ export class ParentDashboardComponent implements OnInit {
 
   // ── Getters globaux (widget présences) ───────────────────────────
   get presentsCount(): number {
-    return this.getPresencesFor(this.selectedChildId() ?? '').filter(p => p.statut === 'present').length;
+    return this.getPresencesFor(this.selectedChildId() ?? '').filter((p) => p.statut === 'present')
+      .length;
   }
 
   get absentsCount(): number {
-    return this.getPresencesFor(this.selectedChildId() ?? '').filter(p => p.statut === 'absent').length;
+    return this.getPresencesFor(this.selectedChildId() ?? '').filter((p) => p.statut === 'absent')
+      .length;
   }
 
   get tauxPresence(): number {
@@ -433,12 +450,18 @@ export class ParentDashboardComponent implements OnInit {
   get dateLabel(): string {
     const localeMap: Record<string, string> = { fr: 'fr-FR', en: 'en-GB', ar: 'ar-SA' };
     const locale = localeMap[this.ts.lang()] ?? 'fr-FR';
-    return new Date().toLocaleDateString(locale, { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
+    return new Date().toLocaleDateString(locale, {
+      weekday: 'long',
+      day: 'numeric',
+      month: 'long',
+      year: 'numeric',
+    });
   }
 
   exportBulletinPdf(enfant: Eleve): void {
     this.exportingBulletinId.set(enfant._id);
-    this.elevesApi.exportDossierPdf(enfant._id)
+    this.elevesApi
+      .exportDossierPdf(enfant._id)
       .pipe(finalize(() => this.exportingBulletinId.set(null)))
       .subscribe({
         next: (blob) => {
@@ -454,7 +477,11 @@ export class ParentDashboardComponent implements OnInit {
   }
 
   formatDate(d: string): string {
-    return new Date(d).toLocaleDateString('fr-FR', { weekday: 'short', day: 'numeric', month: 'long' });
+    return new Date(d).toLocaleDateString('fr-FR', {
+      weekday: 'short',
+      day: 'numeric',
+      month: 'long',
+    });
   }
 
   formatDateDay(d: string): string {
@@ -467,16 +494,23 @@ export class ParentDashboardComponent implements OnInit {
 
   typeLabel(type: string): string {
     const map: Record<string, string> = {
-      ACTIVITE: 'Activité', SORTIE: 'Sortie', REUNION: 'Réunion',
-      RAPPEL: 'Rappel', CONGE: 'Congé', INTERVENANT: 'Intervenant',
-      RYTHME: 'Rythme', AUTRE: 'Autre',
+      ACTIVITE: 'Activité',
+      SORTIE: 'Sortie',
+      REUNION: 'Réunion',
+      RAPPEL: 'Rappel',
+      CONGE: 'Congé',
+      INTERVENANT: 'Intervenant',
+      RYTHME: 'Rythme',
+      AUTRE: 'Autre',
     };
     return map[type] ?? type;
   }
 
   moisLabel(): string {
-    return new Date(this.anneeActuelle, this.moisActuel - 1, 1)
-      .toLocaleDateString('fr-FR', { month: 'long', year: 'numeric' });
+    return new Date(this.anneeActuelle, this.moisActuel - 1, 1).toLocaleDateString('fr-FR', {
+      month: 'long',
+      year: 'numeric',
+    });
   }
 
   niveauLabel(n: string): string {
@@ -497,7 +531,13 @@ export class ParentDashboardComponent implements OnInit {
   }
 
   typeResponsable(t: string): string {
-    const key = ({ pere: 'responsable.pere', mere: 'responsable.mere', tuteur: 'responsable.tuteur' } as Record<string, string>)[t];
+    const key = (
+      {
+        pere: 'responsable.pere',
+        mere: 'responsable.mere',
+        tuteur: 'responsable.tuteur',
+      } as Record<string, string>
+    )[t];
     return key ? this.ts.t(key) : t;
   }
 
@@ -507,9 +547,14 @@ export class ParentDashboardComponent implements OnInit {
 
   typeColor(type: string): string {
     const map: Record<string, string> = {
-      SORTIE: '#1565c0', REUNION: '#6a1b9a', CONGE: '#e53935',
-      ACTIVITE: '#2e7d32', RAPPEL: '#fb8c00', INTERVENANT: '#00838f',
-      RYTHME: '#546e7a', AUTRE: '#757575',
+      SORTIE: '#1565c0',
+      REUNION: '#6a1b9a',
+      CONGE: '#e53935',
+      ACTIVITE: '#2e7d32',
+      RAPPEL: '#fb8c00',
+      INTERVENANT: '#00838f',
+      RYTHME: '#546e7a',
+      AUTRE: '#757575',
     };
     return map[type] ?? '#757575';
   }
@@ -517,34 +562,42 @@ export class ParentDashboardComponent implements OnInit {
   // ── Radar SVG ────────────────────────────────────────────────────
   radarDataFor(acquis: Acquis[]) {
     return this.RADAR_DOMAINS.map(({ key, short }) => {
-      const all = acquis.filter(a => a.domaine === key);
-      const acquired = all.filter(a => a.niveau === 'acquis').length;
-      return { key, short, pct: all.length > 0 ? acquired / all.length : 0, acquired, total: all.length };
+      const all = acquis.filter((a) => a.domaine === key);
+      const acquired = all.filter((a) => a.niveau === 'acquis').length;
+      return {
+        key,
+        short,
+        pct: all.length > 0 ? acquired / all.length : 0,
+        acquired,
+        total: all.length,
+      };
     });
   }
 
   radarPolygonFor(acquis: Acquis[]): string {
-    return this.radarDataFor(acquis).map((d, i) => {
-      const a = -Math.PI / 2 + i * 2 * Math.PI / this.N;
-      const r = this.R * d.pct;
-      return `${this.CX + r * Math.cos(a)},${this.CY + r * Math.sin(a)}`;
-    }).join(' ');
+    return this.radarDataFor(acquis)
+      .map((d, i) => {
+        const a = -Math.PI / 2 + (i * 2 * Math.PI) / this.N;
+        const r = this.R * d.pct;
+        return `${this.CX + r * Math.cos(a)},${this.CY + r * Math.sin(a)}`;
+      })
+      .join(' ');
   }
 
   radarGrid(level: number): string {
     return Array.from({ length: this.N }, (_, i) => {
-      const a = -Math.PI / 2 + i * 2 * Math.PI / this.N;
+      const a = -Math.PI / 2 + (i * 2 * Math.PI) / this.N;
       return `${this.CX + this.R * level * Math.cos(a)},${this.CY + this.R * level * Math.sin(a)}`;
     }).join(' ');
   }
 
   radarAxisEnd(i: number) {
-    const a = -Math.PI / 2 + i * 2 * Math.PI / this.N;
+    const a = -Math.PI / 2 + (i * 2 * Math.PI) / this.N;
     return { x: this.CX + this.R * Math.cos(a), y: this.CY + this.R * Math.sin(a) };
   }
 
   radarLabel(i: number) {
-    const a = -Math.PI / 2 + i * 2 * Math.PI / this.N;
+    const a = -Math.PI / 2 + (i * 2 * Math.PI) / this.N;
     const x = this.CX + (this.R + 28) * Math.cos(a);
     const y = this.CY + (this.R + 28) * Math.sin(a);
     const anchor = Math.cos(a) > 0.1 ? 'start' : Math.cos(a) < -0.1 ? 'end' : 'middle';

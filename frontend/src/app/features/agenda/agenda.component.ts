@@ -4,8 +4,13 @@ import { finalize, forkJoin } from 'rxjs';
 import { PaginationComponent } from '../../shared/pagination/pagination.component';
 import { smartFilter, paginate } from '../../shared/utils/smart-filter';
 import {
-  AgendaApiService, Evenement, CreateEvenementDto,
-  TypeEvenement, Destinataires, TYPE_LABELS, DESTINATAIRES_LABELS,
+  AgendaApiService,
+  Evenement,
+  CreateEvenementDto,
+  TypeEvenement,
+  Destinataires,
+  TYPE_LABELS,
+  DESTINATAIRES_LABELS,
 } from '../../core/services/agenda-api.service';
 import { SectionsApiService, Section } from '../../core/services/sections-api.service';
 import { AuthService } from '../../core/auth/auth.service';
@@ -35,45 +40,54 @@ type AgendaTemplate = {
   styleUrls: ['./agenda.component.scss'],
 })
 export class AgendaComponent implements OnInit {
-  private agendaApi    = inject(AgendaApiService);
-  private sectionsApi  = inject(SectionsApiService);
-  readonly auth        = inject(AuthService);
-  private confirmSvc   = inject(ConfirmService);
-  private agendaBadge  = inject(AgendaBadgeService);
-  readonly ts          = inject(TranslationService);
+  private agendaApi = inject(AgendaApiService);
+  private sectionsApi = inject(SectionsApiService);
+  readonly auth = inject(AuthService);
+  private confirmSvc = inject(ConfirmService);
+  private agendaBadge = inject(AgendaBadgeService);
+  readonly ts = inject(TranslationService);
 
   readonly ecoleId = this.auth.currentUser()?.ecoleId ?? '';
 
   evenements = signal<Evenement[]>([]);
-  sections   = signal<Section[]>([]);
-  showForm   = signal(false);
-  editingId  = signal<string | null>(null);
+  sections = signal<Section[]>([]);
+  showForm = signal(false);
+  editingId = signal<string | null>(null);
 
-  titre          = signal('');
-  description    = signal('');
-  dateDebut      = signal('');
-  dateFin        = signal('');
-  type           = signal<TypeEvenement>('ACTIVITE');
-  destinataires  = signal<Destinataires>('ecole');
-  sectionId      = signal('');
+  titre = signal('');
+  description = signal('');
+  dateDebut = signal('');
+  dateFin = signal('');
+  type = signal<TypeEvenement>('ACTIVITE');
+  destinataires = signal<Destinataires>('ecole');
+  sectionId = signal('');
   visibleParents = signal(true);
   coverMinioPath = signal<string | undefined>(undefined);
   coverPreviewUrl = signal<string | null>(null);
   coverUploading = signal(false);
 
   loading = signal(false);
-  error   = signal<string | null>(null);
+  error = signal<string | null>(null);
   success = signal<string | null>(null);
 
   searchQuery = signal('');
-  filterType  = signal<TypeEvenement | ''>('');
-  agendaPage  = signal(1);
+  filterType = signal<TypeEvenement | ''>('');
+  agendaPage = signal(1);
   readonly PAGE_SIZE = 8;
 
-  readonly typeOptions: TypeEvenement[] = ['ACTIVITE', 'SORTIE', 'REUNION', 'RAPPEL', 'CONGE', 'INTERVENANT', 'RYTHME', 'AUTRE'];
+  readonly typeOptions: TypeEvenement[] = [
+    'ACTIVITE',
+    'SORTIE',
+    'REUNION',
+    'RAPPEL',
+    'CONGE',
+    'INTERVENANT',
+    'RYTHME',
+    'AUTRE',
+  ];
   readonly destOptions: Destinataires[] = ['ecole', 'section', 'familles'];
-  readonly typeLabels  = TYPE_LABELS;
-  readonly destLabels  = DESTINATAIRES_LABELS;
+  readonly typeLabels = TYPE_LABELS;
+  readonly destLabels = DESTINATAIRES_LABELS;
   readonly typeEmojis: Record<TypeEvenement, string> = {
     ACTIVITE: '🎉',
     SORTIE: '🚌',
@@ -136,11 +150,19 @@ export class AgendaComponent implements OnInit {
   ];
 
   get agendaTotal(): number {
-    return (this.searchQuery() || this.filterType()) ? this.evenementsFiltres().length : this.evenements().length;
+    return this.searchQuery() || this.filterType()
+      ? this.evenementsFiltres().length
+      : this.evenements().length;
   }
 
-  onSearch(q: string): void     { this.searchQuery.set(q); this.agendaPage.set(1); }
-  onTypeFilter(t: string): void { this.filterType.set(t as TypeEvenement | ''); this.agendaPage.set(1); }
+  onSearch(q: string): void {
+    this.searchQuery.set(q);
+    this.agendaPage.set(1);
+  }
+  onTypeFilter(t: string): void {
+    this.filterType.set(t as TypeEvenement | '');
+    this.agendaPage.set(1);
+  }
 
   evenementsFiltres = computed(() => {
     const t = this.filterType();
@@ -150,9 +172,8 @@ export class AgendaComponent implements OnInit {
 
   evenementsParSemaine = computed(() => {
     const groups = new Map<string, { label: string; items: Evenement[] }>();
-    const items = this.searchQuery() || this.filterType()
-      ? this.evenementsFiltres()
-      : this.evenements();
+    const items =
+      this.searchQuery() || this.filterType() ? this.evenementsFiltres() : this.evenements();
     const start = (this.agendaPage() - 1) * this.PAGE_SIZE;
     const paged = items.slice(start, start + this.PAGE_SIZE);
     for (const ev of paged) {
@@ -164,9 +185,7 @@ export class AgendaComponent implements OnInit {
       if (!groups.has(key)) groups.set(key, { label, items: [] });
       groups.get(key)!.items.push(ev);
     }
-    return [...groups.entries()]
-      .sort(([a], [b]) => a.localeCompare(b))
-      .map(([, v]) => v);
+    return [...groups.entries()].sort(([a], [b]) => a.localeCompare(b)).map(([, v]) => v);
   });
   previewLines = computed(() =>
     (this.description() || '')
@@ -201,7 +220,7 @@ export class AgendaComponent implements OnInit {
     this.error.set(null);
     forkJoin({
       evenements: this.agendaApi.getByEcole(this.ecoleId),
-      sections:   this.sectionsApi.getByEcole(this.ecoleId),
+      sections: this.sectionsApi.getByEcole(this.ecoleId),
     })
       .pipe(finalize(() => this.loading.set(false)))
       .subscribe({
@@ -250,14 +269,14 @@ export class AgendaComponent implements OnInit {
 
   buildDto(): CreateEvenementDto {
     return {
-      ecoleId:       this.ecoleId,
-      titre:         this.titre(),
-      description:   this.description() || undefined,
-      dateDebut:     this.dateDebut(),
-      dateFin:       this.dateFin(),
-      type:          this.type(),
+      ecoleId: this.ecoleId,
+      titre: this.titre(),
+      description: this.description() || undefined,
+      dateDebut: this.dateDebut(),
+      dateFin: this.dateFin(),
+      type: this.type(),
       destinataires: this.destinataires(),
-      sectionId:     this.sectionId() || undefined,
+      sectionId: this.sectionId() || undefined,
       visibleParents: this.visibleParents(),
       coverMinioPath: this.coverMinioPath(),
     };
@@ -309,11 +328,14 @@ export class AgendaComponent implements OnInit {
     this.error.set(null);
     this.coverPreviewUrl.set(URL.createObjectURL(file));
 
-    this.agendaApi.uploadCover(file)
-      .pipe(finalize(() => {
-        this.coverUploading.set(false);
-        if (input) input.value = '';
-      }))
+    this.agendaApi
+      .uploadCover(file)
+      .pipe(
+        finalize(() => {
+          this.coverUploading.set(false);
+          if (input) input.value = '';
+        }),
+      )
       .subscribe({
         next: (result) => {
           this.coverMinioPath.set(result.coverMinioPath);
@@ -345,7 +367,7 @@ export class AgendaComponent implements OnInit {
     if (!this.titre() || !this.dateDebut() || !this.dateFin()) return;
     const isEdit = !!this.editingId();
     const ok = await this.confirmSvc.confirm({
-      title:   isEdit ? "Modifier l'événement" : "Créer l'événement",
+      title: isEdit ? "Modifier l'événement" : "Créer l'événement",
       message: `${isEdit ? 'Modifier' : 'Créer'} "${this.titre()}" ?`,
     });
     if (!ok) return;
@@ -371,10 +393,10 @@ export class AgendaComponent implements OnInit {
 
   async removeEvenement(id: string, titre: string): Promise<void> {
     const ok = await this.confirmSvc.confirm({
-      title:        "Supprimer l'événement",
-      message:      `Supprimer "${titre}" ?`,
+      title: "Supprimer l'événement",
+      message: `Supprimer "${titre}" ?`,
       confirmLabel: 'Supprimer',
-      type:         'danger',
+      type: 'danger',
     });
     if (!ok) return;
     this.agendaApi.remove(id).subscribe({

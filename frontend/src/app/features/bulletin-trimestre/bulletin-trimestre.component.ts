@@ -10,7 +10,11 @@ import {
   mention,
 } from '../../core/services/evaluations-api.service';
 import { ElevesApiService, Eleve } from '../../core/services/eleves-api.service';
-import { SectionsApiService, Section, NIVEAU_TO_CYCLE } from '../../core/services/sections-api.service';
+import {
+  SectionsApiService,
+  Section,
+  NIVEAU_TO_CYCLE,
+} from '../../core/services/sections-api.service';
 import { AuthService } from '../../core/auth/auth.service';
 import { currentSchoolYear } from '../../shared/utils/school-year';
 
@@ -26,52 +30,56 @@ import { currentSchoolYear } from '../../shared/utils/school-year';
   styleUrls: ['./bulletin-trimestre.component.scss'],
 })
 export class BulletinTrimestreComponent implements OnInit {
-  private api         = inject(EvaluationsApiService);
-  private elevesApi   = inject(ElevesApiService);
+  private api = inject(EvaluationsApiService);
+  private elevesApi = inject(ElevesApiService);
   private sectionsApi = inject(SectionsApiService);
-  readonly auth       = inject(AuthService);
-  private location    = inject(Location);
+  readonly auth = inject(AuthService);
+  private location = inject(Location);
 
-  goBack(): void { this.location.back(); }
+  goBack(): void {
+    this.location.back();
+  }
 
   readonly ecoleId = this.auth.currentUser()?.ecoleId ?? '';
 
   // Référentiels
-  eleves   = signal<Eleve[]>([]);
+  eleves = signal<Eleve[]>([]);
   sections = signal<Section[]>([]);
 
   // Sélection
-  selectedSection   = signal('');
-  selectedEleve     = signal('');
+  selectedSection = signal('');
+  selectedEleve = signal('');
   selectedTrimestre = signal<Trimestre>('T1');
-  anneeScol         = signal(currentSchoolYear());
+  anneeScol = signal(currentSchoolYear());
 
   // Bulletin chargé
   bulletin = signal<BulletinTrimestriel | null>(null);
 
   loading = signal(false);
-  error   = signal<string | null>(null);
+  error = signal<string | null>(null);
 
   readonly trimestres: Trimestre[] = ['T1', 'T2', 'T3'];
   readonly trimestreLabels = TRIMESTRE_LABELS;
 
-  readonly isParent = computed(() =>
-    this.auth.hasRole('PARENT') && !this.auth.hasRole('ENSEIGNANT') && !this.auth.hasRole('DIRECTEUR'),
+  readonly isParent = computed(
+    () =>
+      this.auth.hasRole('PARENT') &&
+      !this.auth.hasRole('ENSEIGNANT') &&
+      !this.auth.hasRole('DIRECTEUR'),
   );
 
   visibleSections = computed(() => {
     const all = this.sections();
-    const scoped = this.auth.hasRole('DIRECTEUR') || this.auth.hasRole('ADMIN')
-      ? all
-      : all.filter((s) => s.enseignantId === this.auth.currentUser()?.userId);
+    const scoped =
+      this.auth.hasRole('DIRECTEUR') || this.auth.hasRole('ADMIN')
+        ? all
+        : all.filter((s) => s.enseignantId === this.auth.currentUser()?.userId);
     const sectionIdsAutorises = new Set(
       this.eleves()
         .map((e) => e.sectionId)
         .filter((id): id is string => Boolean(id)),
     );
-    const borned = this.isParent()
-      ? scoped.filter((s) => sectionIdsAutorises.has(s._id))
-      : scoped;
+    const borned = this.isParent() ? scoped.filter((s) => sectionIdsAutorises.has(s._id)) : scoped;
     return borned.filter((s) => this.isBulletinSection(s));
   });
 
@@ -104,9 +112,10 @@ export class BulletinTrimestreComponent implements OnInit {
   private loadReferentiels(): void {
     this.loading.set(true);
     forkJoin({
-      eleves:   this.elevesApi.getEleves(this.ecoleId).pipe(catchError(() => of<Eleve[]>([]))),
+      eleves: this.elevesApi.getEleves(this.ecoleId).pipe(catchError(() => of<Eleve[]>([]))),
       sections: this.sectionsApi.getByEcole(this.ecoleId).pipe(catchError(() => of<Section[]>([]))),
-    }).pipe(finalize(() => this.loading.set(false)))
+    })
+      .pipe(finalize(() => this.loading.set(false)))
       .subscribe({
         next: ({ eleves, sections }) => {
           this.eleves.set(eleves);
@@ -152,10 +161,11 @@ export class BulletinTrimestreComponent implements OnInit {
     if (!eleveId) return;
     this.loading.set(true);
     this.error.set(null);
-    this.api.getBulletin(eleveId, this.anneeScol(), this.selectedTrimestre())
+    this.api
+      .getBulletin(eleveId, this.anneeScol(), this.selectedTrimestre())
       .pipe(finalize(() => this.loading.set(false)))
       .subscribe({
-        next:  (b) => this.bulletin.set(b),
+        next: (b) => this.bulletin.set(b),
         error: () => this.error.set('Impossible de charger le bulletin.'),
       });
   }
@@ -191,7 +201,8 @@ export class BulletinTrimestreComponent implements OnInit {
     if (!eleveId) return;
     this.loading.set(true);
     this.error.set(null);
-    this.api.getBulletinPdf(eleveId, this.anneeScol(), this.selectedTrimestre())
+    this.api
+      .getBulletinPdf(eleveId, this.anneeScol(), this.selectedTrimestre())
       .pipe(finalize(() => this.loading.set(false)))
       .subscribe({
         next: (blob) => {

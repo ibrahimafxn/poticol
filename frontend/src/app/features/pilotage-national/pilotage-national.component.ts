@@ -17,32 +17,32 @@ import { InclusionNationalComponent } from './inclusion-national/inclusion-natio
 // fallback `?? value` reste légitime.
 const CYCLE_LABEL: Record<string, string | undefined> = {
   maternelle: 'Préscolaire / Maternelle',
-  primaire:   'Primaire',
-  college:    'Collège',
-  lycee:      'Lycée',
+  primaire: 'Primaire',
+  college: 'Collège',
+  lycee: 'Lycée',
 };
 
 const STATUT_LABEL: Record<string, string | undefined> = {
-  active:    'Actives',
-  trial:     'Prévalidation',
+  active: 'Actives',
+  trial: 'Prévalidation',
   suspended: 'Suspendues',
 };
 
 const MODE_LABEL: Record<string, string | undefined> = {
-  ESPECES:      'Espèces',
+  ESPECES: 'Espèces',
   MOBILE_MONEY: 'Mobile Money',
-  CHEQUE:       'Chèque',
-  VIREMENT:     'Virement',
+  CHEQUE: 'Chèque',
+  VIREMENT: 'Virement',
 };
 
 const TYPE_LABEL: Record<string, string | undefined> = {
   prescolaire: 'Préscolaire',
-  maternelle:  'Préscolaire',
+  maternelle: 'Préscolaire',
   maternelle_primaire: 'Maternelle + primaire',
-  primaire:    'Primaire',
-  college:     'Secondaire 1er cycle',
-  lycee:       'Secondaire 2nd cycle',
-  mixte:       'Mixte',
+  primaire: 'Primaire',
+  college: 'Secondaire 1er cycle',
+  lycee: 'Secondaire 2nd cycle',
+  mixte: 'Mixte',
 };
 
 /**
@@ -61,15 +61,15 @@ export class PilotageNationalComponent implements OnInit {
   private api = inject(PilotageNationalApiService);
   readonly auth = inject(AuthService);
 
-  readonly cycleLabel  = CYCLE_LABEL;
+  readonly cycleLabel = CYCLE_LABEL;
   readonly statutLabel = STATUT_LABEL;
-  readonly modeLabel   = MODE_LABEL;
-  readonly typeLabel   = TYPE_LABEL;
+  readonly modeLabel = MODE_LABEL;
+  readonly typeLabel = TYPE_LABEL;
 
   anneeScol = signal(currentSchoolYear());
-  synthese  = signal<SyntheseNationale | null>(null);
-  loading   = signal(false);
-  error     = signal<string | null>(null);
+  synthese = signal<SyntheseNationale | null>(null);
+  loading = signal(false);
+  error = signal<string | null>(null);
 
   /** Effectif maximum pour normaliser les barres de répartition. */
   maxParRegion = computed(() => {
@@ -94,7 +94,10 @@ export class PilotageNationalComponent implements OnInit {
   totalMentions = computed(() => {
     const s = this.synthese();
     if (!s) return 1;
-    return Math.max(1, s.resultats.distribution.reduce((sum, d) => sum + d.count, 0));
+    return Math.max(
+      1,
+      s.resultats.distribution.reduce((sum, d) => sum + d.count, 0),
+    );
   });
 
   maxVolumeMobile = computed(() => {
@@ -103,7 +106,9 @@ export class PilotageNationalComponent implements OnInit {
     return Math.max(1, ...s.financier.volumeMobileMoney.map((v) => v.total));
   });
 
-  ngOnInit(): void { this.charger(); }
+  ngOnInit(): void {
+    this.charger();
+  }
 
   scrollToSection(sectionId: string): void {
     document.getElementById(sectionId)?.scrollIntoView({
@@ -115,7 +120,8 @@ export class PilotageNationalComponent implements OnInit {
   charger(): void {
     this.loading.set(true);
     this.error.set(null);
-    this.api.getSynthese(this.anneeScol())
+    this.api
+      .getSynthese(this.anneeScol())
       .pipe(finalize(() => this.loading.set(false)))
       .subscribe({
         next: (data) => this.synthese.set(data),
@@ -129,7 +135,7 @@ export class PilotageNationalComponent implements OnInit {
   /** Format compact d'un nombre (1 234 567 → "1,2 M"). */
   formatCompact(n: number): string {
     if (n >= 1_000_000) return `${(n / 1_000_000).toFixed(1).replace('.', ',')} M`;
-    if (n >= 1_000)     return `${(n / 1_000).toFixed(1).replace('.', ',')} k`;
+    if (n >= 1_000) return `${(n / 1_000).toFixed(1).replace('.', ',')} k`;
     return n.toString();
   }
 
@@ -146,17 +152,35 @@ export class PilotageNationalComponent implements OnInit {
   /** Format mois "2026-05" → "Mai 2026". */
   formatMois(s: string): string {
     const [y, m] = s.split('-');
-    const moisNames = ['Janv.', 'Févr.', 'Mars', 'Avr.', 'Mai', 'Juin', 'Juil.', 'Août', 'Sept.', 'Oct.', 'Nov.', 'Déc.'];
+    const moisNames = [
+      'Janv.',
+      'Févr.',
+      'Mars',
+      'Avr.',
+      'Mai',
+      'Juin',
+      'Juil.',
+      'Août',
+      'Sept.',
+      'Oct.',
+      'Nov.',
+      'Déc.',
+    ];
     return `${moisNames[+m - 1] ?? m} ${y}`;
   }
 
   /** Couleur de mention. */
   mentionColor(mention: string): string {
-    return mention === 'Très Bien'  ? '#1b5e20'
-         : mention === 'Bien'       ? '#2e7d32'
-         : mention === 'Assez Bien' ? '#558b2f'
-         : mention === 'Passable'   ? '#f9a825'
-         : mention === 'Insuffisant' ? '#e65100'
-         : '#c62828';
+    return mention === 'Très Bien'
+      ? '#1b5e20'
+      : mention === 'Bien'
+        ? '#2e7d32'
+        : mention === 'Assez Bien'
+          ? '#558b2f'
+          : mention === 'Passable'
+            ? '#f9a825'
+            : mention === 'Insuffisant'
+              ? '#e65100'
+              : '#c62828';
   }
 }

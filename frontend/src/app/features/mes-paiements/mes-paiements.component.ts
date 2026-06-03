@@ -4,16 +4,19 @@ import { FormsModule } from '@angular/forms';
 import { finalize, forkJoin } from 'rxjs';
 import { FraisApiService, Frais } from '../../core/services/frais-api.service';
 import { ElevesApiService, Eleve } from '../../core/services/eleves-api.service';
-import { PaiementsMobileApiService, PaiementMobileHistorique } from '../../core/services/paiements-mobile-api.service';
+import {
+  PaiementsMobileApiService,
+  PaiementMobileHistorique,
+} from '../../core/services/paiements-mobile-api.service';
 import { AuthService } from '../../core/auth/auth.service';
 import { ConfirmService } from '../../core/services/confirm.service';
 
 const STATUT_LABEL: Record<string, string> = {
-  pending:   'En attente',
-  success:   'Succès',
-  failed:    'Échec',
+  pending: 'En attente',
+  success: 'Succès',
+  failed: 'Échec',
   cancelled: 'Annulé',
-  expired:   'Expiré',
+  expired: 'Expiré',
 };
 
 @Component({
@@ -24,18 +27,20 @@ const STATUT_LABEL: Record<string, string> = {
   styleUrls: ['./mes-paiements.component.scss'],
 })
 export class MesPaiementsComponent implements OnInit {
-  private fraisApi  = inject(FraisApiService);
+  private fraisApi = inject(FraisApiService);
   private elevesApi = inject(ElevesApiService);
   private paiementsMobile = inject(PaiementsMobileApiService);
-  private auth      = inject(AuthService);
-  private location  = inject(Location);
+  private auth = inject(AuthService);
+  private location = inject(Location);
 
-  goBack(): void { this.location.back(); }
-  private confirm   = inject(ConfirmService);
+  goBack(): void {
+    this.location.back();
+  }
+  private confirm = inject(ConfirmService);
 
   readonly statutLabel = STATUT_LABEL;
-  readonly ecoleId  = this.auth.currentUser()?.ecoleId ?? '';
-  readonly userId   = this.auth.currentUser()?.userId  ?? '';
+  readonly ecoleId = this.auth.currentUser()?.ecoleId ?? '';
+  readonly userId = this.auth.currentUser()?.userId ?? '';
 
   eleves = signal<Eleve[]>([]);
   selectedEleve = signal<string>('');
@@ -89,7 +94,8 @@ export class MesPaiementsComponent implements OnInit {
     this.error.set(null);
     forkJoin({
       frais: this.fraisApi.listEleve(eid),
-    }).pipe(finalize(() => this.loading.set(false)))
+    })
+      .pipe(finalize(() => this.loading.set(false)))
       .subscribe({
         next: ({ frais }) => this.fraisList.set(frais),
         error: () => this.error.set('Impossible de charger les frais.'),
@@ -135,27 +141,31 @@ export class MesPaiementsComponent implements OnInit {
 
     this.initLoading.set(true);
     this.error.set(null);
-    this.paiementsMobile.initier({
-      eleveId:  this.selectedEleve(),
-      fraisIds: Array.from(set),
-      telephone: tel,
-    }).pipe(finalize(() => this.initLoading.set(false)))
+    this.paiementsMobile
+      .initier({
+        eleveId: this.selectedEleve(),
+        fraisIds: Array.from(set),
+        telephone: tel,
+      })
+      .pipe(finalize(() => this.initLoading.set(false)))
       .subscribe({
         next: (res) => {
           // Redirection vers CinetPay
           window.location.assign(res.paymentUrl);
         },
         error: (err) => {
-          const msg = err?.error?.message ?? 'Échec de l\'initiation Mobile Money.';
+          const msg = err?.error?.message ?? "Échec de l'initiation Mobile Money.";
           this.error.set(msg);
         },
       });
   }
 
   statutBadge(s: string): string {
-    return s === 'success' ? 'np-badge--green'
-         : s === 'pending' ? 'np-badge--orange'
-         : 'np-badge--red';
+    return s === 'success'
+      ? 'np-badge--green'
+      : s === 'pending'
+        ? 'np-badge--orange'
+        : 'np-badge--red';
   }
 
   eleveLabel(eleveId: string): string {

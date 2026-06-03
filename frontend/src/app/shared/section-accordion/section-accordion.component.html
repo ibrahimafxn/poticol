@@ -32,7 +32,9 @@
           @if (group.badges?.length) {
             <span class="metric-badges">
               @for (badge of group.badges; track badge.label) {
-                <span class="metric-badge" [class]="'tone-' + (badge.tone ?? 'neutral')">{{ badge.label }}</span>
+                <span class="metric-badge" [class]="'tone-' + (badge.tone ?? 'neutral')">{{
+                  badge.label
+                }}</span>
               }
             </span>
           }

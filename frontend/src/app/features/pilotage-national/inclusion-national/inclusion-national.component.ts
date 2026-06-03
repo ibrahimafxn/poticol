@@ -7,13 +7,13 @@ import {
 } from '../../../core/services/pilotage-national-api.service';
 
 const TYPE_HANDICAP_LABEL: Record<string, string | undefined> = {
-  moteur:        'Moteur',
-  visuel:        'Visuel',
-  auditif:       'Auditif',
-  intellectuel:  'Intellectuel',
-  langage:       'Langage',
-  multiple:      'Multiple',
-  autre:         'Autre',
+  moteur: 'Moteur',
+  visuel: 'Visuel',
+  auditif: 'Auditif',
+  intellectuel: 'Intellectuel',
+  langage: 'Langage',
+  multiple: 'Multiple',
+  autre: 'Autre',
   'non précisé': 'Non précisé',
 };
 
@@ -33,9 +33,9 @@ export class InclusionNationalComponent implements OnInit {
 
   readonly typeHandicapLabel = TYPE_HANDICAP_LABEL;
 
-  data    = signal<InclusionNationale | null>(null);
+  data = signal<InclusionNationale | null>(null);
   loading = signal(false);
-  error   = signal<string | null>(null);
+  error = signal<string | null>(null);
 
   maxRegion = computed(() => {
     const d = this.data();
@@ -49,17 +49,22 @@ export class InclusionNationalComponent implements OnInit {
     return Math.max(1, ...d.handicap.parType.map((t) => t.count));
   });
 
-  ngOnInit(): void { this.charger(); }
+  ngOnInit(): void {
+    this.charger();
+  }
 
   charger(): void {
     this.loading.set(true);
     this.error.set(null);
-    this.api.getInclusion()
+    this.api
+      .getInclusion()
       .pipe(finalize(() => this.loading.set(false)))
       .subscribe({
         next: (d) => this.data.set(d),
         error: (err) => {
-          this.error.set(err?.error?.message ?? 'Impossible de charger les indicateurs d\'inclusion.');
+          this.error.set(
+            err?.error?.message ?? "Impossible de charger les indicateurs d'inclusion.",
+          );
           this.data.set(null);
         },
       });
@@ -67,7 +72,7 @@ export class InclusionNationalComponent implements OnInit {
 
   formatCompact(n: number): string {
     if (n >= 1_000_000) return `${(n / 1_000_000).toFixed(1).replace('.', ',')} M`;
-    if (n >= 1_000)     return `${(n / 1_000).toFixed(1).replace('.', ',')} k`;
+    if (n >= 1_000) return `${(n / 1_000).toFixed(1).replace('.', ',')} k`;
     return n.toString();
   }
 }

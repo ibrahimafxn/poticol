@@ -5,20 +5,20 @@
 }
 
 .pc-hero {
-  padding: 1rem 1rem .9rem;
+  padding: 1rem 1rem 0.9rem;
   background: linear-gradient(135deg, #0f766e, #14b8a6 55%, #f59e0b);
   color: #fff;
 
   &__kicker {
     display: inline-flex;
-    margin-bottom: .35rem;
-    padding: .22rem .55rem;
+    margin-bottom: 0.35rem;
+    padding: 0.22rem 0.55rem;
     border-radius: 999px;
-    background: rgba(255, 255, 255, .18);
-    font-size: .68rem;
+    background: rgba(255, 255, 255, 0.18);
+    font-size: 0.68rem;
     font-weight: 900;
     text-transform: uppercase;
-    letter-spacing: .08em;
+    letter-spacing: 0.08em;
   }
 
   h1 {
@@ -29,9 +29,9 @@
   }
 
   p {
-    margin: .35rem 0 0;
-    color: rgba(255, 255, 255, .86);
-    font-size: .86rem;
+    margin: 0.35rem 0 0;
+    color: rgba(255, 255, 255, 0.86);
+    font-size: 0.86rem;
     font-weight: 700;
   }
 }
@@ -46,12 +46,12 @@
 .pc-empty {
   border-radius: 12px;
   background: #fff;
-  box-shadow: 0 1px 4px rgba(15, 23, 42, .06);
+  box-shadow: 0 1px 4px rgba(15, 23, 42, 0.06);
 }
 
 .pc-error {
-  margin-bottom: .8rem;
-  padding: .75rem .9rem;
+  margin-bottom: 0.8rem;
+  padding: 0.75rem 0.9rem;
   color: #991b1b;
   background: #fee2e2;
   font-weight: 800;
@@ -59,12 +59,12 @@
 
 .pc-child-select {
   display: grid;
-  gap: .35rem;
-  margin-bottom: .9rem;
+  gap: 0.35rem;
+  margin-bottom: 0.9rem;
 
   span {
     color: #475569;
-    font-size: .74rem;
+    font-size: 0.74rem;
     font-weight: 900;
     text-transform: uppercase;
   }
@@ -73,7 +73,7 @@
     min-height: 44px;
     border: 1px solid #dbe3ea;
     border-radius: 10px;
-    padding: 0 .75rem;
+    padding: 0 0.75rem;
     background: #fff;
     color: #0f172a;
     font-weight: 800;
@@ -83,15 +83,15 @@
 .pc-stats {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: .55rem;
+  gap: 0.55rem;
   margin-bottom: 1rem;
 
   article {
     min-height: 82px;
     border-radius: 12px;
     background: #fff;
-    padding: .75rem .55rem;
-    box-shadow: 0 1px 4px rgba(15, 23, 42, .06);
+    padding: 0.75rem 0.55rem;
+    box-shadow: 0 1px 4px rgba(15, 23, 42, 0.06);
   }
 
   strong {
@@ -104,9 +104,9 @@
 
   span {
     display: block;
-    margin-top: .35rem;
+    margin-top: 0.35rem;
     color: #64748b;
-    font-size: .72rem;
+    font-size: 0.72rem;
     font-weight: 800;
     line-height: 1.15;
   }
@@ -121,7 +121,7 @@
 
 .pc-empty {
   display: grid;
-  gap: .3rem;
+  gap: 0.3rem;
   text-align: center;
 
   strong {
@@ -130,24 +130,26 @@
   }
 
   span {
-    font-size: .84rem;
+    font-size: 0.84rem;
   }
 }
 
 .pc-list {
   display: grid;
-  gap: .7rem;
+  gap: 0.7rem;
 }
 
 .pc-meal {
   min-width: 0;
   display: grid;
-  gap: .7rem;
+  gap: 0.7rem;
   border-radius: 14px;
   background: #fff;
-  padding: .85rem;
+  padding: 0.85rem;
   border-left: 6px solid #94a3b8;
-  box-shadow: 0 1px 4px rgba(15, 23, 42, .06), 0 8px 24px rgba(15, 23, 42, .05);
+  box-shadow:
+    0 1px 4px rgba(15, 23, 42, 0.06),
+    0 8px 24px rgba(15, 23, 42, 0.05);
 
   &--tout,
   &--bien {
@@ -166,11 +168,11 @@
     display: flex;
     align-items: center;
     justify-content: space-between;
-    gap: .7rem;
+    gap: 0.7rem;
 
     span {
       color: #64748b;
-      font-size: .76rem;
+      font-size: 0.76rem;
       font-weight: 800;
       text-transform: capitalize;
     }
@@ -180,8 +182,8 @@
       border-radius: 999px;
       background: #ecfdf5;
       color: #047857;
-      padding: .25rem .55rem;
-      font-size: .7rem;
+      padding: 0.25rem 0.55rem;
+      font-size: 0.7rem;
       font-weight: 900;
     }
   }
@@ -192,7 +194,7 @@
     h2 {
       margin: 0;
       color: #0f172a;
-      font-size: .98rem;
+      font-size: 0.98rem;
       font-weight: 900;
       line-height: 1.2;
       overflow-wrap: anywhere;
@@ -200,9 +202,9 @@
   }
 
   &__body p {
-    margin: .35rem 0 0;
+    margin: 0.35rem 0 0;
     color: #475569;
-    font-size: .82rem;
+    font-size: 0.82rem;
     line-height: 1.35;
   }
 }
@@ -219,7 +221,7 @@
   .pc-meal__date {
     align-items: flex-start;
     flex-direction: column;
-    gap: .4rem;
+    gap: 0.4rem;
   }
 }
 

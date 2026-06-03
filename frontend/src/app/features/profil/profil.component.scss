@@ -17,8 +17,12 @@
   outline: none;
   text-align: right;
 
-  &::placeholder { color: var(--ios-tertiary); }
-  &:focus { color: var(--ios-label); }
+  &::placeholder {
+    color: var(--ios-tertiary);
+  }
+  &:focus {
+    color: var(--ios-label);
+  }
 }
 
 .profil-warning {

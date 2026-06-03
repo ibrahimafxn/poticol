@@ -20,8 +20,11 @@
   @if (sections().length > 0) {
     <div class="gs-tabs">
       @for (s of sections(); track s._id) {
-        <button class="gs-tab" [class.gs-tab--active]="selectedSectionId() === s._id"
-                (click)="selectSection(s._id)">
+        <button
+          class="gs-tab"
+          [class.gs-tab--active]="selectedSectionId() === s._id"
+          (click)="selectSection(s._id)"
+        >
           {{ s.nom }}
           <span class="gs-tab-niveau">{{ s.niveau }}</span>
         </button>
@@ -31,7 +34,7 @@
 
   @if (loading()) {
     <div class="gs-skeleton-grid">
-      @for (i of [1,2,3,4,5,6]; track i) {
+      @for (i of [1, 2, 3, 4, 5, 6]; track i) {
         <div class="gs-skeleton-card"></div>
       }
     </div>
@@ -52,7 +55,9 @@
               <strong>{{ e.prenom }} {{ e.nom }}</strong>
               <span class="gs-eleve-genre">{{ e.genre === 'Fille' ? '👧' : '👦' }}</span>
             </div>
-            <a [routerLink]="['/eleves', e._id]" class="gs-detail-link" title="Voir le dossier">→</a>
+            <a [routerLink]="['/eleves', e._id]" class="gs-detail-link" title="Voir le dossier"
+              >→</a
+            >
           </div>
 
           <!-- Personnes autorisées -->

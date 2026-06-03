@@ -12,39 +12,73 @@ import { ChatSocketService } from '../../core/services/chat-socket.service';
 import { TranslationService } from '../../core/services/translation.service';
 
 const INBOX: Message[] = [
-  { _id: 'm1', sujet: 'Bonjour', corps: 'Hello', expediteurId: 'u2', expediteurEmail: 'prof@test.fr', expediteurRole: 'ENSEIGNANT', destinataireId: 'u1', lu: false, createdAt: '2025-11-10T09:00:00Z' },
-  { _id: 'm2', sujet: 'Rappel', corps: 'N\'oubliez pas', expediteurId: 'u3', expediteurEmail: 'dir@test.fr', expediteurRole: 'DIRECTEUR', destinataireId: 'u1', lu: true, createdAt: '2025-11-09T08:00:00Z' },
+  {
+    _id: 'm1',
+    sujet: 'Bonjour',
+    corps: 'Hello',
+    expediteurId: 'u2',
+    expediteurEmail: 'prof@test.fr',
+    expediteurRole: 'ENSEIGNANT',
+    destinataireId: 'u1',
+    lu: false,
+    createdAt: '2025-11-10T09:00:00Z',
+  },
+  {
+    _id: 'm2',
+    sujet: 'Rappel',
+    corps: "N'oubliez pas",
+    expediteurId: 'u3',
+    expediteurEmail: 'dir@test.fr',
+    expediteurRole: 'DIRECTEUR',
+    destinataireId: 'u1',
+    lu: true,
+    createdAt: '2025-11-09T08:00:00Z',
+  },
 ];
 
 describe('MessagesComponent', () => {
-  let messagesApi: { getInbox: jest.Mock; getSent: jest.Mock; send: jest.Mock; markRead: jest.Mock; remove: jest.Mock };
+  let messagesApi: {
+    getInbox: jest.Mock;
+    getSent: jest.Mock;
+    send: jest.Mock;
+    markRead: jest.Mock;
+    remove: jest.Mock;
+  };
   let authService: Partial<AuthService>;
 
   beforeEach(async () => {
     messagesApi = {
-      getInbox:  jest.fn().mockReturnValue(of([])),
-      getSent:   jest.fn().mockReturnValue(of([])),
-      send:      jest.fn().mockReturnValue(of({})),
-      markRead:  jest.fn().mockReturnValue(of({})),
-      remove:    jest.fn().mockReturnValue(of({})),
+      getInbox: jest.fn().mockReturnValue(of([])),
+      getSent: jest.fn().mockReturnValue(of([])),
+      send: jest.fn().mockReturnValue(of({})),
+      markRead: jest.fn().mockReturnValue(of({})),
+      remove: jest.fn().mockReturnValue(of({})),
     };
     authService = {
-      currentUser: jest.fn().mockReturnValue({ ecoleId: 'e1', userId: 'u1', roles: ['ENSEIGNANT'] }),
-      hasRole:     jest.fn().mockReturnValue(false),
+      currentUser: jest
+        .fn()
+        .mockReturnValue({ ecoleId: 'e1', userId: 'u1', roles: ['ENSEIGNANT'] }),
+      hasRole: jest.fn().mockReturnValue(false),
     };
 
     await TestBed.configureTestingModule({
       imports: [MessagesComponent],
       providers: [
         provideRouter([]),
-        { provide: ActivatedRoute, useValue: { snapshot: { queryParamMap: { get: jest.fn().mockReturnValue(null) } } } },
-        { provide: MessagesApiService,   useValue: messagesApi },
-        { provide: FamilleApiService,    useValue: { listUsers: jest.fn().mockReturnValue(of([])) } },
-        { provide: AuthService,          useValue: authService },
-        { provide: ConfirmService,       useValue: { confirm: jest.fn().mockResolvedValue(true) } },
+        {
+          provide: ActivatedRoute,
+          useValue: { snapshot: { queryParamMap: { get: jest.fn().mockReturnValue(null) } } },
+        },
+        { provide: MessagesApiService, useValue: messagesApi },
+        { provide: FamilleApiService, useValue: { listUsers: jest.fn().mockReturnValue(of([])) } },
+        { provide: AuthService, useValue: authService },
+        { provide: ConfirmService, useValue: { confirm: jest.fn().mockResolvedValue(true) } },
         { provide: UnreadMessagesService, useValue: { refresh: jest.fn(), increment: jest.fn() } },
-        { provide: ChatSocketService,    useValue: { newMessage$: new Subject(), messageRead$: new Subject() } },
-        { provide: TranslationService,   useValue: { t: (k: string) => k } },
+        {
+          provide: ChatSocketService,
+          useValue: { newMessage$: new Subject(), messageRead$: new Subject() },
+        },
+        { provide: TranslationService, useValue: { t: (k: string) => k } },
       ],
     }).compileComponents();
   });
@@ -83,7 +117,7 @@ describe('MessagesComponent', () => {
     expect(fixture.componentInstance.loading()).toBe(false);
   });
 
-  it('charge les messages envoyés lors du changement d\'onglet', () => {
+  it("charge les messages envoyés lors du changement d'onglet", () => {
     const fixture = TestBed.createComponent(MessagesComponent);
     fixture.detectChanges();
 

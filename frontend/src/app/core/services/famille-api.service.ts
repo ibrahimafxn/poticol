@@ -49,7 +49,10 @@ export class FamilleApiService {
   }
 
   createParent(eleveId: string, dto: CreateParentDto) {
-    return this.http.post<{ userId: string; email: string; linked: boolean }>(`${this.base(eleveId)}/parents`, dto);
+    return this.http.post<{ userId: string; email: string; linked: boolean }>(
+      `${this.base(eleveId)}/parents`,
+      dto,
+    );
   }
 
   unlinkParent(eleveId: string, userId: string) {

@@ -7,9 +7,9 @@ export type Lang = 'fr' | 'ar' | 'en';
 @Injectable({ providedIn: 'root' })
 export class TranslationService {
   private translations = signal<Record<string, unknown>>({});
-  readonly lang        = signal<Lang>((localStorage.getItem('lang') as Lang) ?? 'fr');
-  readonly isRtl       = computed(() => this.lang() === 'ar');
-  readonly langLabel   = computed(() => ({ fr: '🇫🇷 FR', ar: '🇲🇦 AR', en: '🇬🇧 EN' })[this.lang()]);
+  readonly lang = signal<Lang>((localStorage.getItem('lang') as Lang) ?? 'fr');
+  readonly isRtl = computed(() => this.lang() === 'ar');
+  readonly langLabel = computed(() => ({ fr: '🇫🇷 FR', ar: '🇲🇦 AR', en: '🇬🇧 EN' })[this.lang()]);
 
   constructor(private http: HttpClient) {
     // Apply RTL + lang attr on init and when lang changes
@@ -34,7 +34,9 @@ export class TranslationService {
       );
       this.translations.set(data);
     } catch {
-      const proc = (globalThis as unknown as { process?: { env?: Record<string, string | undefined> } }).process;
+      const proc = (
+        globalThis as unknown as { process?: { env?: Record<string, string | undefined> } }
+      ).process;
       const isJestRuntime = !!proc?.env?.['JEST_WORKER_ID'];
 
       if (!isJestRuntime) {

@@ -1,14 +1,7 @@
 import { Component } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
-import {
-  HttpClient,
-  provideHttpClient,
-  withInterceptors,
-} from '@angular/common/http';
-import {
-  HttpTestingController,
-  provideHttpClientTesting,
-} from '@angular/common/http/testing';
+import { HttpClient, provideHttpClient, withInterceptors } from '@angular/common/http';
+import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { provideRouter } from '@angular/router';
 import { jwtInterceptor } from './jwt.interceptor';
 import { TokenStorageService } from '../auth/token-storage.service';
@@ -70,7 +63,7 @@ describe('jwtInterceptor', () => {
     req.flush([]);
   });
 
-  it('n\'ajoute pas de header si pas de token', () => {
+  it("n'ajoute pas de header si pas de token", () => {
     http.get('/api/v1/eleves').subscribe();
 
     const req = httpMock.expectOne('/api/v1/eleves');
@@ -78,7 +71,7 @@ describe('jwtInterceptor', () => {
     req.flush([]);
   });
 
-  it('ne modifie pas les requêtes vers les endpoints d\'auth', () => {
+  it("ne modifie pas les requêtes vers les endpoints d'auth", () => {
     tokenStorage.setTokens(MOCK_JWT, 'ref');
 
     http.post('http://localhost:3000/api/v1/auth/login', {}).subscribe();
@@ -122,7 +115,7 @@ describe('jwtInterceptor', () => {
     req2.flush([]);
   });
 
-  it('propage l\'erreur si le refresh échoue sur 401', (done) => {
+  it("propage l'erreur si le refresh échoue sur 401", (done) => {
     tokenStorage.setTokens(MOCK_JWT, 'ref');
 
     http.get('/api/v1/eleves').subscribe({

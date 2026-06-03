@@ -14,25 +14,71 @@ interface PreferenceItem {
   label: string;
   detail: string;
   icon: string;
-  color: 'blue' | 'green' | 'orange' | 'red' | 'purple' | 'gray' | 'teal' | 'pink' | 'indigo' | 'yellow';
+  color:
+    | 'blue'
+    | 'green'
+    | 'orange'
+    | 'red'
+    | 'purple'
+    | 'gray'
+    | 'teal'
+    | 'pink'
+    | 'indigo'
+    | 'yellow';
 }
 
 const ITEMS: PreferenceItem[] = [
-  { key: 'presence',  label: 'Présences',  detail: 'Arrivée, sortie et pointage du jour',         icon: '✓', color: 'green'  },
-  { key: 'absence',   label: 'Absences',   detail: 'Absence ou retard signalé par l’école',  icon: '!', color: 'red'    },
-  { key: 'photo',     label: 'Photos',     detail: 'Nouvelle photo ou vidéo ajoutée',             icon: '◧', color: 'pink'   },
-  { key: 'message',   label: 'Messages',   detail: 'Message reçu depuis l’école',            icon: '✉', color: 'blue'   },
-  { key: 'evenement', label: 'Événements', detail: 'Rappel ou ajout au calendrier',               icon: '◐', color: 'orange' },
-  { key: 'devoir',    label: 'Devoirs',    detail: 'Activité à faire à la maison',                icon: '✎', color: 'purple' },
+  {
+    key: 'presence',
+    label: 'Présences',
+    detail: 'Arrivée, sortie et pointage du jour',
+    icon: '✓',
+    color: 'green',
+  },
+  {
+    key: 'absence',
+    label: 'Absences',
+    detail: 'Absence ou retard signalé par l’école',
+    icon: '!',
+    color: 'red',
+  },
+  {
+    key: 'photo',
+    label: 'Photos',
+    detail: 'Nouvelle photo ou vidéo ajoutée',
+    icon: '◧',
+    color: 'pink',
+  },
+  {
+    key: 'message',
+    label: 'Messages',
+    detail: 'Message reçu depuis l’école',
+    icon: '✉',
+    color: 'blue',
+  },
+  {
+    key: 'evenement',
+    label: 'Événements',
+    detail: 'Rappel ou ajout au calendrier',
+    icon: '◐',
+    color: 'orange',
+  },
+  {
+    key: 'devoir',
+    label: 'Devoirs',
+    detail: 'Activité à faire à la maison',
+    icon: '✎',
+    color: 'purple',
+  },
 ];
 
 const DEFAULT_SETTINGS: NotificationSettings = {
-  presence:  true,
-  absence:   true,
-  photo:     true,
-  message:   true,
+  presence: true,
+  absence: true,
+  photo: true,
+  message: true,
   evenement: true,
-  devoir:    true,
+  devoir: true,
 };
 
 @Component({
@@ -48,7 +94,9 @@ export class NotificationSettingsComponent implements OnInit, OnDestroy {
   private auth = inject(AuthService);
   private location = inject(Location);
 
-  goBack(): void { this.location.back(); }
+  goBack(): void {
+    this.location.back();
+  }
 
   readonly items = ITEMS;
   readonly ecoleId = this.auth.currentUser()?.ecoleId ?? '';
@@ -73,7 +121,8 @@ export class NotificationSettingsComponent implements OnInit, OnDestroy {
   load(): void {
     this.loading.set(true);
     this.error.set('');
-    this.notifApi.getSettings(this.ecoleId)
+    this.notifApi
+      .getSettings(this.ecoleId)
       .pipe(finalize(() => this.loading.set(false)))
       .subscribe({
         next: (settings) => this.settings.set(settings),
@@ -88,7 +137,8 @@ export class NotificationSettingsComponent implements OnInit, OnDestroy {
     this.savingKey.set(key);
     this.error.set('');
 
-    this.notifApi.updateSettings(this.ecoleId, { [key]: checked })
+    this.notifApi
+      .updateSettings(this.ecoleId, { [key]: checked })
       .pipe(finalize(() => this.savingKey.set(null)))
       .subscribe({
         next: (settings) => this.settings.set(settings),

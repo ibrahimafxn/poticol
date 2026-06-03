@@ -1,5 +1,4 @@
 <div class="d-page">
-
   <!-- ══ HERO ══════════════════════════════════════════════════════════════════ -->
   <header class="d-hero">
     <div class="d-hero__top">
@@ -15,68 +14,86 @@
         <!-- Taux présence — métrique phare -->
         <a class="d-hero__stat d-hero__stat--presence" routerLink="/presences">
           <span class="d-hero__stat-icon">✓</span>
-          <span class="d-hero__stat-value"
+          <span
+            class="d-hero__stat-value"
             [class.d-hero__stat-value--green]="d.presencesAujourdhui.tauxPresence >= 80"
-            [class.d-hero__stat-value--amber]="d.presencesAujourdhui.tauxPresence >= 60 && d.presencesAujourdhui.tauxPresence < 80"
-            [class.d-hero__stat-value--red]="d.presencesAujourdhui.tauxPresence < 60">
+            [class.d-hero__stat-value--amber]="
+              d.presencesAujourdhui.tauxPresence >= 60 && d.presencesAujourdhui.tauxPresence < 80
+            "
+            [class.d-hero__stat-value--red]="d.presencesAujourdhui.tauxPresence < 60"
+          >
             {{ d.presencesAujourdhui.tauxPresence }}%
           </span>
           <span class="d-hero__stat-label">présents aujourd'hui</span>
-          <span class="d-hero__stat-sub">{{ d.presencesAujourdhui.present }} présents · {{ d.presencesAujourdhui.absent }} absents</span>
+          <span class="d-hero__stat-sub"
+            >{{ d.presencesAujourdhui.present }} présents ·
+            {{ d.presencesAujourdhui.absent }} absents</span
+          >
         </a>
 
         <div class="d-hero__stat-divider"></div>
 
         <a class="d-hero__stat d-hero__stat--students" routerLink="/eleves">
           <span class="d-hero__stat-icon">👥</span>
-          <span class="d-hero__stat-value d-hero__stat-value--white">{{ d.compteurs.elevesActifs }}</span>
+          <span class="d-hero__stat-value d-hero__stat-value--white">{{
+            d.compteurs.elevesActifs
+          }}</span>
           <span class="d-hero__stat-label">élèves actifs</span>
-          <span class="d-hero__stat-sub">{{ d.elevesArchives }} archivés · {{ d.elevesParSection.length }} classes</span>
+          <span class="d-hero__stat-sub"
+            >{{ d.elevesArchives }} archivés · {{ d.elevesParSection.length }} classes</span
+          >
         </a>
 
         <div class="d-hero__stat-divider"></div>
 
         <a class="d-hero__stat d-hero__stat--pointage" routerLink="/pointage">
           <span class="d-hero__stat-icon">⌚</span>
-          <span class="d-hero__stat-value"
+          <span
+            class="d-hero__stat-value"
             [class.d-hero__stat-value--amber]="d.pointageJour.nbPresents > 0"
-            [class.d-hero__stat-value--white]="d.pointageJour.nbPresents === 0">
+            [class.d-hero__stat-value--white]="d.pointageJour.nbPresents === 0"
+          >
             {{ d.pointageJour.nbPresents }}
           </span>
           <span class="d-hero__stat-label">pointés arrivés</span>
-          <span class="d-hero__stat-sub">{{ d.pointageJour.nbPointes }} pointés · {{ d.pointageJour.nbPartis }} sortis</span>
+          <span class="d-hero__stat-sub"
+            >{{ d.pointageJour.nbPointes }} pointés · {{ d.pointageJour.nbPartis }} sortis</span
+          >
         </a>
 
         <div class="d-hero__stat-divider"></div>
 
         <a class="d-hero__stat d-hero__stat--messages" routerLink="/messages">
           <span class="d-hero__stat-icon">✉</span>
-          <span class="d-hero__stat-value"
+          <span
+            class="d-hero__stat-value"
             [class.d-hero__stat-value--red]="d.compteurs.messagesNonLus > 0"
-            [class.d-hero__stat-value--white]="d.compteurs.messagesNonLus === 0">
+            [class.d-hero__stat-value--white]="d.compteurs.messagesNonLus === 0"
+          >
             {{ d.compteurs.messagesNonLus }}
           </span>
           <span class="d-hero__stat-label">messages non lus</span>
-          <span class="d-hero__stat-sub">{{ d.compteurs.messagesNonLus > 0 ? 'à traiter en priorité' : 'boîte à jour' }}</span>
+          <span class="d-hero__stat-sub">{{
+            d.compteurs.messagesNonLus > 0 ? 'à traiter en priorité' : 'boîte à jour'
+          }}</span>
         </a>
       </div>
     } @else if (loading()) {
-      <p style="color:rgba(255,255,255,.5);font-size:.85rem">Chargement…</p>
+      <p style="color: rgba(255, 255, 255, 0.5); font-size: 0.85rem">Chargement…</p>
     }
   </header>
 
   <div class="page-container d-body">
-
     <!-- ══ ALERTES CRITIQUES ════════════════════════════════════════════════════ -->
     @if (data(); as d) {
       <div class="d-alerts">
-
         @if (d.alertesSecurite.sansSortieAutorisee > 0) {
           <a class="d-alert d-alert--red" routerLink="/gestion-sorties">
             <span class="d-alert__icon">🚨</span>
             <span class="d-alert__text">
               <span class="d-alert__count">{{ d.alertesSecurite.sansSortieAutorisee }}</span>
-              élève{{ d.alertesSecurite.sansSortieAutorisee > 1 ? 's' : '' }} sans personne autorisée au retrait
+              élève{{ d.alertesSecurite.sansSortieAutorisee > 1 ? 's' : '' }} sans personne
+              autorisée au retrait
             </span>
             <span class="d-alert__arrow">→</span>
           </a>
@@ -89,9 +106,12 @@
               <span class="d-alert__count">{{ alertes().length }}</span>
               élève{{ alertes().length > 1 ? 's' : '' }} avec absences répétées —
               @for (a of alertes().slice(0, 4); track a.eleveId) {
-                <span style="font-weight:600">{{ a.nom }}</span>{{ $index < alertes().slice(0, 4).length - 1 ? ', ' : '' }}
+                <span style="font-weight: 600">{{ a.nom }}</span
+                >{{ $index < alertes().slice(0, 4).length - 1 ? ', ' : '' }}
               }
-              @if (alertes().length > 4) { <span>…</span> }
+              @if (alertes().length > 4) {
+                <span>…</span>
+              }
             </span>
             <span class="d-alert__arrow">→</span>
           </a>
@@ -102,23 +122,29 @@
             <span class="d-alert__icon">💊</span>
             <span class="d-alert__text">
               <span class="d-alert__count">{{ d.alertesSecurite.avecAllergie }}</span>
-              élève{{ d.alertesSecurite.avecAllergie > 1 ? 's' : '' }} avec allergie déclarée — voir fiche santé
+              élève{{ d.alertesSecurite.avecAllergie > 1 ? 's' : '' }} avec allergie déclarée — voir
+              fiche santé
             </span>
             <span class="d-alert__arrow">→</span>
           </a>
         }
-
       </div>
     }
 
     <!-- ══ KPI CARDS ═══════════════════════════════════════════════════════════ -->
     @if (data(); as d) {
       <div class="d-kpi-row">
-
         <a class="d-kpi" routerLink="/presences">
-          <div class="d-kpi__icon" style="background:#dcfce7">✅</div>
+          <div class="d-kpi__icon" style="background: #dcfce7">✅</div>
           <div class="d-kpi__body">
-            <div class="d-kpi__value" [style.color]="d.presencesAujourdhui.present >= d.presencesAujourdhui.absent ? '#16a34a' : '#dc2626'">
+            <div
+              class="d-kpi__value"
+              [style.color]="
+                d.presencesAujourdhui.present >= d.presencesAujourdhui.absent
+                  ? '#16a34a'
+                  : '#dc2626'
+              "
+            >
               {{ d.presencesAujourdhui.present }}
             </div>
             <div class="d-kpi__label">présents · {{ d.presencesAujourdhui.absent }} absents</div>
@@ -126,33 +152,42 @@
         </a>
 
         <a class="d-kpi" routerLink="/pointage">
-          <div class="d-kpi__icon" style="background:#dbeafe">🕐</div>
+          <div class="d-kpi__icon" style="background: #dbeafe">🕐</div>
           <div class="d-kpi__body">
-            <div class="d-kpi__value" style="color:#1d4ed8">{{ d.pointageJour.nbPointes }}</div>
+            <div class="d-kpi__value" style="color: #1d4ed8">{{ d.pointageJour.nbPointes }}</div>
             <div class="d-kpi__label">pointés · {{ d.pointageJour.nbPartis }} repartis</div>
           </div>
         </a>
 
         <a class="d-kpi" routerLink="/eleves">
-          <div class="d-kpi__icon" style="background:#ede9fe">🧒</div>
+          <div class="d-kpi__icon" style="background: #ede9fe">🧒</div>
           <div class="d-kpi__body">
-            <div class="d-kpi__value" style="color:#7c3aed">{{ d.compteurs.elevesActifs }}</div>
+            <div class="d-kpi__value" style="color: #7c3aed">{{ d.compteurs.elevesActifs }}</div>
             <div class="d-kpi__label">élèves actifs · {{ d.elevesArchives }} archivés</div>
           </div>
         </a>
 
-        <a class="d-kpi" [class.d-kpi--pulse]="d.compteurs.messagesNonLus > 0" routerLink="/messages">
-          <div class="d-kpi__icon" [style.background]="d.compteurs.messagesNonLus > 0 ? '#fce7f3' : '#f3f4f6'">
+        <a
+          class="d-kpi"
+          [class.d-kpi--pulse]="d.compteurs.messagesNonLus > 0"
+          routerLink="/messages"
+        >
+          <div
+            class="d-kpi__icon"
+            [style.background]="d.compteurs.messagesNonLus > 0 ? '#fce7f3' : '#f3f4f6'"
+          >
             {{ d.compteurs.messagesNonLus > 0 ? '📨' : '✉️' }}
           </div>
           <div class="d-kpi__body">
-            <div class="d-kpi__value" [style.color]="d.compteurs.messagesNonLus > 0 ? '#9d174d' : '#374151'">
+            <div
+              class="d-kpi__value"
+              [style.color]="d.compteurs.messagesNonLus > 0 ? '#9d174d' : '#374151'"
+            >
               {{ d.compteurs.messagesNonLus }}
             </div>
             <div class="d-kpi__label">messages non lus</div>
           </div>
         </a>
-
       </div>
     }
 
@@ -197,55 +232,69 @@
     </div>
 
     @if (data(); as d) {
-
       <!-- ══ PRÉSENCES AUJOURD'HUI + 7J ═══════════════════════════════════════ -->
       <div class="d-grid-2">
-
         <!-- Répartition du jour -->
         <div class="d-card">
           <div class="d-card__header">
             <span class="d-card__title">Présences aujourd'hui</span>
-            <span class="d-card__badge">{{ d.presencesAujourdhui.date | date:'d MMM':'':'fr' }}</span>
+            <span class="d-card__badge">{{
+              d.presencesAujourdhui.date | date: 'd MMM' : '' : 'fr'
+            }}</span>
           </div>
 
           <!-- Barre de répartition -->
           @if (d.presencesAujourdhui.total > 0) {
             <div class="d-presence-strip">
-              <div class="d-presence-strip__seg"
-                style="background:#10b981"
-                [style.width.%]="(d.presencesAujourdhui.present / d.presencesAujourdhui.total) * 100">
-              </div>
-              <div class="d-presence-strip__seg"
-                style="background:#f59e0b"
-                [style.width.%]="(d.presencesAujourdhui.justifie / d.presencesAujourdhui.total) * 100">
-              </div>
-              <div class="d-presence-strip__seg"
-                style="background:#ef4444"
-                [style.width.%]="(d.presencesAujourdhui.absent / d.presencesAujourdhui.total) * 100">
-              </div>
-              <div class="d-presence-strip__seg"
-                style="background:#6366f1"
-                [style.width.%]="(d.presencesAujourdhui.cantine / d.presencesAujourdhui.total) * 100">
-              </div>
+              <div
+                class="d-presence-strip__seg"
+                style="background: #10b981"
+                [style.width.%]="
+                  (d.presencesAujourdhui.present / d.presencesAujourdhui.total) * 100
+                "
+              ></div>
+              <div
+                class="d-presence-strip__seg"
+                style="background: #f59e0b"
+                [style.width.%]="
+                  (d.presencesAujourdhui.justifie / d.presencesAujourdhui.total) * 100
+                "
+              ></div>
+              <div
+                class="d-presence-strip__seg"
+                style="background: #ef4444"
+                [style.width.%]="(d.presencesAujourdhui.absent / d.presencesAujourdhui.total) * 100"
+              ></div>
+              <div
+                class="d-presence-strip__seg"
+                style="background: #6366f1"
+                [style.width.%]="
+                  (d.presencesAujourdhui.cantine / d.presencesAujourdhui.total) * 100
+                "
+              ></div>
             </div>
           }
 
           <div class="d-presence-legend">
             <div class="d-presence-legend__item">
-              <div class="d-presence-legend__dot" style="background:#10b981"></div>
-              Présents <strong class="d-presence-legend__val">{{ d.presencesAujourdhui.present }}</strong>
+              <div class="d-presence-legend__dot" style="background: #10b981"></div>
+              Présents
+              <strong class="d-presence-legend__val">{{ d.presencesAujourdhui.present }}</strong>
             </div>
             <div class="d-presence-legend__item">
-              <div class="d-presence-legend__dot" style="background:#ef4444"></div>
-              Absents <strong class="d-presence-legend__val">{{ d.presencesAujourdhui.absent }}</strong>
+              <div class="d-presence-legend__dot" style="background: #ef4444"></div>
+              Absents
+              <strong class="d-presence-legend__val">{{ d.presencesAujourdhui.absent }}</strong>
             </div>
             <div class="d-presence-legend__item">
-              <div class="d-presence-legend__dot" style="background:#f59e0b"></div>
-              Justifiés <strong class="d-presence-legend__val">{{ d.presencesAujourdhui.justifie }}</strong>
+              <div class="d-presence-legend__dot" style="background: #f59e0b"></div>
+              Justifiés
+              <strong class="d-presence-legend__val">{{ d.presencesAujourdhui.justifie }}</strong>
             </div>
             <div class="d-presence-legend__item">
-              <div class="d-presence-legend__dot" style="background:#6366f1"></div>
-              Cantine <strong class="d-presence-legend__val">{{ d.presencesAujourdhui.cantine }}</strong>
+              <div class="d-presence-legend__dot" style="background: #6366f1"></div>
+              Cantine
+              <strong class="d-presence-legend__val">{{ d.presencesAujourdhui.cantine }}</strong>
             </div>
           </div>
         </div>
@@ -271,12 +320,10 @@
             <p class="d-card__empty">Aucune donnée cette semaine</p>
           }
         </div>
-
       </div>
 
       <!-- ══ SECTIONS + ACQUIS + INSCRITS ════════════════════════════════════ -->
       <div class="d-grid-3">
-
         <!-- Sections -->
         <div class="d-card">
           <div class="d-card__header">
@@ -289,15 +336,26 @@
               @for (s of d.elevesParSection; track s.sectionId) {
                 <div class="d-section-item">
                   <div class="d-section-item__header">
-                    <span class="d-section-item__niveau" [style.background]="niveauColor(s.niveau)">{{ s.niveau }}</span>
+                    <span
+                      class="d-section-item__niveau"
+                      [style.background]="niveauColor(s.niveau)"
+                      >{{ s.niveau }}</span
+                    >
                     <span class="d-section-item__nom">{{ s.nom }}</span>
                     <span class="d-section-item__count">{{ s.nbEleves }}/{{ s.capacite }}</span>
                   </div>
                   <div class="d-section-item__track">
-                    <div class="d-section-item__fill"
+                    <div
+                      class="d-section-item__fill"
                       [style.width.%]="s.tauxRemplissage"
-                      [style.background]="s.tauxRemplissage >= 90 ? '#ef4444' : s.tauxRemplissage >= 70 ? '#f59e0b' : '#10b981'">
-                    </div>
+                      [style.background]="
+                        s.tauxRemplissage >= 90
+                          ? '#ef4444'
+                          : s.tauxRemplissage >= 70
+                            ? '#f59e0b'
+                            : '#10b981'
+                      "
+                    ></div>
                   </div>
                 </div>
               }
@@ -317,15 +375,20 @@
           @if (d.acquis.total > 0) {
             <div class="d-donut-wrap">
               <svg class="d-donut" width="90" height="90" viewBox="0 0 36 36">
-                <circle cx="18" cy="18" r="15.9" fill="none" stroke="#f1f5f9" stroke-width="4"/>
+                <circle cx="18" cy="18" r="15.9" fill="none" stroke="#f1f5f9" stroke-width="4" />
                 @for (seg of donutSegments(); track seg.key) {
-                  <circle cx="18" cy="18" r="15.9" fill="none"
+                  <circle
+                    cx="18"
+                    cy="18"
+                    r="15.9"
+                    fill="none"
                     [attr.stroke]="seg.color"
                     [attr.stroke-width]="4"
                     [attr.stroke-dasharray]="seg.pct + ' ' + (100 - seg.pct)"
                     [attr.stroke-dashoffset]="25 - seg.offset"
                     [attr.stroke-linecap]="'round'"
-                    transform="rotate(-90 18 18)"/>
+                    transform="rotate(-90 18 18)"
+                  />
                 }
               </svg>
               <div class="d-donut-legend">
@@ -336,7 +399,10 @@
                     <span class="d-donut-legend__val">{{ seg.count }}</span>
                   </div>
                 }
-                <div class="d-donut-legend__item" style="margin-top:.25rem;border-top:1px solid #e2e8f0;padding-top:.35rem">
+                <div
+                  class="d-donut-legend__item"
+                  style="margin-top: 0.25rem; border-top: 1px solid #e2e8f0; padding-top: 0.35rem"
+                >
                   <span>Total</span>
                   <span class="d-donut-legend__val">{{ d.acquis.total }}</span>
                 </div>
@@ -357,16 +423,20 @@
             <div class="d-inscrits">
               @for (e of d.inscriptionsRecentes.slice(0, 5); track e._id) {
                 <div class="d-inscrit">
-                  <div class="d-inscrit__avatar"
-                    [style.background]="e.genre === 'Garçon' ? '#1d4ed8' : '#9d174d'">
+                  <div
+                    class="d-inscrit__avatar"
+                    [style.background]="e.genre === 'Garçon' ? '#1d4ed8' : '#9d174d'"
+                  >
                     {{ e.prenom[0] }}
                   </div>
                   <div class="d-inscrit__info">
                     <div class="d-inscrit__nom">{{ e.prenom }} {{ e.nom }}</div>
-                    <div class="d-inscrit__date">{{ e.createdAt | date:'dd/MM/yyyy' }}</div>
+                    <div class="d-inscrit__date">{{ e.createdAt | date: 'dd/MM/yyyy' }}</div>
                   </div>
-                  <span class="d-inscrit__tag"
-                    [style.background]="e.genre === 'Garçon' ? '#1d4ed8' : '#9d174d'">
+                  <span
+                    class="d-inscrit__tag"
+                    [style.background]="e.genre === 'Garçon' ? '#1d4ed8' : '#9d174d'"
+                  >
                     {{ e.genre[0] }}
                   </span>
                 </div>
@@ -376,14 +446,17 @@
             <p class="d-card__empty">Aucune inscription récente</p>
           }
         </div>
-
       </div>
 
       <!-- ══ AGENDA ══════════════════════════════════════════════════════════ -->
       <div class="d-card">
         <div class="d-card__header">
           <span class="d-card__title">Prochains événements</span>
-          <a routerLink="/agenda" style="font-size:.78rem;color:#4f46e5;text-decoration:none;font-weight:600">Tout voir →</a>
+          <a
+            routerLink="/agenda"
+            style="font-size: 0.78rem; color: #4f46e5; text-decoration: none; font-weight: 600"
+            >Tout voir →</a
+          >
         </div>
 
         @if (d.prochainsEvenements.length > 0) {
@@ -391,13 +464,15 @@
             @for (ev of d.prochainsEvenements.slice(0, 4); track ev._id) {
               <div class="d-event">
                 <div class="d-event__date-block">
-                  <div class="d-event__day">{{ ev.dateDebut | date:'d':'':'fr' }}</div>
-                  <div class="d-event__month">{{ ev.dateDebut | date:'MMM':'':'fr' }}</div>
+                  <div class="d-event__day">{{ ev.dateDebut | date: 'd' : '' : 'fr' }}</div>
+                  <div class="d-event__month">{{ ev.dateDebut | date: 'MMM' : '' : 'fr' }}</div>
                 </div>
                 <div class="d-event__divider"></div>
                 <div class="d-event__body">
                   <div class="d-event__titre">{{ ev.titre }}</div>
-                  <span class="d-event__type" [style.background]="typeColor(ev.type)">{{ typeLabel(ev.type) }}</span>
+                  <span class="d-event__type" [style.background]="typeColor(ev.type)">{{
+                    typeLabel(ev.type)
+                  }}</span>
                 </div>
               </div>
             }
@@ -406,12 +481,10 @@
           <p class="d-card__empty">Aucun événement prévu</p>
         }
       </div>
-
     }
 
     @if (error()) {
-      <p style="text-align:center;color:#ef4444;padding:2rem">{{ error() }}</p>
+      <p style="text-align: center; color: #ef4444; padding: 2rem">{{ error() }}</p>
     }
-
   </div>
 </div>

@@ -9,7 +9,11 @@ import { ElevesApiService, Eleve } from '../../core/services/eleves-api.service'
 import { AgendaApiService, Evenement, TYPE_LABELS } from '../../core/services/agenda-api.service';
 import { PresencesApiService } from '../../core/services/presences-api.service';
 import { MessagesApiService } from '../../core/services/messages-api.service';
-import { AcquisApiService, NiveauMaitrise, UpsertAcquisDto } from '../../core/services/acquis-api.service';
+import {
+  AcquisApiService,
+  NiveauMaitrise,
+  UpsertAcquisDto,
+} from '../../core/services/acquis-api.service';
 import { ReferentielApiService, CompetenceRef } from '../../core/services/referentiel-api.service';
 import { TranslationService } from '../../core/services/translation.service';
 import { ConfirmService } from '../../core/services/confirm.service';
@@ -23,54 +27,60 @@ import { currentSchoolYear } from '../../shared/utils/school-year';
   styleUrls: ['./tableau-de-bord-enseignant.component.scss'],
 })
 export class TableauDeBordEnseignantComponent implements OnInit {
-  readonly auth        = inject(AuthService);
-  private sectionsApi  = inject(SectionsApiService);
-  private elevesApi    = inject(ElevesApiService);
-  private agendaApi    = inject(AgendaApiService);
+  readonly auth = inject(AuthService);
+  private sectionsApi = inject(SectionsApiService);
+  private elevesApi = inject(ElevesApiService);
+  private agendaApi = inject(AgendaApiService);
   private presencesApi = inject(PresencesApiService);
-  private messagesApi  = inject(MessagesApiService);
-  private acquisApi    = inject(AcquisApiService);
+  private messagesApi = inject(MessagesApiService);
+  private acquisApi = inject(AcquisApiService);
   private referentielApi = inject(ReferentielApiService);
-  private confirmSvc   = inject(ConfirmService);
-  readonly ts          = inject(TranslationService);
+  private confirmSvc = inject(ConfirmService);
+  readonly ts = inject(TranslationService);
 
   readonly ecoleId = this.auth.currentUser()?.ecoleId ?? '';
-  readonly userId  = this.auth.currentUser()?.userId ?? '';
+  readonly userId = this.auth.currentUser()?.userId ?? '';
 
-  mesSections      = signal<Section[]>([]);
-  mesEleves        = signal<Eleve[]>([]);
-  evenements       = signal<Evenement[]>([]);
-  messagesNonLus   = signal(0);
-  presencesStats   = signal<{ present: number; absent: number; nonSaisi: number; total: number }>({
-    present: 0, absent: 0, nonSaisi: 0, total: 0,
+  mesSections = signal<Section[]>([]);
+  mesEleves = signal<Eleve[]>([]);
+  evenements = signal<Evenement[]>([]);
+  messagesNonLus = signal(0);
+  presencesStats = signal<{ present: number; absent: number; nonSaisi: number; total: number }>({
+    present: 0,
+    absent: 0,
+    nonSaisi: 0,
+    total: 0,
   });
-  alertes          = signal<{ eleveId: string; prenom: string; nom: string; absences: number }[]>([]);
+  alertes = signal<{ eleveId: string; prenom: string; nom: string; absences: number }[]>([]);
   loading = signal(true);
 
   // Saisie rapide acquis
   competencesDisponibles = signal<CompetenceRef[]>([]);
-  quickEleveId   = signal('');
-  quickCompId    = signal('');
-  quickNiveau    = signal<NiveauMaitrise>('acquis');
-  quickPeriode   = signal(currentSchoolYear());
-  quickSaving    = signal(false);
-  quickSuccess   = signal<string | null>(null);
-  quickError     = signal<string | null>(null);
+  quickEleveId = signal('');
+  quickCompId = signal('');
+  quickNiveau = signal<NiveauMaitrise>('acquis');
+  quickPeriode = signal(currentSchoolYear());
+  quickSaving = signal(false);
+  quickSuccess = signal<string | null>(null);
+  quickError = signal<string | null>(null);
 
   readonly NIVEAUX: { value: NiveauMaitrise; labelKey: string }[] = [
-    { value: 'acquis',     labelKey: 'acquis.acquis' },
-    { value: 'en_cours',   labelKey: 'acquis.enCours' },
+    { value: 'acquis', labelKey: 'acquis.acquis' },
+    { value: 'en_cours', labelKey: 'acquis.enCours' },
     { value: 'non_evalue', labelKey: 'acquis.nonEvalue' },
   ];
 
-  readonly today  = new Date().toISOString().slice(0, 10);
+  readonly today = new Date().toISOString().slice(0, 10);
   readonly typeLabels = TYPE_LABELS;
 
   get dateLabel(): string {
     const localeMap: Record<string, string> = { fr: 'fr-FR', en: 'en-GB', ar: 'ar-SA' };
     const locale = localeMap[this.ts.lang()] ?? 'fr-FR';
     return new Date().toLocaleDateString(locale, {
-      weekday: 'long', day: 'numeric', month: 'long', year: 'numeric',
+      weekday: 'long',
+      day: 'numeric',
+      month: 'long',
+      year: 'numeric',
     });
   }
 
@@ -83,37 +93,45 @@ export class TableauDeBordEnseignantComponent implements OnInit {
     return parts[0] ? parts[0].charAt(0).toUpperCase() + parts[0].slice(1) : local;
   }
 
-  readonly selectedEleve = computed(() =>
-    this.mesEleves().find(e => e._id === this.quickEleveId()) ?? null
+  readonly selectedEleve = computed(
+    () => this.mesEleves().find((e) => e._id === this.quickEleveId()) ?? null,
   );
 
   ngOnInit(): void {
     const in30 = new Date(Date.now() + 30 * 86400_000).toISOString().slice(0, 10);
 
     forkJoin({
-      sections:   this.sectionsApi.getByEcole(this.ecoleId),
-      eleves:     this.elevesApi.getEleves(this.ecoleId),
-      evenements: this.agendaApi.getByEcole(this.ecoleId, this.today, in30).pipe(catchError(() => of([]))),
+      sections: this.sectionsApi.getByEcole(this.ecoleId),
+      eleves: this.elevesApi.getEleves(this.ecoleId),
+      evenements: this.agendaApi
+        .getByEcole(this.ecoleId, this.today, in30)
+        .pipe(catchError(() => of([]))),
       competences: this.referentielApi.getAll(this.ecoleId).pipe(catchError(() => of([]))),
     }).subscribe({
       next: ({ sections, eleves, evenements, competences }) => {
-        const mes = sections.filter(s => s.enseignantId === this.userId);
+        const mes = sections.filter((s) => s.enseignantId === this.userId);
         this.mesSections.set(mes);
 
-        const mySectionIds = new Set(mes.map(s => s._id));
-        const actifs = eleves.filter(e => e.actif && e.sectionId && mySectionIds.has(e.sectionId));
+        const mySectionIds = new Set(mes.map((s) => s._id));
+        const actifs = eleves.filter(
+          (e) => e.actif && e.sectionId && mySectionIds.has(e.sectionId),
+        );
         this.mesEleves.set(actifs);
         this.evenements.set(evenements.slice(0, 5));
         this.competencesDisponibles.set(competences as CompetenceRef[]);
 
         if (actifs.length > 0) {
-          const myEleveIds = new Set(actifs.map(e => e._id));
+          const myEleveIds = new Set(actifs.map((e) => e._id));
 
           this.presencesApi.getByDate(this.ecoleId, this.today).subscribe({
             next: (records) => {
-              const myRec = records.filter(r => myEleveIds.has(r.eleveId));
-              const present  = myRec.filter(r => r.statut === 'present' || r.statut === 'cantine').length;
-              const absent   = myRec.filter(r => r.statut === 'absent'  || r.statut === 'justifie').length;
+              const myRec = records.filter((r) => myEleveIds.has(r.eleveId));
+              const present = myRec.filter(
+                (r) => r.statut === 'present' || r.statut === 'cantine',
+              ).length;
+              const absent = myRec.filter(
+                (r) => r.statut === 'absent' || r.statut === 'justifie',
+              ).length;
               const nonSaisi = actifs.length - myRec.length;
               this.presencesStats.set({ present, absent, nonSaisi, total: actifs.length });
             },
@@ -123,10 +141,15 @@ export class TableauDeBordEnseignantComponent implements OnInit {
           this.presencesApi.getAlertes(this.ecoleId).subscribe({
             next: (rows) => {
               const enriched = rows
-                .filter(r => myEleveIds.has(r.eleveId))
-                .map(r => {
-                  const eleve = actifs.find(e => e._id === r.eleveId);
-                  return { eleveId: r.eleveId, prenom: eleve?.prenom ?? '—', nom: eleve?.nom ?? '', absences: r.absences };
+                .filter((r) => myEleveIds.has(r.eleveId))
+                .map((r) => {
+                  const eleve = actifs.find((e) => e._id === r.eleveId);
+                  return {
+                    eleveId: r.eleveId,
+                    prenom: eleve?.prenom ?? '—',
+                    nom: eleve?.nom ?? '',
+                    absences: r.absences,
+                  };
                 })
                 .sort((a, b) => b.absences - a.absences);
               this.alertes.set(enriched);
@@ -148,10 +171,10 @@ export class TableauDeBordEnseignantComponent implements OnInit {
 
   async saveQuickAcquis(): Promise<void> {
     const eleveId = this.quickEleveId();
-    const compId  = this.quickCompId();
+    const compId = this.quickCompId();
     if (!eleveId || !compId) return;
 
-    const comp   = this.competencesDisponibles().find(c => c._id === compId);
+    const comp = this.competencesDisponibles().find((c) => c._id === compId);
     if (!comp) return;
 
     this.quickSaving.set(true);
@@ -159,14 +182,15 @@ export class TableauDeBordEnseignantComponent implements OnInit {
     this.quickError.set(null);
 
     const dto: UpsertAcquisDto = {
-      ecoleId:   this.ecoleId,
+      ecoleId: this.ecoleId,
       eleveId,
       competence: comp.libelle,
-      niveau:    this.quickNiveau(),
-      periode:   this.quickPeriode(),
+      niveau: this.quickNiveau(),
+      periode: this.quickPeriode(),
     };
 
-    this.acquisApi.upsert(dto)
+    this.acquisApi
+      .upsert(dto)
       .pipe(finalize(() => this.quickSaving.set(false)))
       .subscribe({
         next: () => {
@@ -179,9 +203,14 @@ export class TableauDeBordEnseignantComponent implements OnInit {
 
   typeColor(type: string): string {
     const map: Record<string, string> = {
-      SORTIE: '#1565c0', REUNION: '#6a1b9a', CONGE: '#e53935',
-      ACTIVITE: '#2e7d32', RAPPEL: '#fb8c00', INTERVENANT: '#00838f',
-      RYTHME: '#546e7a', AUTRE: '#757575',
+      SORTIE: '#1565c0',
+      REUNION: '#6a1b9a',
+      CONGE: '#e53935',
+      ACTIVITE: '#2e7d32',
+      RAPPEL: '#fb8c00',
+      INTERVENANT: '#00838f',
+      RYTHME: '#546e7a',
+      AUTRE: '#757575',
     };
     return map[type] ?? '#757575';
   }
@@ -189,6 +218,10 @@ export class TableauDeBordEnseignantComponent implements OnInit {
   formatDate(d: string): string {
     const localeMap: Record<string, string> = { fr: 'fr-FR', en: 'en-GB', ar: 'ar-SA' };
     const locale = localeMap[this.ts.lang()] ?? 'fr-FR';
-    return new Date(d).toLocaleDateString(locale, { weekday: 'short', day: 'numeric', month: 'long' });
+    return new Date(d).toLocaleDateString(locale, {
+      weekday: 'short',
+      day: 'numeric',
+      month: 'long',
+    });
   }
 }

@@ -23,6 +23,8 @@ export class InscriptionsApiService {
   }
 
   changerSection(dto: ChangerSectionDto) {
-    return this.http.put<void>(`${this.base}/${dto.eleveId}/section`, { sectionId: dto.nouvelleSectionId });
+    return this.http.put<void>(`${this.base}/${dto.eleveId}/section`, {
+      sectionId: dto.nouvelleSectionId,
+    });
   }
 }

@@ -1,16 +1,29 @@
 import {
-  Component, inject, signal, computed, OnInit, OnDestroy, HostListener,
+  Component,
+  inject,
+  signal,
+  computed,
+  OnInit,
+  OnDestroy,
+  HostListener,
 } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { firstValueFrom, finalize } from 'rxjs';
-import { AnimationsApiService, Animation, AnimationMedia } from '../../core/services/animations-api.service';
+import {
+  AnimationsApiService,
+  Animation,
+  AnimationMedia,
+} from '../../core/services/animations-api.service';
 import { SectionsApiService, Section } from '../../core/services/sections-api.service';
 import { ElevesApiService, Eleve } from '../../core/services/eleves-api.service';
 import { AuthService } from '../../core/auth/auth.service';
 import { ConfirmService } from '../../core/services/confirm.service';
 import { TranslationService } from '../../core/services/translation.service';
 
-interface FilePreview { file: File; preview: string }
+interface FilePreview {
+  file: File;
+  preview: string;
+}
 
 // Directions Ken Burns : zoom + déplacement aléatoire
 const KB_CLASSES = ['kb-1', 'kb-2', 'kb-3', 'kb-4'];
@@ -23,33 +36,31 @@ const KB_CLASSES = ['kb-1', 'kb-2', 'kb-3', 'kb-4'];
   styleUrl: './animations.component.scss',
 })
 export class AnimationsComponent implements OnInit, OnDestroy {
-  private animApi    = inject(AnimationsApiService);
+  private animApi = inject(AnimationsApiService);
   private sectionsApi = inject(SectionsApiService);
-  private elevesApi  = inject(ElevesApiService);
-  readonly auth      = inject(AuthService);
+  private elevesApi = inject(ElevesApiService);
+  readonly auth = inject(AuthService);
   private confirmSvc = inject(ConfirmService);
-  readonly ts        = inject(TranslationService);
+  readonly ts = inject(TranslationService);
 
-  readonly ecoleId  = this.auth.currentUser()?.ecoleId ?? '';
+  readonly ecoleId = this.auth.currentUser()?.ecoleId ?? '';
 
-  readonly isEditor = computed(() =>
-    this.auth.hasRole('DIRECTEUR') || this.auth.hasRole('ADMIN')
-  );
+  readonly isEditor = computed(() => this.auth.hasRole('DIRECTEUR') || this.auth.hasRole('ADMIN'));
 
   // ── Données ──────────────────────────────────────────────────────────
   animations = signal<Animation[]>([]);
-  sections   = signal<Section[]>([]);
-  eleves     = signal<Eleve[]>([]);
-  loading    = signal(false);
-  uploading  = signal(false);
-  error      = signal<string | null>(null);
+  sections = signal<Section[]>([]);
+  eleves = signal<Eleve[]>([]);
+  loading = signal(false);
+  uploading = signal(false);
+  error = signal<string | null>(null);
 
   // ── Player immersif ──────────────────────────────────────────────────
-  playerActive    = signal(false);
-  playerAnim      = signal<Animation | null>(null);
-  playerIndex     = signal(0);
-  playerPlaying   = signal(false);
-  playerKbClass   = signal('kb-1');
+  playerActive = signal(false);
+  playerAnim = signal<Animation | null>(null);
+  playerIndex = signal(0);
+  playerPlaying = signal(false);
+  playerKbClass = signal('kb-1');
   private playerTimer: ReturnType<typeof setInterval> | null = null;
 
   readonly playerMedia = computed<AnimationMedia | null>(() => {
@@ -65,11 +76,11 @@ export class AnimationsComponent implements OnInit, OnDestroy {
   });
 
   // ── Formulaire ───────────────────────────────────────────────────────
-  showForm      = signal(false);
-  formTitre     = signal('');
-  formDesc      = signal('');
-  formSection   = signal('');
-  formEleve     = signal('');
+  showForm = signal(false);
+  formTitre = signal('');
+  formDesc = signal('');
+  formSection = signal('');
+  formEleve = signal('');
   selectedFiles = signal<FilePreview[]>([]);
   uploadProgress = signal<{ done: number; total: number } | null>(null);
 
@@ -90,7 +101,8 @@ export class AnimationsComponent implements OnInit, OnDestroy {
     if (this.isEditor()) {
       this.elevesApi.getEleves(this.ecoleId).subscribe({ next: (e) => this.eleves.set(e) });
     }
-    this.animApi.getByEcole(this.ecoleId)
+    this.animApi
+      .getByEcole(this.ecoleId)
       .pipe(finalize(() => this.loading.set(false)))
       .subscribe({
         next: (list) => this.animations.set(list),
@@ -124,7 +136,10 @@ export class AnimationsComponent implements OnInit, OnDestroy {
   }
 
   stopPlayer(): void {
-    if (this.playerTimer) { clearInterval(this.playerTimer); this.playerTimer = null; }
+    if (this.playerTimer) {
+      clearInterval(this.playerTimer);
+      this.playerTimer = null;
+    }
     this.playerPlaying.set(false);
   }
 
@@ -267,11 +282,15 @@ export class AnimationsComponent implements OnInit, OnDestroy {
     return photo?.url ?? anim.medias[0]?.url ?? '';
   }
 
-  isPhoto(m: AnimationMedia | null): boolean { return m?.type === 'photo'; }
+  isPhoto(m: AnimationMedia | null): boolean {
+    return m?.type === 'photo';
+  }
 
   formatDate(iso: string): string {
     return new Date(iso).toLocaleDateString('fr-FR', {
-      day: 'numeric', month: 'long', year: 'numeric',
+      day: 'numeric',
+      month: 'long',
+      year: 'numeric',
     });
   }
 
@@ -279,8 +298,11 @@ export class AnimationsComponent implements OnInit, OnDestroy {
   onKeyDown(e: KeyboardEvent): void {
     if (!this.playerActive()) return;
     if (e.key === 'ArrowRight') this.nextMedia();
-    if (e.key === 'ArrowLeft')  this.prevMedia();
-    if (e.key === 'Escape')     this.closePlayer();
-    if (e.key === ' ')          { e.preventDefault(); this.togglePlayPause(); }
+    if (e.key === 'ArrowLeft') this.prevMedia();
+    if (e.key === 'Escape') this.closePlayer();
+    if (e.key === ' ') {
+      e.preventDefault();
+      this.togglePlayPause();
+    }
   }
 }

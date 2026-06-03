@@ -13,21 +13,21 @@ import { getBrowserCoordinates } from '../../shared/utils/browser-geolocation';
 
 const TYPES: Array<{ value: TypeEtablissement; label: string }> = [
   { value: 'prescolaire', label: 'Préscolaire' },
-  { value: 'maternelle',  label: 'Maternelle' },
+  { value: 'maternelle', label: 'Maternelle' },
   { value: 'maternelle_primaire', label: 'Maternelle + primaire' },
-  { value: 'primaire',    label: 'Primaire' },
-  { value: 'college',     label: 'Collège' },
-  { value: 'lycee',       label: 'Lycée' },
-  { value: 'mixte',       label: 'Mixte (multi-cycles)' },
+  { value: 'primaire', label: 'Primaire' },
+  { value: 'college', label: 'Collège' },
+  { value: 'lycee', label: 'Lycée' },
+  { value: 'mixte', label: 'Mixte (multi-cycles)' },
 ];
 
 const GESTIONS: Array<{ value: string; label: string }> = [
-  { value: 'prive_laic',         label: 'Privé laïc' },
-  { value: 'prive_catholique',   label: 'Privé catholique' },
-  { value: 'prive_protestant',   label: 'Privé protestant' },
-  { value: 'prive_musulman',     label: 'Privé musulman' },
-  { value: 'public',             label: 'Public' },
-  { value: 'communautaire',      label: 'Communautaire' },
+  { value: 'prive_laic', label: 'Privé laïc' },
+  { value: 'prive_catholique', label: 'Privé catholique' },
+  { value: 'prive_protestant', label: 'Privé protestant' },
+  { value: 'prive_musulman', label: 'Privé musulman' },
+  { value: 'public', label: 'Public' },
+  { value: 'communautaire', label: 'Communautaire' },
 ];
 
 const DEFAULT_TYPE_ETABLISSEMENT: TypeEtablissement = 'prescolaire';
@@ -41,10 +41,10 @@ const DEFAULT_TYPE_GESTION = 'prive_laic';
   styleUrls: ['./parametres-ecole.component.scss'],
 })
 export class ParametresEcoleComponent implements OnInit {
-  private api  = inject(SchoolsApiService);
+  private api = inject(SchoolsApiService);
   readonly auth = inject(AuthService);
 
-  readonly types    = TYPES;
+  readonly types = TYPES;
   readonly gestions = GESTIONS;
 
   ecole = signal<SchoolProfile | null>(null);
@@ -53,41 +53,44 @@ export class ParametresEcoleComponent implements OnInit {
   form = signal<UpdateMonEcoleDto>({});
 
   loading = signal(false);
-  saving  = signal(false);
+  saving = signal(false);
   logoUploading = signal(false);
   visualUploading = signal(false);
   geoLocating = signal(false);
   geoMessage = signal<string | null>(null);
-  error   = signal<string | null>(null);
+  error = signal<string | null>(null);
   success = signal<string | null>(null);
 
-  ngOnInit(): void { this.charger(); }
+  ngOnInit(): void {
+    this.charger();
+  }
 
   charger(): void {
     this.loading.set(true);
     this.error.set(null);
-    this.api.getMonEcole()
+    this.api
+      .getMonEcole()
       .pipe(finalize(() => this.loading.set(false)))
       .subscribe({
         next: (data) => {
           this.ecole.set(data);
           this.form.set({
-            nom:               data.nom,
-            ville:             data.ville,
-            telephone:         data.telephone ?? '',
-            adresse:           data.adresse ?? '',
-            latitude:          data.latitude ?? undefined,
-            longitude:         data.longitude ?? undefined,
+            nom: data.nom,
+            ville: data.ville,
+            telephone: data.telephone ?? '',
+            adresse: data.adresse ?? '',
+            latitude: data.latitude ?? undefined,
+            longitude: data.longitude ?? undefined,
             statutGeolocalisation: data.statutGeolocalisation ?? 'non_renseignee',
             sourceGeolocalisation: data.sourceGeolocalisation ?? undefined,
             typeEtablissement: data.typeEtablissement ?? DEFAULT_TYPE_ETABLISSEMENT,
-            typeGestion:       data.typeGestion ?? DEFAULT_TYPE_GESTION,
-            numeroAgrement:    data.numeroAgrement ?? '',
-            codeIepp:          data.codeIepp ?? '',
-            regionDrena:       data.regionDrena ?? '',
+            typeGestion: data.typeGestion ?? DEFAULT_TYPE_GESTION,
+            numeroAgrement: data.numeroAgrement ?? '',
+            codeIepp: data.codeIepp ?? '',
+            regionDrena: data.regionDrena ?? '',
           });
         },
-        error: () => this.error.set('Impossible de charger les informations de l\'école.'),
+        error: () => this.error.set("Impossible de charger les informations de l'école."),
       });
   }
 
@@ -113,9 +116,13 @@ export class ParametresEcoleComponent implements OnInit {
         statutGeolocalisation: 'a_valider',
         sourceGeolocalisation: 'gps_navigateur',
       }));
-      this.geoMessage.set(`Position détectée à ${position.accuracy} m près. Enregistrez pour la transmettre.`);
+      this.geoMessage.set(
+        `Position détectée à ${position.accuracy} m près. Enregistrez pour la transmettre.`,
+      );
     } catch (error) {
-      this.error.set(error instanceof Error ? error.message : 'Impossible de récupérer la position GPS.');
+      this.error.set(
+        error instanceof Error ? error.message : 'Impossible de récupérer la position GPS.',
+      );
     } finally {
       this.geoLocating.set(false);
     }
@@ -123,16 +130,19 @@ export class ParametresEcoleComponent implements OnInit {
 
   geolocationLabel(): string {
     const status = this.form().statutGeolocalisation ?? this.ecole()?.statutGeolocalisation;
-    return status === 'validee' ? 'Validée'
-      : status === 'a_valider' ? 'À valider'
-      : status === 'a_verifier' ? 'À vérifier'
-      : 'Non renseignée';
+    return status === 'validee'
+      ? 'Validée'
+      : status === 'a_valider'
+        ? 'À valider'
+        : status === 'a_verifier'
+          ? 'À vérifier'
+          : 'Non renseignée';
   }
 
   sauvegarder(): void {
     const data = this.form();
     if (!data.nom || data.nom.trim().length === 0) {
-      this.error.set('Le nom de l\'établissement est obligatoire.');
+      this.error.set("Le nom de l'établissement est obligatoire.");
       return;
     }
     if (!data.ville || data.ville.trim().length === 0) {
@@ -145,15 +155,18 @@ export class ParametresEcoleComponent implements OnInit {
     this.success.set(null);
     const payload = this.cleanForm(data);
     const current = this.ecole();
-    if (current
-      && payload.latitude === (current.latitude ?? undefined)
-      && payload.longitude === (current.longitude ?? undefined)) {
+    if (
+      current &&
+      payload.latitude === (current.latitude ?? undefined) &&
+      payload.longitude === (current.longitude ?? undefined)
+    ) {
       delete payload.latitude;
       delete payload.longitude;
       delete payload.statutGeolocalisation;
       delete payload.sourceGeolocalisation;
     }
-    this.api.updateMonEcole(payload)
+    this.api
+      .updateMonEcole(payload)
       .pipe(finalize(() => this.saving.set(false)))
       .subscribe({
         next: (updated) => {
@@ -173,11 +186,14 @@ export class ParametresEcoleComponent implements OnInit {
     if (!file) return;
     this.logoUploading.set(true);
     this.error.set(null);
-    this.api.uploadMonEcoleLogo(file)
-      .pipe(finalize(() => {
-        this.logoUploading.set(false);
-        if (input) input.value = '';
-      }))
+    this.api
+      .uploadMonEcoleLogo(file)
+      .pipe(
+        finalize(() => {
+          this.logoUploading.set(false);
+          if (input) input.value = '';
+        }),
+      )
       .subscribe({
         next: ({ school }) => {
           this.ecole.set(school);
@@ -193,11 +209,14 @@ export class ParametresEcoleComponent implements OnInit {
     if (!file) return;
     this.visualUploading.set(true);
     this.error.set(null);
-    this.api.uploadMonEcoleLoginVisual(file)
-      .pipe(finalize(() => {
-        this.visualUploading.set(false);
-        if (input) input.value = '';
-      }))
+    this.api
+      .uploadMonEcoleLoginVisual(file)
+      .pipe(
+        finalize(() => {
+          this.visualUploading.set(false);
+          if (input) input.value = '';
+        }),
+      )
       .subscribe({
         next: ({ school }) => {
           this.ecole.set(school);

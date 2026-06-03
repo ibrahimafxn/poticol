@@ -32,9 +32,9 @@ export interface Paiement {
 }
 
 export interface DashboardFrais {
-  IMPAYE:  { count: number; totalDu: number; totalPaye: number };
+  IMPAYE: { count: number; totalDu: number; totalPaye: number };
   PARTIEL: { count: number; totalDu: number; totalPaye: number };
-  SOLDE:   { count: number; totalDu: number; totalPaye: number };
+  SOLDE: { count: number; totalDu: number; totalPaye: number };
   totalDu: number;
   totalEncaisse: number;
   tauxRecouvrement: number;
@@ -52,7 +52,14 @@ export class FraisApiService {
   private http = inject(HttpClient);
   private base = `${environment.apiUrl}/frais`;
 
-  createFrais(dto: { eleveId: string; libelle: string; type: string; montantDu: number; anneeScol: string; dateEcheance?: string }) {
+  createFrais(dto: {
+    eleveId: string;
+    libelle: string;
+    type: string;
+    montantDu: number;
+    anneeScol: string;
+    dateEcheance?: string;
+  }) {
     return this.http.post<Frais>(this.base, dto);
   }
 
@@ -70,7 +77,12 @@ export class FraisApiService {
     return this.http.delete(`${this.base}/${id}`);
   }
 
-  enregistrerPaiement(dto: { fraisId: string; montant: number; modePaiement: string; reference?: string }) {
+  enregistrerPaiement(dto: {
+    fraisId: string;
+    montant: number;
+    modePaiement: string;
+    reference?: string;
+  }) {
     return this.http.post<Paiement>(`${this.base}/paiement`, dto);
   }
 

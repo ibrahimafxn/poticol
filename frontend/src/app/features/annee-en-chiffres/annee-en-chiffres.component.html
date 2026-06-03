@@ -1,5 +1,4 @@
 <div class="ac-page">
-
   <!-- Loading -->
   @if (loading()) {
     <div class="ac-loading">
@@ -7,7 +6,6 @@
       <p>{{ ts.t('anneeChiffres.chargement') }}</p>
     </div>
   } @else {
-
     <!-- Hero -->
     <div class="ac-hero">
       <div class="ac-star ac-star-1">✨</div>
@@ -28,9 +26,11 @@
         @if (enfants().length > 1) {
           <div class="ac-child-tabs">
             @for (e of enfants(); track e._id) {
-              <button class="ac-child-tab"
+              <button
+                class="ac-child-tab"
                 [class.active]="(selectedEnfant()?._id ?? '') === e._id"
-                (click)="selectEnfant(e._id)">
+                (click)="selectEnfant(e._id)"
+              >
                 {{ e.prenom }}
               </button>
             }
@@ -44,9 +44,7 @@
       @for (stat of stats(); track stat.key) {
         <div class="ac-stat-card" [style.background]="stat.color">
           <div class="ac-stat-icon">{{ stat.icon }}</div>
-          <div class="ac-stat-value">
-            {{ displayed()[stat.key] ?? 0 }}{{ stat.suffix ?? '' }}
-          </div>
+          <div class="ac-stat-value">{{ displayed()[stat.key] ?? 0 }}{{ stat.suffix ?? '' }}</div>
           <div class="ac-stat-label">{{ ts.t(stat.labelKey) }}</div>
         </div>
       }
@@ -60,24 +58,30 @@
           <div class="ac-humeur-row">
             <span class="ac-humeur-emoji">😄</span>
             <div class="ac-humeur-bar-track">
-              <div class="ac-humeur-bar ac-h-heureux"
-                [style.width.%]="humeurPct(humeurData().heureux)"></div>
+              <div
+                class="ac-humeur-bar ac-h-heureux"
+                [style.width.%]="humeurPct(humeurData().heureux)"
+              ></div>
             </div>
             <span class="ac-humeur-pct">{{ humeurPct(humeurData().heureux) }}%</span>
           </div>
           <div class="ac-humeur-row">
             <span class="ac-humeur-emoji">😐</span>
             <div class="ac-humeur-bar-track">
-              <div class="ac-humeur-bar ac-h-neutre"
-                [style.width.%]="humeurPct(humeurData().neutre)"></div>
+              <div
+                class="ac-humeur-bar ac-h-neutre"
+                [style.width.%]="humeurPct(humeurData().neutre)"
+              ></div>
             </div>
             <span class="ac-humeur-pct">{{ humeurPct(humeurData().neutre) }}%</span>
           </div>
           <div class="ac-humeur-row">
             <span class="ac-humeur-emoji">😢</span>
             <div class="ac-humeur-bar-track">
-              <div class="ac-humeur-bar ac-h-triste"
-                [style.width.%]="humeurPct(humeurData().triste)"></div>
+              <div
+                class="ac-humeur-bar ac-h-triste"
+                [style.width.%]="humeurPct(humeurData().triste)"
+              ></div>
             </div>
             <span class="ac-humeur-pct">{{ humeurPct(humeurData().triste) }}%</span>
           </div>
@@ -99,8 +103,7 @@
                 <div class="ac-domaine-icon">{{ domainIcon(d.key) }}</div>
                 <div class="ac-domaine-name">{{ domainShort(d.key) }}</div>
                 <div class="ac-domaine-bar-track">
-                  <div class="ac-domaine-bar"
-                    [style.width.%]="(d.acquis / d.total) * 100"></div>
+                  <div class="ac-domaine-bar" [style.width.%]="(d.acquis / d.total) * 100"></div>
                 </div>
                 <div class="ac-domaine-score">
                   {{ d.acquis }}<span class="ac-domaine-total"> / {{ d.total }}</span>
@@ -118,8 +121,12 @@
         <h2 class="ac-section-title">📸 {{ ts.t('anneeChiffres.photosGalerie') }}</h2>
         <div class="ac-photos-grid">
           @for (p of photos(); track p._id) {
-            <img [src]="p.url" [alt]="p.legende ?? ''" class="ac-photo"
-                 (click)="lightboxUrl.set(p.url)" />
+            <img
+              [src]="p.url"
+              [alt]="p.legende ?? ''"
+              class="ac-photo"
+              (click)="lightboxUrl.set(p.url)"
+            />
           }
         </div>
       </div>
@@ -127,12 +134,9 @@
 
     <!-- Retour -->
     <div class="ac-back-row">
-      <a routerLink="/parent/dashboard" class="btn-secondary">
-        ← {{ ts.t('common.back') }}
-      </a>
+      <a routerLink="/parent/dashboard" class="btn-secondary"> ← {{ ts.t('common.back') }} </a>
     </div>
   }
-
 </div>
 
 @if (lightboxUrl()) {

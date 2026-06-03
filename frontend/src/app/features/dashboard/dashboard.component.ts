@@ -17,17 +17,20 @@ import { currentSchoolYear } from '../../shared/utils/school-year';
   styleUrls: ['./dashboard.component.scss'],
 })
 export class DashboardComponent implements OnInit {
-  private dashboardApi  = inject(DashboardApiService);
-  private presencesApi  = inject(PresencesApiService);
-  private elevesApi     = inject(ElevesApiService);
+  private dashboardApi = inject(DashboardApiService);
+  private presencesApi = inject(PresencesApiService);
+  private elevesApi = inject(ElevesApiService);
   readonly auth = inject(AuthService);
-  readonly ts   = inject(TranslationService);
+  readonly ts = inject(TranslationService);
 
   readonly ecoleId = this.auth.currentUser()?.ecoleId ?? '';
   periode = signal(currentSchoolYear());
 
   readonly today = new Date().toLocaleDateString('fr-FR', {
-    weekday: 'long', day: 'numeric', month: 'long', year: 'numeric',
+    weekday: 'long',
+    day: 'numeric',
+    month: 'long',
+    year: 'numeric',
   });
   data = signal<VueEnsemble | null>(null);
   loading = signal(false);
@@ -49,15 +52,26 @@ export class DashboardComponent implements OnInit {
     const total = Object.values(p).reduce((s, v) => s + v, 0);
     if (total === 0) return [];
     const colors: Record<string, string> = {
-      acquis: '#10b981', en_cours: '#f59e0b', non_evalue: '#94a3b8',
+      acquis: '#10b981',
+      en_cours: '#f59e0b',
+      non_evalue: '#94a3b8',
     };
     const labels: Record<string, string> = {
-      acquis: 'Acquis', en_cours: 'En cours', non_evalue: 'Non évalué',
+      acquis: 'Acquis',
+      en_cours: 'En cours',
+      non_evalue: 'Non évalué',
     };
     let offset = 0;
     return Object.entries(p).map(([key, count]) => {
       const pct = (count / total) * 100;
-      const seg = { key, label: labels[key] ?? key, count, pct: Math.round(pct), color: colors[key] ?? '#bbb', offset };
+      const seg = {
+        key,
+        label: labels[key] ?? key,
+        count,
+        pct: Math.round(pct),
+        color: colors[key] ?? '#bbb',
+        offset,
+      };
       offset += pct;
       return seg;
     });
@@ -65,24 +79,39 @@ export class DashboardComponent implements OnInit {
 
   typeLabel(type: string): string {
     const map: Record<string, string> = {
-      ACTIVITE: 'Activité', SORTIE: 'Sortie', REUNION: 'Réunion',
-      RAPPEL: 'Rappel', CONGE: 'Congé', INTERVENANT: 'Intervenant',
-      RYTHME: 'Rythme', AUTRE: 'Autre',
+      ACTIVITE: 'Activité',
+      SORTIE: 'Sortie',
+      REUNION: 'Réunion',
+      RAPPEL: 'Rappel',
+      CONGE: 'Congé',
+      INTERVENANT: 'Intervenant',
+      RYTHME: 'Rythme',
+      AUTRE: 'Autre',
     };
     return map[type] ?? type;
   }
 
   typeColor(type: string): string {
     const map: Record<string, string> = {
-      SORTIE: '#1565c0', REUNION: '#6a1b9a', CONGE: '#e53935',
-      ACTIVITE: '#2e7d32', RAPPEL: '#fb8c00', INTERVENANT: '#00838f',
-      RYTHME: '#546e7a', AUTRE: '#757575',
+      SORTIE: '#1565c0',
+      REUNION: '#6a1b9a',
+      CONGE: '#e53935',
+      ACTIVITE: '#2e7d32',
+      RAPPEL: '#fb8c00',
+      INTERVENANT: '#00838f',
+      RYTHME: '#546e7a',
+      AUTRE: '#757575',
     };
     return map[type] ?? '#757575';
   }
 
   niveauColor(niveau: string): string {
-    const map: Record<string, string> = { TPS: '#7b1fa2', PS: '#1565c0', MS: '#2e7d32', GS: '#e65100' };
+    const map: Record<string, string> = {
+      TPS: '#7b1fa2',
+      PS: '#1565c0',
+      MS: '#2e7d32',
+      GS: '#e65100',
+    };
     return map[niveau] ?? '#546e7a';
   }
 
@@ -92,8 +121,8 @@ export class DashboardComponent implements OnInit {
   }
 
   // Alertes absences
-  alertes      = signal<{ eleveId: string; absences: number; nom: string }[]>([]);
-  elevesMap    = new Map<string, Eleve>();
+  alertes = signal<{ eleveId: string; absences: number; nom: string }[]>([]);
+  elevesMap = new Map<string, Eleve>();
 
   ngOnInit(): void {
     this.loadVueEnsemble();
@@ -110,7 +139,7 @@ export class DashboardComponent implements OnInit {
               list.map((a) => {
                 const e = this.elevesMap.get(a.eleveId);
                 return { ...a, nom: e ? `${e.prenom} ${e.nom}` : a.eleveId };
-              })
+              }),
             );
           },
         });

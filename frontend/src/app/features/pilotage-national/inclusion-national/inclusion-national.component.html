@@ -3,9 +3,8 @@
     <div>
       <h2>Inclusion &amp; vulnérabilité</h2>
       <p class="sous-titre">
-        Suivi national des élèves en situation de handicap, orphelins,
-        déplacés et à risque de décrochage — indicateurs agrégés et anonymes
-        (engagements Côte d'Ivoire / UNESCO).
+        Suivi national des élèves en situation de handicap, orphelins, déplacés et à risque de
+        décrochage — indicateurs agrégés et anonymes (engagements Côte d'Ivoire / UNESCO).
       </p>
     </div>
     <button class="btn-recharger" (click)="charger()" [disabled]="loading()">
@@ -29,14 +28,20 @@
         <span class="kpi-sub">{{ d.orphelins.taux }} % — dont {{ d.orphelins.total }} total</span>
       </div>
       <div class="kpi kpi-deplace">
-        <span class="kpi-val">{{ formatCompact(d.deplacement.deplacesInternes + d.deplacement.refugies) }}</span>
+        <span class="kpi-val">{{
+          formatCompact(d.deplacement.deplacesInternes + d.deplacement.refugies)
+        }}</span>
         <span class="kpi-lab">Déplacés / réfugiés</span>
         <span class="kpi-sub">{{ d.deplacement.taux }} % des élèves</span>
       </div>
       <div class="kpi kpi-decrochage">
-        <span class="kpi-val">{{ formatCompact(d.decrochage.surveille + d.decrochage.eleve) }}</span>
+        <span class="kpi-val">{{
+          formatCompact(d.decrochage.surveille + d.decrochage.eleve)
+        }}</span>
         <span class="kpi-lab">Risque de décrochage</span>
-        <span class="kpi-sub">{{ d.decrochage.eleve }} élevé · {{ d.decrochage.surveille }} à surveiller</span>
+        <span class="kpi-sub"
+          >{{ d.decrochage.eleve }} élevé · {{ d.decrochage.surveille }} à surveiller</span
+        >
       </div>
     </div>
 
@@ -50,16 +55,18 @@
               <div class="barre-row">
                 <span class="barre-label">{{ typeHandicapLabel[t.type] ?? t.type }}</span>
                 <div class="barre-track">
-                  <div class="barre-fill"
-                       [style.width.%]="(t.count / maxTypeHandicap()) * 100"></div>
+                  <div
+                    class="barre-fill"
+                    [style.width.%]="(t.count / maxTypeHandicap()) * 100"
+                  ></div>
                 </div>
                 <span class="barre-val">{{ t.count }}</span>
               </div>
             }
           </div>
           <p class="note">
-            {{ d.handicap.amenagementRequis }} élève(s) nécessitent des
-            aménagements pédagogiques particuliers (PAI).
+            {{ d.handicap.amenagementRequis }} élève(s) nécessitent des aménagements pédagogiques
+            particuliers (PAI).
           </p>
         } @else {
           <p class="empty">Aucun élève en situation de handicap renseigné.</p>
@@ -71,7 +78,9 @@
         <h3>Prise en charge sociale</h3>
         <div class="big-stat">
           <span class="big-val">{{ formatCompact(d.priseEnChargeSociale) }}</span>
-          <span class="big-lab">élève(s) bénéficient d'une aide<br />(bourse, cantine gratuite, kit scolaire)</span>
+          <span class="big-lab"
+            >élève(s) bénéficient d'une aide<br />(bourse, cantine gratuite, kit scolaire)</span
+          >
         </div>
         <div class="repartition">
           <div class="rep-item">
@@ -84,7 +93,8 @@
           </div>
           <div class="rep-item">
             <span class="rep-dot dot-deplace"></span>
-            Déplacés : {{ d.deplacement.deplacesInternes }} · Réfugiés : {{ d.deplacement.refugies }}
+            Déplacés : {{ d.deplacement.deplacesInternes }} · Réfugiés :
+            {{ d.deplacement.refugies }}
           </div>
         </div>
       </article>
@@ -100,8 +110,10 @@
             <div class="barre-row">
               <span class="barre-label">{{ r.region }}</span>
               <div class="barre-track">
-                <div class="barre-fill fill-region"
-                     [style.width.%]="(r.count / maxRegion()) * 100"></div>
+                <div
+                  class="barre-fill fill-region"
+                  [style.width.%]="(r.count / maxRegion()) * 100"
+                ></div>
               </div>
               <span class="barre-val">{{ r.count }}</span>
             </div>

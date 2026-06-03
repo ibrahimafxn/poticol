@@ -15,13 +15,14 @@ export class StaffHeroComponent {
   readonly auth = inject(AuthService);
   private readonly schoolsApi = inject(SchoolsApiService);
   private readonly destroyRef = inject(DestroyRef);
-  readonly ts   = inject(TranslationService);
+  readonly ts = inject(TranslationService);
   readonly schoolName = signal<string>('');
   readonly isCoccinelleSchool = computed(() => /coccinelle/i.test(this.schoolName()));
 
   constructor() {
     if (!this.auth.isAuthenticated() || this.auth.hasRole('PARENT')) return;
-    this.schoolsApi.getMonEcole()
+    this.schoolsApi
+      .getMonEcole()
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe({
         next: (school) => this.schoolName.set(school?.nom ?? ''),
@@ -43,30 +44,31 @@ export class StaffHeroComponent {
   }
 
   get tag(): string {
-    if (this.auth.hasRole('ADMIN'))      return this.ts.t('hero.espaceAdmin');
-    if (this.auth.hasRole('DIRECTEUR'))  return this.ts.t('hero.espaceDirection');
+    if (this.auth.hasRole('ADMIN')) return this.ts.t('hero.espaceAdmin');
+    if (this.auth.hasRole('DIRECTEUR')) return this.ts.t('hero.espaceDirection');
     if (this.auth.hasRole('ENSEIGNANT')) return this.ts.t('hero.espacePedagogique');
-    if (this.auth.hasRole('ATSEM'))      return this.ts.t('hero.espaceAtsem');
+    if (this.auth.hasRole('ATSEM')) return this.ts.t('hero.espaceAtsem');
     return this.ts.t('hero.espaceEquipe');
   }
 
   get subtitle(): string {
-    const key = (this.auth.hasRole('ADMIN') || this.auth.hasRole('DIRECTEUR'))
-      ? 'hero.soustitrePilotage'
-      : 'hero.soustritreEnseignant';
+    const key =
+      this.auth.hasRole('ADMIN') || this.auth.hasRole('DIRECTEUR')
+        ? 'hero.soustitrePilotage'
+        : 'hero.soustritreEnseignant';
     return `${this.ts.t(key)} <strong>${this.schoolName() || 'votre école'}</strong>`;
   }
 
   get mascotLeft(): string {
-    if (this.auth.hasRole('ADMIN'))      return '🦄';
-    if (this.auth.hasRole('DIRECTEUR'))  return '🌈';
+    if (this.auth.hasRole('ADMIN')) return '🦄';
+    if (this.auth.hasRole('DIRECTEUR')) return '🌈';
     if (this.auth.hasRole('ENSEIGNANT')) return '🌻';
     return '🐝';
   }
 
   get mascotRight(): string {
-    if (this.auth.hasRole('ADMIN'))      return '⭐';
-    if (this.auth.hasRole('DIRECTEUR'))  return '🎉';
+    if (this.auth.hasRole('ADMIN')) return '⭐';
+    if (this.auth.hasRole('DIRECTEUR')) return '🎉';
     if (this.auth.hasRole('ENSEIGNANT')) return '🦋';
     return '🌸';
   }

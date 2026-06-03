@@ -30,10 +30,26 @@ export class PreferencesPanelComponent {
   readonly ts = inject(TranslationService);
 
   readonly themeOptions: ReadonlyArray<PreferenceOption<ThemePreference>> = [
-    { value: 'system', labelKey: 'preferences.themeSystem', descriptionKey: 'preferences.themeSystemDesc' },
-    { value: 'light', labelKey: 'preferences.themeLight', descriptionKey: 'preferences.themeLightDesc' },
-    { value: 'dark', labelKey: 'preferences.themeDark', descriptionKey: 'preferences.themeDarkDesc' },
-    { value: 'contrast', labelKey: 'preferences.themeContrast', descriptionKey: 'preferences.themeContrastDesc' },
+    {
+      value: 'system',
+      labelKey: 'preferences.themeSystem',
+      descriptionKey: 'preferences.themeSystemDesc',
+    },
+    {
+      value: 'light',
+      labelKey: 'preferences.themeLight',
+      descriptionKey: 'preferences.themeLightDesc',
+    },
+    {
+      value: 'dark',
+      labelKey: 'preferences.themeDark',
+      descriptionKey: 'preferences.themeDarkDesc',
+    },
+    {
+      value: 'contrast',
+      labelKey: 'preferences.themeContrast',
+      descriptionKey: 'preferences.themeContrastDesc',
+    },
   ];
 
   readonly accentOptions: ReadonlyArray<PreferenceOption<AccentPreference>> = [
@@ -57,9 +73,21 @@ export class PreferencesPanelComponent {
   ];
 
   readonly datasetOptions: ReadonlyArray<PreferenceOption<DatasetModePreference>> = [
-    { value: 'live', labelKey: 'preferences.datasetLive', descriptionKey: 'preferences.datasetLiveDesc' },
-    { value: 'demo-ministere', labelKey: 'preferences.datasetDemo', descriptionKey: 'preferences.datasetDemoDesc' },
-    { value: 'pilot', labelKey: 'preferences.datasetPilot', descriptionKey: 'preferences.datasetPilotDesc' },
+    {
+      value: 'live',
+      labelKey: 'preferences.datasetLive',
+      descriptionKey: 'preferences.datasetLiveDesc',
+    },
+    {
+      value: 'demo-ministere',
+      labelKey: 'preferences.datasetDemo',
+      descriptionKey: 'preferences.datasetDemoDesc',
+    },
+    {
+      value: 'pilot',
+      labelKey: 'preferences.datasetPilot',
+      descriptionKey: 'preferences.datasetPilotDesc',
+    },
   ];
 
   readonly scopeOptions: ReadonlyArray<PreferenceOption<DefaultScopePreference>> = [

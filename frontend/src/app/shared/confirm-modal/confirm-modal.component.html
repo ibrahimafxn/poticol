@@ -1,7 +1,6 @@
 @if (svc.modal(); as m) {
   <div class="modal-backdrop" (click)="svc.cancel()" role="dialog" aria-modal="true">
     <div class="modal-dialog" (click)="$event.stopPropagation()">
-
       <div class="modal-header" [class.modal-header--danger]="m.type === 'danger'">
         <h3 class="modal-title">{{ m.title }}</h3>
       </div>
@@ -12,14 +11,10 @@
 
       <div class="modal-footer">
         <button class="btn-secondary" (click)="svc.cancel()">Annuler</button>
-        <button
-          [class]="m.type === 'danger' ? 'btn-danger' : 'btn-primary'"
-          (click)="svc.accept()"
-        >
+        <button [class]="m.type === 'danger' ? 'btn-danger' : 'btn-primary'" (click)="svc.accept()">
           {{ m.confirmLabel ?? 'Confirmer' }}
         </button>
       </div>
-
     </div>
   </div>
 }

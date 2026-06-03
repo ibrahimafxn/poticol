@@ -20,7 +20,9 @@
       <div class="np-list">
         @for (item of items; track item.key) {
           <label class="np-row pref-row">
-            <span class="np-row__icon" [class]="'np-row__icon--' + item.color">{{ item.icon }}</span>
+            <span class="np-row__icon" [class]="'np-row__icon--' + item.color">{{
+              item.icon
+            }}</span>
             <div class="np-row__body">
               <span class="np-row__title">{{ item.label }}</span>
               <span class="np-row__subtitle">{{ item.detail }}</span>
@@ -38,9 +40,7 @@
           </label>
         }
       </div>
-      <div class="np-section__footer">
-        Les changements sont enregistrés automatiquement.
-      </div>
+      <div class="np-section__footer">Les changements sont enregistrés automatiquement.</div>
     </section>
   }
 

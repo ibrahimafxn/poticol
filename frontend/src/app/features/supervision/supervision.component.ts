@@ -2,7 +2,11 @@ import { Component, OnInit, computed, inject, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { RouterLink } from '@angular/router';
 import { finalize, forkJoin } from 'rxjs';
-import { AdminApiService, AdminDashboard, SupervisionSchool } from '../../core/services/admin-api.service';
+import {
+  AdminApiService,
+  AdminDashboard,
+  SupervisionSchool,
+} from '../../core/services/admin-api.service';
 import { SchoolsApiService } from '../../core/services/schools-api.service';
 
 type SupervisionTab = 'multi-ecoles' | 'inspection' | 'drena';
@@ -88,7 +92,8 @@ export class SupervisionComponent implements OnInit {
       current.eleves += school.nbEleves;
       current.utilisateurs += school.nbUtilisateurs;
       current.schools.push(school);
-      if (!current.types.includes(school.typeEtablissement)) current.types.push(school.typeEtablissement);
+      if (!current.types.includes(school.typeEtablissement))
+        current.types.push(school.typeEtablissement);
       if (!school.numeroAgrement) current.sansAgrement += 1;
       if (!school.codeIepp) current.sansIepp += 1;
       if (school.adminCompteActif === false) current.adminInactif += 1;
@@ -99,14 +104,18 @@ export class SupervisionComponent implements OnInit {
       map.set(key, current);
     }
 
-    return Array.from(map.values()).sort((a, b) => b.eleves - a.eleves || a.zone.localeCompare(b.zone));
+    return Array.from(map.values()).sort(
+      (a, b) => b.eleves - a.eleves || a.zone.localeCompare(b.zone),
+    );
   });
 
   readonly totalZones = computed(() => this.zones().length);
   readonly totalSchoolsFiltered = computed(() => this.filteredSchools().length);
 
   readonly inspectionAlerts = computed(() =>
-    this.zones().filter((zone) => zone.sansAgrement > 0 || zone.sansIepp > 0 || zone.adminInactif > 0),
+    this.zones().filter(
+      (zone) => zone.sansAgrement > 0 || zone.sansIepp > 0 || zone.adminInactif > 0,
+    ),
   );
 
   readonly drenaRanking = computed(() =>
@@ -116,7 +125,9 @@ export class SupervisionComponent implements OnInit {
         zone.ecoles === 0
           ? 0
           : Math.round(
-              ((zone.ecoles * 3 - zone.sansAgrement - zone.sansIepp - zone.adminInactif) / (zone.ecoles * 3)) * 100,
+              ((zone.ecoles * 3 - zone.sansAgrement - zone.sansIepp - zone.adminInactif) /
+                (zone.ecoles * 3)) *
+                100,
             ),
     })),
   );
@@ -140,7 +151,7 @@ export class SupervisionComponent implements OnInit {
           this.dashboard.set(dashboard);
           this.schools.set(schools);
         },
-        error: () => this.error.set("Impossible de charger la supervision institutionnelle."),
+        error: () => this.error.set('Impossible de charger la supervision institutionnelle.'),
       });
   }
 
@@ -161,7 +172,8 @@ export class SupervisionComponent implements OnInit {
     this.success.set(null);
     this.error.set(null);
 
-    this.adminApi.activateSchool(school._id)
+    this.adminApi
+      .activateSchool(school._id)
       .pipe(finalize(() => this.actionLoadingId.set(null)))
       .subscribe({
         next: () => {
@@ -192,7 +204,8 @@ export class SupervisionComponent implements OnInit {
     this.success.set(null);
     this.error.set(null);
 
-    this.adminApi.suspendSchool(school._id)
+    this.adminApi
+      .suspendSchool(school._id)
       .pipe(finalize(() => this.actionLoadingId.set(null)))
       .subscribe({
         next: () => {
@@ -226,7 +239,11 @@ export class SupervisionComponent implements OnInit {
     this.uploadSchoolBranding(school, event, 'login-visual');
   }
 
-  private uploadSchoolBranding(school: SupervisionSchool, event: Event, kind: 'logo' | 'login-visual'): void {
+  private uploadSchoolBranding(
+    school: SupervisionSchool,
+    event: Event,
+    kind: 'logo' | 'login-visual',
+  ): void {
     const input = event.target as HTMLInputElement | null;
     const file = input?.files?.[0];
     if (!file) return;
@@ -235,23 +252,28 @@ export class SupervisionComponent implements OnInit {
     this.success.set(null);
     this.error.set(null);
 
-    const request = kind === 'logo'
-      ? this.schoolsApi.uploadSchoolLogo(school._id, file)
-      : this.schoolsApi.uploadSchoolLoginVisual(school._id, file);
+    const request =
+      kind === 'logo'
+        ? this.schoolsApi.uploadSchoolLogo(school._id, file)
+        : this.schoolsApi.uploadSchoolLoginVisual(school._id, file);
 
     request
-      .pipe(finalize(() => {
-        this.brandingLoadingId.set(null);
-        if (input) input.value = '';
-      }))
+      .pipe(
+        finalize(() => {
+          this.brandingLoadingId.set(null);
+          if (input) input.value = '';
+        }),
+      )
       .subscribe({
         next: ({ school: updated }) => {
           this.schools.update((list) =>
             list.map((item) => (item._id === school._id ? { ...item, ...updated } : item)),
           );
-          this.success.set(kind === 'logo'
-            ? `Logo mis à jour: ${school.nom}`
-            : `Visuel login mis à jour: ${school.nom}`);
+          this.success.set(
+            kind === 'logo'
+              ? `Logo mis à jour: ${school.nom}`
+              : `Visuel login mis à jour: ${school.nom}`,
+          );
         },
         error: () => this.error.set(`Impossible de mettre à jour le branding de ${school.nom}.`),
       });

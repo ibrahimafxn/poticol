@@ -12,7 +12,9 @@
     <p>{{ ts.t('consentements.subtitle') }}</p>
   </div>
 
-  @if (loading()) { <p class="np-loading">{{ ts.t('common.loading') }}</p> }
+  @if (loading()) {
+    <p class="np-loading">{{ ts.t('common.loading') }}</p>
+  }
 
   @if (exportMsg()) {
     <div class="np-section">
@@ -21,7 +23,6 @@
   }
 
   @for (row of rows(); track row.enfant._id) {
-
     <!-- Identité enfant -->
     <section class="np-section">
       <div class="np-list">
@@ -29,7 +30,9 @@
           <span class="cs-avatar">{{ row.enfant.prenom[0] }}{{ row.enfant.nom[0] }}</span>
           <div class="np-row__body">
             <span class="np-row__title">{{ row.enfant.prenom }} {{ row.enfant.nom }}</span>
-            <span class="np-row__subtitle">{{ row.enfant.genre === 'Fille' ? 'Fille' : 'Garçon' }}</span>
+            <span class="np-row__subtitle">{{
+              row.enfant.genre === 'Fille' ? 'Fille' : 'Garçon'
+            }}</span>
           </div>
         </div>
       </div>
@@ -51,7 +54,10 @@
             <div class="np-row__body">
               <span class="np-row__title">{{ ts.t('consentements.accorde') }}</span>
               @if (row.consent.dateSignature) {
-                <span class="np-row__subtitle">{{ ts.t('consentements.signe') }} {{ formatDate(row.consent.dateSignature) }}</span>
+                <span class="np-row__subtitle"
+                  >{{ ts.t('consentements.signe') }}
+                  {{ formatDate(row.consent.dateSignature) }}</span
+                >
               }
             </div>
           } @else if (row.consent.dateRetrait) {
@@ -77,9 +83,11 @@
     <section class="np-section">
       <div class="np-section__header">{{ ts.t('consentements.exportRGPD') }}</div>
       <div class="np-list">
-        <button class="np-row np-row--centered"
-                (click)="exportRGPDPdf(row.enfant._id, row.enfant.prenom)"
-                [disabled]="exportingPdf() === row.enfant._id">
+        <button
+          class="np-row np-row--centered"
+          (click)="exportRGPDPdf(row.enfant._id, row.enfant.prenom)"
+          [disabled]="exportingPdf() === row.enfant._id"
+        >
           @if (exportingPdf() === row.enfant._id) {
             {{ ts.t('common.generationEnCours') }}
           } @else {
@@ -88,10 +96,10 @@
         </button>
       </div>
       <div class="np-section__footer">
-        {{ ts.t('consentements.exportInfo') }} {{ row.enfant.prenom }} {{ ts.t('consentements.exportInfoSuffix') }}
+        {{ ts.t('consentements.exportInfo') }} {{ row.enfant.prenom }}
+        {{ ts.t('consentements.exportInfoSuffix') }}
       </div>
     </section>
-
   }
 
   @if (!loading() && rows().length === 0) {

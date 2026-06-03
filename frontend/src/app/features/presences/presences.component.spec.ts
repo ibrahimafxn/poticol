@@ -16,32 +16,50 @@ const SECTIONS: Section[] = [
   { _id: 's1', ecoleId: 'e1', nom: 'Petits', niveau: 'PS', anneeScol: '2025-2026', capacite: 20 },
 ];
 const ELEVES: Eleve[] = [
-  { _id: 'el1', ecoleId: 'e1', prenom: 'Awa', nom: 'Diallo', dateNaissance: '2020-01-01', actif: true },
+  {
+    _id: 'el1',
+    ecoleId: 'e1',
+    prenom: 'Awa',
+    nom: 'Diallo',
+    dateNaissance: '2020-01-01',
+    actif: true,
+  },
 ];
 
 registerLocaleData(localeFr);
 
 describe('PresencesComponent', () => {
-  let presencesApi: { getByDate: jest.Mock; getStats: jest.Mock; save: jest.Mock; getHistory: jest.Mock; getEleveStats: jest.Mock };
-  let elevesApi:   { getEleves: jest.Mock };
+  let presencesApi: {
+    getByDate: jest.Mock;
+    getStats: jest.Mock;
+    save: jest.Mock;
+    getHistory: jest.Mock;
+    getEleveStats: jest.Mock;
+  };
+  let elevesApi: { getEleves: jest.Mock };
   let sectionsApi: { getByEcole: jest.Mock };
   let nativeUi: { impact: jest.Mock; success: jest.Mock };
   let authService: Partial<AuthService>;
 
   beforeEach(async () => {
     presencesApi = {
-      getByDate:   jest.fn().mockReturnValue(of({})),
-      getStats:    jest.fn().mockReturnValue(of(null)),
-      save:        jest.fn().mockReturnValue(of({})),
-      getHistory:  jest.fn().mockReturnValue(of([])),
+      getByDate: jest.fn().mockReturnValue(of({})),
+      getStats: jest.fn().mockReturnValue(of(null)),
+      save: jest.fn().mockReturnValue(of({})),
+      getHistory: jest.fn().mockReturnValue(of([])),
       getEleveStats: jest.fn().mockReturnValue(of([])),
     };
-    elevesApi   = { getEleves:  jest.fn().mockReturnValue(of(ELEVES)) };
+    elevesApi = { getEleves: jest.fn().mockReturnValue(of(ELEVES)) };
     sectionsApi = { getByEcole: jest.fn().mockReturnValue(of(SECTIONS)) };
-    nativeUi = { impact: jest.fn().mockResolvedValue(undefined), success: jest.fn().mockResolvedValue(undefined) };
+    nativeUi = {
+      impact: jest.fn().mockResolvedValue(undefined),
+      success: jest.fn().mockResolvedValue(undefined),
+    };
     authService = {
-      currentUser: jest.fn().mockReturnValue({ ecoleId: 'e1', userId: 'u1', roles: ['ENSEIGNANT'] }),
-      hasRole:     jest.fn().mockReturnValue(false),
+      currentUser: jest
+        .fn()
+        .mockReturnValue({ ecoleId: 'e1', userId: 'u1', roles: ['ENSEIGNANT'] }),
+      hasRole: jest.fn().mockReturnValue(false),
     };
 
     await TestBed.configureTestingModule({
@@ -49,12 +67,12 @@ describe('PresencesComponent', () => {
       providers: [
         provideRouter([]),
         { provide: PresencesApiService, useValue: presencesApi },
-        { provide: ElevesApiService,    useValue: elevesApi },
-        { provide: SectionsApiService,  useValue: sectionsApi },
-        { provide: AuthService,         useValue: authService },
-        { provide: ConfirmService,      useValue: { confirm: jest.fn().mockResolvedValue(true) } },
-        { provide: NativeUiService,     useValue: nativeUi },
-        { provide: TranslationService,  useValue: { t: (k: string) => k } },
+        { provide: ElevesApiService, useValue: elevesApi },
+        { provide: SectionsApiService, useValue: sectionsApi },
+        { provide: AuthService, useValue: authService },
+        { provide: ConfirmService, useValue: { confirm: jest.fn().mockResolvedValue(true) } },
+        { provide: NativeUiService, useValue: nativeUi },
+        { provide: TranslationService, useValue: { t: (k: string) => k } },
       ],
     }).compileComponents();
   });
@@ -99,7 +117,15 @@ describe('PresencesComponent', () => {
     component.handleCardTap('el1', { target: document.createElement('div') } as MouseEvent);
     expect(component.presences()['el1']).toBe('present');
 
-    component.onCardPointerDown({ pointerType: 'touch', clientX: 100, clientY: 100, target: document.createElement('div') } as PointerEvent, 'el1');
+    component.onCardPointerDown(
+      {
+        pointerType: 'touch',
+        clientX: 100,
+        clientY: 100,
+        target: document.createElement('div'),
+      } as PointerEvent,
+      'el1',
+    );
     component.handleCardTap('el1', { target: document.createElement('div') } as MouseEvent);
 
     expect(component.presences()['el1']).toBe('absent');
@@ -111,12 +137,44 @@ describe('PresencesComponent', () => {
     fixture.detectChanges();
     const component = fixture.componentInstance;
 
-    component.onCardPointerDown({ pointerType: 'touch', clientX: 120, clientY: 100, target: document.createElement('div') } as PointerEvent, 'el1');
-    component.onCardPointerUp({ pointerType: 'touch', clientX: 40, clientY: 102, target: document.createElement('div') } as PointerEvent, 'el1');
+    component.onCardPointerDown(
+      {
+        pointerType: 'touch',
+        clientX: 120,
+        clientY: 100,
+        target: document.createElement('div'),
+      } as PointerEvent,
+      'el1',
+    );
+    component.onCardPointerUp(
+      {
+        pointerType: 'touch',
+        clientX: 40,
+        clientY: 102,
+        target: document.createElement('div'),
+      } as PointerEvent,
+      'el1',
+    );
     expect(component.presences()['el1']).toBe('absent');
 
-    component.onCardPointerDown({ pointerType: 'touch', clientX: 40, clientY: 100, target: document.createElement('div') } as PointerEvent, 'el1');
-    component.onCardPointerUp({ pointerType: 'touch', clientX: 120, clientY: 102, target: document.createElement('div') } as PointerEvent, 'el1');
+    component.onCardPointerDown(
+      {
+        pointerType: 'touch',
+        clientX: 40,
+        clientY: 100,
+        target: document.createElement('div'),
+      } as PointerEvent,
+      'el1',
+    );
+    component.onCardPointerUp(
+      {
+        pointerType: 'touch',
+        clientX: 120,
+        clientY: 102,
+        target: document.createElement('div'),
+      } as PointerEvent,
+      'el1',
+    );
     expect(component.presences()['el1']).toBe('present');
   });
 
@@ -134,12 +192,32 @@ describe('PresencesComponent', () => {
     fixture.detectChanges();
     const component = fixture.componentInstance;
 
-    component.onSessionPointerDown({ pointerType: 'touch', clientX: 180, clientY: 140, target: document.createElement('div') } as PointerEvent);
-    component.onSessionPointerUp({ pointerType: 'touch', clientX: 80, clientY: 144, target: document.createElement('div') } as PointerEvent);
+    component.onSessionPointerDown({
+      pointerType: 'touch',
+      clientX: 180,
+      clientY: 140,
+      target: document.createElement('div'),
+    } as PointerEvent);
+    component.onSessionPointerUp({
+      pointerType: 'touch',
+      clientX: 80,
+      clientY: 144,
+      target: document.createElement('div'),
+    } as PointerEvent);
     expect(component.selectedSession()).toBe('apres_midi');
 
-    component.onSessionPointerDown({ pointerType: 'touch', clientX: 80, clientY: 140, target: document.createElement('div') } as PointerEvent);
-    component.onSessionPointerUp({ pointerType: 'touch', clientX: 180, clientY: 144, target: document.createElement('div') } as PointerEvent);
+    component.onSessionPointerDown({
+      pointerType: 'touch',
+      clientX: 80,
+      clientY: 140,
+      target: document.createElement('div'),
+    } as PointerEvent);
+    component.onSessionPointerUp({
+      pointerType: 'touch',
+      clientX: 180,
+      clientY: 144,
+      target: document.createElement('div'),
+    } as PointerEvent);
     expect(component.selectedSession()).toBe('matin');
     expect(nativeUi.impact).toHaveBeenCalledWith('medium');
   });
@@ -149,8 +227,18 @@ describe('PresencesComponent', () => {
     fixture.detectChanges();
     const component = fixture.componentInstance;
 
-    component.onSessionPointerDown({ pointerType: 'touch', clientX: 200, clientY: 120, target: document.createElement('div') } as PointerEvent);
-    component.onSessionPointerMove({ pointerType: 'touch', clientX: 150, clientY: 122, target: document.createElement('div') } as PointerEvent);
+    component.onSessionPointerDown({
+      pointerType: 'touch',
+      clientX: 200,
+      clientY: 120,
+      target: document.createElement('div'),
+    } as PointerEvent);
+    component.onSessionPointerMove({
+      pointerType: 'touch',
+      clientX: 150,
+      clientY: 122,
+      target: document.createElement('div'),
+    } as PointerEvent);
     expect(component.sessionSwipePreview()).toBe(1);
 
     component.onSessionPointerCancel();

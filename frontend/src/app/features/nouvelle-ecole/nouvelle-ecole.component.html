@@ -4,9 +4,9 @@
       <span class="eyebrow">CONSOLE INSTITUTIONNELLE — ENRÔLEMENT D'ÉTABLISSEMENT</span>
       <h1>Nouvelle école</h1>
       <p class="sous-titre">
-        Fiche signalétique conforme au format STATMEN / MENA-CI. L'établissement
-        est créé en statut <strong>« prévalidation pilote »</strong> ; les champs
-        marqués <span class="req-mark">*</span> sont obligatoires.
+        Fiche signalétique conforme au format STATMEN / MENA-CI. L'établissement est créé en statut
+        <strong>« prévalidation pilote »</strong> ; les champs marqués
+        <span class="req-mark">*</span> sont obligatoires.
       </p>
     </div>
   </header>
@@ -25,14 +25,22 @@
       <div class="grid">
         <label class="field span-2">
           <span>Nom de l'établissement <span class="req-mark">*</span></span>
-          <input type="text" formControlName="nom" placeholder="Ex : Groupe Scolaire Les Palmiers" />
-          @if (err('nom'); as e) { <small class="err">{{ e }}</small> }
+          <input
+            type="text"
+            formControlName="nom"
+            placeholder="Ex : Groupe Scolaire Les Palmiers"
+          />
+          @if (err('nom'); as e) {
+            <small class="err">{{ e }}</small>
+          }
         </label>
 
         <label class="field">
           <span>Ville <span class="req-mark">*</span></span>
           <input type="text" formControlName="ville" placeholder="Ex : Abidjan" />
-          @if (err('ville'); as e) { <small class="err">{{ e }}</small> }
+          @if (err('ville'); as e) {
+            <small class="err">{{ e }}</small>
+          }
         </label>
 
         <label class="field">
@@ -66,16 +74,18 @@
       @if (referentielVide()) {
         <p class="hint hint-warn">
           ⚠️ Le référentiel territorial est vide. Lancez
-          <code>npm run seed:referentiel</code> pour peupler les DRENA et IEPP,
-          ou créez-les depuis la page « Référentiel territorial ».
+          <code>npm run seed:referentiel</code> pour peupler les DRENA et IEPP, ou créez-les depuis
+          la page « Référentiel territorial ».
         </p>
       }
       <div class="grid">
         <label class="field">
           <span>DRENA de rattachement</span>
-          <select [value]="drenaSelectionnee()"
-                  (change)="onDrenaChange($any($event.target).value)"
-                  [disabled]="referentielVide()">
+          <select
+            [value]="drenaSelectionnee()"
+            (change)="onDrenaChange($any($event.target).value)"
+            [disabled]="referentielVide()"
+          >
             <option value="">— Sélectionner une DRENA —</option>
             @for (d of arborescence(); track d._id) {
               <option [value]="d._id">{{ d.nom }}</option>
@@ -87,7 +97,9 @@
           <span>IEPP de rattachement</span>
           <select formControlName="ieppId" [disabled]="!drenaSelectionnee()">
             <option value="">
-              {{ drenaSelectionnee() ? '— Sélectionner un IEPP —' : '— Choisir d\'abord une DRENA —' }}
+              {{
+                drenaSelectionnee() ? '— Sélectionner un IEPP —' : "— Choisir d'abord une DRENA —"
+              }}
             </option>
             @for (i of ieppsDisponibles(); track i._id) {
               <option [value]="i._id">{{ i.nom }} ({{ i.code }})</option>
@@ -98,13 +110,14 @@
         <label class="field">
           <span>Numéro d'agrément MENA</span>
           <input type="text" formControlName="numeroAgrement" placeholder="Privés uniquement" />
-          @if (err('numeroAgrement'); as e) { <small class="err">{{ e }}</small> }
+          @if (err('numeroAgrement'); as e) {
+            <small class="err">{{ e }}</small>
+          }
         </label>
       </div>
       <p class="hint">
-        Le rattachement se fait par l'IEPP : la DRENA en découle automatiquement,
-        ce qui garantit la cohérence hiérarchique. Le numéro d'agrément concerne
-        les établissements privés.
+        Le rattachement se fait par l'IEPP : la DRENA en découle automatiquement, ce qui garantit la
+        cohérence hiérarchique. Le numéro d'agrément concerne les établissements privés.
       </p>
     </fieldset>
 
@@ -115,37 +128,61 @@
         <label class="field span-2">
           <span>Adresse</span>
           <input type="text" formControlName="adresse" placeholder="Quartier, repère, BP…" />
-          @if (err('adresse'); as e) { <small class="err">{{ e }}</small> }
+          @if (err('adresse'); as e) {
+            <small class="err">{{ e }}</small>
+          }
         </label>
 
         <label class="field">
           <span>Téléphone</span>
           <input type="text" formControlName="telephone" placeholder="+225 27 00 00 00 00" />
-          @if (err('telephone'); as e) { <small class="err">{{ e }}</small> }
+          @if (err('telephone'); as e) {
+            <small class="err">{{ e }}</small>
+          }
         </label>
 
         <label class="field">
           <span>Latitude GPS</span>
-          <input type="number" formControlName="latitude" min="-90" max="90" step="0.000001" placeholder="Ex : 5.348404" />
-          @if (err('latitude'); as e) { <small class="err">{{ e }}</small> }
+          <input
+            type="number"
+            formControlName="latitude"
+            min="-90"
+            max="90"
+            step="0.000001"
+            placeholder="Ex : 5.348404"
+          />
+          @if (err('latitude'); as e) {
+            <small class="err">{{ e }}</small>
+          }
         </label>
 
         <label class="field">
           <span>Longitude GPS</span>
-          <input type="number" formControlName="longitude" min="-180" max="180" step="0.000001" placeholder="Ex : -4.017107" />
-          @if (err('longitude'); as e) { <small class="err">{{ e }}</small> }
+          <input
+            type="number"
+            formControlName="longitude"
+            min="-180"
+            max="180"
+            step="0.000001"
+            placeholder="Ex : -4.017107"
+          />
+          @if (err('longitude'); as e) {
+            <small class="err">{{ e }}</small>
+          }
         </label>
       </div>
       <div class="geo-actions">
-        <button type="button"
-                class="btn-geo"
-                (click)="utiliserPositionActuelle()"
-                [disabled]="geoLocating() || saving()">
+        <button
+          type="button"
+          class="btn-geo"
+          (click)="utiliserPositionActuelle()"
+          [disabled]="geoLocating() || saving()"
+        >
           {{ geoLocating() ? 'Recherche GPS…' : 'Utiliser ma position actuelle' }}
         </button>
         <p class="hint">
-          Capturez la position sur place ou saisissez les coordonnées. La
-          supervision devra valider le point avant son exploitation officielle.
+          Capturez la position sur place ou saisissez les coordonnées. La supervision devra valider
+          le point avant son exploitation officielle.
         </p>
       </div>
       @if (geoMessage()) {
@@ -159,15 +196,19 @@
       <div class="grid">
         <label class="field span-2">
           <span>Email administrateur <span class="req-mark">*</span></span>
-          <input type="email" formControlName="adminEmail" placeholder="directeur@etablissement.ci" />
-          @if (err('adminEmail'); as e) { <small class="err">{{ e }}</small> }
+          <input
+            type="email"
+            formControlName="adminEmail"
+            placeholder="directeur@etablissement.ci"
+          />
+          @if (err('adminEmail'); as e) {
+            <small class="err">{{ e }}</small>
+          }
         </label>
       </div>
 
       <label class="toggle-row">
-        <input type="checkbox"
-               [checked]="creerCompteAdmin()"
-               (change)="toggleCompteAdmin()" />
+        <input type="checkbox" [checked]="creerCompteAdmin()" (change)="toggleCompteAdmin()" />
         <span>Créer le compte de connexion ADMIN maintenant</span>
       </label>
 
@@ -183,20 +224,26 @@
           </label>
           <label class="field span-2">
             <span>Mot de passe initial <span class="req-mark">*</span></span>
-            <input type="text" formControlName="adminPassword"
-                   placeholder="8 caractères minimum" autocomplete="new-password" />
-            @if (err('adminPassword'); as e) { <small class="err">{{ e }}</small> }
+            <input
+              type="text"
+              formControlName="adminPassword"
+              placeholder="8 caractères minimum"
+              autocomplete="new-password"
+            />
+            @if (err('adminPassword'); as e) {
+              <small class="err">{{ e }}</small>
+            }
             <small class="hint-inline">
-              À communiquer à l'établissement de manière sécurisée. L'administrateur
-              devra activer la MFA à sa première connexion (rôle sensible).
+              À communiquer à l'établissement de manière sécurisée. L'administrateur devra activer
+              la MFA à sa première connexion (rôle sensible).
             </small>
           </label>
         </div>
       } @else {
         <p class="hint">
-          Compte non créé : l'établissement existera mais personne ne pourra
-          s'y connecter. Le compte ADMIN devra être provisionné ensuite
-          (console Utilisateurs ou CLI <code>auth-tool</code>).
+          Compte non créé : l'établissement existera mais personne ne pourra s'y connecter. Le
+          compte ADMIN devra être provisionné ensuite (console Utilisateurs ou CLI
+          <code>auth-tool</code>).
         </p>
       }
     </fieldset>
@@ -206,7 +253,7 @@
         Annuler
       </button>
       <button type="submit" class="btn-primary" [disabled]="saving()">
-        {{ saving() ? 'Création…' : '🏫  Créer l\'établissement' }}
+        {{ saving() ? 'Création…' : "🏫  Créer l'établissement" }}
       </button>
     </div>
   </form>

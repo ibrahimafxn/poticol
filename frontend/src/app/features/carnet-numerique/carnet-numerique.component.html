@@ -27,7 +27,8 @@
     <app-child-switcher
       [enfants]="enfants()"
       [selectedChildId]="selectedChildId()"
-      (selectedChildIdChange)="selectChild($event)">
+      (selectedChildIdChange)="selectChild($event)"
+    >
     </app-child-switcher>
   }
 
@@ -52,10 +53,12 @@
             <span class="cn-head__cycle">Cycle : {{ cycleActuel() }}</span>
           }
         </div>
-        <button class="np-btn np-btn--ghost cn-pdf"
-                (click)="exportPdf()"
-                [disabled]="exporting()">
-          @if (exporting()) { ⏳ PDF } @else { ⬇ PDF officiel }
+        <button class="np-btn np-btn--ghost cn-pdf" (click)="exportPdf()" [disabled]="exporting()">
+          @if (exporting()) {
+            ⏳ PDF
+          } @else {
+            ⬇ PDF officiel
+          }
         </button>
       </article>
     </section>
@@ -69,7 +72,9 @@
             <div class="cn-parcours__row">
               <span class="cn-parcours__annee">{{ p.anneeScol ?? '—' }}</span>
               <span class="cn-parcours__niveau">{{ p.niveau ?? '—' }}</span>
-              @if (p.cycle) { <span class="cn-tag">{{ p.cycle }}</span> }
+              @if (p.cycle) {
+                <span class="cn-tag">{{ p.cycle }}</span>
+              }
             </div>
           }
         </article>
@@ -79,14 +84,18 @@
     <!-- Bascule des deux registres adaptatifs -->
     <section class="np-section">
       <div class="np-segmented cn-registre-bar">
-        <button type="button"
-                [class.is-active]="registre() === 'competences'"
-                (click)="setRegistre('competences')">
+        <button
+          type="button"
+          [class.is-active]="registre() === 'competences'"
+          (click)="setRegistre('competences')"
+        >
           Compétences
         </button>
-        <button type="button"
-                [class.is-active]="registre() === 'notes'"
-                (click)="setRegistre('notes')">
+        <button
+          type="button"
+          [class.is-active]="registre() === 'notes'"
+          (click)="setRegistre('notes')"
+        >
           Notes
         </button>
       </div>
@@ -108,10 +117,12 @@
                     @for (c of dom.competences; track c.libelle) {
                       <li class="cn-comp">
                         <span class="cn-comp__lib">{{ c.libelle }}</span>
-                        <span class="cn-comp__niveau"
-                              [class.is-acquis]="c.niveau === 'acquis'"
-                              [class.is-encours]="c.niveau === 'en_cours'"
-                              [class.is-nonevalue]="c.niveau === 'non_evalue'">
+                        <span
+                          class="cn-comp__niveau"
+                          [class.is-acquis]="c.niveau === 'acquis'"
+                          [class.is-encours]="c.niveau === 'en_cours'"
+                          [class.is-nonevalue]="c.niveau === 'non_evalue'"
+                        >
                           {{ niveauLabel(c.niveau) }}
                         </span>
                       </li>
@@ -139,7 +150,9 @@
                   <span class="cn-tag">{{ b.trimestre }}</span>
                 </div>
                 <div class="cn-bulletin__stats">
-                  <span class="cn-moyenne">{{ b.moyenneGenerale.toFixed(2) }}<small>/20</small></span>
+                  <span class="cn-moyenne"
+                    >{{ b.moyenneGenerale.toFixed(2) }}<small>/20</small></span
+                  >
                   <span class="cn-rang">Rang {{ rangLabel(b.rang, b.effectifClasse) }}</span>
                 </div>
               </div>
@@ -158,7 +171,9 @@
             <div class="cn-obs__meta">
               <span>{{ o.periode }}</span>
               <span class="cn-tag">{{ o.cycle }}</span>
-              @if (o.auteurNom) { <span class="cn-obs__auteur">{{ o.auteurNom }}</span> }
+              @if (o.auteurNom) {
+                <span class="cn-obs__auteur">{{ o.auteurNom }}</span>
+              }
             </div>
             <p class="cn-obs__texte">{{ o.texte }}</p>
           </article>

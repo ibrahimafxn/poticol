@@ -3,13 +3,13 @@ import { HttpClient, HttpParams } from '@angular/common/http';
 import { environment } from '../../../environments/environment';
 
 export interface PostDuJour {
-  _id:       string;
-  ecoleId:   string;
+  _id: string;
+  ecoleId: string;
   sectionId: string;
-  date:      string;
-  url:       string;
-  legende:   string | null;
-  auteurId:  string;
+  date: string;
+  url: string;
+  legende: string | null;
+  auteurId: string;
   createdAt: string;
 }
 

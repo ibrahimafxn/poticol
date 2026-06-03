@@ -15,10 +15,7 @@ describe('AccessPortalComponent', () => {
 
     await TestBed.configureTestingModule({
       imports: [AccessPortalComponent],
-      providers: [
-        provideRouter([]),
-        { provide: SchoolsApiService, useValue: schoolsApi },
-      ],
+      providers: [provideRouter([]), { provide: SchoolsApiService, useValue: schoolsApi }],
     }).compileComponents();
 
     router = TestBed.inject(Router);
@@ -47,9 +44,7 @@ describe('AccessPortalComponent', () => {
   });
 
   it('affiche une erreur fonctionnelle si la recherche échoue', async () => {
-    schoolsApi.searchPublicDirectory.mockReturnValue(
-      throwError(() => new Error('network')),
-    );
+    schoolsApi.searchPublicDirectory.mockReturnValue(throwError(() => new Error('network')));
     const fixture = TestBed.createComponent(AccessPortalComponent);
 
     fixture.componentInstance.onSchoolQueryChange('Danané');

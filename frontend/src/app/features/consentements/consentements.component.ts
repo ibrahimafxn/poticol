@@ -6,7 +6,10 @@ import { ElevesApiService, Eleve } from '../../core/services/eleves-api.service'
 import { ConsentsApiService, Consentement } from '../../core/services/consentements-api.service';
 import { RgpdApiService } from '../../core/services/rgpd-api.service';
 
-interface EnfantConsent { enfant: Eleve; consent: Consentement | null; }
+interface EnfantConsent {
+  enfant: Eleve;
+  consent: Consentement | null;
+}
 
 @Component({
   selector: 'app-consentements',
@@ -16,37 +19,48 @@ interface EnfantConsent { enfant: Eleve; consent: Consentement | null; }
   styleUrl: './consentements.component.scss',
 })
 export class ConsentsComponent implements OnInit {
-  readonly auth         = inject(AuthService);
-  readonly ts           = inject(TranslationService);
-  private elevesApi     = inject(ElevesApiService);
-  private consentsApi   = inject(ConsentsApiService);
-  private rgpdApi       = inject(RgpdApiService);
-  private location      = inject(Location);
+  readonly auth = inject(AuthService);
+  readonly ts = inject(TranslationService);
+  private elevesApi = inject(ElevesApiService);
+  private consentsApi = inject(ConsentsApiService);
+  private rgpdApi = inject(RgpdApiService);
+  private location = inject(Location);
 
-  goBack(): void { this.location.back(); }
+  goBack(): void {
+    this.location.back();
+  }
 
   readonly ecoleId = this.auth.currentUser()?.ecoleId ?? '';
 
-  rows         = signal<EnfantConsent[]>([]);
-  loading      = signal(true);
+  rows = signal<EnfantConsent[]>([]);
+  loading = signal(true);
   exportingPdf = signal<string | null>(null);
-  exportMsg    = signal<string | null>(null);
+  exportMsg = signal<string | null>(null);
 
   ngOnInit(): void {
     this.elevesApi.getEleves(this.ecoleId).subscribe({
       next: (enfants) => {
         let remaining = enfants.length;
-        if (remaining === 0) { this.loading.set(false); return; }
+        if (remaining === 0) {
+          this.loading.set(false);
+          return;
+        }
         const result: EnfantConsent[] = [];
-        enfants.forEach(enfant => {
+        enfants.forEach((enfant) => {
           this.consentsApi.getByEleve(enfant._id).subscribe({
             next: (consent) => {
               result.push({ enfant, consent });
-              if (--remaining === 0) { this.rows.set(result); this.loading.set(false); }
+              if (--remaining === 0) {
+                this.rows.set(result);
+                this.loading.set(false);
+              }
             },
             error: () => {
               result.push({ enfant, consent: null });
-              if (--remaining === 0) { this.rows.set(result); this.loading.set(false); }
+              if (--remaining === 0) {
+                this.rows.set(result);
+                this.loading.set(false);
+              }
             },
           });
         });
@@ -61,8 +75,8 @@ export class ConsentsComponent implements OnInit {
     this.rgpdApi.exportPortabilitePdf(eleveId).subscribe({
       next: (blob) => {
         const url = URL.createObjectURL(blob as Blob);
-        const a   = document.createElement('a');
-        a.href     = url;
+        const a = document.createElement('a');
+        a.href = url;
         a.download = `export-rgpd-${prenom.toLowerCase()}.pdf`;
         a.click();
         URL.revokeObjectURL(url);
@@ -71,13 +85,17 @@ export class ConsentsComponent implements OnInit {
       },
       error: () => {
         this.exportingPdf.set(null);
-        this.exportMsg.set('Erreur lors de l\'export PDF.');
+        this.exportMsg.set("Erreur lors de l'export PDF.");
       },
     });
   }
 
   formatDate(d: string | null | undefined): string {
     if (!d) return '—';
-    return new Date(d).toLocaleDateString('fr-FR', { day: 'numeric', month: 'long', year: 'numeric' });
+    return new Date(d).toLocaleDateString('fr-FR', {
+      day: 'numeric',
+      month: 'long',
+      year: 'numeric',
+    });
   }
 }

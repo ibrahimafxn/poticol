@@ -4,19 +4,28 @@
       <span class="eyebrow">CONSOLE CONCEPTEUR — RÉFÉRENTIEL TERRITORIAL</span>
       <h1>DRENA &amp; IEPP</h1>
       <p class="sous-titre">
-        Hiérarchie administrative MENA → DRENA → IEPP → École. Chaque IEPP
-        est rattaché à une DRENA — c'est ce lien qui garantit la cohérence
-        du rattachement des établissements.
+        Hiérarchie administrative MENA → DRENA → IEPP → École. Chaque IEPP est rattaché à une DRENA
+        — c'est ce lien qui garantit la cohérence du rattachement des établissements.
       </p>
     </div>
     <div class="hero-stats">
-      <div><strong>{{ arborescence().length }}</strong><span>DRENA</span></div>
-      <div><strong>{{ totalIepp() }}</strong><span>IEPP</span></div>
+      <div>
+        <strong>{{ arborescence().length }}</strong
+        ><span>DRENA</span>
+      </div>
+      <div>
+        <strong>{{ totalIepp() }}</strong
+        ><span>IEPP</span>
+      </div>
     </div>
   </header>
 
-  @if (error())   { <div class="banner banner-error">{{ error() }}</div> }
-  @if (success()) { <div class="banner banner-success">{{ success() }}</div> }
+  @if (error()) {
+    <div class="banner banner-error">{{ error() }}</div>
+  }
+  @if (success()) {
+    <div class="banner banner-success">{{ success() }}</div>
+  }
 
   <div class="barre-actions">
     <button class="btn-primary" (click)="showDrenaForm.set(!showDrenaForm())">
@@ -30,23 +39,39 @@
       <div class="form-row">
         <label>
           Code
-          <input type="text" [ngModel]="drenaCode()" (ngModelChange)="drenaCode.set($event)"
-                 placeholder="Ex : DRENA-ABJ-1" />
+          <input
+            type="text"
+            [ngModel]="drenaCode()"
+            (ngModelChange)="drenaCode.set($event)"
+            placeholder="Ex : DRENA-ABJ-1"
+          />
         </label>
         <label>
           Nom
-          <input type="text" [ngModel]="drenaNom()" (ngModelChange)="drenaNom.set($event)"
-                 placeholder="Ex : Abidjan 1" />
+          <input
+            type="text"
+            [ngModel]="drenaNom()"
+            (ngModelChange)="drenaNom.set($event)"
+            placeholder="Ex : Abidjan 1"
+          />
         </label>
         <label>
           Ville siège
-          <input type="text" [ngModel]="drenaVille()" (ngModelChange)="drenaVille.set($event)"
-                 placeholder="Ex : Plateau" />
+          <input
+            type="text"
+            [ngModel]="drenaVille()"
+            (ngModelChange)="drenaVille.set($event)"
+            placeholder="Ex : Plateau"
+          />
         </label>
         <label>
           Région ou district administratif
-          <input type="text" [ngModel]="drenaTerritoire()" (ngModelChange)="drenaTerritoire.set($event)"
-                 placeholder="Ex : District autonome d'Abidjan" />
+          <input
+            type="text"
+            [ngModel]="drenaTerritoire()"
+            (ngModelChange)="drenaTerritoire.set($event)"
+            placeholder="Ex : District autonome d'Abidjan"
+          />
         </label>
       </div>
       <button class="btn-primary" (click)="creerDrena()" [disabled]="saving()">
@@ -69,7 +94,9 @@
             <span class="chevron">{{ drenaOuverte() === d._id ? '▾' : '▸' }}</span>
             <span class="drena-nom">{{ d.nom }}</span>
             <span class="drena-code">{{ d.code }}</span>
-            <span class="drena-territoire">{{ d.territoireAdministratif ?? 'Territoire non renseigné' }}</span>
+            <span class="drena-territoire">{{
+              d.territoireAdministratif ?? 'Territoire non renseigné'
+            }}</span>
             <span class="drena-compte">{{ d.iepps.length }} IEPP</span>
             <button class="btn-suppr" (click)="$event.stopPropagation(); supprimerDrena(d)">
               Supprimer
@@ -84,8 +111,7 @@
                     <li>
                       <span class="iepp-nom">{{ i.nom }}</span>
                       <span class="iepp-code">{{ i.code }}</span>
-                      <button class="btn-suppr btn-suppr--sm"
-                              (click)="supprimerIepp(i)">×</button>
+                      <button class="btn-suppr btn-suppr--sm" (click)="supprimerIepp(i)">×</button>
                     </li>
                   }
                 </ul>
@@ -95,11 +121,23 @@
 
               @if (showIeppForm() === d._id) {
                 <div class="iepp-form">
-                  <input type="text" [ngModel]="ieppCode()" (ngModelChange)="ieppCode.set($event)"
-                         placeholder="Code (ex : IEPP-ABJ-01-A)" />
-                  <input type="text" [ngModel]="ieppNom()" (ngModelChange)="ieppNom.set($event)"
-                         placeholder="Nom de l'IEPP" />
-                  <button class="btn-primary btn-sm" (click)="creerIepp(d._id)" [disabled]="saving()">
+                  <input
+                    type="text"
+                    [ngModel]="ieppCode()"
+                    (ngModelChange)="ieppCode.set($event)"
+                    placeholder="Code (ex : IEPP-ABJ-01-A)"
+                  />
+                  <input
+                    type="text"
+                    [ngModel]="ieppNom()"
+                    (ngModelChange)="ieppNom.set($event)"
+                    placeholder="Nom de l'IEPP"
+                  />
+                  <button
+                    class="btn-primary btn-sm"
+                    (click)="creerIepp(d._id)"
+                    [disabled]="saving()"
+                  >
                     {{ saving() ? '…' : 'Ajouter' }}
                   </button>
                   <button class="btn-ghost btn-sm" (click)="showIeppForm.set(null)">Annuler</button>

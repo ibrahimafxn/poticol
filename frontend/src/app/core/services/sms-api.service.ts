@@ -3,13 +3,13 @@ import { HttpClient } from '@angular/common/http';
 import { environment } from '../../../environments/environment';
 
 export interface SmsSettings {
-  absenceEnabled:         boolean;
-  messageEnabled:         boolean;
-  bulletinEnabled:        boolean;
-  paiementRetardEnabled:  boolean;
-  compteCreéEnabled:      boolean;
-  agendaJ1Enabled:        boolean;
-  senderId:               string;
+  absenceEnabled: boolean;
+  messageEnabled: boolean;
+  bulletinEnabled: boolean;
+  paiementRetardEnabled: boolean;
+  compteCreéEnabled: boolean;
+  agendaJ1Enabled: boolean;
+  senderId: string;
 }
 
 export interface SmsLog {

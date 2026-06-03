@@ -1,5 +1,4 @@
 <div class="journal-page">
-
   <div class="page-header">
     <div class="page-header-left">
       <h1>{{ ts.t('journal.title') }}</h1>
@@ -9,7 +8,11 @@
 
   <!-- Filtres -->
   <div class="journal-filters">
-    <select [value]="action()" (change)="action.set($any($event.target).value); applyFilters()" class="filter-select">
+    <select
+      [value]="action()"
+      (change)="action.set($any($event.target).value); applyFilters()"
+      class="filter-select"
+    >
       <option value="">{{ ts.t('journal.toutesActions') }}</option>
       @for (a of actionOptions; track a) {
         <option [value]="a">{{ label(a) }}</option>
@@ -18,9 +21,19 @@
 
     <div class="filter-dates">
       <label>{{ ts.t('journal.du') }}</label>
-      <input type="date" [value]="from()" (change)="from.set($any($event.target).value); applyFilters()" class="filter-input" />
+      <input
+        type="date"
+        [value]="from()"
+        (change)="from.set($any($event.target).value); applyFilters()"
+        class="filter-input"
+      />
       <label>{{ ts.t('journal.au') }}</label>
-      <input type="date" [value]="to()"   (change)="to.set($any($event.target).value);   applyFilters()" class="filter-input" />
+      <input
+        type="date"
+        [value]="to()"
+        (change)="to.set($any($event.target).value); applyFilters()"
+        class="filter-input"
+      />
     </div>
 
     <button class="btn-reset" (click)="resetFilters()">{{ ts.t('journal.reinitialiser') }}</button>
@@ -71,5 +84,4 @@
       </div>
     }
   }
-
 </div>

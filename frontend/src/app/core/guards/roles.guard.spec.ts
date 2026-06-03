@@ -19,22 +19,17 @@ describe('rolesGuard', () => {
   beforeEach(() => {
     authService = { hasRole: jest.fn() };
     TestBed.configureTestingModule({
-      providers: [
-        provideRouter([]),
-        { provide: AuthService, useValue: authService },
-      ],
+      providers: [provideRouter([]), { provide: AuthService, useValue: authService }],
     });
     router = TestBed.inject(Router);
   });
 
   it('retourne true si aucun rôle requis', () => {
-    const result = TestBed.runInInjectionContext(() =>
-      rolesGuard(makeRoute([]), {} as never),
-    );
+    const result = TestBed.runInInjectionContext(() => rolesGuard(makeRoute([]), {} as never));
     expect(result).toBe(true);
   });
 
-  it('retourne true si l\'utilisateur a le rôle requis', () => {
+  it("retourne true si l'utilisateur a le rôle requis", () => {
     mockRoles(authService, ['DIRECTEUR']);
     const result = TestBed.runInInjectionContext(() =>
       rolesGuard(makeRoute(['DIRECTEUR']), {} as never),
@@ -42,7 +37,7 @@ describe('rolesGuard', () => {
     expect(result).toBe(true);
   });
 
-  it('redirige vers /eleves si l\'utilisateur n\'a pas le rôle', () => {
+  it("redirige vers /eleves si l'utilisateur n'a pas le rôle", () => {
     authService.hasRole.mockReturnValue(false);
     const result = TestBed.runInInjectionContext(() =>
       rolesGuard(makeRoute(['ADMIN']), {} as never),
@@ -52,9 +47,7 @@ describe('rolesGuard', () => {
 
   it('retourne true si route.data ne contient pas de clé roles', () => {
     const route = { data: {} } as unknown as ActivatedRouteSnapshot;
-    const result = TestBed.runInInjectionContext(() =>
-      rolesGuard(route, {} as never),
-    );
+    const result = TestBed.runInInjectionContext(() => rolesGuard(route, {} as never));
     expect(result).toBe(true);
   });
 

@@ -15,28 +15,25 @@ import { TranslationService } from '../../core/services/translation.service';
   styleUrl: './recherche.component.scss',
 })
 export class RechercheComponent implements OnInit {
-  private elevesApi   = inject(ElevesApiService);
+  private elevesApi = inject(ElevesApiService);
   private sectionsApi = inject(SectionsApiService);
-  readonly auth       = inject(AuthService);
-  private route       = inject(ActivatedRoute);
-  private router      = inject(Router);
-  readonly ts         = inject(TranslationService);
+  readonly auth = inject(AuthService);
+  private route = inject(ActivatedRoute);
+  private router = inject(Router);
+  readonly ts = inject(TranslationService);
 
   readonly ecoleId = this.auth.currentUser()?.ecoleId ?? '';
 
-  query    = signal('');
-  eleves   = signal<Eleve[]>([]);
+  query = signal('');
+  eleves = signal<Eleve[]>([]);
   sections = signal<Section[]>([]);
-  loading  = signal(false);
+  loading = signal(false);
 
   elevesMatches = computed(() => {
     const q = this.query().toLowerCase().trim();
     if (!q) return [];
     return this.eleves().filter(
-      (e) => e.actif && (
-        e.prenom.toLowerCase().includes(q) ||
-        e.nom.toLowerCase().includes(q)
-      )
+      (e) => e.actif && (e.prenom.toLowerCase().includes(q) || e.nom.toLowerCase().includes(q)),
     );
   });
 
@@ -44,7 +41,7 @@ export class RechercheComponent implements OnInit {
     const q = this.query().toLowerCase().trim();
     if (!q) return [];
     return this.sections().filter(
-      (s) => s.nom.toLowerCase().includes(q) || s.niveau.toLowerCase().includes(q)
+      (s) => s.nom.toLowerCase().includes(q) || s.niveau.toLowerCase().includes(q),
     );
   });
 
@@ -67,7 +64,7 @@ export class RechercheComponent implements OnInit {
   private loadData(): void {
     this.loading.set(true);
     forkJoin({
-      eleves:   this.elevesApi.getEleves(this.ecoleId),
+      eleves: this.elevesApi.getEleves(this.ecoleId),
       sections: this.sectionsApi.getByEcole(this.ecoleId),
     }).subscribe({
       next: ({ eleves, sections }) => {

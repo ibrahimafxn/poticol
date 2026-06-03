@@ -17,7 +17,14 @@ const ELEVES: Eleve[] = [
     actif: true,
     photoUrl: 'https://cdn.example.test/awa.png',
   },
-  { _id: '2', ecoleId: 'e1', prenom: 'Moussa', nom: 'Keita', dateNaissance: '2021-03-15', actif: false },
+  {
+    _id: '2',
+    ecoleId: 'e1',
+    prenom: 'Moussa',
+    nom: 'Keita',
+    dateNaissance: '2021-03-15',
+    actif: false,
+  },
 ];
 
 describe('ElevesListComponent', () => {
@@ -26,20 +33,20 @@ describe('ElevesListComponent', () => {
   let authService: Partial<AuthService>;
 
   beforeEach(async () => {
-    elevesApi   = { getEleves:   jest.fn().mockReturnValue(of([])) };
-    sectionsApi = { getByEcole:  jest.fn().mockReturnValue(of([])) };
+    elevesApi = { getEleves: jest.fn().mockReturnValue(of([])) };
+    sectionsApi = { getByEcole: jest.fn().mockReturnValue(of([])) };
     authService = {
       currentUser: jest.fn().mockReturnValue({ ecoleId: 'e1', userId: 'u1', roles: ['DIRECTEUR'] }),
-      hasRole:     jest.fn().mockReturnValue(false),
+      hasRole: jest.fn().mockReturnValue(false),
     };
 
     await TestBed.configureTestingModule({
       imports: [ElevesListComponent],
       providers: [
         provideRouter([]),
-        { provide: ElevesApiService,   useValue: elevesApi },
+        { provide: ElevesApiService, useValue: elevesApi },
         { provide: SectionsApiService, useValue: sectionsApi },
-        { provide: AuthService,        useValue: authService },
+        { provide: AuthService, useValue: authService },
       ],
     }).compileComponents();
   });
@@ -106,7 +113,9 @@ describe('ElevesListComponent', () => {
 
     expect(fixture.componentInstance.eleves()).toEqual(ELEVES);
     expect(fixture.componentInstance.sections()).toEqual([]);
-    expect(fixture.componentInstance.error()).toBe('Impossible de charger les sections. La liste des élèves reste disponible.');
+    expect(fixture.componentInstance.error()).toBe(
+      'Impossible de charger les sections. La liste des élèves reste disponible.',
+    );
     expect(fixture.componentInstance.loading()).toBe(false);
   });
 });

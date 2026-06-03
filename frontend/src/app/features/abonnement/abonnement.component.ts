@@ -1,6 +1,11 @@
 import { Component, inject, signal, computed, OnInit } from '@angular/core';
 import { CommonModule, Location } from '@angular/common';
-import { SubscriptionsApiService, PlanInfo, AbonnementStatut, PaiementHistorique } from '../../core/services/subscriptions-api.service';
+import {
+  SubscriptionsApiService,
+  PlanInfo,
+  AbonnementStatut,
+  PaiementHistorique,
+} from '../../core/services/subscriptions-api.service';
 
 @Component({
   selector: 'app-abonnement',
@@ -13,14 +18,16 @@ export class AbonnementComponent implements OnInit {
   private readonly api = inject(SubscriptionsApiService);
   private readonly location = inject(Location);
 
-  goBack(): void { this.location.back(); }
+  goBack(): void {
+    this.location.back();
+  }
 
-  plans      = signal<PlanInfo[]>([]);
-  statut     = signal<AbonnementStatut | null>(null);
+  plans = signal<PlanInfo[]>([]);
+  statut = signal<AbonnementStatut | null>(null);
   historique = signal<PaiementHistorique[]>([]);
-  loading    = signal(true);
-  paying     = signal(false);
-  error      = signal<string | null>(null);
+  loading = signal(true);
+  paying = signal(false);
+  error = signal<string | null>(null);
 
   isActif = computed(() => this.statut()?.statut === 'active');
   joursRestants = computed(() => {
@@ -41,7 +48,7 @@ export class AbonnementComponent implements OnInit {
       this.statut.set(statut);
       this.historique.set(historique);
     } catch {
-      this.error.set('Impossible de charger les informations d\'abonnement.');
+      this.error.set("Impossible de charger les informations d'abonnement.");
     } finally {
       this.loading.set(false);
     }
@@ -54,14 +61,18 @@ export class AbonnementComponent implements OnInit {
       const result = await this.api.initierPaiement(planId);
       window.location.href = result.paymentUrl;
     } catch {
-      this.error.set('Erreur lors de l\'initiation du paiement. Veuillez réessayer.');
+      this.error.set("Erreur lors de l'initiation du paiement. Veuillez réessayer.");
       this.paying.set(false);
     }
   }
 
   formatDate(d?: string): string {
     if (!d) return '—';
-    return new Date(d).toLocaleDateString('fr-FR', { day: '2-digit', month: 'long', year: 'numeric' });
+    return new Date(d).toLocaleDateString('fr-FR', {
+      day: '2-digit',
+      month: 'long',
+      year: 'numeric',
+    });
   }
 
   formatMontant(m?: number): string {
@@ -71,9 +82,9 @@ export class AbonnementComponent implements OnInit {
 
   statutLabel(s: string): string {
     const labels: Record<string, string> = {
-      success:   'Réussi',
-      pending:   'En attente',
-      failed:    'Échoué',
+      success: 'Réussi',
+      pending: 'En attente',
+      failed: 'Échoué',
       cancelled: 'Annulé',
     };
     return labels[s] ?? s;

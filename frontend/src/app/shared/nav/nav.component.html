@@ -4,7 +4,8 @@
   class="nav-hamburger"
   [class.nav-hamburger--desktop]="!navOpen()"
   (click)="toggleNav()"
-  [attr.aria-label]="navOpen() ? ts.t('nav.fermerMenu') : ts.t('nav.ouvrirMenu')">
+  [attr.aria-label]="navOpen() ? ts.t('nav.fermerMenu') : ts.t('nav.ouvrirMenu')"
+>
   <span></span><span></span><span></span>
 </button>
 
@@ -13,15 +14,15 @@
   <div class="nav-overlay" (click)="closeNav()"></div>
 }
 
-<nav class="main-nav"
-     [class.nav-open]="navOpen()"
-     [class.nav-collapsed]="!navOpen()"
-     [class.nav--enseignant]="isEnseignant()"
-     [class.nav--parent]="isParent()">
-
+<nav
+  class="main-nav"
+  [class.nav-open]="navOpen()"
+  [class.nav-collapsed]="!navOpen()"
+  [class.nav--enseignant]="isEnseignant()"
+  [class.nav--parent]="isParent()"
+>
   <!-- ═══════════ En-tête (épinglé) ═══════════ -->
   <div class="nav-head">
-
     <!-- Logo + nom école / institution -->
     <div class="nav-brand">
       <img class="nav-logo" src="assets/icons/doniso-symbol.svg" alt="Doniso" />
@@ -63,7 +64,6 @@
 
   <!-- ═══════════ Zone défilante : menu ═══════════ -->
   <div class="nav-scroll">
-
     <!-- Liens directs (tableau de bord, pilotage, menu tutelle…) -->
     @if (soloLinks().length) {
       <ul class="nav-list nav-solo">
@@ -83,14 +83,17 @@
 
     <!-- Groupes repliables -->
     @for (group of menuGroups(); track group.id) {
-      <div class="nav-group"
-           [class.is-open]="isGroupOpen(group)"
-           [class.is-active]="isGroupActive(group)">
-
-        <button type="button"
-                class="nav-group-header"
-                (click)="toggleGroup(group)"
-                [attr.aria-expanded]="isGroupOpen(group)">
+      <div
+        class="nav-group"
+        [class.is-open]="isGroupOpen(group)"
+        [class.is-active]="isGroupActive(group)"
+      >
+        <button
+          type="button"
+          class="nav-group-header"
+          (click)="toggleGroup(group)"
+          [attr.aria-expanded]="isGroupOpen(group)"
+        >
           <span class="nav-group-icon" aria-hidden="true">{{ group.icon }}</span>
           <span class="nav-group-label">{{ group.label }}</span>
           @if (!isGroupOpen(group) && groupBadge(group) > 0) {
@@ -121,21 +124,37 @@
   <!-- ═══════════ Pied (épinglé) ═══════════ -->
   <div class="nav-foot">
     <div class="nav-tools">
-      <button type="button" class="nav-tool" (click)="toggleLang()"
-              [attr.aria-label]="ts.langLabel()" [attr.title]="ts.langLabel()">
+      <button
+        type="button"
+        class="nav-tool"
+        (click)="toggleLang()"
+        [attr.aria-label]="ts.langLabel()"
+        [attr.title]="ts.langLabel()"
+      >
         <span class="nav-tool-icon">🌐</span>
         <span class="nav-tool-label">{{ ts.langLabel() }}</span>
       </button>
-      <button type="button" class="nav-tool" (click)="openPreferences()"
-              [attr.aria-label]="ts.t('nav.preferences')" [attr.title]="ts.t('nav.preferences')">
+      <button
+        type="button"
+        class="nav-tool"
+        (click)="openPreferences()"
+        [attr.aria-label]="ts.t('nav.preferences')"
+        [attr.title]="ts.t('nav.preferences')"
+      >
         <span class="nav-tool-icon">⚙️</span>
         <span class="nav-tool-label">{{ ts.t('nav.preferences') }}</span>
       </button>
-      <button type="button" class="nav-tool" (click)="toggleDark()"
-              [attr.aria-label]="ts.t(darkMode() ? 'nav.modeClair' : 'nav.modeSombre')"
-              [attr.title]="ts.t(darkMode() ? 'nav.modeClair' : 'nav.modeSombre')">
+      <button
+        type="button"
+        class="nav-tool"
+        (click)="toggleDark()"
+        [attr.aria-label]="ts.t(darkMode() ? 'nav.modeClair' : 'nav.modeSombre')"
+        [attr.title]="ts.t(darkMode() ? 'nav.modeClair' : 'nav.modeSombre')"
+      >
         <span class="nav-tool-icon">{{ darkMode() ? '☀️' : '🌙' }}</span>
-        <span class="nav-tool-label">{{ ts.t(darkMode() ? 'nav.modeClair' : 'nav.modeSombre') }}</span>
+        <span class="nav-tool-label">{{
+          ts.t(darkMode() ? 'nav.modeClair' : 'nav.modeSombre')
+        }}</span>
       </button>
     </div>
 
@@ -149,5 +168,4 @@
       <span class="nav-label">{{ ts.t('nav.deconnexion') }}</span>
     </button>
   </div>
-
 </nav>

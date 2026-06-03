@@ -102,11 +102,25 @@ export class CantineComponent implements OnInit {
     const source = this.filterStatut()
       ? this.menus().filter((item) => item.statut === this.filterStatut())
       : this.menus();
-    return smartFilter(source, this.search(), ['titre', 'date', 'platPrincipal', 'accompagnement', 'dessert', 'boisson', 'notes']);
+    return smartFilter(source, this.search(), [
+      'titre',
+      'date',
+      'platPrincipal',
+      'accompagnement',
+      'dessert',
+      'boisson',
+      'notes',
+    ]);
   });
 
   readonly filteredHistory = computed(() =>
-    smartFilter(this.history(), this.historySearch(), ['titre', 'dateMenu', 'resume', 'auteurEmail', 'action']),
+    smartFilter(this.history(), this.historySearch(), [
+      'titre',
+      'dateMenu',
+      'resume',
+      'auteurEmail',
+      'action',
+    ]),
   );
 
   readonly stats = computed(() => {
@@ -135,7 +149,8 @@ export class CantineComponent implements OnInit {
   loadMenus(): void {
     this.loadingMenus.set(true);
     this.error.set(null);
-    this.api.list({ dateDebut: this.bounds.dateDebut, dateFin: this.dateFin() || this.today })
+    this.api
+      .list({ dateDebut: this.bounds.dateDebut, dateFin: this.dateFin() || this.today })
       .pipe(finalize(() => this.loadingMenus.set(false)))
       .subscribe({
         next: (items) => this.menus.set(items),
@@ -145,7 +160,8 @@ export class CantineComponent implements OnInit {
 
   loadHistory(): void {
     this.loadingHistory.set(true);
-    this.api.history({ dateDebut: this.dateDebut(), dateFin: this.dateFin() || this.today, limit: 300 })
+    this.api
+      .history({ dateDebut: this.dateDebut(), dateFin: this.dateFin() || this.today, limit: 300 })
       .pipe(finalize(() => this.loadingHistory.set(false)))
       .subscribe({
         next: (items) => this.history.set(items),
@@ -188,11 +204,17 @@ export class CantineComponent implements OnInit {
   }
 
   addMenuItem(): void {
-    this.draft.update((draft) => ({ ...draft, menuCantine: [...draft.menuCantine, { value: '' }] }));
+    this.draft.update((draft) => ({
+      ...draft,
+      menuCantine: [...draft.menuCantine, { value: '' }],
+    }));
   }
 
   removeMenuItem(index: number): void {
-    this.draft.update((draft) => ({ ...draft, menuCantine: draft.menuCantine.filter((_, i) => i !== index) }));
+    this.draft.update((draft) => ({
+      ...draft,
+      menuCantine: draft.menuCantine.filter((_, i) => i !== index),
+    }));
   }
 
   addAllergene(): void {
@@ -200,20 +222,23 @@ export class CantineComponent implements OnInit {
   }
 
   removeAllergene(index: number): void {
-    this.draft.update((draft) => ({ ...draft, allergenes: draft.allergenes.filter((_, i) => i !== index) }));
+    this.draft.update((draft) => ({
+      ...draft,
+      allergenes: draft.allergenes.filter((_, i) => i !== index),
+    }));
   }
 
   setMenuItem(index: number, value: string): void {
     this.draft.update((draft) => ({
       ...draft,
-      menuCantine: draft.menuCantine.map((item, i) => i === index ? { value } : item),
+      menuCantine: draft.menuCantine.map((item, i) => (i === index ? { value } : item)),
     }));
   }
 
   setAllergene(index: number, value: string): void {
     this.draft.update((draft) => ({
       ...draft,
-      allergenes: draft.allergenes.map((item, i) => i === index ? { value } : item),
+      allergenes: draft.allergenes.map((item, i) => (i === index ? { value } : item)),
     }));
   }
 
@@ -307,9 +332,12 @@ export class CantineComponent implements OnInit {
   }
 
   menuSummary(menu: CantineMenu): string {
-    const items = menu.menuCantine.length > 0
-      ? menu.menuCantine
-      : [menu.platPrincipal, menu.accompagnement, menu.dessert, menu.boisson].filter(Boolean) as string[];
+    const items =
+      menu.menuCantine.length > 0
+        ? menu.menuCantine
+        : ([menu.platPrincipal, menu.accompagnement, menu.dessert, menu.boisson].filter(
+            Boolean,
+          ) as string[]);
     return items.length ? items.join(' • ') : 'Menu non renseigné';
   }
 

@@ -15,8 +15,8 @@ import { environment } from '../../../environments/environment';
   styleUrl: './profil.component.scss',
 })
 export class ProfilComponent implements OnInit {
-  private http   = inject(HttpClient);
-  private toast  = inject(ToastService);
+  private http = inject(HttpClient);
+  private toast = inject(ToastService);
   private auth = inject(AuthService);
   private location = inject(Location);
 
@@ -27,8 +27,8 @@ export class ProfilComponent implements OnInit {
   readonly user = this.auth.currentUser;
 
   telephone = signal('');
-  smsOptIn  = signal(true);
-  saving    = signal(false);
+  smsOptIn = signal(true);
+  saving = signal(false);
 
   ngOnInit() {
     const u = this.user();
@@ -39,19 +39,21 @@ export class ProfilComponent implements OnInit {
   save() {
     if (this.saving()) return;
     this.saving.set(true);
-    this.http.patch(`${environment.apiUrl}/auth/me`, {
-      telephone: this.telephone() || null,
-      smsOptIn:  this.smsOptIn(),
-    }).subscribe({
-      next: () => {
-        this.saving.set(false);
-        this.toast.show('Profil mis à jour.', 'success');
-      },
-      error: () => {
-        this.saving.set(false);
-        this.toast.show('Erreur lors de la mise à jour.', 'error');
-      },
-    });
+    this.http
+      .patch(`${environment.apiUrl}/auth/me`, {
+        telephone: this.telephone() || null,
+        smsOptIn: this.smsOptIn(),
+      })
+      .subscribe({
+        next: () => {
+          this.saving.set(false);
+          this.toast.show('Profil mis à jour.', 'success');
+        },
+        error: () => {
+          this.saving.set(false);
+          this.toast.show('Erreur lors de la mise à jour.', 'error');
+        },
+      });
   }
 
   initiales(): string {
@@ -64,8 +66,12 @@ export class ProfilComponent implements OnInit {
 
   roleLabel(roles: string[]): string {
     const map: Record<string, string> = {
-      PARENT: 'Parent', ENSEIGNANT: 'Enseignant', ATSEM: 'ATSEM', DIRECTEUR: 'Directeur', ADMIN: 'Admin',
+      PARENT: 'Parent',
+      ENSEIGNANT: 'Enseignant',
+      ATSEM: 'ATSEM',
+      DIRECTEUR: 'Directeur',
+      ADMIN: 'Admin',
     };
-    return roles.map(r => map[r] ?? r).join(', ');
+    return roles.map((r) => map[r] ?? r).join(', ');
   }
 }

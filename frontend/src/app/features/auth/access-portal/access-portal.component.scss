@@ -13,7 +13,7 @@
   width: 100%;
   max-width: 100%;
   margin: 0 auto;
-  padding: calc(1.25rem + env(safe-area-inset-top)) .9rem calc(2rem + env(safe-area-inset-bottom));
+  padding: calc(1.25rem + env(safe-area-inset-top)) 0.9rem calc(2rem + env(safe-area-inset-bottom));
   display: grid;
   gap: 1.25rem;
   align-content: start;
@@ -25,7 +25,7 @@
   text-align: center;
   display: grid;
   justify-items: center;
-  gap: .5rem;
+  gap: 0.5rem;
 }
 
 .access-head__logo {
@@ -35,7 +35,7 @@
   background: #fff;
   border: 1px solid #e5e7eb;
   padding: 8px;
-  margin-bottom: .25rem;
+  margin-bottom: 0.25rem;
 }
 
 .access-head h1 {
@@ -51,7 +51,7 @@
 .access-head p {
   margin: 0;
   color: #5f6e80;
-  font-size: .92rem;
+  font-size: 0.92rem;
   line-height: 1.45;
   max-width: 28rem;
   overflow-wrap: anywhere;
@@ -60,7 +60,7 @@
 /* ── Choix ───────────────────────────────── */
 .access-choices {
   display: grid;
-  gap: .85rem;
+  gap: 0.85rem;
 }
 
 .access-choice {
@@ -70,14 +70,17 @@
   box-sizing: border-box;
   display: flex;
   align-items: flex-start;
-  gap: .8rem;
-  padding: .85rem;
+  gap: 0.8rem;
+  padding: 0.85rem;
   border: 1px solid #e5e7eb;
   border-radius: 14px;
   background: #fff;
   text-align: left;
   -webkit-tap-highlight-color: transparent;
-  transition: border-color .15s, box-shadow .15s, transform .12s;
+  transition:
+    border-color 0.15s,
+    box-shadow 0.15s,
+    transform 0.12s;
 }
 
 button.access-choice {
@@ -85,11 +88,11 @@ button.access-choice {
 
   &:hover {
     border-color: #1d4ed8;
-    box-shadow: 0 4px 14px rgba(29, 78, 216, .08);
+    box-shadow: 0 4px 14px rgba(29, 78, 216, 0.08);
   }
 
   &:active {
-    transform: scale(.98);
+    transform: scale(0.98);
   }
 }
 
@@ -136,7 +139,7 @@ button.access-choice {
 
   &:hover {
     border-color: #1d4ed8;
-    box-shadow: 0 6px 18px rgba(29, 78, 216, .1);
+    box-shadow: 0 6px 18px rgba(29, 78, 216, 0.1);
   }
 }
 
@@ -151,16 +154,22 @@ button.access-choice {
   span {
     display: block;
 
-    &:nth-child(1) { background: #f58220; } /* orange */
-    &:nth-child(2) { background: #ffffff; }
-    &:nth-child(3) { background: #0c7a43; } /* vert */
+    &:nth-child(1) {
+      background: #f58220;
+    } /* orange */
+    &:nth-child(2) {
+      background: #ffffff;
+    }
+    &:nth-child(3) {
+      background: #0c7a43;
+    } /* vert */
   }
 }
 
 .access-choice__main {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
-  gap: .65rem;
+  gap: 0.65rem;
   width: 100%;
   min-width: 0;
   max-width: 100%;
@@ -175,7 +184,7 @@ button.access-choice {
   display: grid;
   grid-template-columns: auto minmax(0, 1fr);
   align-items: center;
-  gap: .65rem;
+  gap: 0.65rem;
   min-width: 0;
   width: 100%;
 }
@@ -190,8 +199,8 @@ button.access-choice {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  padding: .35rem;
-  box-shadow: 0 4px 10px rgba(12, 122, 67, .15);
+  padding: 0.35rem;
+  box-shadow: 0 4px 10px rgba(12, 122, 67, 0.15);
 
   img {
     width: 100%;
@@ -202,14 +211,14 @@ button.access-choice {
 
 .access-choice__heading {
   display: grid;
-  gap: .12rem;
+  gap: 0.12rem;
   min-width: 0;
 }
 
 .access-choice__kicker {
-  font-size: .65rem;
+  font-size: 0.65rem;
   font-weight: 900;
-  letter-spacing: .08em;
+  letter-spacing: 0.08em;
   text-transform: uppercase;
   color: #f58220;
 }
@@ -226,7 +235,7 @@ button.access-choice {
 .access-choice__desc {
   display: block;
   color: #475569;
-  font-size: .82rem;
+  font-size: 0.82rem;
   line-height: 1.45;
   overflow-wrap: anywhere;
 }
@@ -234,57 +243,73 @@ button.access-choice {
 .access-choice__tags {
   display: flex;
   flex-wrap: wrap;
-  gap: .3rem;
+  gap: 0.3rem;
 }
 
 .access-tag {
   display: inline-flex;
   align-items: center;
   min-height: 22px;
-  padding: 0 .55rem;
+  padding: 0 0.55rem;
   border-radius: 999px;
-  font-size: .68rem;
+  font-size: 0.68rem;
   font-weight: 800;
-  letter-spacing: .03em;
+  letter-spacing: 0.03em;
   background: #f1f5f9;
   color: #475569;
   white-space: nowrap;
 
-  &--green  { background: #dcfce7; color: #166534; }
-  &--orange { background: #ffedd5; color: #9a3412; }
-  &--blue   { background: #dbeafe; color: #1d4ed8; }
-  &--dark   { background: #102542; color: #fff; }
+  &--green {
+    background: #dcfce7;
+    color: #166534;
+  }
+  &--orange {
+    background: #ffedd5;
+    color: #9a3412;
+  }
+  &--blue {
+    background: #dbeafe;
+    color: #1d4ed8;
+  }
+  &--dark {
+    background: #102542;
+    color: #fff;
+  }
 }
 
 .access-choice__cta {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  gap: .45rem;
+  gap: 0.45rem;
   min-height: 42px;
-  margin-top: .25rem;
+  margin-top: 0.25rem;
   padding: 0 1rem;
   border-radius: 10px;
   background: #102542;
   color: #fff;
-  font-size: .9rem;
+  font-size: 0.9rem;
   font-weight: 700;
-  letter-spacing: .01em;
-  transition: background .15s, transform .12s;
+  letter-spacing: 0.01em;
+  transition:
+    background 0.15s,
+    transform 0.12s;
 
   span {
-    transition: transform .2s ease;
+    transition: transform 0.2s ease;
   }
 }
 
 .access-choice--ministry:hover .access-choice__cta {
   background: #0c7a43;
 
-  span { transform: translateX(3px); }
+  span {
+    transform: translateX(3px);
+  }
 }
 
 .access-choice--ministry:active .access-choice__cta {
-  transform: scale(.99);
+  transform: scale(0.99);
 }
 
 .access-choice__body {
@@ -292,7 +317,7 @@ button.access-choice {
   min-width: 0;
   max-width: 100%;
   display: grid;
-  gap: .3rem;
+  gap: 0.3rem;
 }
 
 .access-choice__body strong {
@@ -310,7 +335,7 @@ button.access-choice {
   display: block;
   min-width: 0;
   color: #5f6e80;
-  font-size: .82rem;
+  font-size: 0.82rem;
   line-height: 1.4;
   overflow-wrap: anywhere;
   word-break: normal;
@@ -327,7 +352,7 @@ button.access-choice {
 /* ── Recherche école ─────────────────────── */
 .access-search {
   display: block;
-  margin-top: .35rem;
+  margin-top: 0.35rem;
 }
 
 .access-search input {
@@ -335,27 +360,29 @@ button.access-choice {
   min-height: 44px;
   border: 1px solid #d6dbe2;
   border-radius: 10px;
-  padding: 0 .85rem;
+  padding: 0 0.85rem;
   font-size: 16px;
   background: #fff;
   color: #102542;
   outline: none;
-  transition: border-color .15s, box-shadow .15s;
+  transition:
+    border-color 0.15s,
+    box-shadow 0.15s;
 
   &:focus {
     border-color: #6d28d9;
-    box-shadow: 0 0 0 3px rgba(109, 40, 217, .12);
+    box-shadow: 0 0 0 3px rgba(109, 40, 217, 0.12);
   }
 }
 
 .access-feedback {
-  margin-top: .5rem;
-  padding: .65rem .8rem;
+  margin-top: 0.5rem;
+  padding: 0.65rem 0.8rem;
   border-radius: 10px;
   background: #f8fafc;
   border: 1px dashed #cbd5e1;
   color: #475569;
-  font-size: .85rem;
+  font-size: 0.85rem;
 }
 
 .access-feedback--error {
@@ -366,32 +393,34 @@ button.access-choice {
 }
 
 .access-results {
-  margin-top: .65rem;
+  margin-top: 0.65rem;
   display: grid;
-  gap: .55rem;
+  gap: 0.55rem;
 }
 
 .access-result {
   width: 100%;
-  padding: .65rem .75rem;
+  padding: 0.65rem 0.75rem;
   display: grid;
   grid-template-columns: auto 1fr auto;
   align-items: center;
-  gap: .65rem;
+  gap: 0.65rem;
   border: 1px solid #e5e7eb;
   border-radius: 12px;
   background: #fff;
   text-align: left;
   cursor: pointer;
   -webkit-tap-highlight-color: transparent;
-  transition: border-color .15s, transform .12s;
+  transition:
+    border-color 0.15s,
+    transform 0.12s;
 
   &:hover {
     border-color: #6d28d9;
   }
 
   &:active {
-    transform: scale(.98);
+    transform: scale(0.98);
   }
 }
 
@@ -417,15 +446,15 @@ button.access-choice {
 }
 
 .access-result__content strong {
-  font-size: .95rem;
+  font-size: 0.95rem;
   font-weight: 700;
   color: #102542;
 }
 
 .access-result__content span {
-  font-size: .8rem;
+  font-size: 0.8rem;
   color: #64748b;
-  margin-top: .15rem;
+  margin-top: 0.15rem;
 }
 
 .access-result__cta {

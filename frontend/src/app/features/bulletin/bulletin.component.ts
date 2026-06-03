@@ -8,7 +8,10 @@ import { ElevesApiService, Eleve } from '../../core/services/eleves-api.service'
 import { SectionsApiService, Section } from '../../core/services/sections-api.service';
 import { AcquisApiService, Acquis } from '../../core/services/acquis-api.service';
 import { PresencesApiService, PresenceStats } from '../../core/services/presences-api.service';
-import { AppreciationsApiService, Appreciation } from '../../core/services/appreciations-api.service';
+import {
+  AppreciationsApiService,
+  Appreciation,
+} from '../../core/services/appreciations-api.service';
 import { AuthService } from '../../core/auth/auth.service';
 import { TranslationService } from '../../core/services/translation.service';
 import { currentSchoolYear, schoolYearBounds } from '../../shared/utils/school-year';
@@ -29,38 +32,45 @@ interface DomaineBlock {
   styleUrls: ['./bulletin.component.scss'],
 })
 export class BulletinComponent implements OnInit {
-  private route           = inject(ActivatedRoute);
-  private elevesApi       = inject(ElevesApiService);
-  private sectionsApi     = inject(SectionsApiService);
-  private acquisApi       = inject(AcquisApiService);
-  private presencesApi    = inject(PresencesApiService);
+  private route = inject(ActivatedRoute);
+  private elevesApi = inject(ElevesApiService);
+  private sectionsApi = inject(SectionsApiService);
+  private acquisApi = inject(AcquisApiService);
+  private presencesApi = inject(PresencesApiService);
   private appreciationsApi = inject(AppreciationsApiService);
-  readonly auth           = inject(AuthService);
-  readonly ts             = inject(TranslationService);
-  private location        = inject(Location);
+  readonly auth = inject(AuthService);
+  readonly ts = inject(TranslationService);
+  private location = inject(Location);
 
-  goBack(): void { this.location.back(); }
+  goBack(): void {
+    this.location.back();
+  }
 
   readonly ecoleId = this.auth.currentUser()?.ecoleId ?? '';
-  readonly today   = new Date().toLocaleDateString('fr-FR', { day: 'numeric', month: 'long', year: 'numeric' });
+  readonly today = new Date().toLocaleDateString('fr-FR', {
+    day: 'numeric',
+    month: 'long',
+    year: 'numeric',
+  });
 
-  eleveId  = signal('');
-  periode  = signal(currentSchoolYear());
+  eleveId = signal('');
+  periode = signal(currentSchoolYear());
 
-  eleve        = signal<Eleve | null>(null);
-  section      = signal<Section | null>(null);
-  acquisList   = signal<Acquis[]>([]);
-  stats        = signal<PresenceStats | null>(null);
-  appreciation  = signal<Appreciation | null>(null);
-  loading       = signal(false);
-  error         = signal<string | null>(null);
-  savingApprec      = signal(false);
+  eleve = signal<Eleve | null>(null);
+  section = signal<Section | null>(null);
+  acquisList = signal<Acquis[]>([]);
+  stats = signal<PresenceStats | null>(null);
+  appreciation = signal<Appreciation | null>(null);
+  loading = signal(false);
+  error = signal<string | null>(null);
+  savingApprec = signal(false);
   appreciationTexte = signal('');
-  showExportModal   = signal(false);
-  exportingPdf      = signal(false);
-  modalApprec       = signal('');
+  showExportModal = signal(false);
+  exportingPdf = signal(false);
+  modalApprec = signal('');
 
-  readonly canEdit = this.auth.hasRole('DIRECTEUR') || this.auth.hasRole('ADMIN') || this.auth.hasRole('ENSEIGNANT');
+  readonly canEdit =
+    this.auth.hasRole('DIRECTEUR') || this.auth.hasRole('ADMIN') || this.auth.hasRole('ENSEIGNANT');
 
   // Acquis regroupés par domaine
   parDomaine = computed((): DomaineBlock[] => {
@@ -73,36 +83,46 @@ export class BulletinComponent implements OnInit {
     return [...map.entries()].map(([domaine, items]) => ({
       domaine,
       items,
-      acquis:   items.filter((i) => i.niveau === 'acquis').length,
-      enCours:  items.filter((i) => i.niveau === 'en_cours').length,
+      acquis: items.filter((i) => i.niveau === 'acquis').length,
+      enCours: items.filter((i) => i.niveau === 'en_cours').length,
       nonEvalue: items.filter((i) => i.niveau === 'non_evalue').length,
     }));
   });
 
   totalAcquis = computed(() => this.parDomaine().reduce((s, d) => s + d.acquis, 0));
-  totalItems  = computed(() => this.acquisList().length);
-  pct         = computed(() => this.totalItems() > 0 ? Math.round((this.totalAcquis() / this.totalItems()) * 100) : 0);
+  totalItems = computed(() => this.acquisList().length);
+  pct = computed(() =>
+    this.totalItems() > 0 ? Math.round((this.totalAcquis() / this.totalItems()) * 100) : 0,
+  );
 
   niveauLabel(n: string): string {
-    const m: Record<string, string> = { acquis: 'Acquis', en_cours: "En cours d'acquisition", non_evalue: 'Non évalué' };
+    const m: Record<string, string> = {
+      acquis: 'Acquis',
+      en_cours: "En cours d'acquisition",
+      non_evalue: 'Non évalué',
+    };
     return m[n] ?? n;
   }
 
   niveauClass(n: string): string {
-    const m: Record<string, string> = { acquis: 'niveau-acquis', en_cours: 'niveau-encours', non_evalue: 'niveau-non' };
+    const m: Record<string, string> = {
+      acquis: 'niveau-acquis',
+      en_cours: 'niveau-encours',
+      non_evalue: 'niveau-non',
+    };
     return m[n] ?? '';
   }
 
   ngOnInit(): void {
     const id = this.route.snapshot.paramMap.get('eleveId') ?? '';
-    const p  = this.route.snapshot.queryParamMap.get('periode') ?? currentSchoolYear();
+    const p = this.route.snapshot.queryParamMap.get('periode') ?? currentSchoolYear();
     this.eleveId.set(id);
     this.periode.set(p);
     this.load();
   }
 
   load(): void {
-    const id      = this.eleveId();
+    const id = this.eleveId();
     const periode = this.periode();
     if (!id) return;
 
@@ -112,16 +132,18 @@ export class BulletinComponent implements OnInit {
     const { dateDebut, dateFin } = schoolYearBounds(periode);
 
     forkJoin({
-      eleves:       this.elevesApi.getEleves(this.ecoleId),
-      sections:     this.sectionsApi.getByEcole(this.ecoleId),
-      acquis:       this.acquisApi.getByEleve(id, periode),
-      stats:        this.presencesApi.getStats(this.ecoleId, dateDebut, dateFin, [id]),
+      eleves: this.elevesApi.getEleves(this.ecoleId),
+      sections: this.sectionsApi.getByEcole(this.ecoleId),
+      acquis: this.acquisApi.getByEleve(id, periode),
+      stats: this.presencesApi.getStats(this.ecoleId, dateDebut, dateFin, [id]),
       appreciations: this.appreciationsApi.getByEleve(id, periode),
     }).subscribe({
       next: ({ eleves, sections, acquis, stats, appreciations }) => {
         const e = eleves.find((x) => x._id === id) ?? null;
         this.eleve.set(e);
-        this.section.set(e?.sectionId ? (sections.find((s) => s._id === e.sectionId) ?? null) : null);
+        this.section.set(
+          e?.sectionId ? (sections.find((s) => s._id === e.sectionId) ?? null) : null,
+        );
         this.acquisList.set(acquis);
         this.stats.set(stats);
         this.appreciation.set(appreciations[0] ?? null);
@@ -139,18 +161,20 @@ export class BulletinComponent implements OnInit {
     const texte = this.appreciationTexte().trim();
     if (!texte) return;
     this.savingApprec.set(true);
-    this.appreciationsApi.upsert({
-      eleveId: this.eleveId(),
-      ecoleId: this.ecoleId,
-      periode: this.periode(),
-      texte,
-    }).subscribe({
-      next: (a) => {
-        this.appreciation.set(a);
-        this.savingApprec.set(false);
-      },
-      error: () => this.savingApprec.set(false),
-    });
+    this.appreciationsApi
+      .upsert({
+        eleveId: this.eleveId(),
+        ecoleId: this.ecoleId,
+        periode: this.periode(),
+        texte,
+      })
+      .subscribe({
+        next: (a) => {
+          this.appreciation.set(a);
+          this.savingApprec.set(false);
+        },
+        error: () => this.savingApprec.set(false),
+      });
   }
 
   openExportModal(): void {
@@ -160,8 +184,14 @@ export class BulletinComponent implements OnInit {
 
   confirmExportPdf(): void {
     this.exportingPdf.set(true);
-    this.elevesApi.exportAcquisPdf(this.eleveId(), this.periode(), this.modalApprec().trim() || undefined)
-      .pipe(finalize(() => { this.exportingPdf.set(false); this.showExportModal.set(false); }))
+    this.elevesApi
+      .exportAcquisPdf(this.eleveId(), this.periode(), this.modalApprec().trim() || undefined)
+      .pipe(
+        finalize(() => {
+          this.exportingPdf.set(false);
+          this.showExportModal.set(false);
+        }),
+      )
       .subscribe({
         next: (blob) => {
           const url = URL.createObjectURL(blob as Blob);
@@ -183,9 +213,12 @@ export class BulletinComponent implements OnInit {
 
     // Récupérer tous les styles de la page
     const styles = Array.from(document.styleSheets)
-      .flatMap(ss => {
-        try { return Array.from(ss.cssRules).map(r => r.cssText); }
-        catch { return []; }
+      .flatMap((ss) => {
+        try {
+          return Array.from(ss.cssRules).map((r) => r.cssText);
+        } catch {
+          return [];
+        }
       })
       .join('\n');
 

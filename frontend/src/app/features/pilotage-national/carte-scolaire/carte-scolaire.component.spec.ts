@@ -10,19 +10,21 @@ import { CarteScolaireComponent } from './carte-scolaire.component';
 
 const carte: CarteScolaire = {
   anneeScol: '2025-2026',
-  regions: [{
-    region: 'Bouaké',
-    nbEcoles: 1,
-    types: ['primaire'],
-    nbEleves: 120,
-    nbFilles: 62,
-    tauxFilles: 51.7,
-    nbEnseignants: 4,
-    ratioElevesEnseignant: 30,
-    moyenneAcademique: 13,
-    tauxRecouvrement: 80,
-    alertes: [],
-  }],
+  regions: [
+    {
+      region: 'Bouaké',
+      nbEcoles: 1,
+      types: ['primaire'],
+      nbEleves: 120,
+      nbFilles: 62,
+      tauxFilles: 51.7,
+      nbEnseignants: 4,
+      ratioElevesEnseignant: 30,
+      moyenneAcademique: 13,
+      tauxRecouvrement: 80,
+      alertes: [],
+    },
+  ],
   totaux: { nbEcoles: 2, nbEleves: 190, nbEnseignants: 6, nbAlertes: 0 },
 };
 
@@ -95,31 +97,35 @@ const carteAdministrative: AdministrativeRegionsGeoJson = {
       },
       geometry: {
         type: 'Polygon',
-        coordinates: [[
-          [-5.6, 7.2],
-          [-4.5, 7.2],
-          [-4.5, 8.1],
-          [-5.6, 8.1],
-          [-5.6, 7.2],
-        ]],
+        coordinates: [
+          [
+            [-5.6, 7.2],
+            [-4.5, 7.2],
+            [-4.5, 8.1],
+            [-5.6, 8.1],
+            [-5.6, 7.2],
+          ],
+        ],
       },
     },
     {
       type: 'Feature',
       properties: {
-        shapeName: 'District Autonome D\'Abidjan',
+        shapeName: "District Autonome D'Abidjan",
         shapeID: 'district-abidjan',
         shapeType: 'ADM2',
       },
       geometry: {
         type: 'Polygon',
-        coordinates: [[
-          [-4.3, 5.1],
-          [-3.7, 5.1],
-          [-3.7, 5.6],
-          [-4.3, 5.6],
-          [-4.3, 5.1],
-        ]],
+        coordinates: [
+          [
+            [-4.3, 5.1],
+            [-3.7, 5.1],
+            [-3.7, 5.6],
+            [-4.3, 5.6],
+            [-4.3, 5.1],
+          ],
+        ],
       },
     },
   ],
@@ -132,14 +138,16 @@ describe('CarteScolaireComponent', () => {
   beforeEach(async () => {
     await TestBed.configureTestingModule({
       imports: [CarteScolaireComponent],
-      providers: [{
-        provide: PilotageNationalApiService,
-        useValue: {
-          getCarteScolaire: jest.fn().mockReturnValue(of(carte)),
-          getCartographieEcoles: jest.fn().mockReturnValue(of(cartographie)),
-          getCarteAdministrative: jest.fn().mockReturnValue(of(carteAdministrative)),
+      providers: [
+        {
+          provide: PilotageNationalApiService,
+          useValue: {
+            getCarteScolaire: jest.fn().mockReturnValue(of(carte)),
+            getCartographieEcoles: jest.fn().mockReturnValue(of(cartographie)),
+            getCarteAdministrative: jest.fn().mockReturnValue(of(carteAdministrative)),
+          },
         },
-      }],
+      ],
     }).compileComponents();
 
     fixture = TestBed.createComponent(CarteScolaireComponent);

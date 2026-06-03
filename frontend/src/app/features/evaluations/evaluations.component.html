@@ -2,8 +2,8 @@
   <header class="page-header">
     <h1>📝 Évaluations &amp; Notes</h1>
     <p class="hint">
-      Saisie des notes pour le primaire et le secondaire (système ivoirien /20).
-      Pour la maternelle, utilisez l'onglet <a routerLink="/acquis">Acquis</a>.
+      Saisie des notes pour le primaire et le secondaire (système ivoirien /20). Pour la maternelle,
+      utilisez l'onglet <a routerLink="/acquis">Acquis</a>.
     </p>
   </header>
 
@@ -37,7 +37,12 @@
 
     <label>
       Année scolaire
-      <input type="text" [value]="anneeScol()" (change)="anneeScol.set($any($event.target).value)" placeholder="2025-2026" />
+      <input
+        type="text"
+        [value]="anneeScol()"
+        (change)="anneeScol.set($any($event.target).value)"
+        placeholder="2025-2026"
+      />
     </label>
   </section>
 
@@ -86,8 +91,9 @@
     <section class="card">
       <div class="card-header">
         <h2>
-          {{ eleveLabel(selectedEleve()) }} —
-          {{ trimestreLabels[selectedTrimestre()] }} ({{ anneeScol() }})
+          {{ eleveLabel(selectedEleve()) }} — {{ trimestreLabels[selectedTrimestre()] }} ({{
+            anneeScol()
+          }})
         </h2>
         @if (canEdit()) {
           <button class="btn btn-primary" (click)="openForm()">+ Saisir une note</button>
@@ -112,7 +118,9 @@
                     <col class="col-bareme" />
                     <col class="col-coef" />
                     <col class="col-score" />
-                    @if (canEdit()) { <col class="col-action" /> }
+                    @if (canEdit()) {
+                      <col class="col-action" />
+                    }
                   </colgroup>
                   <thead>
                     <tr>
@@ -122,21 +130,36 @@
                       <th class="num">Barème</th>
                       <th class="num">Coef.</th>
                       <th class="num">/20</th>
-                      @if (canEdit()) { <th class="action-col"><span class="sr-only">Actions</span></th> }
+                      @if (canEdit()) {
+                        <th class="action-col"><span class="sr-only">Actions</span></th>
+                      }
                     </tr>
                   </thead>
                   <tbody>
                     @for (ev of group.evals; track ev._id) {
                       <tr>
-                        <td class="date-cell">{{ ev.dateEval | date:'shortDate' }}</td>
-                        <td><span class="type-badge">{{ typeLabels[ev.type] }}</span></td>
-                        <td class="num"><strong class="note-value">{{ ev.note | number:'1.0-2' }}</strong></td>
+                        <td class="date-cell">{{ ev.dateEval | date: 'shortDate' }}</td>
+                        <td>
+                          <span class="type-badge">{{ typeLabels[ev.type] }}</span>
+                        </td>
+                        <td class="num">
+                          <strong class="note-value">{{ ev.note | number: '1.0-2' }}</strong>
+                        </td>
                         <td class="num">{{ ev.bareme }}</td>
                         <td class="num">{{ ev.coefficient }}</td>
-                        <td class="num"><span class="score-pill">{{ noteSur20(ev) | number:'1.0-2' }}</span></td>
+                        <td class="num">
+                          <span class="score-pill">{{ noteSur20(ev) | number: '1.0-2' }}</span>
+                        </td>
                         @if (canEdit()) {
                           <td class="action-col">
-                            <button class="btn btn-danger btn-sm icon-btn" (click)="deleteEvaluation(ev)" title="Supprimer" aria-label="Supprimer la note">🗑</button>
+                            <button
+                              class="btn btn-danger btn-sm icon-btn"
+                              (click)="deleteEvaluation(ev)"
+                              title="Supprimer"
+                              aria-label="Supprimer la note"
+                            >
+                              🗑
+                            </button>
                           </td>
                         }
                       </tr>
@@ -167,13 +190,14 @@
               >
                 <option value="">— choisir une matière —</option>
                 @for (m of matieresDisponibles(); track m.code) {
-                  <option [value]="m.code">
-                    {{ m.libelle }} (coef. {{ m.coefficient }})
-                  </option>
+                  <option [value]="m.code">{{ m.libelle }} (coef. {{ m.coefficient }})</option>
                 }
               </select>
               @if (sourceMatieres() === 'catalogue') {
-                <small class="hint-source">Programme officiel MENA-CI — pensez à <a routerLink="/config-ecole">personnaliser</a>.</small>
+                <small class="hint-source"
+                  >Programme officiel MENA-CI — pensez à
+                  <a routerLink="/config-ecole">personnaliser</a>.</small
+                >
               }
             } @else {
               <input

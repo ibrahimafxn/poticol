@@ -16,7 +16,8 @@
         variant="prev"
         [disabled]="!canPrev()"
         (clicked)="goPrev()"
-        [ariaLabel]="'Page précédente'" />
+        [ariaLabel]="'Page précédente'"
+      />
 
       <!-- Numéros de page (sur tablet+) -->
       @if (showPageNumbers) {
@@ -31,7 +32,8 @@
                 [class.pagination-v2__page-btn--active]="p === page"
                 [attr.aria-label]="'Page ' + p"
                 [attr.aria-current]="p === page ? 'page' : undefined"
-                (click)="goPage(p)">
+                (click)="goPage(p)"
+              >
                 {{ p }}
               </button>
             }
@@ -53,7 +55,8 @@
         variant="next"
         [disabled]="!canNext()"
         (clicked)="goNext()"
-        [ariaLabel]="'Page suivante'" />
+        [ariaLabel]="'Page suivante'"
+      />
     </div>
   </div>
 }

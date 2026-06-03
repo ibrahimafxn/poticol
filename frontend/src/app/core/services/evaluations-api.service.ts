@@ -84,10 +84,10 @@ export const TRIMESTRE_LABELS: Record<Trimestre, string> = {
 
 export const TYPE_EVAL_LABELS: Record<TypeEvaluation, string> = {
   interrogation: 'Interrogation',
-  devoir:        'Devoir',
-  composition:   'Composition',
+  devoir: 'Devoir',
+  composition: 'Composition',
   participation: 'Participation',
-  examen_blanc:  'Examen blanc',
+  examen_blanc: 'Examen blanc',
 };
 
 /** Mention pédagogique CI selon la moyenne /20. */
@@ -96,7 +96,7 @@ export function mention(moyenne: number): string {
   if (moyenne >= 14) return 'Bien';
   if (moyenne >= 12) return 'Assez bien';
   if (moyenne >= 10) return 'Passable';
-  if (moyenne >=  8) return 'Insuffisant';
+  if (moyenne >= 8) return 'Insuffisant';
   return 'Très insuffisant';
 }
 
@@ -124,24 +124,18 @@ export class EvaluationsApiService {
   }
 
   getBulletin(eleveId: string, anneeScol: string, trimestre: Trimestre) {
-    const params = new HttpParams()
-      .set('anneeScol', anneeScol)
-      .set('trimestre', trimestre);
+    const params = new HttpParams().set('anneeScol', anneeScol).set('trimestre', trimestre);
     return this.http.get<BulletinTrimestriel>(`${this.base}/bulletin/${eleveId}`, { params });
   }
 
   classement(sectionId: string, anneeScol: string, trimestre: Trimestre) {
-    const params = new HttpParams()
-      .set('anneeScol', anneeScol)
-      .set('trimestre', trimestre);
+    const params = new HttpParams().set('anneeScol', anneeScol).set('trimestre', trimestre);
     return this.http.get<ClassementRow[]>(`${this.base}/classement/${sectionId}`, { params });
   }
 
   /** Télécharge le bulletin trimestriel au format PDF officiel (style DECO). */
   getBulletinPdf(eleveId: string, anneeScol: string, trimestre: Trimestre) {
-    const params = new HttpParams()
-      .set('anneeScol', anneeScol)
-      .set('trimestre', trimestre);
+    const params = new HttpParams().set('anneeScol', anneeScol).set('trimestre', trimestre);
     return this.http.get(`${this.base}/bulletin/${eleveId}/pdf`, {
       params,
       responseType: 'blob',

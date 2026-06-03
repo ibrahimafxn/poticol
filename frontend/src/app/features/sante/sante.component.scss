@@ -4,14 +4,14 @@
 }
 
 .sante-error {
-  background: rgba(255, 59, 48, .1);
+  background: rgba(255, 59, 48, 0.1);
   color: var(--ios-red);
   font-weight: 600;
   text-align: center;
 }
 
 .sante-ok {
-  background: rgba(52, 199, 89, .12);
+  background: rgba(52, 199, 89, 0.12);
   color: var(--ios-green);
   font-weight: 600;
   text-align: center;
@@ -21,16 +21,16 @@
 .sante-stats {
   display: grid;
   grid-template-columns: repeat(2, 1fr);
-  gap: .5rem;
-  padding: 0 .85rem;
+  gap: 0.5rem;
+  padding: 0 0.85rem;
 }
 
 .sante-stat {
   background: var(--ios-surface);
   border-radius: var(--ios-radius-md);
-  padding: .85rem;
+  padding: 0.85rem;
   display: grid;
-  gap: .15rem;
+  gap: 0.15rem;
   text-align: center;
   box-shadow: var(--ios-shadow-card);
   border-left: 4px solid transparent;
@@ -39,27 +39,35 @@
     font-size: 1.4rem;
     font-weight: 800;
     color: var(--ios-label);
-    letter-spacing: -.02em;
+    letter-spacing: -0.02em;
   }
 
   &__lbl {
-    font-size: .76rem;
+    font-size: 0.76rem;
     color: var(--ios-secondary);
     font-weight: 600;
   }
 
-  &--red    { border-left-color: var(--ios-red); }
-  &--orange { border-left-color: var(--ios-orange); }
-  &--blue   { border-left-color: var(--ios-blue); }
+  &--red {
+    border-left-color: var(--ios-red);
+  }
+  &--orange {
+    border-left-color: var(--ios-orange);
+  }
+  &--blue {
+    border-left-color: var(--ios-blue);
+  }
 }
 
 @media (min-width: 600px) {
-  .sante-stats { grid-template-columns: repeat(4, 1fr); }
+  .sante-stats {
+    grid-template-columns: repeat(4, 1fr);
+  }
 }
 
 /* ── Chips filtres tri-état ───────────────── */
 .sante-chips-wrap {
-  padding: 0 .85rem;
+  padding: 0 0.85rem;
   overflow-x: auto;
   -webkit-overflow-scrolling: touch;
   scroll-snap-type: x proximity;
@@ -67,27 +75,29 @@
 
 .sante-chips {
   display: inline-flex;
-  gap: .45rem;
-  padding-bottom: .35rem;
+  gap: 0.45rem;
+  padding-bottom: 0.35rem;
 }
 
 .sante-chip {
   flex: 0 0 auto;
   min-height: 38px;
-  padding: 0 .9rem;
+  padding: 0 0.9rem;
   border-radius: 999px;
   border: 1.5px solid var(--ios-separator);
   background: var(--ios-surface);
   color: var(--ios-label);
-  font-size: .88rem;
+  font-size: 0.88rem;
   font-weight: 600;
   cursor: pointer;
   scroll-snap-align: start;
   -webkit-tap-highlight-color: transparent;
-  transition: all .15s var(--ios-ease), transform .12s var(--ios-ease);
+  transition:
+    all 0.15s var(--ios-ease),
+    transform 0.12s var(--ios-ease);
   display: inline-flex;
   align-items: center;
-  gap: .35rem;
+  gap: 0.35rem;
 
   &.is-with {
     background: var(--ios-blue);
@@ -96,18 +106,20 @@
   }
 
   &.is-without {
-    background: rgba(255, 59, 48, .12);
+    background: rgba(255, 59, 48, 0.12);
     border-color: var(--ios-red);
     color: var(--ios-red);
   }
 
-  &:active { transform: scale(.96); }
+  &:active {
+    transform: scale(0.96);
+  }
 }
 
 /* ── Sort buttons ─────────────────────────── */
 .sante-sort {
   display: inline-flex;
-  gap: .35rem;
+  gap: 0.35rem;
   flex-wrap: wrap;
   justify-content: flex-end;
   flex: 1;
@@ -115,27 +127,29 @@
 
 .sante-sort-btn {
   min-height: 32px;
-  padding: 0 .65rem;
+  padding: 0 0.65rem;
   border-radius: 8px;
   border: 0;
-  background: rgba(0, 122, 255, .1);
+  background: rgba(0, 122, 255, 0.1);
   color: var(--ios-blue);
-  font-size: .82rem;
+  font-size: 0.82rem;
   font-weight: 600;
   cursor: pointer;
   -webkit-tap-highlight-color: transparent;
-  transition: background .15s var(--ios-ease);
+  transition: background 0.15s var(--ios-ease);
 
   &.is-active {
     background: var(--ios-blue);
     color: #fff;
   }
 
-  &:active { opacity: .8; }
+  &:active {
+    opacity: 0.8;
+  }
 }
 
 .sante-reset-row {
-  padding-top: .25rem;
+  padding-top: 0.25rem;
 }
 
 .sante-reset-btn {
@@ -143,8 +157,14 @@
 }
 
 /* ── Liste élèves ─────────────────────────── */
-.sante-row { align-items: flex-start; padding-top: .75rem; padding-bottom: .75rem; }
-.sante-row-static { cursor: default; }
+.sante-row {
+  align-items: flex-start;
+  padding-top: 0.75rem;
+  padding-bottom: 0.75rem;
+}
+.sante-row-static {
+  cursor: default;
+}
 
 .sante-avatar {
   flex: 0 0 auto;
@@ -154,7 +174,7 @@
   background: linear-gradient(135deg, var(--ios-blue), var(--ios-indigo));
   color: #fff;
   font-weight: 700;
-  font-size: .95rem;
+  font-size: 0.95rem;
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -172,32 +192,42 @@
 .sante-mini-badges {
   display: flex;
   flex-wrap: wrap;
-  gap: .3rem;
-  margin-top: .35rem;
+  gap: 0.3rem;
+  margin-top: 0.35rem;
 }
 
 .sante-mini {
   display: inline-flex;
   align-items: center;
   min-height: 22px;
-  padding: 0 .55rem;
+  padding: 0 0.55rem;
   border-radius: 999px;
-  font-size: .72rem;
+  font-size: 0.72rem;
   font-weight: 700;
   color: #fff;
   white-space: nowrap;
 
-  &--red    { background: var(--ios-red); }
-  &--orange { background: var(--ios-orange); }
-  &--blue   { background: var(--ios-blue); }
-  &--gray   { background: #8e8e93; }
-  &--green  { background: var(--ios-green); }
+  &--red {
+    background: var(--ios-red);
+  }
+  &--orange {
+    background: var(--ios-orange);
+  }
+  &--blue {
+    background: var(--ios-blue);
+  }
+  &--gray {
+    background: #8e8e93;
+  }
+  &--green {
+    background: var(--ios-green);
+  }
 }
 
 /* ── Édition : textareas ──────────────────── */
 .sante-field-textarea {
   align-items: stretch;
-  padding: .5rem .65rem;
+  padding: 0.5rem 0.65rem;
 }
 
 .sante-field-textarea textarea {
@@ -212,11 +242,13 @@
   min-height: 5rem;
   line-height: 1.4;
 
-  &::placeholder { color: var(--ios-tertiary); }
+  &::placeholder {
+    color: var(--ios-tertiary);
+  }
 }
 
 .sante-form-actions {
   display: grid;
   grid-template-columns: 1fr 1fr;
-  gap: .55rem;
+  gap: 0.55rem;
 }

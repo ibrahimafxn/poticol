@@ -2,23 +2,31 @@ import { Injectable, inject } from '@angular/core';
 import { HttpClient, HttpParams } from '@angular/common/http';
 import { environment } from '../../../environments/environment';
 
-export type TypeEvenement = 'ACTIVITE' | 'SORTIE' | 'REUNION' | 'RAPPEL' | 'CONGE' | 'INTERVENANT' | 'RYTHME' | 'AUTRE';
+export type TypeEvenement =
+  | 'ACTIVITE'
+  | 'SORTIE'
+  | 'REUNION'
+  | 'RAPPEL'
+  | 'CONGE'
+  | 'INTERVENANT'
+  | 'RYTHME'
+  | 'AUTRE';
 export type Destinataires = 'ecole' | 'section' | 'familles';
 
 export const TYPE_LABELS: Record<TypeEvenement, string> = {
-  ACTIVITE:    'Activité',
-  SORTIE:      'Sortie',
-  REUNION:     'Réunion',
-  RAPPEL:      'Rappel',
-  CONGE:       'Congé / fermeture',
+  ACTIVITE: 'Activité',
+  SORTIE: 'Sortie',
+  REUNION: 'Réunion',
+  RAPPEL: 'Rappel',
+  CONGE: 'Congé / fermeture',
   INTERVENANT: 'Intervenant',
-  RYTHME:      'Rythme scolaire',
-  AUTRE:       'Autre',
+  RYTHME: 'Rythme scolaire',
+  AUTRE: 'Autre',
 };
 
 export const DESTINATAIRES_LABELS: Record<Destinataires, string> = {
-  ecole:    'Toute l\'école',
-  section:  'Une section',
+  ecole: "Toute l'école",
+  section: 'Une section',
   familles: 'Familles uniquement',
 };
 
@@ -64,7 +72,7 @@ export class AgendaApiService {
   getByEcole(ecoleId: string, dateDebut?: string, dateFin?: string) {
     let params = new HttpParams().set('ecoleId', ecoleId);
     if (dateDebut) params = params.set('dateDebut', dateDebut);
-    if (dateFin)   params = params.set('dateFin', dateFin);
+    if (dateFin) params = params.set('dateFin', dateFin);
     return this.http.get<Evenement[]>(this.base, { params });
   }
 

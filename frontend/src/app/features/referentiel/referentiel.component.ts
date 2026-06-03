@@ -21,13 +21,13 @@ import { ConfirmService } from '../../core/services/confirm.service';
 import { TranslationService } from '../../core/services/translation.service';
 
 const CYCLES_PAR_TYPE: Record<TypeEtablissement, CycleScolaire[]> = {
-  prescolaire:          ['maternelle'],
-  maternelle:           ['maternelle'],
-  maternelle_primaire:  ['maternelle', 'primaire'],
-  primaire:             ['primaire'],
-  college:              ['college'],
-  lycee:                ['lycee'],
-  mixte:                ['maternelle', 'primaire', 'college', 'lycee'],
+  prescolaire: ['maternelle'],
+  maternelle: ['maternelle'],
+  maternelle_primaire: ['maternelle', 'primaire'],
+  primaire: ['primaire'],
+  college: ['college'],
+  lycee: ['lycee'],
+  mixte: ['maternelle', 'primaire', 'college', 'lycee'],
 };
 
 @Component({
@@ -41,7 +41,7 @@ export class ReferentielComponent implements OnInit {
   private api = inject(ReferentielApiService);
   readonly auth = inject(AuthService);
   private confirmSvc = inject(ConfirmService);
-  readonly ts        = inject(TranslationService);
+  readonly ts = inject(TranslationService);
   private schoolsApi = inject(SchoolsApiService);
 
   readonly ecoleId = this.auth.currentUser()?.ecoleId ?? '';
@@ -72,15 +72,18 @@ export class ReferentielComponent implements OnInit {
     const merged: DomaineOption[] = [];
     for (const c of this.allowedCycles()) {
       for (const d of DOMAINES_PAR_CYCLE[c]) {
-        if (!seen.has(d.value)) { seen.add(d.value); merged.push(d); }
+        if (!seen.has(d.value)) {
+          seen.add(d.value);
+          merged.push(d);
+        }
       }
     }
     return merged.length ? merged : DOMAINES_MATERNELLE;
   });
 
   filterNiveau = signal<NiveauSection | ''>('');
-  searchQuery  = signal('');
-  refPage      = signal(1);
+  searchQuery = signal('');
+  refPage = signal(1);
   readonly PAGE_SIZE = 20;
 
   competences = signal<CompetenceRef[]>([]);
@@ -94,7 +97,7 @@ export class ReferentielComponent implements OnInit {
 
   // Photos
   photoCompId = signal<string | null>(null);
-  photoUrls    = signal<Record<string, string>>({});
+  photoUrls = signal<Record<string, string>>({});
   uploadingPhoto = signal(false);
 
   // Form création
@@ -129,8 +132,14 @@ export class ReferentielComponent implements OnInit {
     return Object.entries(map).sort(([a], [b]) => a.localeCompare(b));
   });
 
-  onSearch(q: string): void         { this.searchQuery.set(q); this.refPage.set(1); }
-  onNiveauFilter(n: string): void   { this.filterNiveau.set(n as NiveauSection | ''); this.refPage.set(1); }
+  onSearch(q: string): void {
+    this.searchQuery.set(q);
+    this.refPage.set(1);
+  }
+  onNiveauFilter(n: string): void {
+    this.filterNiveau.set(n as NiveauSection | '');
+    this.refPage.set(1);
+  }
 
   ngOnInit(): void {
     this.schoolsApi.getMonEcole().subscribe({
@@ -161,7 +170,11 @@ export class ReferentielComponent implements OnInit {
   }
 
   canEdit(): boolean {
-    return this.auth.hasRole('ENSEIGNANT') || this.auth.hasRole('DIRECTEUR') || this.auth.hasRole('ADMIN');
+    return (
+      this.auth.hasRole('ENSEIGNANT') ||
+      this.auth.hasRole('DIRECTEUR') ||
+      this.auth.hasRole('ADMIN')
+    );
   }
 
   async create(): Promise<void> {
@@ -214,7 +227,10 @@ export class ReferentielComponent implements OnInit {
   async saveEdit(): Promise<void> {
     const id = this.editId();
     if (!id) return;
-    const ok = await this.confirmSvc.confirm({ title: 'Modifier la compétence', message: 'Enregistrer les modifications ?' });
+    const ok = await this.confirmSvc.confirm({
+      title: 'Modifier la compétence',
+      message: 'Enregistrer les modifications ?',
+    });
     if (!ok) return;
 
     this.loading.set(true);
@@ -239,48 +255,58 @@ export class ReferentielComponent implements OnInit {
     const ok = await this.confirmSvc.confirm({
       title: '⚠️ Réinitialiser avec le référentiel MENA CI',
       message:
-        'Cette action supprime TOUTES les compétences existantes et les remplace par le programme officiel du Ministère de l\'Éducation Nationale de Côte d\'Ivoire (TPS → GS). Les acquis élèves ne sont pas effacés. Confirmer ?',
+        "Cette action supprime TOUTES les compétences existantes et les remplace par le programme officiel du Ministère de l'Éducation Nationale de Côte d'Ivoire (TPS → GS). Les acquis élèves ne sont pas effacés. Confirmer ?",
       confirmLabel: 'Réinitialiser',
       type: 'danger',
     });
     if (!ok) return;
     this.resetting.set(true);
-    this.api.resetSeedMenaCI(this.ecoleId).pipe(finalize(() => this.resetting.set(false))).subscribe({
-      next: (res) => {
-        const cyclesLabel = (res.cycles ?? []).join(', ') || '—';
-        this.success.set(`✅ ${res.inserted} compétences MENA CI importées (${cyclesLabel}).`);
-        this.load();
-      },
-      error: () => this.error.set('Erreur lors de la réinitialisation du référentiel.'),
-    });
+    this.api
+      .resetSeedMenaCI(this.ecoleId)
+      .pipe(finalize(() => this.resetting.set(false)))
+      .subscribe({
+        next: (res) => {
+          const cyclesLabel = (res.cycles ?? []).join(', ') || '—';
+          this.success.set(`✅ ${res.inserted} compétences MENA CI importées (${cyclesLabel}).`);
+          this.load();
+        },
+        error: () => this.error.set('Erreur lors de la réinitialisation du référentiel.'),
+      });
   }
 
   repairDomaines(): void {
     this.repairing.set(true);
-    this.api.repairDomaines(this.ecoleId).pipe(finalize(() => this.repairing.set(false))).subscribe({
-      next: (res) => this.success.set(`${res.fixed} acquis réparés (domaine rattaché).`),
-      error: () => this.error.set('Erreur lors de la réparation des domaines.'),
-    });
+    this.api
+      .repairDomaines(this.ecoleId)
+      .pipe(finalize(() => this.repairing.set(false)))
+      .subscribe({
+        next: (res) => this.success.set(`${res.fixed} acquis réparés (domaine rattaché).`),
+        error: () => this.error.set('Erreur lors de la réparation des domaines.'),
+      });
   }
 
   async seedReferentiel(): Promise<void> {
     const ok = await this.confirmSvc.confirm({
       title: 'Importer le référentiel standard',
-      message: 'Importer toutes les compétences maternelle (TPS, PS, MS, GS) ? Cette action ne modifie pas les compétences existantes.',
+      message:
+        'Importer toutes les compétences maternelle (TPS, PS, MS, GS) ? Cette action ne modifie pas les compétences existantes.',
     });
     if (!ok) return;
     this.seeding.set(true);
-    this.api.seed(this.ecoleId).pipe(finalize(() => this.seeding.set(false))).subscribe({
-      next: (res) => {
-        if (res.skipped) {
-          this.success.set(`Le référentiel contient déjà ${res.count} compétences.`);
-        } else {
-          this.success.set(`${res.inserted} compétences importées avec succès.`);
-          this.load();
-        }
-      },
-      error: () => this.error.set("Impossible d'importer le référentiel."),
-    });
+    this.api
+      .seed(this.ecoleId)
+      .pipe(finalize(() => this.seeding.set(false)))
+      .subscribe({
+        next: (res) => {
+          if (res.skipped) {
+            this.success.set(`Le référentiel contient déjà ${res.count} compétences.`);
+          } else {
+            this.success.set(`${res.inserted} compétences importées avec succès.`);
+            this.load();
+          }
+        },
+        error: () => this.error.set("Impossible d'importer le référentiel."),
+      });
   }
 
   togglePhotoPanel(c: CompetenceRef): void {
@@ -317,12 +343,20 @@ export class ReferentielComponent implements OnInit {
         const updated = this.competences().find((x) => x._id === c._id);
         if (updated) this.loadPhotoUrls(updated);
       },
-      error: () => { this.uploadingPhoto.set(false); this.error.set('Erreur upload photo.'); },
+      error: () => {
+        this.uploadingPhoto.set(false);
+        this.error.set('Erreur upload photo.');
+      },
     });
   }
 
   async removePhoto(c: CompetenceRef, path: string): Promise<void> {
-    const ok = await this.confirmSvc.confirm({ title: 'Supprimer la photo', message: 'Supprimer cette photo ?', confirmLabel: 'Supprimer', type: 'danger' });
+    const ok = await this.confirmSvc.confirm({
+      title: 'Supprimer la photo',
+      message: 'Supprimer cette photo ?',
+      confirmLabel: 'Supprimer',
+      type: 'danger',
+    });
     if (!ok) return;
     this.api.removePhoto(c._id, path).subscribe({
       next: (res) => {

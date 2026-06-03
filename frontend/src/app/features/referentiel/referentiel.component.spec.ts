@@ -8,27 +8,41 @@ import { ConfirmService } from '../../core/services/confirm.service';
 import { TranslationService } from '../../core/services/translation.service';
 
 const COMPETENCES: CompetenceRef[] = [
-  { _id: 'c1', ecoleId: 'e1', domaine: 'Langage', libelle: 'S\'exprimer', niveau: 'PS', ordre: 1 },
-  { _id: 'c2', ecoleId: 'e1', domaine: 'Mathématiques', libelle: 'Compter', niveau: 'MS', ordre: 1 },
+  { _id: 'c1', ecoleId: 'e1', domaine: 'Langage', libelle: "S'exprimer", niveau: 'PS', ordre: 1 },
+  {
+    _id: 'c2',
+    ecoleId: 'e1',
+    domaine: 'Mathématiques',
+    libelle: 'Compter',
+    niveau: 'MS',
+    ordre: 1,
+  },
   { _id: 'c3', ecoleId: 'e1', domaine: 'Langage', libelle: 'Lire', niveau: 'GS', ordre: 2 },
 ];
 
 describe('ReferentielComponent', () => {
-  let referentielApi: { getAll: jest.Mock; create: jest.Mock; update: jest.Mock; remove: jest.Mock; seed: jest.Mock; repair: jest.Mock };
+  let referentielApi: {
+    getAll: jest.Mock;
+    create: jest.Mock;
+    update: jest.Mock;
+    remove: jest.Mock;
+    seed: jest.Mock;
+    repair: jest.Mock;
+  };
   let authService: Partial<AuthService>;
 
   beforeEach(async () => {
     referentielApi = {
-      getAll:  jest.fn().mockReturnValue(of([])),
-      create:  jest.fn().mockReturnValue(of({})),
-      update:  jest.fn().mockReturnValue(of({})),
-      remove:  jest.fn().mockReturnValue(of({})),
-      seed:    jest.fn().mockReturnValue(of([])),
-      repair:  jest.fn().mockReturnValue(of([])),
+      getAll: jest.fn().mockReturnValue(of([])),
+      create: jest.fn().mockReturnValue(of({})),
+      update: jest.fn().mockReturnValue(of({})),
+      remove: jest.fn().mockReturnValue(of({})),
+      seed: jest.fn().mockReturnValue(of([])),
+      repair: jest.fn().mockReturnValue(of([])),
     };
     authService = {
       currentUser: jest.fn().mockReturnValue({ ecoleId: 'e1', userId: 'u1', roles: ['DIRECTEUR'] }),
-      hasRole:     jest.fn().mockReturnValue(false),
+      hasRole: jest.fn().mockReturnValue(false),
     };
 
     await TestBed.configureTestingModule({
@@ -36,9 +50,9 @@ describe('ReferentielComponent', () => {
       providers: [
         provideRouter([]),
         { provide: ReferentielApiService, useValue: referentielApi },
-        { provide: AuthService,           useValue: authService },
-        { provide: ConfirmService,        useValue: { confirm: jest.fn().mockResolvedValue(true) } },
-        { provide: TranslationService,    useValue: { t: (k: string) => k } },
+        { provide: AuthService, useValue: authService },
+        { provide: ConfirmService, useValue: { confirm: jest.fn().mockResolvedValue(true) } },
+        { provide: TranslationService, useValue: { t: (k: string) => k } },
       ],
     }).compileComponents();
   });

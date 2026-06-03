@@ -1,5 +1,4 @@
 <div class="portfolio-page">
-
   <!-- En-tête -->
   <div class="page-header">
     <h1>{{ ts.t('portfolio.title') }}</h1>
@@ -8,19 +7,26 @@
         <select [value]="selectedEleveId()" (change)="selectEleve($any($event.target).value)">
           <option value="">{{ ts.t('portfolio.choisirEleve') }}</option>
           @for (eleve of eleves(); track eleve._id) {
-            <option [value]="eleve._id">{{ eleve.prenom }} {{ eleve.nom }}{{ sectionLabel(eleve) }}</option>
+            <option [value]="eleve._id">
+              {{ eleve.prenom }} {{ eleve.nom }}{{ sectionLabel(eleve) }}
+            </option>
           }
         </select>
       </div>
     }
   </div>
 
-  @if (error()) { <p class="alert alert-error">{{ error() }}</p> }
-  @if (success()) { <p class="alert alert-success">{{ success() }}</p> }
-  @if (loading()) { <p class="loading">{{ ts.t('portfolio.chargement') }}</p> }
+  @if (error()) {
+    <p class="alert alert-error">{{ error() }}</p>
+  }
+  @if (success()) {
+    <p class="alert alert-success">{{ success() }}</p>
+  }
+  @if (loading()) {
+    <p class="loading">{{ ts.t('portfolio.chargement') }}</p>
+  }
 
   @if (selectedEleveId()) {
-
     <!-- Formulaire d'ajout (enseignant / directeur) -->
     @if (!isParent()) {
       <section class="upload-section">
@@ -29,7 +35,12 @@
         <div class="form-row">
           <div class="form-group">
             <label>{{ ts.t('portfolio.titreStar') }}</label>
-            <input type="text" [ngModel]="newTitre()" (ngModelChange)="newTitre.set($event)" [placeholder]="ts.t('portfolio.placeholderTitre')" />
+            <input
+              type="text"
+              [ngModel]="newTitre()"
+              (ngModelChange)="newTitre.set($event)"
+              [placeholder]="ts.t('portfolio.placeholderTitre')"
+            />
           </div>
 
           <div class="form-group">
@@ -48,8 +59,15 @@
             <label>{{ ts.t('portfolio.competencesLiees') }}</label>
             <div class="competences-list">
               @for (c of competencesFiltrees(); track c._id) {
-                <label class="competence-chip" [class.selected]="newCompetenceIds().includes(c._id)">
-                  <input type="checkbox" [checked]="newCompetenceIds().includes(c._id)" (change)="toggleCompetence(c._id)" />
+                <label
+                  class="competence-chip"
+                  [class.selected]="newCompetenceIds().includes(c._id)"
+                >
+                  <input
+                    type="checkbox"
+                    [checked]="newCompetenceIds().includes(c._id)"
+                    (change)="toggleCompetence(c._id)"
+                  />
                   {{ c.libelle }}
                 </label>
               }
@@ -59,14 +77,25 @@
 
         <div class="form-group">
           <label>{{ ts.t('portfolio.commentaireParents') }}</label>
-          <textarea [ngModel]="newCommentaire()" (ngModelChange)="newCommentaire.set($event)" rows="2" [placeholder]="ts.t('portfolio.placeholderCommentaire')"></textarea>
+          <textarea
+            [ngModel]="newCommentaire()"
+            (ngModelChange)="newCommentaire.set($event)"
+            rows="2"
+            [placeholder]="ts.t('portfolio.placeholderCommentaire')"
+          ></textarea>
         </div>
 
         <div class="form-group">
           <label>{{ ts.t('portfolio.ressentiEnfant') }}</label>
           <div class="smiley-picker">
             @for (s of smileys; track s.value) {
-              <button type="button" class="smiley-btn" [class.active]="newNiveauEleve() === s.value" (click)="setNiveau(s.value)" [title]="s.label">
+              <button
+                type="button"
+                class="smiley-btn"
+                [class.active]="newNiveauEleve() === s.value"
+                (click)="setNiveau(s.value)"
+                [title]="s.label"
+              >
                 {{ s.emoji }}
               </button>
             }
@@ -79,7 +108,11 @@
         <div class="form-row">
           <div class="form-group">
             <label>{{ ts.t('portfolio.fichierStar') }}</label>
-            <input type="file" accept="image/*,application/pdf,audio/*,video/mp4,video/webm" (change)="onFileSelected($event)" />
+            <input
+              type="file"
+              accept="image/*,application/pdf,audio/*,video/mp4,video/webm"
+              (change)="onFileSelected($event)"
+            />
           </div>
           @if (filePreviewUrl()) {
             <div class="file-preview">
@@ -88,8 +121,16 @@
           }
         </div>
 
-        <button class="btn-primary" (click)="uploadFile()" [disabled]="uploading() || !selectedFile() || !newTitre()">
-          @if (uploading()) { {{ ts.t('portfolio.envoiEnCours') }} } @else { {{ ts.t('portfolio.ajouterPortfolio') }} }
+        <button
+          class="btn-primary"
+          (click)="uploadFile()"
+          [disabled]="uploading() || !selectedFile() || !newTitre()"
+        >
+          @if (uploading()) {
+            {{ ts.t('portfolio.envoiEnCours') }}
+          } @else {
+            {{ ts.t('portfolio.ajouterPortfolio') }}
+          }
         </button>
       </section>
     }
@@ -98,17 +139,29 @@
     @if (items().length > 0) {
       <div class="search-row">
         <div class="search-bar">
-          <input type="text" [value]="searchQuery()" (input)="onSearch($any($event.target).value)"
-            [placeholder]="ts.t('portfolio.rechercherPortfolio')" />
+          <input
+            type="text"
+            [value]="searchQuery()"
+            (input)="onSearch($any($event.target).value)"
+            [placeholder]="ts.t('portfolio.rechercherPortfolio')"
+          />
         </div>
-        <span class="result-count">{{ itemsFiltres().length }} {{ ts.t('portfolio.realisations') }}</span>
+        <span class="result-count"
+          >{{ itemsFiltres().length }} {{ ts.t('portfolio.realisations') }}</span
+        >
       </div>
       <div class="domaine-filters">
-        <button class="filter-chip" [class.active]="activeFilter() === ''" (click)="setFilter('')">{{ ts.t('portfolio.tous') }} ({{ items().length }})</button>
+        <button class="filter-chip" [class.active]="activeFilter() === ''" (click)="setFilter('')">
+          {{ ts.t('portfolio.tous') }} ({{ items().length }})
+        </button>
         @for (d of domaines; track d.value) {
           @if (items().some(i => i.domaine === d.value)) {
-            <button class="filter-chip" [class.active]="activeFilter() === d.value"
-              (click)="setFilter(activeFilter() === d.value ? '' : d.value)" [style.--chip-color]="d.color">
+            <button
+              class="filter-chip"
+              [class.active]="activeFilter() === d.value"
+              (click)="setFilter(activeFilter() === d.value ? '' : d.value)"
+              [style.--chip-color]="d.color"
+            >
               {{ d.label }}
             </button>
           }
@@ -120,7 +173,6 @@
     <div class="portfolio-grid">
       @for (item of itemsPaged(); track item._id) {
         <article class="portfolio-card">
-
           <!-- Média -->
           <div class="card-media">
             @if (isImage(item) && item.url) {
@@ -149,7 +201,9 @@
             @if (domaineInfo(item.domaine); as d) {
               <span class="domaine-badge" [style.background]="d.color">{{ d.label }}</span>
             }
-            <span class="validation-badge validation-badge--{{ item.statutValidation ?? 'en_attente' }}">
+            <span
+              class="validation-badge validation-badge--{{ item.statutValidation ?? 'en_attente' }}"
+            >
               {{ validationLabel(item) }}
             </span>
 
@@ -157,7 +211,7 @@
               <p class="card-commentaire">{{ item.commentaireEnseignant }}</p>
             }
 
-            <p class="card-date">{{ item.createdAt | date:'d MMMM yyyy' }}</p>
+            <p class="card-date">{{ item.createdAt | date: 'd MMMM yyyy' }}</p>
 
             @if (item.url) {
               <a [href]="item.url" target="_blank" class="btn-sm">{{ ts.t('portfolio.ouvrir') }}</a>
@@ -166,22 +220,33 @@
             @if (!isParent()) {
               @if (canValidate()) {
                 <button class="btn-sm" (click)="validateItem(item, 'valide')">Valider</button>
-                <button class="btn-sm btn-danger" (click)="validateItem(item, 'rejete')">Rejeter</button>
+                <button class="btn-sm btn-danger" (click)="validateItem(item, 'rejete')">
+                  Rejeter
+                </button>
               }
-              <button class="btn-sm btn-danger" (click)="deleteItem(item._id)">{{ ts.t('portfolio.supprimer') }}</button>
+              <button class="btn-sm btn-danger" (click)="deleteItem(item._id)">
+                {{ ts.t('portfolio.supprimer') }}
+              </button>
             }
           </div>
-
         </article>
       } @empty {
         @if (!loading()) {
-          <p class="empty">{{ searchQuery() ? ts.t('portfolio.aucunResultat') + ' "' + searchQuery() + '".' : ts.t('portfolio.aucuneRealisation') }}</p>
+          <p class="empty">
+            {{
+              searchQuery()
+                ? ts.t('portfolio.aucunResultat') + ' "' + searchQuery() + '".'
+                : ts.t('portfolio.aucuneRealisation')
+            }}
+          </p>
         }
       }
     </div>
-    <app-pagination [total]="itemsFiltres().length" [page]="portfolioPage()" [pageSize]="PAGE_SIZE"
-      (pageChange)="portfolioPage.set($event)" />
-
+    <app-pagination
+      [total]="itemsFiltres().length"
+      [page]="portfolioPage()"
+      [pageSize]="PAGE_SIZE"
+      (pageChange)="portfolioPage.set($event)"
+    />
   }
-
 </div>

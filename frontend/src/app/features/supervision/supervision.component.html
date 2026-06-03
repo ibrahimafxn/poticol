@@ -4,17 +4,30 @@
       <p class="supervision-kicker">Supervision institutionnelle</p>
       <h1>Vue multi-écoles, inspection et DRENA</h1>
       <p class="supervision-subtitle">
-        Lecture transverse des établissements, qualité administrative des fiches école, signaux d'activation et agrégation par zone.
+        Lecture transverse des établissements, qualité administrative des fiches école, signaux
+        d'activation et agrégation par zone.
       </p>
       <a routerLink="/nouvelle-ecole" class="btn-nouvelle-ecole">🏫 Créer une nouvelle école</a>
     </div>
 
     @if (dashboard(); as dash) {
       <div class="hero-kpis">
-        <div><strong>{{ dash.ecoles.total }}</strong><span>écoles</span></div>
-        <div><strong>{{ dash.eleves.total }}</strong><span>élèves</span></div>
-        <div><strong>{{ dash.utilisateurs.total }}</strong><span>utilisateurs</span></div>
-        <div><strong>{{ dash.ecoles.trialsExpirantBientot }}</strong><span>activations à suivre</span></div>
+        <div>
+          <strong>{{ dash.ecoles.total }}</strong
+          ><span>écoles</span>
+        </div>
+        <div>
+          <strong>{{ dash.eleves.total }}</strong
+          ><span>élèves</span>
+        </div>
+        <div>
+          <strong>{{ dash.utilisateurs.total }}</strong
+          ><span>utilisateurs</span>
+        </div>
+        <div>
+          <strong>{{ dash.ecoles.trialsExpirantBientot }}</strong
+          ><span>activations à suivre</span>
+        </div>
       </div>
     }
   </header>
@@ -28,13 +41,28 @@
 
   <section class="supervision-toolbar">
     <div class="supervision-tabs">
-      <button type="button" class="tab-btn" [class.active]="activeTab() === 'multi-ecoles'" (click)="setTab('multi-ecoles')">
+      <button
+        type="button"
+        class="tab-btn"
+        [class.active]="activeTab() === 'multi-ecoles'"
+        (click)="setTab('multi-ecoles')"
+      >
         Multi-écoles
       </button>
-      <button type="button" class="tab-btn" [class.active]="activeTab() === 'inspection'" (click)="setTab('inspection')">
+      <button
+        type="button"
+        class="tab-btn"
+        [class.active]="activeTab() === 'inspection'"
+        (click)="setTab('inspection')"
+      >
         Inspection
       </button>
-      <button type="button" class="tab-btn" [class.active]="activeTab() === 'drena'" (click)="setTab('drena')">
+      <button
+        type="button"
+        class="tab-btn"
+        [class.active]="activeTab() === 'drena'"
+        (click)="setTab('drena')"
+      >
         DRENA
       </button>
     </div>
@@ -44,10 +72,14 @@
         type="search"
         class="search-input"
         [value]="search()"
-        (input)="setSearch(($any($event.target)).value)"
+        (input)="setSearch($any($event.target).value)"
         placeholder="Rechercher une école, une ville, un email, un code IEPP…"
       />
-      <select class="status-select" [value]="schoolFilter()" (change)="setFilter($any($event.target).value)">
+      <select
+        class="status-select"
+        [value]="schoolFilter()"
+        (change)="setFilter($any($event.target).value)"
+      >
         <option value="all">Tous statuts</option>
         <option value="active">Actives</option>
         <option value="trial">Prévalidation</option>
@@ -105,7 +137,9 @@
                     </span>
                   </td>
                   <td>
-                    <a class="school-detail-link" [routerLink]="['/supervision/ecoles', school._id]">Ouvrir</a>
+                    <a class="school-detail-link" [routerLink]="['/supervision/ecoles', school._id]"
+                      >Ouvrir</a
+                    >
                     <small>Agrément: {{ school.numeroAgrement || '—' }}</small>
                     <small>IEPP: {{ school.codeIepp || '—' }}</small>
                   </td>
@@ -116,25 +150,47 @@
                       } @else {
                         <span class="logo-empty">Logo</span>
                       }
-                      <a class="school-login-link" [routerLink]="['/login/ecole', school._id]">Ouvrir</a>
+                      <a class="school-login-link" [routerLink]="['/login/ecole', school._id]"
+                        >Ouvrir</a
+                      >
                       <label class="mini-upload">
-                        <input type="file" accept="image/jpeg,image/png,image/webp" (change)="uploadSchoolLogo(school, $event)" />
+                        <input
+                          type="file"
+                          accept="image/jpeg,image/png,image/webp"
+                          (change)="uploadSchoolLogo(school, $event)"
+                        />
                         <span>{{ isBrandingBusy(school._id, 'logo') ? '…' : 'Logo' }}</span>
                       </label>
                       <label class="mini-upload">
-                        <input type="file" accept="image/jpeg,image/png,image/webp" (change)="uploadSchoolLoginVisual(school, $event)" />
-                        <span>{{ isBrandingBusy(school._id, 'login-visual') ? '…' : 'Visuel' }}</span>
+                        <input
+                          type="file"
+                          accept="image/jpeg,image/png,image/webp"
+                          (change)="uploadSchoolLoginVisual(school, $event)"
+                        />
+                        <span>{{
+                          isBrandingBusy(school._id, 'login-visual') ? '…' : 'Visuel'
+                        }}</span>
                       </label>
                     </div>
                   </td>
                   <td class="actions-cell">
                     @if (school.statut !== 'active') {
-                      <button type="button" class="mini-btn mini-btn--success" (click)="activateSchool(school)" [disabled]="isBusy(school._id)">
+                      <button
+                        type="button"
+                        class="mini-btn mini-btn--success"
+                        (click)="activateSchool(school)"
+                        [disabled]="isBusy(school._id)"
+                      >
                         {{ isBusy(school._id) ? '…' : 'Activer' }}
                       </button>
                     }
                     @if (school.statut !== 'suspended') {
-                      <button type="button" class="mini-btn mini-btn--danger" (click)="suspendSchool(school)" [disabled]="isBusy(school._id)">
+                      <button
+                        type="button"
+                        class="mini-btn mini-btn--danger"
+                        (click)="suspendSchool(school)"
+                        [disabled]="isBusy(school._id)"
+                      >
                         {{ isBusy(school._id) ? '…' : 'Suspendre' }}
                       </button>
                     }
@@ -177,7 +233,10 @@
                   @for (school of zone.schools; track school._id) {
                     <div>
                       <strong>{{ school.nom }}</strong>
-                      <small>{{ school.numeroAgrement || 'Agrément manquant' }} · {{ school.codeIepp || 'IEPP manquant' }}</small>
+                      <small
+                        >{{ school.numeroAgrement || 'Agrément manquant' }} ·
+                        {{ school.codeIepp || 'IEPP manquant' }}</small
+                      >
                     </div>
                   }
                 </div>

@@ -11,21 +11,21 @@ import {
 import { environment } from '../../../environments/environment';
 
 const NOTIFICATION_ROUTES: Record<string, string> = {
-  NOUVEAU_MESSAGE:     '/messages',
-  PRESENCE_ENREGISTREE:'/presences',
+  NOUVEAU_MESSAGE: '/messages',
+  PRESENCE_ENREGISTREE: '/presences',
   ABSENCE_ENREGISTREE: '/presences',
-  PHOTO_AJOUTEE:       '/journal-de-vie',
-  EVENEMENT_AJOUTE:    '/agenda',
-  DEVOIR_AJOUTE:       '/parent/dashboard',
-  NOUVEAU_ACQUIS:      '/acquis',
+  PHOTO_AJOUTEE: '/journal-de-vie',
+  EVENEMENT_AJOUTE: '/agenda',
+  DEVOIR_AJOUTE: '/parent/dashboard',
+  NOUVEAU_ACQUIS: '/acquis',
   CONSENTEMENT_EXPIRE: '/consentements',
-  EXPORT_DISPONIBLE:   '/profil',
-  ALERTE_ACCES:        '/notifications',
+  EXPORT_DISPONIBLE: '/profil',
+  ALERTE_ACCES: '/notifications',
 };
 
 @Injectable({ providedIn: 'root' })
 export class PushNotificationsService {
-  private http   = inject(HttpClient);
+  private http = inject(HttpClient);
   private router = inject(Router);
 
   async init(): Promise<void> {
@@ -61,7 +61,7 @@ export class PushNotificationsService {
       PushNotifications.addListener(
         'pushNotificationActionPerformed',
         (action: ActionPerformed) => {
-          const type  = action.notification.data?.['type'] as string | undefined;
+          const type = action.notification.data?.['type'] as string | undefined;
           const route = type ? (NOTIFICATION_ROUTES[type] ?? '/notifications') : '/notifications';
           this.router.navigateByUrl(route);
         },

@@ -1,5 +1,4 @@
 <div class="t-page">
-
   <!-- ══ HERO ══════════════════════════════════════════════════════════════════ -->
   <header class="t-hero">
     <div class="t-hero__row">
@@ -14,7 +13,9 @@
       </div>
       @if (messagesNonLus() > 0) {
         <a routerLink="/messages" class="t-hero__msg-badge t-hero__msg-badge--pulse">
-          ✉️ {{ messagesNonLus() }} message{{ messagesNonLus() > 1 ? 's' : '' }} non lu{{ messagesNonLus() > 1 ? 's' : '' }}
+          ✉️ {{ messagesNonLus() }} message{{ messagesNonLus() > 1 ? 's' : '' }} non lu{{
+            messagesNonLus() > 1 ? 's' : ''
+          }}
         </a>
       } @else {
         <a routerLink="/messages" class="t-hero__msg-badge">✉️ Messagerie</a>
@@ -23,14 +24,12 @@
   </header>
 
   <div class="t-body">
-
     <!-- ══ LOADING ═══════════════════════════════════════════════════════════════ -->
     @if (loading()) {
       <div class="t-loading">Chargement du tableau de bord…</div>
     }
 
     @if (!loading()) {
-
       <!-- ══ PRÉSENCES DU JOUR ══════════════════════════════════════════════════ -->
       @if (mesEleves().length > 0) {
         <div class="t-presence-card">
@@ -39,7 +38,9 @@
             @if (presencesStats().nonSaisi > 0) {
               <a routerLink="/presences" class="t-presence-cta">📋 Saisir les présences</a>
             } @else {
-              <a routerLink="/presences" class="t-presence-cta t-presence-cta--secondary">Voir les présences →</a>
+              <a routerLink="/presences" class="t-presence-cta t-presence-cta--secondary"
+                >Voir les présences →</a
+              >
             }
           </div>
 
@@ -65,12 +66,18 @@
           @let total = presencesStats().total;
           @if (total > 0) {
             <div class="t-presence-bar">
-              <div class="t-presence-bar__present"
-                   [style.width.%]="presencesStats().present / total * 100"></div>
-              <div class="t-presence-bar__absent"
-                   [style.width.%]="presencesStats().absent / total * 100"></div>
-              <div class="t-presence-bar__ns"
-                   [style.width.%]="presencesStats().nonSaisi / total * 100"></div>
+              <div
+                class="t-presence-bar__present"
+                [style.width.%]="(presencesStats().present / total) * 100"
+              ></div>
+              <div
+                class="t-presence-bar__absent"
+                [style.width.%]="(presencesStats().absent / total) * 100"
+              ></div>
+              <div
+                class="t-presence-bar__ns"
+                [style.width.%]="(presencesStats().nonSaisi / total) * 100"
+              ></div>
             </div>
           }
         </div>
@@ -78,11 +85,11 @@
 
       <!-- ══ COMMAND CENTER ═════════════════════════════════════════════════════ -->
       <div class="t-commands">
-        <a routerLink="/presences"      class="t-cmd t-cmd--primary">
+        <a routerLink="/presences" class="t-cmd t-cmd--primary">
           <span class="t-cmd__icon">✅</span>
           <span class="t-cmd__label">Présences</span>
         </a>
-        <a routerLink="/pointage"       class="t-cmd t-cmd--primary">
+        <a routerLink="/pointage" class="t-cmd t-cmd--primary">
           <span class="t-cmd__icon">🕐</span>
           <span class="t-cmd__label">Pointage</span>
         </a>
@@ -94,27 +101,27 @@
           <span class="t-cmd__icon">🚪</span>
           <span class="t-cmd__label">Sorties</span>
         </a>
-        <a routerLink="/sante-classe"   class="t-cmd t-cmd--sante">
+        <a routerLink="/sante-classe" class="t-cmd t-cmd--sante">
           <span class="t-cmd__icon">⚕️</span>
           <span class="t-cmd__label">Santé</span>
         </a>
-        <a routerLink="/acquis"         class="t-cmd t-cmd--acquis">
+        <a routerLink="/acquis" class="t-cmd t-cmd--acquis">
           <span class="t-cmd__icon">🎯</span>
           <span class="t-cmd__label">Acquis</span>
         </a>
-        <a routerLink="/eleves"         class="t-cmd">
+        <a routerLink="/eleves" class="t-cmd">
           <span class="t-cmd__icon">👧</span>
           <span class="t-cmd__label">Élèves</span>
         </a>
-        <a routerLink="/galerie"        class="t-cmd">
+        <a routerLink="/galerie" class="t-cmd">
           <span class="t-cmd__icon">🖼️</span>
           <span class="t-cmd__label">Galerie</span>
         </a>
-        <a routerLink="/agenda"         class="t-cmd">
+        <a routerLink="/agenda" class="t-cmd">
           <span class="t-cmd__icon">📅</span>
           <span class="t-cmd__label">Agenda</span>
         </a>
-        <a routerLink="/messages"       class="t-cmd t-cmd--messages">
+        <a routerLink="/messages" class="t-cmd t-cmd--messages">
           <span class="t-cmd__icon">✉️</span>
           <span class="t-cmd__label">Messages</span>
           @if (messagesNonLus() > 0) {
@@ -138,7 +145,8 @@
                   <div>
                     <div class="t-alerte-item__nom">{{ a.prenom }} {{ a.nom }}</div>
                     <div class="t-alerte-item__count">
-                      <strong>{{ a.absences }}</strong> absence{{ a.absences > 1 ? 's' : '' }} ce mois
+                      <strong>{{ a.absences }}</strong> absence{{ a.absences > 1 ? 's' : '' }} ce
+                      mois
                     </div>
                   </div>
                   <a [routerLink]="['/eleves', a.eleveId]" class="t-alerte-item__btn">Voir →</a>
@@ -159,7 +167,10 @@
             <div class="t-quick-row">
               <div class="t-fg">
                 <label>Élève</label>
-                <select [value]="quickEleveId()" (change)="quickEleveId.set($any($event.target).value)">
+                <select
+                  [value]="quickEleveId()"
+                  (change)="quickEleveId.set($any($event.target).value)"
+                >
                   <option value="">Choisir un élève</option>
                   @for (e of mesEleves(); track e._id) {
                     <option [value]="e._id">{{ e.prenom }} {{ e.nom }}</option>
@@ -168,10 +179,15 @@
               </div>
               <div class="t-fg t-fg--wide">
                 <label>Compétence</label>
-                <select [value]="quickCompId()" (change)="quickCompId.set($any($event.target).value)">
+                <select
+                  [value]="quickCompId()"
+                  (change)="quickCompId.set($any($event.target).value)"
+                >
                   <option value="">Choisir une compétence</option>
                   @for (c of competencesDisponibles(); track c._id) {
-                    <option [value]="c._id">{{ c.domaine ? '[' + c.domaine + '] ' : '' }}{{ c.libelle }}</option>
+                    <option [value]="c._id">
+                      {{ c.domaine ? '[' + c.domaine + '] ' : '' }}{{ c.libelle }}
+                    </option>
                   }
                 </select>
               </div>
@@ -179,7 +195,10 @@
             <div class="t-quick-row">
               <div class="t-fg">
                 <label>Niveau</label>
-                <select [value]="quickNiveau()" (change)="quickNiveau.set($any($event.target).value)">
+                <select
+                  [value]="quickNiveau()"
+                  (change)="quickNiveau.set($any($event.target).value)"
+                >
                   @for (n of NIVEAUX; track n.value) {
                     <option [value]="n.value">{{ ts.t(n.labelKey) }}</option>
                   }
@@ -187,15 +206,21 @@
               </div>
               <div class="t-fg">
                 <label>Période</label>
-                <input type="text" [value]="quickPeriode()"
-                       (input)="quickPeriode.set($any($event.target).value)"
-                       placeholder="2025-2026" />
+                <input
+                  type="text"
+                  [value]="quickPeriode()"
+                  (input)="quickPeriode.set($any($event.target).value)"
+                  placeholder="2025-2026"
+                />
               </div>
             </div>
             <div class="t-quick-actions">
-              <button class="t-btn-primary" (click)="saveQuickAcquis()"
-                      [disabled]="quickSaving() || !quickEleveId() || !quickCompId()">
-                {{ quickSaving() ? '⏳ Enregistrement…' : '✓ Enregistrer l\'acquis' }}
+              <button
+                class="t-btn-primary"
+                (click)="saveQuickAcquis()"
+                [disabled]="quickSaving() || !quickEleveId() || !quickCompId()"
+              >
+                {{ quickSaving() ? '⏳ Enregistrement…' : "✓ Enregistrer l'acquis" }}
               </button>
               @if (quickSuccess()) {
                 <span class="t-feedback t-feedback--success">{{ quickSuccess() }}</span>
@@ -221,7 +246,9 @@
                 <span class="t-section-chip__badge">{{ s.niveau }}</span>
                 <div>
                   <div class="t-section-chip__nom">{{ s.nom }}</div>
-                  <div class="t-section-chip__meta">{{ mesEleves().length }} / {{ s.capacite }} élèves</div>
+                  <div class="t-section-chip__meta">
+                    {{ mesEleves().length }} / {{ s.capacite }} élèves
+                  </div>
                 </div>
               </div>
             }
@@ -250,7 +277,6 @@
           </div>
         </div>
       }
-
     }
   </div>
 </div>

@@ -44,7 +44,10 @@
 
       <label class="np-field">
         <span class="np-field__label">Trimestre</span>
-        <select [value]="selectedTrimestre()" (change)="onTrimestreChange($any($event.target).value)">
+        <select
+          [value]="selectedTrimestre()"
+          (change)="onTrimestreChange($any($event.target).value)"
+        >
           @for (t of trimestres; track t) {
             <option [value]="t">{{ trimestreLabels[t] }}</option>
           }
@@ -53,14 +56,21 @@
 
       <label class="np-field">
         <span class="np-field__label">Année</span>
-        <input type="text" [value]="anneeScol()" (change)="anneeScol.set($any($event.target).value)" placeholder="2025-2026" />
+        <input
+          type="text"
+          [value]="anneeScol()"
+          (change)="anneeScol.set($any($event.target).value)"
+          placeholder="2025-2026"
+        />
       </label>
     </div>
 
     <div class="np-body">
-      <button class="np-btn np-btn--primary"
-              [disabled]="!selectedEleve() || loading()"
-              (click)="loadBulletin()">
+      <button
+        class="np-btn np-btn--primary"
+        [disabled]="!selectedEleve() || loading()"
+        (click)="loadBulletin()"
+      >
         {{ loading() ? 'Chargement…' : 'Charger le bulletin' }}
       </button>
     </div>
@@ -88,7 +98,10 @@
 
       <!-- Identité élève -->
       <section class="identite">
-        <div><span class="label">Nom &amp; Prénoms :</span> <strong>{{ eleveLabel(b.eleveId) }}</strong></div>
+        <div>
+          <span class="label">Nom &amp; Prénoms :</span>
+          <strong>{{ eleveLabel(b.eleveId) }}</strong>
+        </div>
         <div><span class="label">Classe :</span> {{ sectionLabel(b.eleveId) }}</div>
       </section>
 
@@ -111,9 +124,11 @@
               <tr>
                 <td>{{ m.matiere }}</td>
                 <td class="col-num">{{ m.notes }}</td>
-                <td class="col-num"><strong>{{ m.moyenne | number:'1.0-2' }}</strong></td>
+                <td class="col-num">
+                  <strong>{{ m.moyenne | number: '1.0-2' }}</strong>
+                </td>
                 <td class="col-num">{{ m.coefficient }}</td>
-                <td class="col-num">{{ (m.moyenne * m.coefficient) | number:'1.0-2' }}</td>
+                <td class="col-num">{{ m.moyenne * m.coefficient | number: '1.0-2' }}</td>
               </tr>
             }
           </tbody>
@@ -123,7 +138,7 @@
         <section class="synthese" [class]="mentionClass()">
           <div class="moyenne-bloc">
             <span class="label">Moyenne générale</span>
-            <span class="moyenne-valeur">{{ b.moyenneGenerale | number:'1.0-2' }} / 20</span>
+            <span class="moyenne-valeur">{{ b.moyenneGenerale | number: '1.0-2' }} / 20</span>
           </div>
           <div class="mention-bloc">
             <span class="label">Mention</span>
@@ -132,7 +147,10 @@
           @if (b.rang !== null && b.effectifClasse !== null) {
             <div class="rang-bloc">
               <span class="label">Rang</span>
-              <span class="rang-valeur">{{ b.rang }}<sup>{{ b.rang === 1 ? 'er' : 'e' }}</sup> / {{ b.effectifClasse }}</span>
+              <span class="rang-valeur"
+                >{{ b.rang }}<sup>{{ b.rang === 1 ? 'er' : 'e' }}</sup> /
+                {{ b.effectifClasse }}</span
+              >
             </div>
           }
         </section>

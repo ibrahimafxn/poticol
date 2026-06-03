@@ -1,8 +1,18 @@
 export type Role =
-  | 'PARENT' | 'ENSEIGNANT' | 'ATSEM' | 'DIRECTEUR' | 'ADMIN'
+  | 'PARENT'
+  | 'ENSEIGNANT'
+  | 'ATSEM'
+  | 'DIRECTEUR'
+  | 'ADMIN'
   | 'SUPER_ADMIN'
-  | 'SUPERVISEUR_IEPP' | 'SUPERVISEUR_DRENA' | 'SUPERVISEUR_MENA'
-  | 'MINISTRE' | 'DGPE' | 'DPS' | 'DISI' | 'DREN';
+  | 'SUPERVISEUR_IEPP'
+  | 'SUPERVISEUR_DRENA'
+  | 'SUPERVISEUR_MENA'
+  | 'MINISTRE'
+  | 'DGPE'
+  | 'DPS'
+  | 'DISI'
+  | 'DREN';
 
 export interface User {
   userId: string;

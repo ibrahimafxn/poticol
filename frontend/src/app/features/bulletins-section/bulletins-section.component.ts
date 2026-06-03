@@ -6,21 +6,24 @@ import { AuthService } from '../../core/auth/auth.service';
 import { SectionsApiService, Section } from '../../core/services/sections-api.service';
 import { ElevesApiService, Eleve } from '../../core/services/eleves-api.service';
 import { AcquisApiService, Acquis } from '../../core/services/acquis-api.service';
-import { AppreciationsApiService, Appreciation } from '../../core/services/appreciations-api.service';
+import {
+  AppreciationsApiService,
+  Appreciation,
+} from '../../core/services/appreciations-api.service';
 import { PresencesApiService, PresenceStats } from '../../core/services/presences-api.service';
 import { currentSchoolYear } from '../../shared/utils/school-year';
 
 interface BulletinData {
-  eleve:       Eleve;
-  acquis:      Acquis[];
+  eleve: Eleve;
+  acquis: Acquis[];
   appreciation: Appreciation | null;
-  stats:        PresenceStats | null;
+  stats: PresenceStats | null;
 }
 
 interface DomaineBlock {
   domaine: string;
-  items:   Acquis[];
-  acquis:  number;
+  items: Acquis[];
+  acquis: number;
   enCours: number;
 }
 
@@ -32,26 +35,30 @@ interface DomaineBlock {
   styleUrl: './bulletins-section.component.scss',
 })
 export class BulletinsSectionComponent implements OnInit {
-  private auth            = inject(AuthService);
-  private sectionsApi     = inject(SectionsApiService);
-  private elevesApi       = inject(ElevesApiService);
-  private acquisApi       = inject(AcquisApiService);
+  private auth = inject(AuthService);
+  private sectionsApi = inject(SectionsApiService);
+  private elevesApi = inject(ElevesApiService);
+  private acquisApi = inject(AcquisApiService);
   private appreciationsApi = inject(AppreciationsApiService);
-  private presencesApi    = inject(PresencesApiService);
+  private presencesApi = inject(PresencesApiService);
 
-  sections          = signal<Section[]>([]);
+  sections = signal<Section[]>([]);
   selectedSectionId = signal<string | null>(null);
-  periode           = signal(currentSchoolYear());
-  bulletins         = signal<BulletinData[]>([]);
-  loading           = signal(false);
-  printing          = signal(false);
-  error             = signal<string | null>(null);
+  periode = signal(currentSchoolYear());
+  bulletins = signal<BulletinData[]>([]);
+  loading = signal(false);
+  printing = signal(false);
+  error = signal<string | null>(null);
 
-  readonly today = new Date().toLocaleDateString('fr-FR', { day: 'numeric', month: 'long', year: 'numeric' });
+  readonly today = new Date().toLocaleDateString('fr-FR', {
+    day: 'numeric',
+    month: 'long',
+    year: 'numeric',
+  });
   readonly ecoleId = computed(() => this.auth.currentUser()?.ecoleId ?? '');
 
-  selectedSection = computed(() =>
-    this.sections().find(s => s._id === this.selectedSectionId()) ?? null
+  selectedSection = computed(
+    () => this.sections().find((s) => s._id === this.selectedSectionId()) ?? null,
   );
 
   ngOnInit(): void {
@@ -59,7 +66,7 @@ export class BulletinsSectionComponent implements OnInit {
     if (!ecoleId) return;
     this.sectionsApi.getByEcole(ecoleId).subscribe({
       next: (list) => {
-        this.sections.set(list.filter(s => s.active));
+        this.sections.set(list.filter((s) => s.active));
         if (list.length > 0) this.selectSection(list[0]._id);
       },
     });
@@ -73,40 +80,56 @@ export class BulletinsSectionComponent implements OnInit {
 
   load(): void {
     const sectionId = this.selectedSectionId();
-    const ecoleId   = this.ecoleId();
-    const periode   = this.periode();
+    const ecoleId = this.ecoleId();
+    const periode = this.periode();
     if (!sectionId || !ecoleId) return;
 
     this.loading.set(true);
     this.error.set(null);
 
-    const annee     = periode.split('-');
+    const annee = periode.split('-');
     const dateDebut = `${annee[0]}-09-01`;
-    const dateFin   = `${annee[1] ?? String(+annee[0] + 1)}-07-01`;
+    const dateFin = `${annee[1] ?? String(+annee[0] + 1)}-07-01`;
 
     this.elevesApi.getEleves(ecoleId).subscribe({
       next: (all) => {
-        const eleves = all.filter(e => e.sectionId === sectionId && e.actif);
-        if (eleves.length === 0) { this.bulletins.set([]); this.loading.set(false); return; }
+        const eleves = all.filter((e) => e.sectionId === sectionId && e.actif);
+        if (eleves.length === 0) {
+          this.bulletins.set([]);
+          this.loading.set(false);
+          return;
+        }
 
         forkJoin({
-          acquis:       forkJoin(eleves.map(e => this.acquisApi.getByEleve(e._id, periode))),
-          appreciations: forkJoin(eleves.map(e => this.appreciationsApi.getByEleve(e._id, periode))),
-          stats:        forkJoin(eleves.map(e => this.presencesApi.getStats(ecoleId, dateDebut, dateFin, [e._id]))),
+          acquis: forkJoin(eleves.map((e) => this.acquisApi.getByEleve(e._id, periode))),
+          appreciations: forkJoin(
+            eleves.map((e) => this.appreciationsApi.getByEleve(e._id, periode)),
+          ),
+          stats: forkJoin(
+            eleves.map((e) => this.presencesApi.getStats(ecoleId, dateDebut, dateFin, [e._id])),
+          ),
         }).subscribe({
           next: ({ acquis, appreciations, stats }) => {
-            this.bulletins.set(eleves.map((e, i) => ({
-              eleve:       e,
-              acquis:      acquis[i] ?? [],
-              appreciation: appreciations[i]?.[0] ?? null,
-              stats:        stats[i] ?? null,
-            })));
+            this.bulletins.set(
+              eleves.map((e, i) => ({
+                eleve: e,
+                acquis: acquis[i] ?? [],
+                appreciation: appreciations[i]?.[0] ?? null,
+                stats: stats[i] ?? null,
+              })),
+            );
             this.loading.set(false);
           },
-          error: () => { this.error.set('Erreur lors du chargement des bulletins.'); this.loading.set(false); },
+          error: () => {
+            this.error.set('Erreur lors du chargement des bulletins.');
+            this.loading.set(false);
+          },
         });
       },
-      error: () => { this.error.set('Erreur lors du chargement des élèves.'); this.loading.set(false); },
+      error: () => {
+        this.error.set('Erreur lors du chargement des élèves.');
+        this.loading.set(false);
+      },
     });
   }
 
@@ -120,19 +143,21 @@ export class BulletinsSectionComponent implements OnInit {
     return [...map.entries()].map(([domaine, items]) => ({
       domaine,
       items,
-      acquis:  items.filter(i => i.niveau === 'acquis').length,
-      enCours: items.filter(i => i.niveau === 'en_cours').length,
+      acquis: items.filter((i) => i.niveau === 'acquis').length,
+      enCours: items.filter((i) => i.niveau === 'en_cours').length,
     }));
   }
 
   pct(b: BulletinData): number {
     const total = b.acquis.length;
     if (!total) return 0;
-    return Math.round((b.acquis.filter(a => a.niveau === 'acquis').length / total) * 100);
+    return Math.round((b.acquis.filter((a) => a.niveau === 'acquis').length / total) * 100);
   }
 
   niveauClass(n: string): string {
-    return { acquis: 'niveau-acquis', en_cours: 'niveau-encours', non_evalue: 'niveau-non' }[n] ?? '';
+    return (
+      { acquis: 'niveau-acquis', en_cours: 'niveau-encours', non_evalue: 'niveau-non' }[n] ?? ''
+    );
   }
 
   niveauLabel(n: string): string {
@@ -146,17 +171,26 @@ export class BulletinsSectionComponent implements OnInit {
   printAll(): void {
     this.printing.set(true);
     const content = document.querySelector('.bs-print-area');
-    if (!content) { this.printing.set(false); return; }
+    if (!content) {
+      this.printing.set(false);
+      return;
+    }
 
     const styles = Array.from(document.styleSheets)
-      .flatMap(ss => {
-        try { return Array.from(ss.cssRules).map(r => r.cssText); }
-        catch { return []; }
+      .flatMap((ss) => {
+        try {
+          return Array.from(ss.cssRules).map((r) => r.cssText);
+        } catch {
+          return [];
+        }
       })
       .join('\n');
 
     const win = window.open('', '_blank', 'width=900,height=700');
-    if (!win) { this.printing.set(false); return; }
+    if (!win) {
+      this.printing.set(false);
+      return;
+    }
 
     win.document.write(`<!DOCTYPE html>
 <html><head><meta charset="utf-8">

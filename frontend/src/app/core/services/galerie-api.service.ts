@@ -22,7 +22,7 @@ export class GalerieApiService {
   getByEcole(ecoleId: string, sectionId?: string, eleveId?: string) {
     let params = new HttpParams().set('ecoleId', ecoleId);
     if (sectionId) params = params.set('sectionId', sectionId);
-    if (eleveId)   params = params.set('eleveId', eleveId);
+    if (eleveId) params = params.set('eleveId', eleveId);
     return this.http.get<GaleriePhoto[]>(this.base, { params });
   }
 
@@ -35,9 +35,10 @@ export class GalerieApiService {
   }
 
   createPartageToken(ecoleId: string, album: string) {
-    return this.http.post<{ token: string; expiresAt: string }>(
-      `${this.base}/partage`, { ecoleId, album }
-    );
+    return this.http.post<{ token: string; expiresAt: string }>(`${this.base}/partage`, {
+      ecoleId,
+      album,
+    });
   }
 
   getAlbumPartage(token: string) {

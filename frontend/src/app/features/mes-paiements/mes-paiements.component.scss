@@ -1,13 +1,13 @@
 /* Mes paiements — overrides natifs */
 .pay-error {
-  background: rgba(255, 59, 48, .1);
+  background: rgba(255, 59, 48, 0.1);
   color: var(--ios-red);
   font-weight: 600;
   text-align: center;
 }
 
 .pay-chips-wrap {
-  padding: 0 .85rem;
+  padding: 0 0.85rem;
   overflow-x: auto;
   -webkit-overflow-scrolling: touch;
   scroll-snap-type: x proximity;
@@ -15,24 +15,24 @@
 
 .pay-chips {
   display: inline-flex;
-  gap: .4rem;
-  padding-bottom: .35rem;
+  gap: 0.4rem;
+  padding-bottom: 0.35rem;
 }
 
 .pay-chip {
   flex: 0 0 auto;
   min-height: 36px;
-  padding: 0 .9rem;
+  padding: 0 0.9rem;
   border-radius: 999px;
   border: 1px solid var(--ios-separator);
   background: var(--ios-surface);
   color: var(--ios-label);
-  font-size: .9rem;
+  font-size: 0.9rem;
   font-weight: 600;
   cursor: pointer;
   scroll-snap-align: start;
   -webkit-tap-highlight-color: transparent;
-  transition: all .15s var(--ios-ease);
+  transition: all 0.15s var(--ios-ease);
 
   &.is-active {
     background: var(--ios-blue);
@@ -40,15 +40,19 @@
     color: #fff;
   }
 
-  &:active:not(.is-active) { background: rgba(0,0,0,.04); }
+  &:active:not(.is-active) {
+    background: rgba(0, 0, 0, 0.04);
+  }
 }
 
 .pay-row {
   align-items: center;
-  gap: .65rem;
+  gap: 0.65rem;
   min-width: 0;
 
-  &.is-selected { background: rgba(0,122,255,.05); }
+  &.is-selected {
+    background: rgba(0, 122, 255, 0.05);
+  }
 }
 
 .pay-check {
@@ -67,14 +71,14 @@
 }
 
 .pay-cta {
-  padding-top: .25rem;
+  padding-top: 0.25rem;
 }
 
 .pay-ref {
-  font-family: ui-monospace, SFMono-Regular, "SF Mono", Menlo, monospace;
-  font-size: .72rem;
+  font-family: ui-monospace, SFMono-Regular, 'SF Mono', Menlo, monospace;
+  font-size: 0.72rem;
   color: var(--ios-tertiary);
-  margin-top: .15rem;
+  margin-top: 0.15rem;
   overflow-wrap: anywhere;
 }
 
@@ -84,7 +88,7 @@
   }
 
   .pay-row .np-badge {
-    margin-left: calc(22px + .65rem);
+    margin-left: calc(22px + 0.65rem);
   }
 
   .pay-total {

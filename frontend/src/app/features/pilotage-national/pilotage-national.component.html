@@ -1,8 +1,6 @@
 <div class="pilotage-national">
   <header class="gov-header">
-    <div class="tricolor-line" aria-hidden="true">
-      <span></span><span></span><span></span>
-    </div>
+    <div class="tricolor-line" aria-hidden="true"><span></span><span></span><span></span></div>
 
     <div class="gov-utility">
       <span>République de Côte d'Ivoire</span>
@@ -26,10 +24,12 @@
       <div class="gov-actions">
         <label class="year-control">
           <span>Année scolaire</span>
-          <input type="text"
-                 [value]="anneeScol()"
-                 (change)="anneeScol.set($any($event.target).value); charger()"
-                 placeholder="2025-2026" />
+          <input
+            type="text"
+            [value]="anneeScol()"
+            (change)="anneeScol.set($any($event.target).value); charger()"
+            placeholder="2025-2026"
+          />
         </label>
         <button class="btn-refresh" type="button" (click)="charger()" [disabled]="loading()">
           <span aria-hidden="true">↻</span>
@@ -66,8 +66,8 @@
           <p class="section-eyebrow">Situation nationale consolidée</p>
           <h2>Vue exécutive du réseau éducatif</h2>
           <p>
-            Les indicateurs présentés ci-dessous facilitent le suivi territorial,
-            pédagogique et financier pour l'année scolaire {{ anneeScol() }}.
+            Les indicateurs présentés ci-dessous facilitent le suivi territorial, pédagogique et
+            financier pour l'année scolaire {{ anneeScol() }}.
           </p>
         </div>
         <span class="data-badge"><i></i> Données opérationnelles</span>
@@ -96,7 +96,9 @@
             <span class="kpi-label">Enseignants actifs</span>
             <strong class="kpi-value">{{ formatCompact(s.demographie.totalEnseignants) }}</strong>
             @if (s.demographie.ratioGlobal !== null) {
-              <span class="kpi-sub">Ratio : {{ s.demographie.ratioGlobal }} élèves / enseignant</span>
+              <span class="kpi-sub"
+                >Ratio : {{ s.demographie.ratioGlobal }} élèves / enseignant</span
+              >
             }
           </div>
         </article>
@@ -116,7 +118,9 @@
           <div>
             <p class="section-eyebrow">Maillage territorial</p>
             <h2>Carte scolaire nationale</h2>
-            <p>Localisation, couverture et contrôle des établissements sur le territoire ivoirien.</p>
+            <p>
+              Localisation, couverture et contrôle des établissements sur le territoire ivoirien.
+            </p>
           </div>
         </header>
         <app-carte-scolaire />
@@ -128,7 +132,9 @@
           <div>
             <p class="section-eyebrow">Équité et protection</p>
             <h2>Inclusion et vulnérabilité</h2>
-            <p>Suivi agrégé des élèves nécessitant une attention et un accompagnement spécifiques.</p>
+            <p>
+              Suivi agrégé des élèves nécessitant une attention et un accompagnement spécifiques.
+            </p>
           </div>
         </header>
         <app-inclusion-national />
@@ -149,10 +155,12 @@
             <h3>Statut des établissements</h3>
             <div class="legend-row">
               @for (st of ['active', 'trial', 'suspended']; track st) {
-                <div class="legend-pill"
-                     [class.legend-pill--active]="st === 'active'"
-                     [class.legend-pill--trial]="st === 'trial'"
-                     [class.legend-pill--suspended]="st === 'suspended'">
+                <div
+                  class="legend-pill"
+                  [class.legend-pill--active]="st === 'active'"
+                  [class.legend-pill--trial]="st === 'trial'"
+                  [class.legend-pill--suspended]="st === 'suspended'"
+                >
                   <span class="legend-dot"></span>
                   {{ statutLabel[st] }} : <strong>{{ s.couverture.parStatut[st] ?? 0 }}</strong>
                 </div>
@@ -162,7 +170,12 @@
             <h4 class="sub">Répartition par type d'établissement</h4>
             <div class="table-scroll">
               <table class="data-table">
-                <thead><tr><th>Type</th><th class="num">Nombre</th></tr></thead>
+                <thead>
+                  <tr>
+                    <th>Type</th>
+                    <th class="num">Nombre</th>
+                  </tr>
+                </thead>
                 <tbody>
                   @for (t of s.couverture.parType; track t.type) {
                     <tr>
@@ -199,8 +212,11 @@
             <div class="adoption-chart">
               @for (a of s.couverture.adoption; track a.mois) {
                 <div class="adoption-bar">
-                  <div class="adoption-fill" [style.height.%]="(a.count / maxAdoption()) * 100"
-                       [attr.title]="a.count + ' écoles'"></div>
+                  <div
+                    class="adoption-fill"
+                    [style.height.%]="(a.count / maxAdoption()) * 100"
+                    [attr.title]="a.count + ' écoles'"
+                  ></div>
                   <span class="adoption-label">{{ formatMois(a.mois) }}</span>
                   <strong class="adoption-value">{{ a.count }}</strong>
                 </div>
@@ -235,13 +251,23 @@
                 @for (c of s.demographie.parCycle; track c.cycle) {
                   <tr>
                     <td>{{ cycleLabel[c.cycle] }}</td>
-                    <td class="num"><strong>{{ formatCompact(c.nbEleves) }}</strong></td>
-                    <td class="num">{{ s.demographie.totalEleves > 0 ? ((c.nbEleves / s.demographie.totalEleves * 100).toFixed(1)) : '—' }}%</td>
+                    <td class="num">
+                      <strong>{{ formatCompact(c.nbEleves) }}</strong>
+                    </td>
+                    <td class="num">
+                      {{
+                        s.demographie.totalEleves > 0
+                          ? ((c.nbEleves / s.demographie.totalEleves) * 100).toFixed(1)
+                          : '—'
+                      }}%
+                    </td>
                   </tr>
                 }
                 <tr class="row-total">
                   <td><strong>Total national</strong></td>
-                  <td class="num"><strong>{{ formatCompact(s.demographie.totalEleves) }}</strong></td>
+                  <td class="num">
+                    <strong>{{ formatCompact(s.demographie.totalEleves) }}</strong>
+                  </td>
                   <td class="num">100%</td>
                 </tr>
               </tbody>
@@ -253,10 +279,18 @@
           <h3>Indicateur de parité filles / garçons</h3>
           <div class="parite-bar">
             <div class="parite-filles" [style.flex]="s.demographie.totalFilles">
-              <span>{{ formatCompact(s.demographie.totalFilles) }} filles ({{ s.demographie.tauxFilles }}%)</span>
+              <span
+                >{{ formatCompact(s.demographie.totalFilles) }} filles ({{
+                  s.demographie.tauxFilles
+                }}%)</span
+              >
             </div>
             <div class="parite-garcons" [style.flex]="s.demographie.totalGarcons">
-              <span>{{ formatCompact(s.demographie.totalGarcons) }} garçons ({{ (100 - s.demographie.tauxFilles).toFixed(1) }}%)</span>
+              <span
+                >{{ formatCompact(s.demographie.totalGarcons) }} garçons ({{
+                  (100 - s.demographie.tauxFilles).toFixed(1)
+                }}%)</span
+              >
             </div>
           </div>
           <p class="hint">ODD 4 — La parité visée par le MENA est de 50% ±2 points.</p>
@@ -269,7 +303,9 @@
           <div>
             <p class="section-eyebrow">Performance pédagogique</p>
             <h2>Résultats académiques nationaux</h2>
-            <p>Analyse consolidée des évaluations et identification des établissements de référence.</p>
+            <p>
+              Analyse consolidée des évaluations et identification des établissements de référence.
+            </p>
           </div>
         </header>
 
@@ -284,9 +320,14 @@
                   <div class="bar-row">
                     <span class="bar-label">{{ m.matiere }}</span>
                     <div class="bar-track">
-                      <div class="bar-fill bar-fill--score" [style.width.%]="(m.moyenne / 20) * 100"></div>
+                      <div
+                        class="bar-fill bar-fill--score"
+                        [style.width.%]="(m.moyenne / 20) * 100"
+                      ></div>
                     </div>
-                    <span class="bar-value"><strong>{{ m.moyenne }}</strong> / 20</span>
+                    <span class="bar-value"
+                      ><strong>{{ m.moyenne }}</strong> / 20</span
+                    >
                   </div>
                 }
               </div>
@@ -300,10 +341,15 @@
             } @else {
               @for (d of s.resultats.distribution; track d.mention) {
                 <div class="mention-row">
-                  <span class="mention-label" [style.color]="mentionColor(d.mention)">{{ d.mention }}</span>
+                  <span class="mention-label" [style.color]="mentionColor(d.mention)">{{
+                    d.mention
+                  }}</span>
                   <div class="bar-track">
-                    <div class="bar-fill" [style.width.%]="pctMention(d.count)"
-                         [style.background]="mentionColor(d.mention)"></div>
+                    <div
+                      class="bar-fill"
+                      [style.width.%]="pctMention(d.count)"
+                      [style.background]="mentionColor(d.mention)"
+                    ></div>
                   </div>
                   <span class="bar-value">{{ d.count }} ({{ pctMention(d.count) }}%)</span>
                 </div>
@@ -333,10 +379,14 @@
                   @for (e of s.resultats.topEcoles; track e.ecoleId; let i = $index) {
                     <tr [class.row-top]="i < 3">
                       <td class="rang">{{ i + 1 }}</td>
-                      <td><strong>{{ e.nom }}</strong></td>
+                      <td>
+                        <strong>{{ e.nom }}</strong>
+                      </td>
                       <td>{{ e.ville }}</td>
                       <td>{{ e.region }}</td>
-                      <td class="num"><strong>{{ e.moyenne }}</strong></td>
+                      <td class="num">
+                        <strong>{{ e.moyenne }}</strong>
+                      </td>
                       <td class="num">{{ e.nbNotes }}</td>
                     </tr>
                   }
@@ -353,7 +403,9 @@
           <div>
             <p class="section-eyebrow">Suivi budgétaire</p>
             <h2>Flux financiers nationaux</h2>
-            <p>Suivi des montants dus, des encaissements et de l'adoption des paiements numériques.</p>
+            <p>
+              Suivi des montants dus, des encaissements et de l'adoption des paiements numériques.
+            </p>
           </div>
         </header>
 
@@ -380,7 +432,13 @@
             } @else {
               <div class="table-scroll">
                 <table class="data-table">
-                  <thead><tr><th>Mode</th><th class="num">Transactions</th><th class="num">Volume</th></tr></thead>
+                  <thead>
+                    <tr>
+                      <th>Mode</th>
+                      <th class="num">Transactions</th>
+                      <th class="num">Volume</th>
+                    </tr>
+                  </thead>
                   <tbody>
                     @for (p of s.financier.parMode; track p.mode) {
                       <tr>
@@ -403,9 +461,13 @@
               <div class="adoption-chart">
                 @for (v of s.financier.volumeMobileMoney; track v.mois) {
                   <div class="adoption-bar">
-                    <div class="adoption-fill adoption-fill--mm"
-                         [style.height.%]="(v.total / maxVolumeMobile()) * 100"
-                         [attr.title]="formatFcfa(v.total) + ' — ' + v.nbTransactions + ' transactions'"></div>
+                    <div
+                      class="adoption-fill adoption-fill--mm"
+                      [style.height.%]="(v.total / maxVolumeMobile()) * 100"
+                      [attr.title]="
+                        formatFcfa(v.total) + ' — ' + v.nbTransactions + ' transactions'
+                      "
+                    ></div>
                     <span class="adoption-label">{{ formatMois(v.mois) }}</span>
                     <strong class="adoption-value">{{ formatCompact(v.total) }}</strong>
                   </div>

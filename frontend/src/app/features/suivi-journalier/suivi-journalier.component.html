@@ -1,5 +1,4 @@
 <div class="sj-page">
-
   <!-- En-tête ─────────────────────────────────────────────────────────── -->
   <div class="sj-header">
     <div class="sj-header-left">
@@ -10,19 +9,18 @@
     @if (!loading()) {
       <div class="sj-header-right">
         @if (canViewHistory()) {
-          <button
-            class="btn-secondary sj-btn-history"
-            type="button"
-            (click)="toggleHistory()">
+          <button class="btn-secondary sj-btn-history" type="button" (click)="toggleHistory()">
             {{ historyOpen() ? '📕 Masquer l’historique' : '📚 Voir l’historique complet' }}
           </button>
         }
         <span class="sj-counter" [class.sj-counter--done]="remplis() === total()">
           {{ remplis() }}/{{ total() }} remplis
         </span>
-        <button class="btn-primary sj-btn-save"
-                (click)="saveAll()"
-                [disabled]="saving() || loading()">
+        <button
+          class="btn-primary sj-btn-save"
+          (click)="saveAll()"
+          [disabled]="saving() || loading()"
+        >
           {{ saving() ? '⏳ Enregistrement…' : '💾 Tout enregistrer' }}
         </button>
       </div>
@@ -34,13 +32,16 @@
       <div class="sj-history-panel__header">
         <div>
           <h2 class="sj-history-panel__title">Historique complet du suivi journalier</h2>
-          <p class="sj-history-panel__sub">Consultez les comptes rendus enregistrés par période et par section.</p>
+          <p class="sj-history-panel__sub">
+            Consultez les comptes rendus enregistrés par période et par section.
+          </p>
         </div>
         <button
           class="btn-secondary sj-history-export"
           type="button"
           (click)="exportHistory()"
-          [disabled]="historyLoading() || historyEntries().length === 0">
+          [disabled]="historyLoading() || historyEntries().length === 0"
+        >
           📥 Export CSV
         </button>
       </div>
@@ -52,7 +53,8 @@
             type="date"
             class="sj-history-input"
             [value]="historyDateDebut()"
-            (input)="historyDateDebut.set($any($event.target).value)" />
+            (input)="historyDateDebut.set($any($event.target).value)"
+          />
         </label>
 
         <label class="sj-history-filter">
@@ -61,7 +63,8 @@
             type="date"
             class="sj-history-input"
             [value]="historyDateFin()"
-            (input)="historyDateFin.set($any($event.target).value)" />
+            (input)="historyDateFin.set($any($event.target).value)"
+          />
         </label>
 
         @if (sections().length > 1) {
@@ -70,7 +73,8 @@
             <select
               class="sj-history-input"
               [value]="historySectionId()"
-              (change)="historySectionId.set($any($event.target).value)">
+              (change)="historySectionId.set($any($event.target).value)"
+            >
               <option value="">Toutes les sections</option>
               @for (section of sections(); track section._id) {
                 <option [value]="section._id">{{ section.nom }}</option>
@@ -83,7 +87,11 @@
           <button class="btn-secondary sj-history-action" type="button" (click)="loadHistory()">
             Actualiser
           </button>
-          <button class="btn-secondary sj-history-action" type="button" (click)="resetHistoryFilters()">
+          <button
+            class="btn-secondary sj-history-action"
+            type="button"
+            (click)="resetHistoryFilters()"
+          >
             Réinitialiser
           </button>
         </div>
@@ -94,16 +102,21 @@
       } @else if (historyError()) {
         <div class="sj-history-error">{{ historyError() }}</div>
       } @else if (historyEntries().length === 0) {
-        <div class="sj-history-empty">Aucun historique disponible pour les filtres sélectionnés.</div>
+        <div class="sj-history-empty">
+          Aucun historique disponible pour les filtres sélectionnés.
+        </div>
       } @else {
         <div class="sj-history-list">
           @for (entry of historyEntries(); track entry._id) {
             <article class="sj-history-card">
               <div class="sj-history-card__top">
                 <div>
-                  <h3 class="sj-history-card__title">{{ entry.elevePrenom }} <strong>{{ entry.eleveNom }}</strong></h3>
+                  <h3 class="sj-history-card__title">
+                    {{ entry.elevePrenom }} <strong>{{ entry.eleveNom }}</strong>
+                  </h3>
                   <p class="sj-history-card__meta">
-                    {{ entry.date | date:'fullDate':'':'fr' }} · {{ sectionName(entry.sectionId) }}
+                    {{ entry.date | date: 'fullDate' : '' : 'fr' }} ·
+                    {{ sectionName(entry.sectionId) }}
                   </p>
                 </div>
                 <span class="sj-history-card__badge">{{ humeurLabel(entry.humeur) }}</span>
@@ -145,9 +158,11 @@
   @if (!loading() && sections().length > 1) {
     <div class="sj-section-tabs">
       @for (s of sections(); track s._id) {
-        <button class="sj-tab"
-                [class.sj-tab--active]="selectedSectionId() === s._id"
-                (click)="selectedSectionId.set(s._id)">
+        <button
+          class="sj-tab"
+          [class.sj-tab--active]="selectedSectionId() === s._id"
+          (click)="selectedSectionId.set(s._id)"
+        >
           <span class="sj-tab-niveau niveau-{{ s.niveau.toLowerCase() }}">{{ s.niveau }}</span>
           {{ s.nom }}
         </button>
@@ -157,9 +172,7 @@
 
   <!-- Post du jour ────────────────────────────────────────────────────── -->
   @if (!loading() && selectedSectionId()) {
-    <app-post-du-jour-widget
-      [sectionId]="selectedSectionId()"
-      class="sj-pdj-widget">
+    <app-post-du-jour-widget [sectionId]="selectedSectionId()" class="sj-pdj-widget">
     </app-post-du-jour-widget>
   }
 
@@ -167,9 +180,15 @@
   @if (!loading() && elevesDeSection().length > 0) {
     <div class="sj-quick-fill">
       <span class="sj-quick-label">Remplissage rapide :</span>
-      <button class="sj-quick-btn" (click)="quickFill('repas', 'tout')">😄 Tous ont tout mangé</button>
-      <button class="sj-quick-btn" (click)="quickFill('repas', 'bien')">😊 Tous ont bien mangé</button>
-      <button class="sj-quick-btn" (click)="quickFill('sieste', 'normale')">😌 Sieste normale pour tous</button>
+      <button class="sj-quick-btn" (click)="quickFill('repas', 'tout')">
+        😄 Tous ont tout mangé
+      </button>
+      <button class="sj-quick-btn" (click)="quickFill('repas', 'bien')">
+        😊 Tous ont bien mangé
+      </button>
+      <button class="sj-quick-btn" (click)="quickFill('sieste', 'normale')">
+        😌 Sieste normale pour tous
+      </button>
       <button class="sj-quick-btn" (click)="quickFill('sieste', 'aucune')">😵 Pas de sieste</button>
     </div>
   }
@@ -177,7 +196,9 @@
   <!-- État de chargement ───────────────────────────────────────────────── -->
   @if (loading()) {
     <div class="sj-loading">
-      @for (i of [1,2,3,4,5]; track i) { <div class="sj-sk"></div> }
+      @for (i of [1, 2, 3, 4, 5]; track i) {
+        <div class="sj-sk"></div>
+      }
     </div>
   }
 
@@ -211,18 +232,22 @@
               <!-- Enfant -->
               <td class="sj-td sj-td--enfant">
                 <div class="sj-avatar">{{ initiales(eleve) }}</div>
-                <span class="sj-nom">{{ eleve.prenom }} <strong>{{ eleve.nom }}</strong></span>
+                <span class="sj-nom"
+                  >{{ eleve.prenom }} <strong>{{ eleve.nom }}</strong></span
+                >
               </td>
 
               <!-- Repas -->
               <td class="sj-td">
                 <div class="sj-pill-group">
                   @for (opt of REPAS_OPTS; track opt.value) {
-                    <button class="sj-pill"
-                            [class.sj-pill--active]="row?.repas === opt.value"
-                            [title]="opt.label"
-                            (click)="setRepas(eleve._id, opt.value)"
-                            type="button">
+                    <button
+                      class="sj-pill"
+                      [class.sj-pill--active]="row?.repas === opt.value"
+                      [title]="opt.label"
+                      (click)="setRepas(eleve._id, opt.value)"
+                      type="button"
+                    >
                       {{ opt.icon }}
                     </button>
                   }
@@ -233,11 +258,13 @@
               <td class="sj-td">
                 <div class="sj-pill-group">
                   @for (opt of SIESTE_OPTS; track opt.value) {
-                    <button class="sj-pill"
-                            [class.sj-pill--active]="row?.sieste === opt.value"
-                            [title]="opt.label"
-                            (click)="setSieste(eleve._id, opt.value)"
-                            type="button">
+                    <button
+                      class="sj-pill"
+                      [class.sj-pill--active]="row?.sieste === opt.value"
+                      [title]="opt.label"
+                      (click)="setSieste(eleve._id, opt.value)"
+                      type="button"
+                    >
                       {{ opt.icon }}
                     </button>
                   }
@@ -248,11 +275,13 @@
               <td class="sj-td">
                 <div class="sj-pill-group">
                   @for (opt of HUMEUR_OPTS; track opt.value) {
-                    <button class="sj-pill"
-                            [class.sj-pill--active]="row?.humeur === opt.value"
-                            [title]="opt.label"
-                            (click)="setHumeur(eleve._id, opt.value)"
-                            type="button">
+                    <button
+                      class="sj-pill"
+                      [class.sj-pill--active]="row?.humeur === opt.value"
+                      [title]="opt.label"
+                      (click)="setHumeur(eleve._id, opt.value)"
+                      type="button"
+                    >
                       {{ opt.icon }}
                     </button>
                   }
@@ -261,11 +290,13 @@
 
               <!-- Médicament -->
               <td class="sj-td sj-td--med">
-                <button class="sj-med-toggle"
-                        [class.sj-med-toggle--on]="row?.medicamentAdministre"
-                        (click)="toggleMedicament(eleve._id)"
-                        [title]="row?.medicamentAdministre ? 'Médicament administré' : 'Aucun médicament'"
-                        type="button">
+                <button
+                  class="sj-med-toggle"
+                  [class.sj-med-toggle--on]="row?.medicamentAdministre"
+                  (click)="toggleMedicament(eleve._id)"
+                  [title]="row?.medicamentAdministre ? 'Médicament administré' : 'Aucun médicament'"
+                  type="button"
+                >
                   {{ row?.medicamentAdministre ? '✅' : '○' }}
                 </button>
               </td>
@@ -273,17 +304,21 @@
               <!-- Note (commentaire + note médicament) -->
               <td class="sj-td sj-td--note">
                 <div class="sj-note-fields">
-                  <input class="sj-input"
-                         type="text"
-                         [value]="row?.commentaire ?? ''"
-                         (input)="setCommentaire(eleve._id, $any($event.target).value)"
-                         placeholder="Note du jour…" />
+                  <input
+                    class="sj-input"
+                    type="text"
+                    [value]="row?.commentaire ?? ''"
+                    (input)="setCommentaire(eleve._id, $any($event.target).value)"
+                    placeholder="Note du jour…"
+                  />
                   @if (row?.medicamentAdministre) {
-                    <input class="sj-input sj-input--med"
-                           type="text"
-                           [value]="row?.noteMedicament ?? ''"
-                           (input)="setNoteMed(eleve._id, $any($event.target).value)"
-                           placeholder="Médicament administré…" />
+                    <input
+                      class="sj-input sj-input--med"
+                      type="text"
+                      [value]="row?.noteMedicament ?? ''"
+                      (input)="setNoteMed(eleve._id, $any($event.target).value)"
+                      placeholder="Médicament administré…"
+                    />
                   }
                 </div>
               </td>
@@ -295,12 +330,13 @@
 
     <!-- Bouton bas de page -->
     <div class="sj-footer">
-      <button class="btn-primary sj-btn-save-bottom"
-              (click)="saveAll()"
-              [disabled]="saving() || loading()">
+      <button
+        class="btn-primary sj-btn-save-bottom"
+        (click)="saveAll()"
+        [disabled]="saving() || loading()"
+      >
         {{ saving() ? '⏳ Enregistrement…' : '💾 Enregistrer (' + remplis() + '/' + total() + ')' }}
       </button>
     </div>
   }
-
 </div>

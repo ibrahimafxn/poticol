@@ -56,7 +56,10 @@ describe('CarnetNumeriqueComponent', () => {
         { provide: AuthService, useValue: { currentUser: () => ({ ecoleId: 'ecole-1' }) } },
         { provide: TranslationService, useValue: { t: (k: string) => k } },
         { provide: ElevesApiService, useValue: { getEleves: () => of(ENFANTS) } },
-        { provide: CarnetApiService, useValue: { getDossier, getDossierPdf: () => of(new Blob()) } },
+        {
+          provide: CarnetApiService,
+          useValue: { getDossier, getDossierPdf: () => of(new Blob()) },
+        },
         { provide: Location, useValue: { back: jest.fn() } },
       ],
     }).compileComponents();
@@ -77,7 +80,7 @@ describe('CarnetNumeriqueComponent', () => {
     expect(component.dossier()?.eleve.id).toBe('child-a');
   });
 
-  it('réinitialise le dossier au changement d\'enfant (pas d\'affichage périmé)', () => {
+  it("réinitialise le dossier au changement d'enfant (pas d'affichage périmé)", () => {
     pending['child-a'].next(dossier('child-a', 'Awa'));
     pending['child-a'].complete();
     fixture.detectChanges();
@@ -89,7 +92,7 @@ describe('CarnetNumeriqueComponent', () => {
     expect(getDossier).toHaveBeenCalledWith('child-b');
   });
 
-  it('ignore une réponse tardive d\'un enfant désélectionné (anti-fuite inter-enfant)', () => {
+  it("ignore une réponse tardive d'un enfant désélectionné (anti-fuite inter-enfant)", () => {
     // 1er enfant en cours de chargement, on bascule avant sa réponse.
     component.selectChild('child-b');
     expect(component.selectedChildId()).toBe('child-b');
@@ -111,7 +114,14 @@ describe('CarnetNumeriqueComponent', () => {
       dossier('child-b', 'Yao', {
         eleve: { id: 'child-b', prenom: 'Yao', nom: 'Test', cycleActuel: 'maternelle' },
         registreCompetences: {
-          periodes: [{ periode: '2025-S1', domaines: [{ domaine: 'Langage', competences: [{ libelle: 'Parler', niveau: 'acquis' }] }] }],
+          periodes: [
+            {
+              periode: '2025-S1',
+              domaines: [
+                { domaine: 'Langage', competences: [{ libelle: 'Parler', niveau: 'acquis' }] },
+              ],
+            },
+          ],
         },
       }),
     );

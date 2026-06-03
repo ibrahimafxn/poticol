@@ -5,7 +5,6 @@ import { InscriptionsApiService } from '../../core/services/inscriptions-api.ser
 import { ElevesApiService, Eleve } from '../../core/services/eleves-api.service';
 import { SectionsApiService, Section } from '../../core/services/sections-api.service';
 
-
 import { AuthService } from '../../core/auth/auth.service';
 import { ConfirmService } from '../../core/services/confirm.service';
 import { TranslationService } from '../../core/services/translation.service';
@@ -23,7 +22,7 @@ export class InscriptionsComponent implements OnInit {
   private confirmSvc = inject(ConfirmService);
   private elevesApi = inject(ElevesApiService);
   private sectionsApi = inject(SectionsApiService);
-  readonly ts         = inject(TranslationService);
+  readonly ts = inject(TranslationService);
 
   readonly ecoleId = this.auth.currentUser()?.ecoleId ?? '';
 
@@ -43,9 +42,7 @@ export class InscriptionsComponent implements OnInit {
     return [...map.values()];
   });
 
-  elevesNonInscrits = computed(() =>
-    this.eleves().filter((e) => e.actif && !e.sectionId)
-  );
+  elevesNonInscrits = computed(() => this.eleves().filter((e) => e.actif && !e.sectionId));
 
   eleveId = signal('');
   sectionId = signal('');
@@ -64,26 +61,25 @@ export class InscriptionsComponent implements OnInit {
   }
 
   loadEleves(): void {
-    this.elevesApi
-      .getEleves(this.ecoleId)
-      .subscribe({
-        next: (data) => this.eleves.set(data),
-        error: () => this.error.set('Impossible de charger la liste des élèves.'),
-      });
+    this.elevesApi.getEleves(this.ecoleId).subscribe({
+      next: (data) => this.eleves.set(data),
+      error: () => this.error.set('Impossible de charger la liste des élèves.'),
+    });
   }
 
   loadSections(): void {
-    this.sectionsApi
-      .getByEcole(this.ecoleId)
-      .subscribe({
-        next: (data) => this.sections.set(data),
-        error: () => this.error.set('Impossible de charger les sections.'),
-      });
+    this.sectionsApi.getByEcole(this.ecoleId).subscribe({
+      next: (data) => this.sections.set(data),
+      error: () => this.error.set('Impossible de charger les sections.'),
+    });
   }
 
   async inscrire(): Promise<void> {
     if (!this.eleveId() || !this.sectionId() || !this.anneeScol()) return;
-    const ok = await this.confirmSvc.confirm({ title: 'Inscrire l\'élève', message: 'Confirmer l\'inscription de cet élève dans cette section ?' });
+    const ok = await this.confirmSvc.confirm({
+      title: "Inscrire l'élève",
+      message: "Confirmer l'inscription de cet élève dans cette section ?",
+    });
     if (!ok) return;
 
     this.loading.set(true);
@@ -91,13 +87,19 @@ export class InscriptionsComponent implements OnInit {
     this.success.set(null);
 
     this.inscriptionsApi
-      .inscrire({ eleveId: this.eleveId(), sectionId: this.sectionId(), anneeScol: this.anneeScol() })
+      .inscrire({
+        eleveId: this.eleveId(),
+        sectionId: this.sectionId(),
+        anneeScol: this.anneeScol(),
+      })
       .pipe(finalize(() => this.loading.set(false)))
       .subscribe({
         next: () => {
           const nomEleve = this.eleves().find((e) => e._id === this.eleveId());
           const nomSection = this.sections().find((s) => s._id === this.sectionId());
-          this.success.set(`${nomEleve?.prenom} ${nomEleve?.nom} inscrit(e) en ${nomSection?.nom}.`);
+          this.success.set(
+            `${nomEleve?.prenom} ${nomEleve?.nom} inscrit(e) en ${nomSection?.nom}.`,
+          );
           this.eleveId.set('');
           this.sectionId.set('');
           this.loadEleves();
@@ -108,7 +110,10 @@ export class InscriptionsComponent implements OnInit {
 
   async changerSection(): Promise<void> {
     if (!this.changerEleveId() || !this.nouvelleSectionId()) return;
-    const ok2 = await this.confirmSvc.confirm({ title: 'Changer de section', message: 'Confirmer le changement de section pour cet élève ?' });
+    const ok2 = await this.confirmSvc.confirm({
+      title: 'Changer de section',
+      message: 'Confirmer le changement de section pour cet élève ?',
+    });
     if (!ok2) return;
 
     this.loading.set(true);
@@ -116,13 +121,18 @@ export class InscriptionsComponent implements OnInit {
     this.success.set(null);
 
     this.inscriptionsApi
-      .changerSection({ eleveId: this.changerEleveId(), nouvelleSectionId: this.nouvelleSectionId() })
+      .changerSection({
+        eleveId: this.changerEleveId(),
+        nouvelleSectionId: this.nouvelleSectionId(),
+      })
       .pipe(finalize(() => this.loading.set(false)))
       .subscribe({
         next: () => {
           const nomEleve = this.eleves().find((e) => e._id === this.changerEleveId());
           const nomSection = this.sections().find((s) => s._id === this.nouvelleSectionId());
-          this.success.set(`${nomEleve?.prenom} ${nomEleve?.nom} transféré(e) en ${nomSection?.nom}.`);
+          this.success.set(
+            `${nomEleve?.prenom} ${nomEleve?.nom} transféré(e) en ${nomSection?.nom}.`,
+          );
           this.changerEleveId.set('');
           this.nouvelleSectionId.set('');
           this.loadEleves();

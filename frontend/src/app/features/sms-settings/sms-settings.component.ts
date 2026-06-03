@@ -19,26 +19,55 @@ interface TriggerRow {
 })
 export class SmsSettingsComponent implements OnInit {
   private smsApi = inject(SmsApiService);
-  private toast  = inject(ToastService);
+  private toast = inject(ToastService);
 
-  settings  = signal<SmsSettings | null>(null);
-  logs      = signal<SmsLog[]>([]);
-  loading   = signal(true);
-  saving    = signal(false);
-  errorMsg  = signal<string | null>(null);
+  settings = signal<SmsSettings | null>(null);
+  logs = signal<SmsLog[]>([]);
+  loading = signal(true);
+  saving = signal(false);
+  errorMsg = signal<string | null>(null);
   activeTab = signal<'settings' | 'logs'>('settings');
 
   readonly triggers: TriggerRow[] = [
-    { key: 'absenceEnabled',        label: 'Absence élève',       description: "Alerter les parents en cas d'absence." },
-    { key: 'messageEnabled',        label: 'Nouveau message',      description: "Notifier par SMS à la réception d'un message." },
-    { key: 'bulletinEnabled',       label: 'Bulletin disponible',  description: 'Prévenir les parents quand le bulletin est prêt.' },
-    { key: 'paiementRetardEnabled', label: 'Retard de paiement',   description: 'Rappeler les familles en retard de frais.' },
-    { key: 'compteCreéEnabled',     label: 'Création de compte',   description: "Envoyer les identifiants à la création du compte parent." },
-    { key: 'agendaJ1Enabled',       label: 'Rappel agenda J-1',    description: 'Rappeler les événements du lendemain.' },
+    {
+      key: 'absenceEnabled',
+      label: 'Absence élève',
+      description: "Alerter les parents en cas d'absence.",
+    },
+    {
+      key: 'messageEnabled',
+      label: 'Nouveau message',
+      description: "Notifier par SMS à la réception d'un message.",
+    },
+    {
+      key: 'bulletinEnabled',
+      label: 'Bulletin disponible',
+      description: 'Prévenir les parents quand le bulletin est prêt.',
+    },
+    {
+      key: 'paiementRetardEnabled',
+      label: 'Retard de paiement',
+      description: 'Rappeler les familles en retard de frais.',
+    },
+    {
+      key: 'compteCreéEnabled',
+      label: 'Création de compte',
+      description: 'Envoyer les identifiants à la création du compte parent.',
+    },
+    {
+      key: 'agendaJ1Enabled',
+      label: 'Rappel agenda J-1',
+      description: 'Rappeler les événements du lendemain.',
+    },
   ];
 
   logStatusClass = computed(() => (status: string) => {
-    const map: Record<string, string> = { sent: 'sent', delivered: 'delivered', failed: 'failed', queued: 'queued' };
+    const map: Record<string, string> = {
+      sent: 'sent',
+      delivered: 'delivered',
+      failed: 'failed',
+      queued: 'queued',
+    };
     return map[status] ?? '';
   });
 
@@ -49,11 +78,17 @@ export class SmsSettingsComponent implements OnInit {
   load() {
     this.loading.set(true);
     this.smsApi.getSettings().subscribe({
-      next: s => { this.settings.set(s); this.loading.set(false); },
-      error: () => { this.errorMsg.set('Impossible de charger les paramètres SMS.'); this.loading.set(false); },
+      next: (s) => {
+        this.settings.set(s);
+        this.loading.set(false);
+      },
+      error: () => {
+        this.errorMsg.set('Impossible de charger les paramètres SMS.');
+        this.loading.set(false);
+      },
     });
     this.smsApi.getLogs(50).subscribe({
-      next: l => this.logs.set(l),
+      next: (l) => this.logs.set(l),
       error: () => {},
     });
   }
@@ -69,7 +104,7 @@ export class SmsSettingsComponent implements OnInit {
     if (!s || this.saving()) return;
     this.saving.set(true);
     this.smsApi.updateSettings(s).subscribe({
-      next: updated => {
+      next: (updated) => {
         this.settings.set(updated);
         this.saving.set(false);
         this.toast.show('Paramètres SMS enregistrés.', 'success');
@@ -81,5 +116,7 @@ export class SmsSettingsComponent implements OnInit {
     });
   }
 
-  setTab(t: 'settings' | 'logs') { this.activeTab.set(t); }
+  setTab(t: 'settings' | 'logs') {
+    this.activeTab.set(t);
+  }
 }

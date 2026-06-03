@@ -1,5 +1,4 @@
 <div class="page-container np-page j-page">
-
   <header class="np-appbar">
     <div class="np-appbar__row">
       <button type="button" class="np-appbar__back" (click)="goBack()">Retour</button>
@@ -10,7 +9,10 @@
 
   <div class="np-large-title">
     <h1>Journal de vie</h1>
-    <p>L'histoire scolaire de {{ enfants().length > 1 ? 'vos enfants' : 'votre enfant' }} — {{ periode }}</p>
+    <p>
+      L'histoire scolaire de {{ enfants().length > 1 ? 'vos enfants' : 'votre enfant' }} —
+      {{ periode }}
+    </p>
   </div>
 
   @if (!loading() && allItems().length > 0) {
@@ -39,7 +41,6 @@
   }
 
   <div class="j-body">
-
     @if (error()) {
       <div class="j-error">{{ error() }}</div>
     }
@@ -51,33 +52,66 @@
     <!-- ══ FILTRES ══════════════════════════════════════════════════════════════ -->
     @if (!loading() && allItems().length > 0) {
       <div class="j-filters">
-
         @if (enfants().length > 1) {
           <div class="j-filter-row">
             <span class="j-filter-row__label">Enfant</span>
-            <button class="j-pill" [class.j-pill--active]="filterEnfant() === 'all'"
-                    (click)="filterEnfant.set('all')">Tous</button>
+            <button
+              class="j-pill"
+              [class.j-pill--active]="filterEnfant() === 'all'"
+              (click)="filterEnfant.set('all')"
+            >
+              Tous
+            </button>
             @for (e of enfants(); track e._id) {
-              <button class="j-pill" [class.j-pill--active]="filterEnfant() === e._id"
-                      (click)="filterEnfant.set(e._id)">{{ e.prenom }}</button>
+              <button
+                class="j-pill"
+                [class.j-pill--active]="filterEnfant() === e._id"
+                (click)="filterEnfant.set(e._id)"
+              >
+                {{ e.prenom }}
+              </button>
             }
           </div>
         }
 
         <div class="j-filter-row">
           <span class="j-filter-row__label">Type</span>
-          <button class="j-pill" [class.j-pill--active]="filterType() === 'all'"
-                  (click)="filterType.set('all')">Tout</button>
-          <button class="j-pill j-pill--vie" [class.j-pill--active]="filterType() === 'vie'"
-                  (click)="filterType.set('vie')">😊 Ma journée</button>
-          <button class="j-pill j-pill--acquis" [class.j-pill--active]="filterType() === 'acquis'"
-                  (click)="filterType.set('acquis')">🎯 Compétences</button>
-          <button class="j-pill j-pill--appreciation" [class.j-pill--active]="filterType() === 'appreciation'"
-                  (click)="filterType.set('appreciation')">📝 Appréciations</button>
-          <button class="j-pill j-pill--post" [class.j-pill--active]="filterType() === 'post'"
-                  (click)="filterType.set('post')">📸 Photos</button>
+          <button
+            class="j-pill"
+            [class.j-pill--active]="filterType() === 'all'"
+            (click)="filterType.set('all')"
+          >
+            Tout
+          </button>
+          <button
+            class="j-pill j-pill--vie"
+            [class.j-pill--active]="filterType() === 'vie'"
+            (click)="filterType.set('vie')"
+          >
+            😊 Ma journée
+          </button>
+          <button
+            class="j-pill j-pill--acquis"
+            [class.j-pill--active]="filterType() === 'acquis'"
+            (click)="filterType.set('acquis')"
+          >
+            🎯 Compétences
+          </button>
+          <button
+            class="j-pill j-pill--appreciation"
+            [class.j-pill--active]="filterType() === 'appreciation'"
+            (click)="filterType.set('appreciation')"
+          >
+            📝 Appréciations
+          </button>
+          <button
+            class="j-pill j-pill--post"
+            [class.j-pill--active]="filterType() === 'post'"
+            (click)="filterType.set('post')"
+          >
+            📸 Photos
+          </button>
         </div>
-
       </div>
     }
 
@@ -86,9 +120,11 @@
       <div class="j-empty">
         <div class="j-empty__icon">📭</div>
         <p class="j-empty__text">
-          {{ filterType() !== 'all' || filterEnfant() !== 'all'
-             ? 'Aucun élément pour ce filtre.'
-             : 'Le journal est vide pour le moment.' }}
+          {{
+            filterType() !== 'all' || filterEnfant() !== 'all'
+              ? 'Aucun élément pour ce filtre.'
+              : 'Le journal est vide pour le moment.'
+          }}
         </p>
       </div>
     }
@@ -96,7 +132,6 @@
     <!-- ══ GROUPES PAR MOIS ═════════════════════════════════════════════════════ -->
     @for (group of groupedItems(); track group.key) {
       <div class="j-month">
-
         <!-- En-tête mois -->
         <div class="j-month__header">
           <span class="j-month__label">{{ group.mois }}</span>
@@ -108,7 +143,6 @@
         <div class="j-timeline">
           @for (item of group.items; track $index) {
             <div class="j-item j-item--{{ item.type }}">
-
               <!-- Icône sur la ligne -->
               <div class="j-item__icon-col">
                 <div class="j-item__icon">{{ item.icon }}</div>
@@ -116,22 +150,22 @@
 
               <!-- Carte -->
               <div class="j-item__card">
-
                 <!-- Post : image en full avant le padding -->
                 @if (item.type === 'post' && item.post) {
-                  <img [src]="item.post.url"
-                       [alt]="item.post.legende ?? 'Photo du jour'"
-                       class="j-post-img"
-                       style="border-radius:12px 12px 0 0"
-                       loading="lazy"
-                       (click)="lightboxUrl.set(item.post.url)" />
+                  <img
+                    [src]="item.post.url"
+                    [alt]="item.post.legende ?? 'Photo du jour'"
+                    class="j-post-img"
+                    style="border-radius: 12px 12px 0 0"
+                    loading="lazy"
+                    (click)="lightboxUrl.set(item.post.url)"
+                  />
                   @if (item.post.legende) {
                     <p class="j-post-legende">{{ item.post.legende }}</p>
                   }
                 }
 
                 <div class="j-item__card-inner">
-
                   <!-- Méta -->
                   <div class="j-item__meta">
                     @if (enfants().length > 1) {
@@ -173,9 +207,15 @@
                   <!-- ── ACQUIS ── -->
                   @if (item.type === 'acquis') {
                     <div class="j-acquis-niveau j-acquis-niveau--{{ item.niveau }}">
-                      @if (item.niveau === 'acquis')   { ✅ Acquis }
-                      @if (item.niveau === 'en_cours') { 🔄 En cours }
-                      @if (item.niveau === 'non_evalue') { — Non évalué }
+                      @if (item.niveau === 'acquis') {
+                        ✅ Acquis
+                      }
+                      @if (item.niveau === 'en_cours') {
+                        🔄 En cours
+                      }
+                      @if (item.niveau === 'non_evalue') {
+                        — Non évalué
+                      }
                     </div>
                     <p class="j-acquis-comp">{{ item.competence }}</p>
                     @if (item.domaine) {
@@ -185,8 +225,13 @@
                       <div class="j-photos">
                         @for (p of item.photos!; track p) {
                           @if (photoUrlsMap()[p]) {
-                            <img [src]="photoUrlsMap()[p]" class="j-photo-thumb" alt="Photo activité"
-                                 loading="lazy" (click)="lightboxUrl.set(photoUrlsMap()[p])" />
+                            <img
+                              [src]="photoUrlsMap()[p]"
+                              class="j-photo-thumb"
+                              alt="Photo activité"
+                              loading="lazy"
+                              (click)="lightboxUrl.set(photoUrlsMap()[p])"
+                            />
                           } @else {
                             <div class="j-photo-skeleton"></div>
                           }
@@ -201,16 +246,13 @@
                   }
 
                   <!-- ── POST : légende déjà affichée au-dessus ── -->
-
                 </div>
               </div>
             </div>
           }
         </div>
-
       </div>
     }
-
   </div>
 </div>
 
@@ -218,6 +260,11 @@
 @if (lightboxUrl()) {
   <div class="j-lightbox" (click)="lightboxUrl.set(null)">
     <button class="j-lightbox-close" (click)="lightboxUrl.set(null)">✕</button>
-    <img [src]="lightboxUrl()!" class="j-lightbox-img" (click)="$event.stopPropagation()" alt="Photo" />
+    <img
+      [src]="lightboxUrl()!"
+      class="j-lightbox-img"
+      (click)="$event.stopPropagation()"
+      alt="Photo"
+    />
   </div>
 }

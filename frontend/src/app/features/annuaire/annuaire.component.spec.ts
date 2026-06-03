@@ -9,12 +9,33 @@ import { AuthService } from '../../core/auth/auth.service';
 import { TranslationService } from '../../core/services/translation.service';
 
 const ELEVES: Eleve[] = [
-  { _id: 'e1', ecoleId: 'sch1', prenom: 'Awa', nom: 'Diallo', dateNaissance: '2020-01-01', actif: true },
-  { _id: 'e2', ecoleId: 'sch1', prenom: 'Moussa', nom: 'Keita', dateNaissance: '2021-03-15', actif: true },
+  {
+    _id: 'e1',
+    ecoleId: 'sch1',
+    prenom: 'Awa',
+    nom: 'Diallo',
+    dateNaissance: '2020-01-01',
+    actif: true,
+  },
+  {
+    _id: 'e2',
+    ecoleId: 'sch1',
+    prenom: 'Moussa',
+    nom: 'Keita',
+    dateNaissance: '2021-03-15',
+    actif: true,
+  },
 ];
 
 const STAFF = [
-  { _id: 'u1', ecoleId: 'sch1', email: 'prof@test.fr', prenom: 'Fatou', nom: 'Bah', roles: ['ENSEIGNANT'] },
+  {
+    _id: 'u1',
+    ecoleId: 'sch1',
+    email: 'prof@test.fr',
+    prenom: 'Fatou',
+    nom: 'Bah',
+    roles: ['ENSEIGNANT'],
+  },
 ];
 
 describe('AnnuaireComponent', () => {
@@ -26,24 +47,26 @@ describe('AnnuaireComponent', () => {
   beforeEach(async () => {
     elevesApi = { getEleves: jest.fn().mockReturnValue(of([])) };
     utilisateursApi = {
-      list:            jest.fn().mockReturnValue(of([])),
+      list: jest.fn().mockReturnValue(of([])),
       listEnseignants: jest.fn().mockReturnValue(of([])),
     };
     sectionsApi = { getByEcole: jest.fn().mockReturnValue(of([])) };
     authService = {
-      currentUser: jest.fn().mockReturnValue({ ecoleId: 'sch1', userId: 'u0', roles: ['DIRECTEUR'] }),
-      hasRole:     jest.fn().mockReturnValue(false),
+      currentUser: jest
+        .fn()
+        .mockReturnValue({ ecoleId: 'sch1', userId: 'u0', roles: ['DIRECTEUR'] }),
+      hasRole: jest.fn().mockReturnValue(false),
     };
 
     await TestBed.configureTestingModule({
       imports: [AnnuaireComponent],
       providers: [
         provideRouter([]),
-        { provide: ElevesApiService,       useValue: elevesApi },
+        { provide: ElevesApiService, useValue: elevesApi },
         { provide: UtilisateursApiService, useValue: utilisateursApi },
-        { provide: SectionsApiService,     useValue: sectionsApi },
-        { provide: AuthService,            useValue: authService },
-        { provide: TranslationService,     useValue: { t: (k: string) => k } },
+        { provide: SectionsApiService, useValue: sectionsApi },
+        { provide: AuthService, useValue: authService },
+        { provide: TranslationService, useValue: { t: (k: string) => k } },
       ],
     }).compileComponents();
   });
@@ -102,9 +125,17 @@ describe('AnnuaireComponent', () => {
     expect(fixture.componentInstance.hasActiveFilter()).toBe(false);
   });
 
-  it('initiales retourne les initiales d\'une carte', () => {
+  it("initiales retourne les initiales d'une carte", () => {
     const fixture = TestBed.createComponent(AnnuaireComponent);
-    const card = { id: '1', type: 'eleve' as const, prenom: 'Awa', nom: 'Diallo', role: 'ELEVE', roleLabel: 'Élève', color: '#fff' };
+    const card = {
+      id: '1',
+      type: 'eleve' as const,
+      prenom: 'Awa',
+      nom: 'Diallo',
+      role: 'ELEVE',
+      roleLabel: 'Élève',
+      color: '#fff',
+    };
     expect(fixture.componentInstance.initiales(card)).toBe('AD');
   });
 });

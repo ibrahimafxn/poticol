@@ -4,11 +4,31 @@ import { RouterLink } from '@angular/router';
 import { catchError, finalize, forkJoin, map, of, switchMap } from 'rxjs';
 import { PaginationComponent } from '../../shared/pagination/pagination.component';
 import { smartFilter, paginate } from '../../shared/utils/smart-filter';
-import { AcquisApiService, Acquis, NiveauMaitrise, SyntheseSection, SyntheseEleveRow } from '../../core/services/acquis-api.service';
-import { EvaluationsApiService, ClassementRow, Trimestre, TRIMESTRE_LABELS, mention } from '../../core/services/evaluations-api.service';
+import {
+  AcquisApiService,
+  Acquis,
+  NiveauMaitrise,
+  SyntheseSection,
+  SyntheseEleveRow,
+} from '../../core/services/acquis-api.service';
+import {
+  EvaluationsApiService,
+  ClassementRow,
+  Trimestre,
+  TRIMESTRE_LABELS,
+  mention,
+} from '../../core/services/evaluations-api.service';
 import { ElevesApiService, Eleve } from '../../core/services/eleves-api.service';
-import { ReferentielApiService, NiveauSection, CompetenceRef } from '../../core/services/referentiel-api.service';
-import { NIVEAU_TO_CYCLE, SectionsApiService, Section } from '../../core/services/sections-api.service';
+import {
+  ReferentielApiService,
+  NiveauSection,
+  CompetenceRef,
+} from '../../core/services/referentiel-api.service';
+import {
+  NIVEAU_TO_CYCLE,
+  SectionsApiService,
+  Section,
+} from '../../core/services/sections-api.service';
 import { AuthService } from '../../core/auth/auth.service';
 import { ConfirmService } from '../../core/services/confirm.service';
 import { TranslationService } from '../../core/services/translation.service';
@@ -27,8 +47,8 @@ export interface ChildCard {
   eleve: Eleve;
   section: Section | null;
   acquisList: Acquis[];
-  competences: CompetenceRef[];     // filtrées par niveau (pour stats)
-  allCompetences: CompetenceRef[];  // toutes (pour lookup photo)
+  competences: CompetenceRef[]; // filtrées par niveau (pour stats)
+  allCompetences: CompetenceRef[]; // toutes (pour lookup photo)
   photoMap: Record<string, string>; // minioPath → signed URL
   expanded: boolean;
 }
@@ -48,10 +68,10 @@ export interface SyntheseSecondaireRow {
 /** Synthèse de classe orientée notes — collège / lycée. */
 export interface SyntheseSecondaire {
   rows: SyntheseSecondaireRow[];
-  effectif: number;       // élèves de la classe
-  nbEvalues: number;      // élèves ayant au moins une note
-  moyenneClasse: number;  // moyenne des moyennes des élèves évalués
-  tauxReussite: number;   // % d'élèves évalués avec moyenne ≥ 10
+  effectif: number; // élèves de la classe
+  nbEvalues: number; // élèves ayant au moins une note
+  moyenneClasse: number; // moyenne des moyennes des élèves évalués
+  tauxReussite: number; // % d'élèves évalués avec moyenne ≥ 10
   meilleure: number;
   plusBasse: number;
 }
@@ -64,45 +84,55 @@ export interface SyntheseSecondaire {
   styleUrls: ['./acquis.component.scss'],
 })
 export class AcquisComponent implements OnInit {
-  private acquisApi      = inject(AcquisApiService);
+  private acquisApi = inject(AcquisApiService);
   private evaluationsApi = inject(EvaluationsApiService);
-  readonly auth          = inject(AuthService);
-  readonly ts            = inject(TranslationService);
-  private confirmSvc     = inject(ConfirmService);
-  private elevesApi      = inject(ElevesApiService);
+  readonly auth = inject(AuthService);
+  readonly ts = inject(TranslationService);
+  private confirmSvc = inject(ConfirmService);
+  private elevesApi = inject(ElevesApiService);
   private referentielApi = inject(ReferentielApiService);
-  private sectionsApi    = inject(SectionsApiService);
+  private sectionsApi = inject(SectionsApiService);
 
-  readonly ecoleId      = this.auth.currentUser()?.ecoleId ?? '';
+  readonly ecoleId = this.auth.currentUser()?.ecoleId ?? '';
   readonly currentUserId = this.auth.currentUser()?.userId ?? '';
-  readonly isParent = computed(() =>
-    this.auth.hasRole('PARENT') && !this.auth.hasRole('ENSEIGNANT') && !this.auth.hasRole('DIRECTEUR')
+  readonly isParent = computed(
+    () =>
+      this.auth.hasRole('PARENT') &&
+      !this.auth.hasRole('ENSEIGNANT') &&
+      !this.auth.hasRole('DIRECTEUR'),
   );
-  readonly isEnseignantOnly = computed(() =>
-    this.auth.hasRole('ENSEIGNANT') && !this.auth.hasRole('DIRECTEUR') && !this.auth.hasRole('ADMIN')
+  readonly isEnseignantOnly = computed(
+    () =>
+      this.auth.hasRole('ENSEIGNANT') &&
+      !this.auth.hasRole('DIRECTEUR') &&
+      !this.auth.hasRole('ADMIN'),
   );
 
   // Vue staff
-  selectedEleveId    = signal('');
-  eleves             = signal<Eleve[]>([]);
-  sections           = signal<Section[]>([]);
-  acquisList         = signal<Acquis[]>([]);
-  sectionCompetences    = signal<CompetenceRef[]>([]);
-  allCompetencesStaff   = signal<CompetenceRef[]>([]); // toutes niveaux, pour photos
+  selectedEleveId = signal('');
+  eleves = signal<Eleve[]>([]);
+  sections = signal<Section[]>([]);
+  acquisList = signal<Acquis[]>([]);
+  sectionCompetences = signal<CompetenceRef[]>([]);
+  allCompetencesStaff = signal<CompetenceRef[]>([]); // toutes niveaux, pour photos
 
   // Vue parent
   childCards = signal<ChildCard[]>([]);
 
   statsSection = computed(() => {
     const referentiel = this.sectionCompetences();
-    const acquis      = this.acquisList();
+    const acquis = this.acquisList();
     if (referentiel.length === 0) return null;
     return this.computeStats(acquis, referentiel);
   });
-  selectedEleve = computed(() => this.eleves().find((e) => e._id === this.selectedEleveId()) ?? null);
+  selectedEleve = computed(
+    () => this.eleves().find((e) => e._id === this.selectedEleveId()) ?? null,
+  );
   selectedSection = computed(() => {
     const eleve = this.selectedEleve();
-    return eleve?.sectionId ? (this.sections().find((s) => s._id === eleve.sectionId) ?? null) : null;
+    return eleve?.sectionId
+      ? (this.sections().find((s) => s._id === eleve.sectionId) ?? null)
+      : null;
   });
   isSelectedSecondary = computed(() => this.isSecondarySection(this.selectedSection()));
 
@@ -115,46 +145,54 @@ export class AcquisComponent implements OnInit {
     return scoped.sort((a, b) => `${a.prenom} ${a.nom}`.localeCompare(`${b.prenom} ${b.nom}`));
   });
 
-  photoUrls    = signal<Record<string, string>>({});
-  lightboxUrl  = signal<string | null>(null);
+  photoUrls = signal<Record<string, string>>({});
+  lightboxUrl = signal<string | null>(null);
 
   acquisPeriode = signal<AcquisPeriod>('2026-S1');
-  loading      = signal(false);
-  exportingPdf   = signal(false);
+  loading = signal(false);
+  exportingPdf = signal(false);
   exportingPdfId = signal<string | null>(null);
-  error        = signal<string | null>(null);
-  success      = signal<string | null>(null);
-  editingId    = signal<string | null>(null);
-  refNiveau    = signal<NiveauSection>('PS');
+  error = signal<string | null>(null);
+  success = signal<string | null>(null);
+  editingId = signal<string | null>(null);
+  refNiveau = signal<NiveauSection>('PS');
   applyLoading = signal(false);
 
   // Recherche + pagination sur la liste des acquis (vue staff)
-  searchAcquis    = signal('');
+  searchAcquis = signal('');
   filterNiveauAcquis = signal<NiveauMaitrise | ''>('');
-  acquisPage      = signal(1);
+  acquisPage = signal(1);
   readonly ACQUIS_PAGE_SIZE = 15;
 
   acquisFiltered = computed(() => {
     const n = this.filterNiveauAcquis();
-    const byNiveau = n ? this.acquisList().filter(a => a.niveau === n) : this.acquisList();
+    const byNiveau = n ? this.acquisList().filter((a) => a.niveau === n) : this.acquisList();
     return smartFilter(byNiveau, this.searchAcquis(), ['competence']);
   });
-  acquisPaged = computed(() => paginate(this.acquisFiltered(), this.acquisPage(), this.ACQUIS_PAGE_SIZE));
+  acquisPaged = computed(() =>
+    paginate(this.acquisFiltered(), this.acquisPage(), this.ACQUIS_PAGE_SIZE),
+  );
 
-  onSearchAcquis(q: string): void    { this.searchAcquis.set(q); this.acquisPage.set(1); }
-  onNiveauFilter(n: string): void    { this.filterNiveauAcquis.set(n as NiveauMaitrise | ''); this.acquisPage.set(1); }
+  onSearchAcquis(q: string): void {
+    this.searchAcquis.set(q);
+    this.acquisPage.set(1);
+  }
+  onNiveauFilter(n: string): void {
+    this.filterNiveauAcquis.set(n as NiveauMaitrise | '');
+    this.acquisPage.set(1);
+  }
 
   // Onglet synthèse
-  activeTab         = signal<'eleve' | 'synthese'>('eleve');
-  synthSection      = signal<SyntheseSection | null>(null);
-  synthSecondaire   = signal<SyntheseSecondaire | null>(null);
-  synthSectionId    = signal('');
+  activeTab = signal<'eleve' | 'synthese'>('eleve');
+  synthSection = signal<SyntheseSection | null>(null);
+  synthSecondaire = signal<SyntheseSecondaire | null>(null);
+  synthSectionId = signal('');
   synthAcquisPeriode = signal<AcquisPeriod>('2026-S1');
-  synthAnneeScol    = signal(currentSchoolYear());
-  synthTrimestre    = signal<Trimestre>('T1');
-  synthLoading      = signal(false);
-  synthSortField    = signal<keyof SyntheseEleveRow>('nom');
-  synthSortAsc      = signal(true);
+  synthAnneeScol = signal(currentSchoolYear());
+  synthTrimestre = signal<Trimestre>('T1');
+  synthLoading = signal(false);
+  synthSortField = signal<keyof SyntheseEleveRow>('nom');
+  synthSortAsc = signal(true);
 
   readonly trimestreOptions: Trimestre[] = ['T1', 'T2', 'T3'];
   readonly TRIMESTRE_LABELS = TRIMESTRE_LABELS;
@@ -162,7 +200,7 @@ export class AcquisComponent implements OnInit {
   synthRows = computed(() => {
     const rows = [...(this.synthSection()?.eleves ?? [])];
     const field = this.synthSortField();
-    const asc   = this.synthSortAsc() ? 1 : -1;
+    const asc = this.synthSortAsc() ? 1 : -1;
     return rows.sort((a, b) => {
       const va = a[field] ?? 0;
       const vb = b[field] ?? 0;
@@ -172,8 +210,8 @@ export class AcquisComponent implements OnInit {
   });
 
   /** Classe sélectionnée dans l'onglet synthèse (null = « toutes les sections »). */
-  synthSelectedSection = computed(() =>
-    this.sections().find((s) => s._id === this.synthSectionId()) ?? null,
+  synthSelectedSection = computed(
+    () => this.sections().find((s) => s._id === this.synthSectionId()) ?? null,
   );
   /** Vrai si la classe sélectionnée relève du secondaire (collège / lycée). */
   isSynthSecondary = computed(() => this.isSecondarySection(this.synthSelectedSection()));
@@ -181,9 +219,10 @@ export class AcquisComponent implements OnInit {
   allSectionsSecondary = computed(() =>
     (() => {
       const all = this.sections();
-      const scoped = this.auth.hasRole('DIRECTEUR') || this.auth.hasRole('ADMIN')
-        ? all
-        : all.filter((s) => s.enseignantId === this.currentUserId);
+      const scoped =
+        this.auth.hasRole('DIRECTEUR') || this.auth.hasRole('ADMIN')
+          ? all
+          : all.filter((s) => s.enseignantId === this.currentUserId);
       const visible = scoped.filter((s) => this.isAcquisSection(s));
       return visible.length > 0 && visible.every((s) => this.isSecondarySection(s));
     })(),
@@ -191,21 +230,24 @@ export class AcquisComponent implements OnInit {
 
   visibleAcquisSections = computed(() => {
     const all = this.sections();
-    const scoped = this.auth.hasRole('DIRECTEUR') || this.auth.hasRole('ADMIN')
-      ? all
-      : all.filter((s) => s.enseignantId === this.currentUserId);
+    const scoped =
+      this.auth.hasRole('DIRECTEUR') || this.auth.hasRole('ADMIN')
+        ? all
+        : all.filter((s) => s.enseignantId === this.currentUserId);
     return scoped.filter((s) => this.isAcquisSection(s));
   });
 
   readonly niveauxSection: NiveauSection[] = ['TPS', 'PS', 'MS', 'GS'];
-  readonly niveauOptions: NiveauMaitrise[]  = ['non_evalue', 'en_cours', 'acquis'];
+  readonly niveauOptions: NiveauMaitrise[] = ['non_evalue', 'en_cours', 'acquis'];
   readonly niveauLabels: Record<NiveauMaitrise, string> = {
-    non_evalue: 'Non évalué', en_cours: "En cours d'acquisition", acquis: 'Acquis',
+    non_evalue: 'Non évalué',
+    en_cours: "En cours d'acquisition",
+    acquis: 'Acquis',
   };
   readonly acquisPeriodOptions = ACQUIS_PERIOD_OPTIONS;
   readonly acquisPeriodLabels = ACQUIS_PERIOD_LABELS;
 
-  readonly AVATAR_COLORS = ['#1565c0','#2e7d32','#6a1b9a','#e65100','#00838f','#c62828'];
+  readonly AVATAR_COLORS = ['#1565c0', '#2e7d32', '#6a1b9a', '#e65100', '#00838f', '#c62828'];
 
   ngOnInit(): void {
     this.loadEleves();
@@ -216,7 +258,7 @@ export class AcquisComponent implements OnInit {
     this.error.set(null);
 
     forkJoin({
-      eleves:   this.elevesApi.getEleves(this.ecoleId),
+      eleves: this.elevesApi.getEleves(this.ecoleId),
       sections: this.sectionsApi.getByEcole(this.ecoleId).pipe(catchError(() => of<Section[]>([]))),
     })
       .pipe(finalize(() => this.loading.set(false)))
@@ -243,7 +285,9 @@ export class AcquisComponent implements OnInit {
           }
           if (!this.isParent()) {
             const visibleAcquisEleves = this.visibleAcquisEleves();
-            const currentSelected = visibleAcquisEleves.find((e) => e._id === this.selectedEleveId());
+            const currentSelected = visibleAcquisEleves.find(
+              (e) => e._id === this.selectedEleveId(),
+            );
             const firstAcquisEleve = currentSelected ?? visibleAcquisEleves[0];
             if (firstAcquisEleve) {
               this.selectEleve(firstAcquisEleve._id);
@@ -275,72 +319,82 @@ export class AcquisComponent implements OnInit {
     this.loading.set(true);
 
     // 1. Charger toutes les compétences (tous niveaux) pour matcher les photos
-    this.referentielApi.getAll(this.ecoleId).pipe(
-      catchError(() => of<CompetenceRef[]>([])),
-      switchMap((allCompetences) => {
-        // 2. Résoudre les URLs de toutes les photos avant de créer les cards
-        const photoEntries = allCompetences.flatMap((c) =>
-          (c.photos ?? []).map((p) => ({ refId: c._id, path: p }))
-        );
-        const urlRequests$ = photoEntries.length > 0
-          ? forkJoin(photoEntries.map(({ refId, path }) =>
-              this.referentielApi.getPhotoUrl(refId, path).pipe(
-                map((r) => ({ path, url: r.url })),
-                catchError(() => of({ path, url: '' })),
-              )
-            ))
-          : of<Array<{ path: string; url: string }>>([]);
+    this.referentielApi
+      .getAll(this.ecoleId)
+      .pipe(
+        catchError(() => of<CompetenceRef[]>([])),
+        switchMap((allCompetences) => {
+          // 2. Résoudre les URLs de toutes les photos avant de créer les cards
+          const photoEntries = allCompetences.flatMap((c) =>
+            (c.photos ?? []).map((p) => ({ refId: c._id, path: p })),
+          );
+          const urlRequests$ =
+            photoEntries.length > 0
+              ? forkJoin(
+                  photoEntries.map(({ refId, path }) =>
+                    this.referentielApi.getPhotoUrl(refId, path).pipe(
+                      map((r) => ({ path, url: r.url })),
+                      catchError(() => of({ path, url: '' })),
+                    ),
+                  ),
+                )
+              : of<Array<{ path: string; url: string }>>([]);
 
-        return urlRequests$.pipe(
-          switchMap((urlResults) => {
-            // 3. Construire photoMap : minioPath → URL
-            const photoMap: Record<string, string> = {};
-            for (const { path, url } of urlResults) {
-              if (url) photoMap[path] = url;
-            }
-            // 4. Charger les acquis de chaque enfant et créer les cards
-            const cardRequests = eleves.map((eleve) => {
-              const section = eleve.sectionId
-                ? (sections.find((s) => s._id === eleve.sectionId) ?? null)
-                : null;
-              return this.acquisApi.getByEleve(eleve._id).pipe(
-                catchError(() => of<Acquis[]>([])),
-                map((acquisList): ChildCard => ({
-                  eleve, section, acquisList,
-                  competences: section
-                    ? allCompetences.filter(c => c.niveau === section.niveau)
-                    : allCompetences,
-                  allCompetences,
-                  photoMap,
-                  expanded: eleves.length === 1,
-                })),
-              );
-            });
-            return forkJoin(cardRequests);
-          }),
-        );
-      }),
-      finalize(() => this.loading.set(false)),
-    ).subscribe({
-      next:  (cards) => this.childCards.set(cards),
-      error: () => this.error.set('Impossible de charger les données.'),
-    });
+          return urlRequests$.pipe(
+            switchMap((urlResults) => {
+              // 3. Construire photoMap : minioPath → URL
+              const photoMap: Record<string, string> = {};
+              for (const { path, url } of urlResults) {
+                if (url) photoMap[path] = url;
+              }
+              // 4. Charger les acquis de chaque enfant et créer les cards
+              const cardRequests = eleves.map((eleve) => {
+                const section = eleve.sectionId
+                  ? (sections.find((s) => s._id === eleve.sectionId) ?? null)
+                  : null;
+                return this.acquisApi.getByEleve(eleve._id).pipe(
+                  catchError(() => of<Acquis[]>([])),
+                  map(
+                    (acquisList): ChildCard => ({
+                      eleve,
+                      section,
+                      acquisList,
+                      competences: section
+                        ? allCompetences.filter((c) => c.niveau === section.niveau)
+                        : allCompetences,
+                      allCompetences,
+                      photoMap,
+                      expanded: eleves.length === 1,
+                    }),
+                  ),
+                );
+              });
+              return forkJoin(cardRequests);
+            }),
+          );
+        }),
+        finalize(() => this.loading.set(false)),
+      )
+      .subscribe({
+        next: (cards) => this.childCards.set(cards),
+        error: () => this.error.set('Impossible de charger les données.'),
+      });
   }
 
   computeStats(acquis: Acquis[], competences: CompetenceRef[]) {
-    const total        = competences.length;
-    const acquisCount  = acquis.filter((a) => a.niveau === 'acquis').length;
+    const total = competences.length;
+    const acquisCount = acquis.filter((a) => a.niveau === 'acquis').length;
     const enCoursCount = acquis.filter((a) => a.niveau === 'en_cours').length;
-    const nonEvalue    = acquis.filter((a) => a.niveau === 'non_evalue').length;
-    const nonSaisi     = Math.max(0, total - acquis.length);
-    const pct          = total > 0 ? Math.round((acquisCount / total) * 100) : 0;
+    const nonEvalue = acquis.filter((a) => a.niveau === 'non_evalue').length;
+    const nonSaisi = Math.max(0, total - acquis.length);
+    const pct = total > 0 ? Math.round((acquisCount / total) * 100) : 0;
     return { total, acquis: acquisCount, enCours: enCoursCount, nonEvalue, nonSaisi, pct };
   }
 
   /** Résout les URLs des photos de compétences depuis MinIO/R2 */
   private resolvePhotos(competences: CompetenceRef[]): void {
     for (const c of competences) {
-      for (const p of (c.photos ?? [])) {
+      for (const p of c.photos ?? []) {
         if (this.photoUrls()[p]) continue;
         this.referentielApi.getPhotoUrl(c._id, p).subscribe((res) => {
           this.photoUrls.update((m) => ({ ...m, [p]: res.url }));
@@ -350,7 +404,11 @@ export class AcquisComponent implements OnInit {
   }
 
   /** Retourne les URLs résolues des photos d'une compétence (par libelle) */
-  competencePhotos(competences: CompetenceRef[], libelle: string, photoMap: Record<string, string>): string[] {
+  competencePhotos(
+    competences: CompetenceRef[],
+    libelle: string,
+    photoMap: Record<string, string>,
+  ): string[] {
     // Chercher dans toutes les compétences passées (évite les exclusions par niveau)
     const ref = competences.find((c) => c.libelle === libelle);
     return (ref?.photos ?? []).map((p) => photoMap[p]).filter(Boolean) as string[];
@@ -358,7 +416,7 @@ export class AcquisComponent implements OnInit {
 
   toggleCard(index: number): void {
     this.childCards.update((cards) =>
-      cards.map((c, i) => i === index ? { ...c, expanded: !c.expanded } : c)
+      cards.map((c, i) => (i === index ? { ...c, expanded: !c.expanded } : c)),
     );
   }
 
@@ -372,7 +430,7 @@ export class AcquisComponent implements OnInit {
 
   age(dateNaissance: string): string {
     const diff = Date.now() - new Date(dateNaissance).getTime();
-    const ans  = Math.floor(diff / (1000 * 60 * 60 * 24 * 365.25));
+    const ans = Math.floor(diff / (1000 * 60 * 60 * 24 * 365.25));
     return `${ans} ans`;
   }
 
@@ -413,15 +471,20 @@ export class AcquisComponent implements OnInit {
     this.loading.set(true);
     this.error.set(null);
     const periode = this.acquisPeriode() || undefined;
-    this.acquisApi.getByEleve(id, periode).pipe(finalize(() => this.loading.set(false))).subscribe({
-      next:  (data) => this.acquisList.set(data),
-      error: () => this.error.set('Impossible de charger les acquis.'),
-    });
+    this.acquisApi
+      .getByEleve(id, periode)
+      .pipe(finalize(() => this.loading.set(false)))
+      .subscribe({
+        next: (data) => this.acquisList.set(data),
+        error: () => this.error.set('Impossible de charger les acquis.'),
+      });
   }
 
   selectEleve(eleveId: string): void {
     const eleve = this.eleves().find((e) => e._id === eleveId);
-    const section = eleve?.sectionId ? this.sections().find((s) => s._id === eleve.sectionId) : null;
+    const section = eleve?.sectionId
+      ? this.sections().find((s) => s._id === eleve.sectionId)
+      : null;
     if (!eleve || !section || !this.isAcquisSection(section)) {
       this.selectedEleveId.set('');
       this.sectionCompetences.set([]);
@@ -434,7 +497,7 @@ export class AcquisComponent implements OnInit {
     // Charger toutes les compétences (tous niveaux) pour les photos
     this.referentielApi.getAll(this.ecoleId).subscribe({
       next: (comps) => {
-        const filtered = section ? comps.filter(c => c.niveau === section.niveau) : comps;
+        const filtered = section ? comps.filter((c) => c.niveau === section.niveau) : comps;
         this.sectionCompetences.set(filtered);
         this.allCompetencesStaff.set(comps);
         this.resolvePhotos(comps);
@@ -461,14 +524,13 @@ export class AcquisComponent implements OnInit {
     this.synthSection.set(null);
     this.error.set(null);
     const periode = this.isSynthSecondary() ? this.synthAnneeScol() : this.synthAcquisPeriode();
-    this.acquisApi.getSyntheseSection(
-      this.ecoleId,
-      periode,
-      this.synthSectionId() || undefined,
-    ).pipe(finalize(() => this.synthLoading.set(false))).subscribe({
-      next:  (data) => this.synthSection.set(data),
-      error: () => this.error.set('Impossible de charger la synthèse.'),
-    });
+    this.acquisApi
+      .getSyntheseSection(this.ecoleId, periode, this.synthSectionId() || undefined)
+      .pipe(finalize(() => this.synthLoading.set(false)))
+      .subscribe({
+        next: (data) => this.synthSection.set(data),
+        error: () => this.error.set('Impossible de charger la synthèse.'),
+      });
   }
 
   /**
@@ -489,7 +551,7 @@ export class AcquisComponent implements OnInit {
       .classement(sectionId, this.synthAnneeScol(), this.synthTrimestre())
       .pipe(finalize(() => this.synthLoading.set(false)))
       .subscribe({
-        next:  (rows) => this.synthSecondaire.set(this.buildSyntheseSecondaire(rows)),
+        next: (rows) => this.synthSecondaire.set(this.buildSyntheseSecondaire(rows)),
         error: () => this.error.set('Impossible de charger la synthèse de la classe.'),
       });
   }
@@ -498,14 +560,14 @@ export class AcquisComponent implements OnInit {
   private buildSyntheseSecondaire(rows: ClassementRow[]): SyntheseSecondaire {
     const elevesMap = new Map(this.eleves().map((e) => [e._id, e]));
     const mapped: SyntheseSecondaireRow[] = rows.map((row) => {
-      const eleve   = elevesMap.get(row.eleveId);
+      const eleve = elevesMap.get(row.eleveId);
       const nbNotes = row.nbNotes ?? 0;
-      const evalue  = nbNotes > 0;
+      const evalue = nbNotes > 0;
       return {
         eleveId: row.eleveId,
-        prenom:  eleve?.prenom ?? '—',
-        nom:     eleve?.nom ?? '',
-        rang:    row.rang,
+        prenom: eleve?.prenom ?? '—',
+        nom: eleve?.nom ?? '',
+        rang: row.rang,
         moyenne: row.moyenne,
         nbNotes,
         evalue,
@@ -514,19 +576,19 @@ export class AcquisComponent implements OnInit {
     });
 
     // Les indicateurs ne portent que sur les élèves réellement notés.
-    const evalues  = mapped.filter((r) => r.evalue);
+    const evalues = mapped.filter((r) => r.evalue);
     const moyennes = evalues.map((r) => r.moyenne);
-    const somme    = moyennes.reduce((acc, m) => acc + m, 0);
+    const somme = moyennes.reduce((acc, m) => acc + m, 0);
     const reussite = evalues.filter((r) => r.moyenne >= 10).length;
 
     return {
       rows: mapped,
-      effectif:      mapped.length,
-      nbEvalues:     evalues.length,
+      effectif: mapped.length,
+      nbEvalues: evalues.length,
       moyenneClasse: moyennes.length ? Math.round((somme / moyennes.length) * 100) / 100 : 0,
-      tauxReussite:  evalues.length ? Math.round((reussite / evalues.length) * 100) : 0,
-      meilleure:     moyennes.length ? Math.max(...moyennes) : 0,
-      plusBasse:     moyennes.length ? Math.min(...moyennes) : 0,
+      tauxReussite: evalues.length ? Math.round((reussite / evalues.length) * 100) : 0,
+      meilleure: moyennes.length ? Math.max(...moyennes) : 0,
+      plusBasse: moyennes.length ? Math.min(...moyennes) : 0,
     };
   }
 
@@ -544,10 +606,15 @@ export class AcquisComponent implements OnInit {
     return this.sections().find((s) => s._id === sectionId)?.nom ?? '—';
   }
 
-  startEditNiveau(acquis: Acquis): void { this.editingId.set(acquis._id); }
+  startEditNiveau(acquis: Acquis): void {
+    this.editingId.set(acquis._id);
+  }
 
   async saveNiveau(acquis: Acquis, niveau: NiveauMaitrise): Promise<void> {
-    if (niveau === acquis.niveau) { this.editingId.set(null); return; }
+    if (niveau === acquis.niveau) {
+      this.editingId.set(null);
+      return;
+    }
     const ok = await this.confirmSvc.confirm({
       title: 'Modifier le niveau',
       message: `Passer "${acquis.competence}" de ${this.niveauLabels[acquis.niveau]} à ${this.niveauLabels[niveau]} ?`,
@@ -557,16 +624,27 @@ export class AcquisComponent implements OnInit {
     this.error.set(null);
     this.success.set(null);
     this.acquisApi
-      .upsert({ eleveId: this.selectedEleveId(), competence: acquis.competence, domaine: acquis.domaine ?? undefined, niveau, periode: acquis.periode, ecoleId: this.ecoleId })
+      .upsert({
+        eleveId: this.selectedEleveId(),
+        competence: acquis.competence,
+        domaine: acquis.domaine ?? undefined,
+        niveau,
+        periode: acquis.periode,
+        ecoleId: this.ecoleId,
+      })
       .pipe(finalize(() => this.loading.set(false)))
       .subscribe({
-        next: () => { this.editingId.set(null); this.success.set('Niveau mis à jour.'); this.loadAcquis(); },
+        next: () => {
+          this.editingId.set(null);
+          this.success.set('Niveau mis à jour.');
+          this.loadAcquis();
+        },
         error: () => this.error.set('Impossible de modifier le niveau.'),
       });
   }
 
   async deleteAcquis(acquis: Acquis): Promise<void> {
-    const eleve = this.eleves().find(e => e._id === this.selectedEleveId());
+    const eleve = this.eleves().find((e) => e._id === this.selectedEleveId());
     const ok = await this.confirmSvc.confirm({
       title: this.ts.t('acquis.supprimerTitre'),
       message: `Supprimer "${acquis.competence}" du dossier de ${eleve?.prenom ?? ''} ?`,
@@ -576,10 +654,14 @@ export class AcquisComponent implements OnInit {
     if (!ok) return;
     this.loading.set(true);
     this.error.set(null);
-    this.acquisApi.delete(acquis._id)
+    this.acquisApi
+      .delete(acquis._id)
       .pipe(finalize(() => this.loading.set(false)))
       .subscribe({
-        next:  () => { this.success.set(this.ts.t('acquis.supprime')); this.loadAcquis(); },
+        next: () => {
+          this.success.set(this.ts.t('acquis.supprime'));
+          this.loadAcquis();
+        },
         error: () => this.error.set(this.ts.t('acquis.erreurSuppression')),
       });
   }
@@ -588,8 +670,8 @@ export class AcquisComponent implements OnInit {
     const eleveId = this.selectedEleveId();
     if (!eleveId) return;
     const niveau = this.refNiveau();
-    const eleve  = this.eleves().find((e) => e._id === eleveId);
-    const nom    = eleve ? `${eleve.prenom} ${eleve.nom}` : eleveId;
+    const eleve = this.eleves().find((e) => e._id === eleveId);
+    const nom = eleve ? `${eleve.prenom} ${eleve.nom}` : eleveId;
     const ok = await this.confirmSvc.confirm({
       title: 'Appliquer le référentiel',
       message: `Ajouter toutes les compétences ${niveau} au dossier de ${nom} pour la période ${this.acquisPeriode()} ?`,
@@ -602,14 +684,18 @@ export class AcquisComponent implements OnInit {
       .apply({ ecoleId: this.ecoleId, eleveId, niveau, periode: this.acquisPeriode() })
       .pipe(finalize(() => this.applyLoading.set(false)))
       .subscribe({
-        next:  (res) => { this.success.set(`${res.inserted} compétence(s) ajoutée(s) sur ${res.total}.`); this.loadAcquis(); },
+        next: (res) => {
+          this.success.set(`${res.inserted} compétence(s) ajoutée(s) sur ${res.total}.`);
+          this.loadAcquis();
+        },
         error: () => this.error.set("Impossible d'appliquer le référentiel."),
       });
   }
 
   exportAcquisPdfParent(eleveId: string, prenom: string, nom: string): void {
     this.exportingPdfId.set(eleveId);
-    this.elevesApi.exportAcquisPdf(eleveId)
+    this.elevesApi
+      .exportAcquisPdf(eleveId)
       .pipe(finalize(() => this.exportingPdfId.set(null)))
       .subscribe({
         next: (blob) => {
@@ -628,8 +714,9 @@ export class AcquisComponent implements OnInit {
     const eleveId = this.selectedEleveId();
     if (!eleveId) return;
     this.exportingPdf.set(true);
-    const eleve = this.eleves().find(e => e._id === eleveId);
-    this.elevesApi.exportAcquisPdf(eleveId, this.acquisPeriode() || undefined)
+    const eleve = this.eleves().find((e) => e._id === eleveId);
+    this.elevesApi
+      .exportAcquisPdf(eleveId, this.acquisPeriode() || undefined)
       .pipe(finalize(() => this.exportingPdf.set(false)))
       .subscribe({
         next: (blob) => {

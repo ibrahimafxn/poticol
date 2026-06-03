@@ -15,10 +15,10 @@ const POLL_MAX_ATTEMPTS = 6;
 })
 export class AbonnementConfirmationComponent implements OnInit, OnDestroy {
   private readonly router = inject(Router);
-  private readonly api    = inject(SubscriptionsApiService);
+  private readonly api = inject(SubscriptionsApiService);
 
-  statut       = signal<'loading' | 'active' | 'pending' | 'error'>('loading');
-  dateFin      = signal<string | null>(null);
+  statut = signal<'loading' | 'active' | 'pending' | 'error'>('loading');
+  dateFin = signal<string | null>(null);
   pollAttempts = signal(0);
 
   private pollTimer?: ReturnType<typeof setTimeout>;
@@ -62,6 +62,10 @@ export class AbonnementConfirmationComponent implements OnInit, OnDestroy {
 
   formatDate(d: string | null): string {
     if (!d) return '—';
-    return new Date(d).toLocaleDateString('fr-FR', { day: '2-digit', month: 'long', year: 'numeric' });
+    return new Date(d).toLocaleDateString('fr-FR', {
+      day: '2-digit',
+      month: 'long',
+      year: 'numeric',
+    });
   }
 }

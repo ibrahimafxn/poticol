@@ -14,70 +14,96 @@ import { TranslationService } from '../../core/services/translation.service';
     <nav class="bottom-nav">
       @if (isParent()) {
         <a routerLink="/parent/dashboard" routerLinkActive="bn-active" class="bn-item">
-          <span class="bn-icon">🏡</span><span class="bn-label">{{ ts.t('bottomNav.accueil') }}</span>
+          <span class="bn-icon">🏡</span
+          ><span class="bn-label">{{ ts.t('bottomNav.accueil') }}</span>
         </a>
         <a routerLink="/bulletins" routerLinkActive="bn-active" class="bn-item">
           <span class="bn-icon">📄</span><span class="bn-label">{{ ts.t('nav.bulletin') }}</span>
         </a>
         <a routerLink="/messages" routerLinkActive="bn-active" class="bn-item bn-item--badge">
           <span class="bn-icon">✉️</span>
-          @if (unreadCount() > 0) { <span class="bn-badge">{{ unreadCount() }}</span> }
+          @if (unreadCount() > 0) {
+            <span class="bn-badge">{{ unreadCount() }}</span>
+          }
           <span class="bn-label">{{ ts.t('bottomNav.messages') }}</span>
         </a>
         <a routerLink="/journal-de-vie" routerLinkActive="bn-active" class="bn-item">
-          <span class="bn-icon">📖</span><span class="bn-label">{{ ts.t('bottomNav.journal') }}</span>
+          <span class="bn-icon">📖</span
+          ><span class="bn-label">{{ ts.t('bottomNav.journal') }}</span>
         </a>
         <a routerLink="/notifications" routerLinkActive="bn-active" class="bn-item bn-item--badge">
           <span class="bn-icon">🔔</span>
-          @if (notifCount() > 0) { <span class="bn-badge">{{ notifCount() }}</span> }
+          @if (notifCount() > 0) {
+            <span class="bn-badge">{{ notifCount() }}</span>
+          }
           <span class="bn-label">{{ ts.t('bottomNav.notifs') }}</span>
         </a>
       } @else if (isEnseignant()) {
         <a routerLink="/tableau-de-bord-enseignant" routerLinkActive="bn-active" class="bn-item">
-          <span class="bn-icon">📊</span><span class="bn-label">{{ ts.t('bottomNav.tableau') }}</span>
+          <span class="bn-icon">📊</span
+          ><span class="bn-label">{{ ts.t('bottomNav.tableau') }}</span>
         </a>
         <a routerLink="/eleves" routerLinkActive="bn-active" class="bn-item">
-          <span class="bn-icon">👧</span><span class="bn-label">{{ ts.t('bottomNav.eleves') }}</span>
+          <span class="bn-icon">👧</span
+          ><span class="bn-label">{{ ts.t('bottomNav.eleves') }}</span>
         </a>
         <a routerLink="/presences" routerLinkActive="bn-active" class="bn-item">
-          <span class="bn-icon">✅</span><span class="bn-label">{{ ts.t('bottomNav.presences') }}</span>
+          <span class="bn-icon">✅</span
+          ><span class="bn-label">{{ ts.t('bottomNav.presences') }}</span>
         </a>
         <a routerLink="/acquis" routerLinkActive="bn-active" class="bn-item">
-          <span class="bn-icon">🎯</span><span class="bn-label">{{ ts.t('bottomNav.acquis') }}</span>
+          <span class="bn-icon">🎯</span
+          ><span class="bn-label">{{ ts.t('bottomNav.acquis') }}</span>
         </a>
         <a routerLink="/messages" routerLinkActive="bn-active" class="bn-item bn-item--badge">
           <span class="bn-icon">✉️</span>
-          @if (unreadCount() > 0) { <span class="bn-badge">{{ unreadCount() }}</span> }
+          @if (unreadCount() > 0) {
+            <span class="bn-badge">{{ unreadCount() }}</span>
+          }
           <span class="bn-label">{{ ts.t('bottomNav.messages') }}</span>
         </a>
       } @else {
         <a routerLink="/dashboard" routerLinkActive="bn-active" class="bn-item">
-          <span class="bn-icon">📊</span><span class="bn-label">{{ ts.t('bottomNav.tableau') }}</span>
+          <span class="bn-icon">📊</span
+          ><span class="bn-label">{{ ts.t('bottomNav.tableau') }}</span>
         </a>
         <a routerLink="/eleves" routerLinkActive="bn-active" class="bn-item">
-          <span class="bn-icon">👧</span><span class="bn-label">{{ ts.t('bottomNav.eleves') }}</span>
+          <span class="bn-icon">👧</span
+          ><span class="bn-label">{{ ts.t('bottomNav.eleves') }}</span>
         </a>
         <a routerLink="/presences" routerLinkActive="bn-active" class="bn-item">
-          <span class="bn-icon">✅</span><span class="bn-label">{{ ts.t('bottomNav.presences') }}</span>
+          <span class="bn-icon">✅</span
+          ><span class="bn-label">{{ ts.t('bottomNav.presences') }}</span>
         </a>
         <a routerLink="/messages" routerLinkActive="bn-active" class="bn-item bn-item--badge">
           <span class="bn-icon">✉️</span>
-          @if (unreadCount() > 0) { <span class="bn-badge">{{ unreadCount() }}</span> }
+          @if (unreadCount() > 0) {
+            <span class="bn-badge">{{ unreadCount() }}</span>
+          }
           <span class="bn-label">{{ ts.t('bottomNav.messages') }}</span>
         </a>
         <a routerLink="/agenda" routerLinkActive="bn-active" class="bn-item">
-          <span class="bn-icon">📅</span><span class="bn-label">{{ ts.t('bottomNav.agenda') }}</span>
+          <span class="bn-icon">📅</span
+          ><span class="bn-label">{{ ts.t('bottomNav.agenda') }}</span>
         </a>
       }
     </nav>
   `,
 })
 export class BottomNavComponent {
-  private auth         = inject(AuthService);
-  readonly ts          = inject(TranslationService);
+  private auth = inject(AuthService);
+  readonly ts = inject(TranslationService);
   readonly unreadCount = inject(UnreadMessagesService).count;
-  readonly notifCount  = inject(NotificationsApiService).unreadCount;
+  readonly notifCount = inject(NotificationsApiService).unreadCount;
 
-  isParent():    boolean { return this.auth.hasRole('PARENT'); }
-  isEnseignant():boolean { return this.auth.hasRole('ENSEIGNANT') && !this.auth.hasRole('DIRECTEUR') && !this.auth.hasRole('ADMIN'); }
+  isParent(): boolean {
+    return this.auth.hasRole('PARENT');
+  }
+  isEnseignant(): boolean {
+    return (
+      this.auth.hasRole('ENSEIGNANT') &&
+      !this.auth.hasRole('DIRECTEUR') &&
+      !this.auth.hasRole('ADMIN')
+    );
+  }
 }

@@ -5,7 +5,10 @@ import { ActivatedRoute, RouterLink } from '@angular/router';
 import { forkJoin } from 'rxjs';
 import { AuthService } from '../../core/auth/auth.service';
 import { ElevesApiService, Eleve } from '../../core/services/eleves-api.service';
-import { VieQuotidienne, VieQuotidienneApiService } from '../../core/services/vie-quotidienne-api.service';
+import {
+  VieQuotidienne,
+  VieQuotidienneApiService,
+} from '../../core/services/vie-quotidienne-api.service';
 
 type RepasKey = 'rien' | 'peu' | 'bien' | 'tout';
 
@@ -33,8 +36,8 @@ export class ParentCantineHistoryComponent implements OnInit {
   loading = signal(true);
   error = signal<string | null>(null);
 
-  selectedChild = computed(() =>
-    this.enfants().find((enfant) => enfant._id === this.selectedChildId()) ?? null,
+  selectedChild = computed(
+    () => this.enfants().find((enfant) => enfant._id === this.selectedChildId()) ?? null,
   );
 
   cantineEntries = computed(() =>
@@ -64,13 +67,13 @@ export class ParentCantineHistoryComponent implements OnInit {
         this.enfants.set(enfants);
         const selected = enfants.some((enfant) => enfant._id === requestedChild)
           ? requestedChild
-          : enfants[0]?._id ?? '';
+          : (enfants[0]?._id ?? '');
         this.selectedChildId.set(selected);
         if (selected) this.loadHistory(selected);
         else this.loading.set(false);
       },
       error: () => {
-        this.error.set("Impossible de charger les enfants rattaches a ce compte.");
+        this.error.set('Impossible de charger les enfants rattaches a ce compte.');
         this.loading.set(false);
       },
     });
@@ -85,29 +88,33 @@ export class ParentCantineHistoryComponent implements OnInit {
   loadHistory(childId: string): void {
     this.loading.set(true);
     this.error.set(null);
-    this.vqApi.getByEleve(childId, {
-      dateDebut: this.startDate,
-      dateFin: this.endDate,
-      limit: 260,
-    }).subscribe({
-      next: (entries) => {
-        this.entries.set(entries);
-        this.loading.set(false);
-      },
-      error: () => {
-        this.error.set("Impossible de charger l'historique cantine.");
-        this.entries.set([]);
-        this.loading.set(false);
-      },
-    });
+    this.vqApi
+      .getByEleve(childId, {
+        dateDebut: this.startDate,
+        dateFin: this.endDate,
+        limit: 260,
+      })
+      .subscribe({
+        next: (entries) => {
+          this.entries.set(entries);
+          this.loading.set(false);
+        },
+        error: () => {
+          this.error.set("Impossible de charger l'historique cantine.");
+          this.entries.set([]);
+          this.loading.set(false);
+        },
+      });
   }
 
   menuLabel(entry: VieQuotidienne): string {
     const menu = this.normalizeMenu(entry.menuCantine);
     if (menu.length > 0) return menu.join(' · ');
-    return [entry.platPrincipal, entry.accompagnement, entry.dessert, entry.boisson]
-      .filter(Boolean)
-      .join(' · ') || 'Menu non renseigne';
+    return (
+      [entry.platPrincipal, entry.accompagnement, entry.dessert, entry.boisson]
+        .filter(Boolean)
+        .join(' · ') || 'Menu non renseigne'
+    );
   }
 
   repasLabel(value: VieQuotidienne['repas']): string {

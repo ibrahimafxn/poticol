@@ -13,11 +13,11 @@ import {
 import { currentSchoolYear } from '../../shared/utils/school-year';
 
 const CATEGORIE_LABEL: Record<CategorieAnomalie, string> = {
-  saas:        'Cycle de vie & onboarding',
+  saas: 'Cycle de vie & onboarding',
   pedagogique: 'Performance pédagogique',
-  couverture:  'Couverture territoriale',
-  financier:   'Recouvrement financier',
-  absenteisme:  'Absentéisme',
+  couverture: 'Couverture territoriale',
+  financier: 'Recouvrement financier',
+  absenteisme: 'Absentéisme',
 };
 
 type FiltreStatut = 'tous' | 'active' | StatutTraitement;
@@ -40,14 +40,14 @@ export class AlertesComponent implements OnInit {
   readonly categorieLabel = CATEGORIE_LABEL;
 
   anneeScol = signal(currentSchoolYear());
-  rapport   = signal<RapportAnomalies | null>(null);
-  loading   = signal(false);
-  error     = signal<string | null>(null);
-  busyId    = signal<string | null>(null);
+  rapport = signal<RapportAnomalies | null>(null);
+  loading = signal(false);
+  error = signal<string | null>(null);
+  busyId = signal<string | null>(null);
 
-  filtreSeverite  = signal<Severite | 'tous'>('tous');
+  filtreSeverite = signal<Severite | 'tous'>('tous');
   filtreCategorie = signal<CategorieAnomalie | 'tous'>('tous');
-  filtreStatut    = signal<FiltreStatut>('tous');
+  filtreStatut = signal<FiltreStatut>('tous');
   /** Masque les anomalies résolues / ignorées (les acquittées restent). */
   masquerTraitees = signal(true);
 
@@ -63,18 +63,23 @@ export class AlertesComponent implements OnInit {
       if (cat !== 'tous' && a.categorie !== cat) return false;
       if (statut === 'active' && a.traitement) return false;
       if (statut !== 'tous' && statut !== 'active' && a.traitement?.statut !== statut) return false;
-      if (statut === 'tous' && masquer && (a.traitement?.statut === 'resolue' || a.traitement?.statut === 'ignoree')) {
+      if (
+        statut === 'tous' &&
+        masquer &&
+        (a.traitement?.statut === 'resolue' || a.traitement?.statut === 'ignoree')
+      ) {
         return false;
       }
       return true;
     });
   });
 
-  filtresTous = computed(() =>
-    this.filtreSeverite() === 'tous'
-    && this.filtreCategorie() === 'tous'
-    && this.filtreStatut() === 'tous'
-    && !this.masquerTraitees(),
+  filtresTous = computed(
+    () =>
+      this.filtreSeverite() === 'tous' &&
+      this.filtreCategorie() === 'tous' &&
+      this.filtreStatut() === 'tous' &&
+      !this.masquerTraitees(),
   );
 
   resumeFiltres = computed(() => {
@@ -89,12 +94,15 @@ export class AlertesComponent implements OnInit {
     return pieces.length > 0 ? pieces.join(' · ') : null;
   });
 
-  ngOnInit(): void { this.charger(); }
+  ngOnInit(): void {
+    this.charger();
+  }
 
   charger(): void {
     this.loading.set(true);
     this.error.set(null);
-    this.api.getAnomalies(this.anneeScol())
+    this.api
+      .getAnomalies(this.anneeScol())
       .pipe(finalize(() => this.loading.set(false)))
       .subscribe({
         next: (r) => this.rapport.set(r),
@@ -112,7 +120,8 @@ export class AlertesComponent implements OnInit {
       note = window.prompt('Note de résolution (facultatif) :') ?? undefined;
     }
     this.busyId.set(a.id);
-    this.api.traiter(a.id, statut, a.description, note)
+    this.api
+      .traiter(a.id, statut, a.description, note)
       .pipe(finalize(() => this.busyId.set(null)))
       .subscribe({
         next: () => this.charger(),
@@ -122,7 +131,8 @@ export class AlertesComponent implements OnInit {
 
   reouvrir(a: Anomalie): void {
     this.busyId.set(a.id);
-    this.api.reouvrir(a.id)
+    this.api
+      .reouvrir(a.id)
       .pipe(finalize(() => this.busyId.set(null)))
       .subscribe({
         next: () => this.charger(),
@@ -184,6 +194,10 @@ export class AlertesComponent implements OnInit {
   }
 
   formatDateCourte(iso: string): string {
-    return new Date(iso).toLocaleDateString('fr-FR', { day: 'numeric', month: 'short', year: 'numeric' });
+    return new Date(iso).toLocaleDateString('fr-FR', {
+      day: 'numeric',
+      month: 'short',
+      year: 'numeric',
+    });
   }
 }

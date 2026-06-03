@@ -2,7 +2,13 @@ import { Component, inject, signal, computed, OnInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { RouterLink } from '@angular/router';
 import { finalize, forkJoin } from 'rxjs';
-import { PresencesApiService, PresenceStats, PresenceRecord, SessionPresence, StatEleveRow } from '../../core/services/presences-api.service';
+import {
+  PresencesApiService,
+  PresenceStats,
+  PresenceRecord,
+  SessionPresence,
+  StatEleveRow,
+} from '../../core/services/presences-api.service';
 import { exportCsv } from '../../shared/utils/export-csv';
 import { AuthService } from '../../core/auth/auth.service';
 import { ConfirmService } from '../../core/services/confirm.service';
@@ -34,16 +40,16 @@ interface PresenceSectionGroup {
 export class PresencesComponent implements OnInit {
   private presencesApi = inject(PresencesApiService);
   readonly auth = inject(AuthService);
-  readonly ts   = inject(TranslationService);
+  readonly ts = inject(TranslationService);
   private confirmSvc = inject(ConfirmService);
   private nativeUi = inject(NativeUiService);
   private elevesApi = inject(ElevesApiService);
   private sectionsApi = inject(SectionsApiService);
   readonly ecoleId = this.auth.currentUser()?.ecoleId ?? '';
 
-  selectedDate    = signal(new Date().toISOString().slice(0, 10));
+  selectedDate = signal(new Date().toISOString().slice(0, 10));
   selectedSession = signal<SessionPresence>('matin');
-  sessionMeta = computed(() => (
+  sessionMeta = computed(() =>
     this.selectedSession() === 'matin'
       ? {
           key: 'matin',
@@ -56,12 +62,12 @@ export class PresencesComponent implements OnInit {
           label: 'Après-midi',
           icon: '🌤',
           hint: 'Repère orange-doré pour la tournée de l’après-midi.',
-        }
-  ));
-  eleves    = signal<Eleve[]>([]);
-  sections  = signal<Section[]>([]);
+        },
+  );
+  eleves = signal<Eleve[]>([]);
+  sections = signal<Section[]>([]);
   presences = signal<Record<string, string>>({});
-  notes     = signal<Record<string, string | undefined>>({});
+  notes = signal<Record<string, string | undefined>>({});
   stats = signal<PresenceStats | null>(null);
   draftStats = computed(() => {
     const counts = { total: this.eleves().length, present: 0, absent: 0, justifie: 0, cantine: 0 };
@@ -97,7 +103,26 @@ export class PresencesComponent implements OnInit {
       groups.get(key)!.eleves.push(eleve);
     }
 
-    const ordre = ['TPS', 'PS', 'MS', 'GS', 'CP1', 'CP2', 'CE1', 'CE2', 'CM1', 'CM2', '6e', '5e', '4e', '3e', '2nde', '1ere', 'Tle', 'ZZ'];
+    const ordre = [
+      'TPS',
+      'PS',
+      'MS',
+      'GS',
+      'CP1',
+      'CP2',
+      'CE1',
+      'CE2',
+      'CM1',
+      'CM2',
+      '6e',
+      '5e',
+      '4e',
+      '3e',
+      '2nde',
+      '1ere',
+      'Tle',
+      'ZZ',
+    ];
     return [...groups.values()].sort((a, b) => ordre.indexOf(a.niveau) - ordre.indexOf(b.niveau));
   });
 
@@ -107,8 +132,8 @@ export class PresencesComponent implements OnInit {
       const absent = group.eleves.filter((eleve) => presences[eleve._id] === 'absent').length;
       const justifie = group.eleves.filter((eleve) => presences[eleve._id] === 'justifie').length;
       const cantine = group.eleves.filter((eleve) => presences[eleve._id] === 'cantine').length;
-      const pai = group.eleves.filter((eleve) =>
-        eleve.vulnerabilite?.amenagementRequis || eleve.vulnerabilite?.situationHandicap
+      const pai = group.eleves.filter(
+        (eleve) => eleve.vulnerabilite?.amenagementRequis || eleve.vulnerabilite?.situationHandicap,
       ).length;
       const badges: SectionAccordionBadge[] = [
         { label: `${group.eleves.length} élèves`, tone: 'info' },
@@ -126,34 +151,38 @@ export class PresencesComponent implements OnInit {
         badges,
         data: group,
       };
-    })
+    }),
   );
 
   loading = signal(false);
   error = signal<string | null>(null);
   success = signal<string | null>(null);
 
-  historyDate    = signal(new Date().toISOString().slice(0, 10));
+  historyDate = signal(new Date().toISOString().slice(0, 10));
   historySession = signal<SessionPresence>('matin');
   historyRecords = signal<import('../../core/services/presences-api.service').PresenceRecord[]>([]);
   historyLoading = signal(false);
-  historyError   = signal<string | null>(null);
+  historyError = signal<string | null>(null);
 
   // Stats par élève / période
-  activeTab       = signal<'saisie' | 'stats' | 'historique'>('saisie');
-  statsDateDebut  = signal(new Date(new Date().getFullYear(), new Date().getMonth(), 1).toISOString().slice(0, 10));
-  statsDateFin    = signal(new Date().toISOString().slice(0, 10));
-  statsRows       = signal<StatEleveRow[]>([]);
-  statsLoading    = signal(false);
-  statsError      = signal<string | null>(null);
+  activeTab = signal<'saisie' | 'stats' | 'historique'>('saisie');
+  statsDateDebut = signal(
+    new Date(new Date().getFullYear(), new Date().getMonth(), 1).toISOString().slice(0, 10),
+  );
+  statsDateFin = signal(new Date().toISOString().slice(0, 10));
+  statsRows = signal<StatEleveRow[]>([]);
+  statsLoading = signal(false);
+  statsError = signal<string | null>(null);
 
   // Historique par plage
-  histoDateDebut  = signal(new Date(new Date().setDate(new Date().getDate() - 6)).toISOString().slice(0, 10));
-  histoDateFin    = signal(new Date().toISOString().slice(0, 10));
-  histoSession    = signal<SessionPresence | ''>('');
-  histoRecords    = signal<(PresenceRecord & { prenom: string; nom: string })[]>([]);
-  histoLoading    = signal(false);
-  histoError      = signal<string | null>(null);
+  histoDateDebut = signal(
+    new Date(new Date().setDate(new Date().getDate() - 6)).toISOString().slice(0, 10),
+  );
+  histoDateFin = signal(new Date().toISOString().slice(0, 10));
+  histoSession = signal<SessionPresence | ''>('');
+  histoRecords = signal<(PresenceRecord & { prenom: string; nom: string })[]>([]);
+  histoLoading = signal(false);
+  histoError = signal<string | null>(null);
 
   qrEleve = signal<Eleve | null>(null);
   qrToken = signal<string | null>(null);
@@ -303,7 +332,10 @@ export class PresencesComponent implements OnInit {
       ...(notesMap[e._id] ? { note: notesMap[e._id] } : {}),
     }));
     const sessionLabel = this.sessionMeta().label;
-    const ok = await this.confirmSvc.confirm({ title: 'Enregistrer les présences', message: `Enregistrer les présences du ${this.selectedDate()} (${sessionLabel}) pour ${entries.length} élève(s) ?` });
+    const ok = await this.confirmSvc.confirm({
+      title: 'Enregistrer les présences',
+      message: `Enregistrer les présences du ${this.selectedDate()} (${sessionLabel}) pour ${entries.length} élève(s) ?`,
+    });
     if (!ok) return;
 
     this.loading.set(true);
@@ -312,7 +344,12 @@ export class PresencesComponent implements OnInit {
 
     const dateEnregistree = this.selectedDate();
     this.presencesApi
-      .saveBulk({ ecoleId: this.ecoleId, date: dateEnregistree, session: this.selectedSession(), presences: entries })
+      .saveBulk({
+        ecoleId: this.ecoleId,
+        date: dateEnregistree,
+        session: this.selectedSession(),
+        presences: entries,
+      })
       .pipe(finalize(() => this.loading.set(false)))
       .subscribe({
         next: () => {
@@ -348,7 +385,7 @@ export class PresencesComponent implements OnInit {
         this.historyLoading.set(false);
       },
       error: () => {
-        this.historyError.set('Impossible de charger l\'historique.');
+        this.historyError.set("Impossible de charger l'historique.");
         this.historyLoading.set(false);
       },
     });
@@ -356,10 +393,10 @@ export class PresencesComponent implements OnInit {
 
   statutLabel(statut: string): string {
     const map: Record<string, string> = {
-      present:  this.ts.t('presences.present'),
-      absent:   this.ts.t('presences.absent'),
+      present: this.ts.t('presences.present'),
+      absent: this.ts.t('presences.absent'),
       justifie: this.ts.t('presences.justifie'),
-      cantine:  this.ts.t('presences.cantine'),
+      cantine: this.ts.t('presences.cantine'),
     };
     return map[statut] ?? statut;
   }
@@ -371,16 +408,16 @@ export class PresencesComponent implements OnInit {
 
   exportHistory(): void {
     const sectionMap = new Map(this.sections().map((s) => [s._id, s.nom]));
-    const eleveMap   = new Map(this.eleves().map((e) => [e._id, e]));
+    const eleveMap = new Map(this.eleves().map((e) => [e._id, e]));
     const rows = this.historyRecords().map((r) => {
       const eleve = eleveMap.get(r.eleveId);
       return {
-        Date:    r.date,
-        Prénom:  eleve?.prenom ?? '',
-        Nom:     eleve?.nom ?? '',
-        Classe:  eleve?.sectionId ? (sectionMap.get(eleve.sectionId) ?? '') : '',
-        Statut:  this.statutLabel(r.statut),
-        Note:    r.note ?? '',
+        Date: r.date,
+        Prénom: eleve?.prenom ?? '',
+        Nom: eleve?.nom ?? '',
+        Classe: eleve?.sectionId ? (sectionMap.get(eleve.sectionId) ?? '') : '',
+        Statut: this.statutLabel(r.statut),
+        Note: r.note ?? '',
       };
     });
     exportCsv(`presences_${this.historyDate()}.csv`, rows);
@@ -395,28 +432,43 @@ export class PresencesComponent implements OnInit {
     this.presencesApi
       .getStatsEleves(this.ecoleId, this.statsDateDebut(), this.statsDateFin())
       .subscribe({
-        next:  (rows) => { this.statsRows.set(rows); this.statsLoading.set(false); },
-        error: () => { this.statsError.set('Impossible de charger les statistiques.'); this.statsLoading.set(false); },
+        next: (rows) => {
+          this.statsRows.set(rows);
+          this.statsLoading.set(false);
+        },
+        error: () => {
+          this.statsError.set('Impossible de charger les statistiques.');
+          this.statsLoading.set(false);
+        },
       });
   }
 
   // Lignes enrichies avec nom + section, groupées par section
-  get statsRowsEnriched(): { sectionNom: string; rows: (StatEleveRow & { prenom: string; nom: string })[] }[] {
-    const eleveMap   = new Map(this.eleves().map((e) => [e._id, e]));
+  get statsRowsEnriched(): {
+    sectionNom: string;
+    rows: (StatEleveRow & { prenom: string; nom: string })[];
+  }[] {
+    const eleveMap = new Map(this.eleves().map((e) => [e._id, e]));
     const sectionMap = new Map(this.sections().map((s) => [s._id, s]));
 
-    const grouped = new Map<string, { sectionNom: string; rows: (StatEleveRow & { prenom: string; nom: string })[] }>();
+    const grouped = new Map<
+      string,
+      { sectionNom: string; rows: (StatEleveRow & { prenom: string; nom: string })[] }
+    >();
     for (const row of this.statsRows()) {
-      const eleve   = eleveMap.get(row.eleveId);
+      const eleve = eleveMap.get(row.eleveId);
       const section = eleve?.sectionId ? sectionMap.get(eleve.sectionId) : undefined;
-      const key     = section?._id ?? '__none__';
+      const key = section?._id ?? '__none__';
       if (!grouped.has(key)) {
-        grouped.set(key, { sectionNom: section ? `${section.nom} (${section.niveau})` : 'Sans classe', rows: [] });
+        grouped.set(key, {
+          sectionNom: section ? `${section.nom} (${section.niveau})` : 'Sans classe',
+          rows: [],
+        });
       }
       grouped.get(key)!.rows.push({
         ...row,
         prenom: eleve?.prenom ?? '—',
-        nom:    eleve?.nom    ?? '—',
+        nom: eleve?.nom ?? '—',
       });
     }
     // Tri alphabétique par section
@@ -434,19 +486,25 @@ export class PresencesComponent implements OnInit {
         this.histoSession() || undefined,
       )
       .subscribe({
-        next:  (r) => { this.histoRecords.set(r); this.histoLoading.set(false); },
-        error: () => { this.histoError.set('Impossible de charger l\'historique.'); this.histoLoading.set(false); },
+        next: (r) => {
+          this.histoRecords.set(r);
+          this.histoLoading.set(false);
+        },
+        error: () => {
+          this.histoError.set("Impossible de charger l'historique.");
+          this.histoLoading.set(false);
+        },
       });
   }
 
   exportHistorique(): void {
     const rows = this.histoRecords().map((r) => ({
-      Date:     new Date(r.date).toLocaleDateString('fr-FR'),
-      Session:  r.session === 'matin' ? 'Matin' : 'Après-midi',
-      Prénom:   r.prenom,
-      Nom:      r.nom,
-      Statut:   this.statutLabel(r.statut),
-      Note:     r.note ?? '',
+      Date: new Date(r.date).toLocaleDateString('fr-FR'),
+      Session: r.session === 'matin' ? 'Matin' : 'Après-midi',
+      Prénom: r.prenom,
+      Nom: r.nom,
+      Statut: this.statutLabel(r.statut),
+      Note: r.note ?? '',
       'Saisi par': r.saisiPar,
     }));
     exportCsv(`historique_presences_${this.histoDateDebut()}_${this.histoDateFin()}.csv`, rows);
@@ -455,17 +513,17 @@ export class PresencesComponent implements OnInit {
   exportStats(): void {
     const rows = this.statsRowsEnriched.flatMap((g) =>
       g.rows.map((r) => ({
-        Classe:      g.sectionNom,
-        Prénom:      r.prenom,
-        Nom:         r.nom,
-        Présents:    r.present,
-        Absents:     r.absent,
-        Justifiés:   r.justifie,
-        Cantine:     r.cantine,
-        Total:       r.total,
+        Classe: g.sectionNom,
+        Prénom: r.prenom,
+        Nom: r.nom,
+        Présents: r.present,
+        Absents: r.absent,
+        Justifiés: r.justifie,
+        Cantine: r.cantine,
+        Total: r.total,
         '% présence': r.pctPresent,
-        '% absence':  r.pctAbsent,
-      }))
+        '% absence': r.pctAbsent,
+      })),
     );
     exportCsv(`stats_presences_${this.statsDateDebut()}_${this.statsDateFin()}.csv`, rows);
   }
@@ -476,7 +534,8 @@ export class PresencesComponent implements OnInit {
     this.qrEleve.set(eleve);
     this.qrToken.set(null);
     this.qrExpiresAt.set(null);
-    this.presencesApi.generateQr(eleve._id, this.ecoleId)
+    this.presencesApi
+      .generateQr(eleve._id, this.ecoleId)
       .pipe(finalize(() => this.qrLoading.set(false)))
       .subscribe({
         next: (res) => {
@@ -517,10 +576,11 @@ export class PresencesComponent implements OnInit {
 
     this.qrLoading.set(true);
     this.qrError.set(null);
-    this.presencesApi.scanQr(
-      { token, date: this.selectedDate(), session: this.selectedSession(), statut: 'present' },
-      this.ecoleId,
-    )
+    this.presencesApi
+      .scanQr(
+        { token, date: this.selectedDate(), session: this.selectedSession(), statut: 'present' },
+        this.ecoleId,
+      )
       .pipe(finalize(() => this.qrLoading.set(false)))
       .subscribe({
         next: (res) => {
@@ -536,7 +596,8 @@ export class PresencesComponent implements OnInit {
   }
 
   private isInteractiveTarget(target: EventTarget | null): boolean {
-    return target instanceof HTMLElement && !!target.closest('button,input,select,textarea,a,label');
+    return (
+      target instanceof HTMLElement && !!target.closest('button,input,select,textarea,a,label')
+    );
   }
-
 }

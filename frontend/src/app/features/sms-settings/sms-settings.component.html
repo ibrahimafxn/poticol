@@ -10,15 +10,28 @@
     <div class="error-banner">{{ errorMsg() }}</div>
   } @else {
     <div class="tabs">
-      <button class="tab-btn" [class.active]="activeTab() === 'settings'" (click)="setTab('settings')">Paramètres</button>
-      <button class="tab-btn" [class.active]="activeTab() === 'logs'" (click)="setTab('logs')">Historique</button>
+      <button
+        class="tab-btn"
+        [class.active]="activeTab() === 'settings'"
+        (click)="setTab('settings')"
+      >
+        Paramètres
+      </button>
+      <button class="tab-btn" [class.active]="activeTab() === 'logs'" (click)="setTab('logs')">
+        Historique
+      </button>
     </div>
 
     @if (activeTab() === 'settings') {
       <section class="settings-card">
         <div class="sender-row">
           <label>Expéditeur affiché</label>
-          <input type="text" [(ngModel)]="settings()!.senderId" maxlength="11" placeholder="Doniso" />
+          <input
+            type="text"
+            [(ngModel)]="settings()!.senderId"
+            maxlength="11"
+            placeholder="Doniso"
+          />
           <span class="hint">11 caractères max (Africa's Talking)</span>
         </div>
 
@@ -67,10 +80,14 @@
             <tbody>
               @for (log of logs(); track log._id) {
                 <tr>
-                  <td>{{ log.sentAt | date:'dd/MM/yy HH:mm' }}</td>
+                  <td>{{ log.sentAt | date: 'dd/MM/yy HH:mm' }}</td>
                   <td>{{ log.telephone }}</td>
-                  <td><span class="trigger-chip">{{ log.trigger }}</span></td>
-                  <td><span class="status-badge" [class]="log.status">{{ log.status }}</span></td>
+                  <td>
+                    <span class="trigger-chip">{{ log.trigger }}</span>
+                  </td>
+                  <td>
+                    <span class="status-badge" [class]="log.status">{{ log.status }}</span>
+                  </td>
                   <td class="msg-cell">{{ log.message }}</td>
                 </tr>
               }

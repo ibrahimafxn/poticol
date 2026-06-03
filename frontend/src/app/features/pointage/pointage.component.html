@@ -18,21 +18,36 @@
     </div>
   </div>
 
-  @if (error()) { <div class="error-message" role="alert">{{ error() }}</div> }
+  @if (error()) {
+    <div class="error-message" role="alert">{{ error() }}</div>
+  }
 
   <!-- ── Mode tabs ── -->
   <div class="pt-mode-tabs">
-    <button class="pt-mode-tab" [class.pt-mode-tab--active]="activeTab() === 'pointage'"
-            (click)="activeTab.set('pointage')">🕐 Pointage du jour</button>
-    <button class="pt-mode-tab" [class.pt-mode-tab--active]="activeTab() === 'historique'"
-            (click)="activeTab.set('historique')">📋 Historique</button>
+    <button
+      class="pt-mode-tab"
+      [class.pt-mode-tab--active]="activeTab() === 'pointage'"
+      (click)="activeTab.set('pointage')"
+    >
+      🕐 Pointage du jour
+    </button>
+    <button
+      class="pt-mode-tab"
+      [class.pt-mode-tab--active]="activeTab() === 'historique'"
+      (click)="activeTab.set('historique')"
+    >
+      📋 Historique
+    </button>
   </div>
 
   <!-- ── Onglets sections ── -->
   <div class="pt-tabs">
     @for (s of sections(); track s._id) {
-      <button class="pt-tab" [class.pt-tab--active]="selectedSectionId() === s._id"
-              (click)="selectSection(s._id)">
+      <button
+        class="pt-tab"
+        [class.pt-tab--active]="selectedSectionId() === s._id"
+        (click)="selectSection(s._id)"
+      >
         {{ s.nom }} <span class="pt-tab-niv">{{ s.niveau }}</span>
       </button>
     }
@@ -43,13 +58,26 @@
     <div class="pt-histo-card">
       <div class="pt-histo-header">
         <div class="pt-histo-controls">
-          <input type="date" class="pt-histo-input" [value]="hDateDebut()"
-                 (input)="hDateDebut.set($any($event.target).value)" />
+          <input
+            type="date"
+            class="pt-histo-input"
+            [value]="hDateDebut()"
+            (input)="hDateDebut.set($any($event.target).value)"
+          />
           <span class="pt-histo-sep">→</span>
-          <input type="date" class="pt-histo-input" [value]="hDateFin()"
-                 (input)="hDateFin.set($any($event.target).value)" />
-          <button class="pt-histo-btn pt-histo-btn--primary" (click)="loadHistorique()"
-                  [disabled]="hLoading()">Charger</button>
+          <input
+            type="date"
+            class="pt-histo-input"
+            [value]="hDateFin()"
+            (input)="hDateFin.set($any($event.target).value)"
+          />
+          <button
+            class="pt-histo-btn pt-histo-btn--primary"
+            (click)="loadHistorique()"
+            [disabled]="hLoading()"
+          >
+            Charger
+          </button>
           @if (hRecords().length > 0) {
             <button class="pt-histo-btn" (click)="exportHistorique()">📥 CSV</button>
           }
@@ -57,8 +85,12 @@
         <span class="pt-histo-count">{{ hRecords().length }} enregistrement(s)</span>
       </div>
 
-      @if (hError()) { <div class="pt-histo-error">{{ hError() }}</div> }
-      @if (hLoading()) { <div class="pt-histo-loading">Chargement…</div> }
+      @if (hError()) {
+        <div class="pt-histo-error">{{ hError() }}</div>
+      }
+      @if (hLoading()) {
+        <div class="pt-histo-loading">Chargement…</div>
+      }
 
       @if (!hLoading() && hRecords().length > 0) {
         <div class="pt-histo-table-wrap">
@@ -76,16 +108,22 @@
               @for (r of hRecords(); track r._id) {
                 <tr>
                   <td>{{ r.date }}</td>
-                  <td><strong>{{ r.prenom }} {{ r.nom }}</strong></td>
+                  <td>
+                    <strong>{{ r.prenom }} {{ r.nom }}</strong>
+                  </td>
                   <td>
                     @if (r.heureArrivee) {
                       <span class="pt-hbadge pt-hbadge--arrivee">✅ {{ r.heureArrivee }}</span>
-                    } @else { <span class="pt-hbadge pt-hbadge--absent">—</span> }
+                    } @else {
+                      <span class="pt-hbadge pt-hbadge--absent">—</span>
+                    }
                   </td>
                   <td>
                     @if (r.heureDepart) {
                       <span class="pt-hbadge pt-hbadge--depart">🚪 {{ r.heureDepart }}</span>
-                    } @else { <span class="pt-hbadge">—</span> }
+                    } @else {
+                      <span class="pt-hbadge">—</span>
+                    }
                   </td>
                   <td>{{ duree(r) }}</td>
                 </tr>
@@ -101,89 +139,101 @@
 
   <!-- ══ ONGLET POINTAGE DU JOUR ══════════════════════════════════════════════ -->
   @if (activeTab() === 'pointage') {
-
-  <!-- ── Stats rapides ── -->
-  @if (!loading() && entries().length > 0) {
-    <div class="pt-stats">
-      <div class="pt-stat pt-stat--present">
-        <span class="pt-stat-val">{{ nbPresents }}</span>
-        <span class="pt-stat-label">Présents</span>
-      </div>
-      <div class="pt-stat pt-stat--parti">
-        <span class="pt-stat-val">{{ nbPartis }}</span>
-        <span class="pt-stat-label">Repartis</span>
-      </div>
-      <div class="pt-stat pt-stat--absent">
-        <span class="pt-stat-val">{{ nbAbsents }}</span>
-        <span class="pt-stat-label">Non pointés</span>
-      </div>
-    </div>
-  }
-
-  <!-- ── Liste ── -->
-  @if (loading()) {
-    <div class="pt-skeleton-list">
-      @for (i of [1,2,3,4,5]; track i) { <div class="pt-skeleton-row"></div> }
-    </div>
-  } @else if (entries().length === 0) {
-    <p class="pt-empty">Aucun élève dans cette section.</p>
-  } @else {
-    <div class="pt-list">
-      @for (e of entries(); track e.eleveId) {
-        <div class="pt-row" [class.pt-row--present]="statut(e) === 'present'"
-             [class.pt-row--parti]="statut(e) === 'parti'">
-
-          <!-- Avatar -->
-          <div class="pt-avatar-wrap">
-            <div class="pt-avatar" [class.pt-avatar--fille]="e.genre === 'Fille'">
-              {{ initiales(e) }}
-            </div>
-            <span class="pt-statut-dot"
-                  [class.pt-dot--present]="statut(e) === 'present'"
-                  [class.pt-dot--parti]="statut(e) === 'parti'"
-                  [class.pt-dot--absent]="statut(e) === 'absent'"></span>
-          </div>
-
-          <!-- Nom -->
-          <div class="pt-name">
-            <strong>{{ e.prenom }} {{ e.nom }}</strong>
-            <span class="pt-genre-chip">{{ e.genre === 'Fille' ? '👧' : '👦' }}</span>
-          </div>
-
-          <!-- Heures -->
-          <div class="pt-times">
-            <span class="pt-time-badge pt-time-badge--arrivee">
-              {{ e.heureArrivee ? '✅ ' + e.heureArrivee : '—' }}
-            </span>
-            <span class="pt-time-badge pt-time-badge--depart">
-              {{ e.heureDepart  ? '🚪 ' + e.heureDepart  : '—' }}
-            </span>
-          </div>
-
-          <!-- Actions -->
-          <div class="pt-actions">
-            @if (!e.heureArrivee) {
-              <button class="pt-btn pt-btn--arrivee" (click)="pointerArrivee(e.eleveId)"
-                      [disabled]="isSaving(e.eleveId, 'A')">
-                ✅ Arrivée
-              </button>
-            } @else if (!e.heureDepart) {
-              <button class="pt-btn pt-btn--depart" (click)="pointerDepart(e.eleveId)"
-                      [disabled]="isSaving(e.eleveId, 'D')">
-                🚪 Départ
-              </button>
-            } @else {
-              <span class="pt-done">✓ Reparti</span>
-            }
-            @if (canReset && (e.heureArrivee || e.heureDepart)) {
-              <button class="pt-btn-reset" (click)="reset(e.eleveId)" title="Réinitialiser">↺</button>
-            }
-          </div>
-
+    <!-- ── Stats rapides ── -->
+    @if (!loading() && entries().length > 0) {
+      <div class="pt-stats">
+        <div class="pt-stat pt-stat--present">
+          <span class="pt-stat-val">{{ nbPresents }}</span>
+          <span class="pt-stat-label">Présents</span>
         </div>
-      }
-    </div>
-  }
+        <div class="pt-stat pt-stat--parti">
+          <span class="pt-stat-val">{{ nbPartis }}</span>
+          <span class="pt-stat-label">Repartis</span>
+        </div>
+        <div class="pt-stat pt-stat--absent">
+          <span class="pt-stat-val">{{ nbAbsents }}</span>
+          <span class="pt-stat-label">Non pointés</span>
+        </div>
+      </div>
+    }
 
-  } <!-- fin @if pointage -->
+    <!-- ── Liste ── -->
+    @if (loading()) {
+      <div class="pt-skeleton-list">
+        @for (i of [1, 2, 3, 4, 5]; track i) {
+          <div class="pt-skeleton-row"></div>
+        }
+      </div>
+    } @else if (entries().length === 0) {
+      <p class="pt-empty">Aucun élève dans cette section.</p>
+    } @else {
+      <div class="pt-list">
+        @for (e of entries(); track e.eleveId) {
+          <div
+            class="pt-row"
+            [class.pt-row--present]="statut(e) === 'present'"
+            [class.pt-row--parti]="statut(e) === 'parti'"
+          >
+            <!-- Avatar -->
+            <div class="pt-avatar-wrap">
+              <div class="pt-avatar" [class.pt-avatar--fille]="e.genre === 'Fille'">
+                {{ initiales(e) }}
+              </div>
+              <span
+                class="pt-statut-dot"
+                [class.pt-dot--present]="statut(e) === 'present'"
+                [class.pt-dot--parti]="statut(e) === 'parti'"
+                [class.pt-dot--absent]="statut(e) === 'absent'"
+              ></span>
+            </div>
+
+            <!-- Nom -->
+            <div class="pt-name">
+              <strong>{{ e.prenom }} {{ e.nom }}</strong>
+              <span class="pt-genre-chip">{{ e.genre === 'Fille' ? '👧' : '👦' }}</span>
+            </div>
+
+            <!-- Heures -->
+            <div class="pt-times">
+              <span class="pt-time-badge pt-time-badge--arrivee">
+                {{ e.heureArrivee ? '✅ ' + e.heureArrivee : '—' }}
+              </span>
+              <span class="pt-time-badge pt-time-badge--depart">
+                {{ e.heureDepart ? '🚪 ' + e.heureDepart : '—' }}
+              </span>
+            </div>
+
+            <!-- Actions -->
+            <div class="pt-actions">
+              @if (!e.heureArrivee) {
+                <button
+                  class="pt-btn pt-btn--arrivee"
+                  (click)="pointerArrivee(e.eleveId)"
+                  [disabled]="isSaving(e.eleveId, 'A')"
+                >
+                  ✅ Arrivée
+                </button>
+              } @else if (!e.heureDepart) {
+                <button
+                  class="pt-btn pt-btn--depart"
+                  (click)="pointerDepart(e.eleveId)"
+                  [disabled]="isSaving(e.eleveId, 'D')"
+                >
+                  🚪 Départ
+                </button>
+              } @else {
+                <span class="pt-done">✓ Reparti</span>
+              }
+              @if (canReset && (e.heureArrivee || e.heureDepart)) {
+                <button class="pt-btn-reset" (click)="reset(e.eleveId)" title="Réinitialiser">
+                  ↺
+                </button>
+              }
+            </div>
+          </div>
+        }
+      </div>
+    }
+  }
+  <!-- fin @if pointage -->
 </div>

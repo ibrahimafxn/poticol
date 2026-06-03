@@ -21,9 +21,9 @@ import { CommonModule } from '@angular/common';
   `,
 })
 export class FooterComponent implements OnInit, OnDestroy {
-  speed   = signal('—');
+  speed = signal('—');
   speedGood = signal(false);
-  speedBad  = signal(false);
+  speedBad = signal(false);
 
   private interval?: ReturnType<typeof setInterval>;
 
@@ -46,10 +46,10 @@ export class FooterComponent implements OnInit, OnDestroy {
 
     // 2. Fallback : fetch favicon + chronomètre
     const url = `/favicon.ico?_=${Date.now()}`;
-    const t0  = performance.now();
+    const t0 = performance.now();
     fetch(url, { cache: 'no-store' })
-      .then(r => r.blob())
-      .then(blob => {
+      .then((r) => r.blob())
+      .then((blob) => {
         const secs = (performance.now() - t0) / 1000;
         const mbps = (blob.size * 8) / secs / 1_000_000;
         this.setSpeed(mbps);
@@ -58,9 +58,7 @@ export class FooterComponent implements OnInit, OnDestroy {
   }
 
   private setSpeed(mbps: number): void {
-    const v = mbps < 1
-      ? `${(mbps * 1000).toFixed(0)} Kbps`
-      : `${mbps.toFixed(1)} Mbps`;
+    const v = mbps < 1 ? `${(mbps * 1000).toFixed(0)} Kbps` : `${mbps.toFixed(1)} Mbps`;
     this.speed.set(v);
     this.speedGood.set(mbps >= 2);
     this.speedBad.set(mbps < 0.5);

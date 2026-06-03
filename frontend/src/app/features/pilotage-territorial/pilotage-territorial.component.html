@@ -2,8 +2,8 @@
   <header class="page-header">
     <h1>🗺️ Pilotage territorial — IEPP / DRENA</h1>
     <p class="hint">
-      Vue consolidée multi-écoles à l'échelle locale (IEPP) ou régionale (DRENA).
-      Accès réservé aux autorités de tutelle MENA-CI — lecture seule.
+      Vue consolidée multi-écoles à l'échelle locale (IEPP) ou régionale (DRENA). Accès réservé aux
+      autorités de tutelle MENA-CI — lecture seule.
     </p>
   </header>
 
@@ -14,7 +14,11 @@
   <section class="card filters">
     <label>
       Niveau d'agrégation
-      <select [value]="modeScope()" (change)="modeScope.set($any($event.target).value); consolidation.set(null)" [disabled]="!isAdmin()">
+      <select
+        [value]="modeScope()"
+        (change)="modeScope.set($any($event.target).value); consolidation.set(null)"
+        [disabled]="!isAdmin()"
+      >
         <option value="iepp">IEPP — Inspection locale</option>
         <option value="drena">DRENA — Direction régionale</option>
       </select>
@@ -25,16 +29,24 @@
       @if (isAdmin() && modeScope() === 'iepp' && iepps().length > 0) {
         <select [value]="saisie()" (change)="saisie.set($any($event.target).value)">
           <option value="">— choisir —</option>
-          @for (c of iepps(); track c) { <option [value]="c">{{ c }}</option> }
+          @for (c of iepps(); track c) {
+            <option [value]="c">{{ c }}</option>
+          }
         </select>
       } @else if (isAdmin() && modeScope() === 'drena' && regions().length > 0) {
         <select [value]="saisie()" (change)="saisie.set($any($event.target).value)">
           <option value="">— choisir —</option>
-          @for (r of regions(); track r) { <option [value]="r">{{ r }}</option> }
+          @for (r of regions(); track r) {
+            <option [value]="r">{{ r }}</option>
+          }
         </select>
       } @else {
-        <input type="text" [value]="saisie()" (input)="saisie.set($any($event.target).value)"
-               [placeholder]="modeScope() === 'iepp' ? 'ex: IEPP-22' : 'ex: Abidjan 1'" />
+        <input
+          type="text"
+          [value]="saisie()"
+          (input)="saisie.set($any($event.target).value)"
+          [placeholder]="modeScope() === 'iepp' ? 'ex: IEPP-22' : 'ex: Abidjan 1'"
+        />
       }
     </label>
 
@@ -87,10 +99,14 @@
           @for (s of c.parCycle; track s.cycle) {
             <tr>
               <td>{{ cycleLabel[s.cycle] }}</td>
-              <td class="num"><strong>{{ s.nbEleves }}</strong></td>
+              <td class="num">
+                <strong>{{ s.nbEleves }}</strong>
+              </td>
               <td class="num">{{ s.garcons }}</td>
               <td class="num">{{ s.filles }}</td>
-              <td class="num">{{ s.nbEleves > 0 ? ((s.filles / s.nbEleves * 100) | number:'1.0-1') : '—' }}%</td>
+              <td class="num">
+                {{ s.nbEleves > 0 ? ((s.filles / s.nbEleves) * 100 | number: '1.0-1') : '—' }}%
+              </td>
             </tr>
           }
         </tbody>
@@ -114,7 +130,9 @@
         <tbody>
           @for (e of c.ecoles; track e.ecoleId) {
             <tr>
-              <td><strong>{{ e.nom }}</strong></td>
+              <td>
+                <strong>{{ e.nom }}</strong>
+              </td>
               <td>{{ e.ville }}</td>
               <td>{{ typeEtablissementLabel(e.typeEtablissement) }}</td>
               <td class="num">{{ e.nbEleves }}</td>

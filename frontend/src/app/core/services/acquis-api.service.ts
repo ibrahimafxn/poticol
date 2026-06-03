@@ -45,8 +45,19 @@ export interface AssistantPedagogique {
   periode: string;
   resume: string;
   progression: { total: number; acquis: number; enCours: number; nonEvalue: number; pct: number };
-  parDomaine: Array<{ domaine: string; acquis: number; enCours: number; nonEvalue: number; total: number }>;
-  priorites: Array<{ competence: string; domaine: string; niveau: NiveauMaitrise; commentaire: string | null }>;
+  parDomaine: Array<{
+    domaine: string;
+    acquis: number;
+    enCours: number;
+    nonEvalue: number;
+    total: number;
+  }>;
+  priorites: Array<{
+    competence: string;
+    domaine: string;
+    niveau: NiveauMaitrise;
+    commentaire: string | null;
+  }>;
   suggestions: Array<{
     competence: string;
     domaine: string;

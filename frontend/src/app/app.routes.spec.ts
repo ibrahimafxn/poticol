@@ -142,6 +142,8 @@ describe('app routes access rules', () => {
   it('ne donne pas la page utilisateurs au personnel non administrateur', () => {
     expectGuards('utilisateurs', [authGuard, rolesGuard]);
     expect(roles('utilisateurs')).toEqual(['DIRECTEUR', 'ADMIN', 'SUPER_ADMIN']);
-    expect(roles('utilisateurs')).not.toEqual(expect.arrayContaining(['ENSEIGNANT', 'ATSEM', 'PARENT']));
+    expect(roles('utilisateurs')).not.toEqual(
+      expect.arrayContaining(['ENSEIGNANT', 'ATSEM', 'PARENT']),
+    );
   });
 });

@@ -40,16 +40,16 @@ export interface EleveResume {
 }
 
 export interface VueEnsemble {
-  compteurs: { elevesActifs: number; messagesNonLus: number; };
+  compteurs: { elevesActifs: number; messagesNonLus: number };
   presencesAujourdhui: PresenceJour;
-  acquis: { periode: string; total: number; parNiveau: Record<string, number>; tauxAcquis: number; };
+  acquis: { periode: string; total: number; parNiveau: Record<string, number>; tauxAcquis: number };
   presences7jours: PresenceJour[];
   elevesParSection: SectionStat[];
   elevesArchives: number;
   prochainsEvenements: EvenementResume[];
   inscriptionsRecentes: EleveResume[];
-  pointageJour: { nbPointes: number; nbPresents: number; nbPartis: number; };
-  alertesSecurite: { avecAllergie: number; avecTraitement: number; sansSortieAutorisee: number; };
+  pointageJour: { nbPointes: number; nbPresents: number; nbPartis: number };
+  alertesSecurite: { avecAllergie: number; avecTraitement: number; sansSortieAutorisee: number };
 }
 
 @Injectable({ providedIn: 'root' })

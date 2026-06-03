@@ -62,10 +62,7 @@
   }
 
   :host main {
-    padding:
-      calc(3.75rem + env(safe-area-inset-top))
-      1rem
-      calc(7rem + env(safe-area-inset-bottom));
+    padding: calc(3.75rem + env(safe-area-inset-top)) 1rem calc(7rem + env(safe-area-inset-bottom));
   }
 
   :host main.app-main--chrome {

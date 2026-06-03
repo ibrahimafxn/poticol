@@ -6,7 +6,9 @@ import { OfflineSyncService } from './core/services/offline-sync.service';
 import { PushNotificationsService } from './core/services/push-notifications.service';
 
 // jsdom n'a pas fetch — on le mocke globalement pour FooterComponent
-global.fetch = jest.fn().mockResolvedValue({ blob: () => Promise.resolve(new Blob()) }) as jest.Mock;
+global.fetch = jest
+  .fn()
+  .mockResolvedValue({ blob: () => Promise.resolve(new Blob()) }) as jest.Mock;
 
 describe('App', () => {
   beforeEach(async () => {
@@ -18,8 +20,8 @@ describe('App', () => {
           provide: OfflineSyncService,
           useValue: {
             pendingCount: signal(0),
-            isSyncing:    signal(false),
-            sync:         jest.fn(),
+            isSyncing: signal(false),
+            sync: jest.fn(),
           },
         },
         {

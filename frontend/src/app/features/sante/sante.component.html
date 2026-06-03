@@ -1,8 +1,6 @@
 <div class="np-page sante-page">
-
   <!-- ═══════════ VUE LISTE ═══════════ -->
   @if (view() === 'liste') {
-
     <header class="np-appbar">
       <div class="np-appbar__row">
         <button type="button" class="np-appbar__back" (click)="goBack()">Retour</button>
@@ -27,7 +25,6 @@
     }
 
     @if (!loading()) {
-
       <!-- Stats globales -->
       <section class="np-section">
         <div class="sante-stats">
@@ -53,10 +50,12 @@
       <!-- Recherche -->
       <section class="np-section">
         <div class="np-search">
-          <input type="search"
-                 placeholder="Nom, allergie, pathologie, médicament…"
-                 [value]="search()"
-                 (input)="search.set($any($event.target).value)" />
+          <input
+            type="search"
+            placeholder="Nom, allergie, pathologie, médicament…"
+            [value]="search()"
+            (input)="search.set($any($event.target).value)"
+          />
         </div>
       </section>
 
@@ -65,32 +64,44 @@
         <div class="np-section__header">Filtres médicaux</div>
         <div class="sante-chips-wrap">
           <div class="sante-chips">
-            <button class="sante-chip"
-                    [class.is-with]="filterAllergies() === 'with'"
-                    [class.is-without]="filterAllergies() === 'without'"
-                    (click)="filterAllergies.set(cycleTristate(filterAllergies()))">
-              {{ filterAllergies() === 'without' ? '✕' : (filterAllergies() === 'with' ? '✓' : '•') }}
+            <button
+              class="sante-chip"
+              [class.is-with]="filterAllergies() === 'with'"
+              [class.is-without]="filterAllergies() === 'without'"
+              (click)="filterAllergies.set(cycleTristate(filterAllergies()))"
+            >
+              {{ filterAllergies() === 'without' ? '✕' : filterAllergies() === 'with' ? '✓' : '•' }}
               Allergies
             </button>
-            <button class="sante-chip"
-                    [class.is-with]="filterPathologies() === 'with'"
-                    [class.is-without]="filterPathologies() === 'without'"
-                    (click)="filterPathologies.set(cycleTristate(filterPathologies()))">
-              {{ filterPathologies() === 'without' ? '✕' : (filterPathologies() === 'with' ? '✓' : '•') }}
+            <button
+              class="sante-chip"
+              [class.is-with]="filterPathologies() === 'with'"
+              [class.is-without]="filterPathologies() === 'without'"
+              (click)="filterPathologies.set(cycleTristate(filterPathologies()))"
+            >
+              {{
+                filterPathologies() === 'without' ? '✕' : filterPathologies() === 'with' ? '✓' : '•'
+              }}
               Pathologies
             </button>
-            <button class="sante-chip"
-                    [class.is-with]="filterTraitements() === 'with'"
-                    [class.is-without]="filterTraitements() === 'without'"
-                    (click)="filterTraitements.set(cycleTristate(filterTraitements()))">
-              {{ filterTraitements() === 'without' ? '✕' : (filterTraitements() === 'with' ? '✓' : '•') }}
+            <button
+              class="sante-chip"
+              [class.is-with]="filterTraitements() === 'with'"
+              [class.is-without]="filterTraitements() === 'without'"
+              (click)="filterTraitements.set(cycleTristate(filterTraitements()))"
+            >
+              {{
+                filterTraitements() === 'without' ? '✕' : filterTraitements() === 'with' ? '✓' : '•'
+              }}
               Traitements
             </button>
-            <button class="sante-chip"
-                    [class.is-with]="filterMedecin() === 'with'"
-                    [class.is-without]="filterMedecin() === 'without'"
-                    (click)="filterMedecin.set(cycleTristate(filterMedecin()))">
-              {{ filterMedecin() === 'without' ? '✕' : (filterMedecin() === 'with' ? '✓' : '•') }}
+            <button
+              class="sante-chip"
+              [class.is-with]="filterMedecin() === 'with'"
+              [class.is-without]="filterMedecin() === 'without'"
+              (click)="filterMedecin.set(cycleTristate(filterMedecin()))"
+            >
+              {{ filterMedecin() === 'without' ? '✕' : filterMedecin() === 'with' ? '✓' : '•' }}
               Médecin
             </button>
           </div>
@@ -105,7 +116,10 @@
         <div class="np-list">
           <label class="np-field">
             <span class="np-field__label">Classe</span>
-            <select [value]="filterSection()" (change)="filterSection.set($any($event.target).value)">
+            <select
+              [value]="filterSection()"
+              (change)="filterSection.set($any($event.target).value)"
+            >
               <option value="">Toutes les classes</option>
               @for (s of sections(); track s._id) {
                 <option [value]="s._id">{{ s.nom }} ({{ s.niveau }})</option>
@@ -115,19 +129,25 @@
           <div class="np-field">
             <span class="np-field__label">Trier par</span>
             <div class="sante-sort">
-              <button class="sante-sort-btn"
-                      [class.is-active]="sortField() === 'nom'"
-                      (click)="toggleSort('nom')">
+              <button
+                class="sante-sort-btn"
+                [class.is-active]="sortField() === 'nom'"
+                (click)="toggleSort('nom')"
+              >
                 Nom {{ sortField() === 'nom' ? (sortAsc() ? '↑' : '↓') : '' }}
               </button>
-              <button class="sante-sort-btn"
-                      [class.is-active]="sortField() === 'section'"
-                      (click)="toggleSort('section')">
+              <button
+                class="sante-sort-btn"
+                [class.is-active]="sortField() === 'section'"
+                (click)="toggleSort('section')"
+              >
                 Classe {{ sortField() === 'section' ? (sortAsc() ? '↑' : '↓') : '' }}
               </button>
-              <button class="sante-sort-btn"
-                      [class.is-active]="sortField() === 'risques'"
-                      (click)="toggleSort('risques')">
+              <button
+                class="sante-sort-btn"
+                [class.is-active]="sortField() === 'risques'"
+                (click)="toggleSort('risques')"
+              >
                 Risques {{ sortField() === 'risques' ? (sortAsc() ? '↑' : '↓') : '' }}
               </button>
             </div>
@@ -157,21 +177,31 @@
           <div class="np-list">
             @for (row of filtered(); track row.eleve._id) {
               <button class="np-row sante-row" (click)="openFiche(row.eleve._id)">
-                <span class="sante-avatar"
-                      [class.sante-avatar--fille]="row.eleve.genre === 'Fille'">
+                <span
+                  class="sante-avatar"
+                  [class.sante-avatar--fille]="row.eleve.genre === 'Fille'"
+                >
                   {{ row.eleve.prenom[0] }}{{ row.eleve.nom[0] }}
                 </span>
                 <div class="np-row__body">
                   <span class="np-row__title">{{ row.eleve.prenom }} {{ row.eleve.nom }}</span>
                   <span class="np-row__subtitle">
-                    {{ row.section ? (row.section.nom + ' · ' + row.section.niveau) : 'Sans classe' }}
+                    {{ row.section ? row.section.nom + ' · ' + row.section.niveau : 'Sans classe' }}
                   </span>
                   @if (row.risques > 0 || row.hasMedecin) {
                     <div class="sante-mini-badges">
-                      @if (row.hasAllergies)   { <span class="sante-mini sante-mini--red">Allergies</span> }
-                      @if (row.hasPathologies) { <span class="sante-mini sante-mini--orange">Pathologies</span> }
-                      @if (row.hasTraitements) { <span class="sante-mini sante-mini--blue">Traitement</span> }
-                      @if (row.hasMedecin)     { <span class="sante-mini sante-mini--gray">Médecin</span> }
+                      @if (row.hasAllergies) {
+                        <span class="sante-mini sante-mini--red">Allergies</span>
+                      }
+                      @if (row.hasPathologies) {
+                        <span class="sante-mini sante-mini--orange">Pathologies</span>
+                      }
+                      @if (row.hasTraitements) {
+                        <span class="sante-mini sante-mini--blue">Traitement</span>
+                      }
+                      @if (row.hasMedecin) {
+                        <span class="sante-mini sante-mini--gray">Médecin</span>
+                      }
                     </div>
                   } @else {
                     <div class="sante-mini-badges">
@@ -190,13 +220,16 @@
 
   <!-- ═══════════ VUE FICHE (détail / édition) ═══════════ -->
   @if (view() === 'fiche') {
-
     <header class="np-appbar">
       <div class="np-appbar__row">
         <button type="button" class="np-appbar__back" (click)="backToList()">Liste</button>
         <h1 class="np-appbar__title">Dossier santé</h1>
         @if (selectedRow() && !editMode()) {
-          <button type="button" class="np-appbar__action np-appbar__action--bold" (click)="enableEdit()">
+          <button
+            type="button"
+            class="np-appbar__action np-appbar__action--bold"
+            (click)="enableEdit()"
+          >
             Modifier
           </button>
         } @else {
@@ -206,20 +239,26 @@
     </header>
 
     @if (selectedRow(); as row) {
-
       <section class="np-hero">
-        <div class="np-hero__avatar"
-             [class.np-hero__avatar--fille]="row.eleve.genre === 'Fille'">
+        <div class="np-hero__avatar" [class.np-hero__avatar--fille]="row.eleve.genre === 'Fille'">
           {{ row.eleve.prenom[0] }}{{ row.eleve.nom[0] }}
         </div>
         <h2 class="np-hero__title">{{ row.eleve.prenom }} {{ row.eleve.nom }}</h2>
         <p class="np-hero__subtitle">
-          {{ row.section ? (row.section.nom + ' · ' + row.section.niveau) : 'Sans classe' }}
+          {{ row.section ? row.section.nom + ' · ' + row.section.niveau : 'Sans classe' }}
         </p>
       </section>
 
-      @if (error())   { <section class="np-section"><div class="np-card sante-error">{{ error() }}</div></section> }
-      @if (success()) { <section class="np-section"><div class="np-card sante-ok">{{ success() }}</div></section> }
+      @if (error()) {
+        <section class="np-section">
+          <div class="np-card sante-error">{{ error() }}</div>
+        </section>
+      }
+      @if (success()) {
+        <section class="np-section">
+          <div class="np-card sante-ok">{{ success() }}</div>
+        </section>
+      }
 
       @if (!editMode()) {
         <section class="np-section">
@@ -269,17 +308,17 @@
             </div>
           </div>
         </section>
-
       } @else {
-
         <section class="np-section">
           <div class="np-section__header">Allergies</div>
           <div class="np-list">
             <div class="np-field sante-field-textarea">
-              <textarea rows="3"
-                        [value]="allergies()"
-                        (input)="allergies.set($any($event.target).value)"
-                        placeholder="Ex : arachide, lait, œuf — préciser sévérité"></textarea>
+              <textarea
+                rows="3"
+                [value]="allergies()"
+                (input)="allergies.set($any($event.target).value)"
+                placeholder="Ex : arachide, lait, œuf — préciser sévérité"
+              ></textarea>
             </div>
           </div>
         </section>
@@ -288,10 +327,12 @@
           <div class="np-section__header">Pathologies</div>
           <div class="np-list">
             <div class="np-field sante-field-textarea">
-              <textarea rows="3"
-                        [value]="pathologies()"
-                        (input)="pathologies.set($any($event.target).value)"
-                        placeholder="Ex : asthme, diabète, épilepsie — préciser conduite à tenir"></textarea>
+              <textarea
+                rows="3"
+                [value]="pathologies()"
+                (input)="pathologies.set($any($event.target).value)"
+                placeholder="Ex : asthme, diabète, épilepsie — préciser conduite à tenir"
+              ></textarea>
             </div>
           </div>
         </section>
@@ -300,10 +341,12 @@
           <div class="np-section__header">Traitements</div>
           <div class="np-list">
             <div class="np-field sante-field-textarea">
-              <textarea rows="3"
-                        [value]="traitements()"
-                        (input)="traitements.set($any($event.target).value)"
-                        placeholder="Ex : Ventoline à la demande, antihistaminique le matin"></textarea>
+              <textarea
+                rows="3"
+                [value]="traitements()"
+                (input)="traitements.set($any($event.target).value)"
+                placeholder="Ex : Ventoline à la demande, antihistaminique le matin"
+              ></textarea>
             </div>
           </div>
         </section>
@@ -312,10 +355,12 @@
           <div class="np-section__header">Contact médecin</div>
           <div class="np-list">
             <div class="np-field">
-              <input type="text"
-                     [value]="medecinContact()"
-                     (input)="medecinContact.set($any($event.target).value)"
-                     placeholder="Dr Nom — téléphone" />
+              <input
+                type="text"
+                [value]="medecinContact()"
+                (input)="medecinContact.set($any($event.target).value)"
+                placeholder="Dr Nom — téléphone"
+              />
             </div>
           </div>
         </section>
@@ -331,10 +376,8 @@
           </div>
         </section>
       }
-
     } @else {
       <p class="np-loading">Sélection invalide.</p>
     }
   }
-
 </div>

@@ -3,7 +3,11 @@ import { CommonModule } from '@angular/common';
 import { RouterLink } from '@angular/router';
 import { AuthService } from '../../core/auth/auth.service';
 import { SectionsApiService, Section } from '../../core/services/sections-api.service';
-import { PointageApiService, PointageEntry, PointageHistoriqueEntry } from '../../core/services/pointage-api.service';
+import {
+  PointageApiService,
+  PointageEntry,
+  PointageHistoriqueEntry,
+} from '../../core/services/pointage-api.service';
 import { exportCsv } from '../../shared/utils/export-csv';
 
 @Component({
@@ -14,15 +18,15 @@ import { exportCsv } from '../../shared/utils/export-csv';
   styleUrl: './pointage.component.scss',
 })
 export class PointageComponent implements OnInit, OnDestroy {
-  private auth        = inject(AuthService);
+  private auth = inject(AuthService);
   private sectionsApi = inject(SectionsApiService);
   private pointageApi = inject(PointageApiService);
 
-  sections          = signal<Section[]>([]);
+  sections = signal<Section[]>([]);
   selectedSectionId = signal<string | null>(null);
-  entries           = signal<PointageEntry[]>([]);
-  loading           = signal(false);
-  error             = signal<string | null>(null);
+  entries = signal<PointageEntry[]>([]);
+  loading = signal(false);
+  error = signal<string | null>(null);
 
   today = signal(this.todayStr());
   clock = signal(this.currentTime());
@@ -30,11 +34,13 @@ export class PointageComponent implements OnInit, OnDestroy {
   activeTab = signal<'pointage' | 'historique'>('pointage');
 
   // ── Historique ────────────────────────────────────────────────────────────
-  hDateDebut    = signal(new Date(new Date().setDate(new Date().getDate() - 6)).toISOString().slice(0, 10));
-  hDateFin      = signal(this.todayStr());
-  hRecords      = signal<PointageHistoriqueEntry[]>([]);
-  hLoading      = signal(false);
-  hError        = signal<string | null>(null);
+  hDateDebut = signal(
+    new Date(new Date().setDate(new Date().getDate() - 6)).toISOString().slice(0, 10),
+  );
+  hDateFin = signal(this.todayStr());
+  hRecords = signal<PointageHistoriqueEntry[]>([]);
+  hLoading = signal(false);
+  hError = signal<string | null>(null);
 
   private clockTimer?: ReturnType<typeof setInterval>;
   private saving = new Set<string>();
@@ -45,7 +51,7 @@ export class PointageComponent implements OnInit, OnDestroy {
     if (!ecoleId) return;
     this.sectionsApi.getByEcole(ecoleId).subscribe({
       next: (list) => {
-        this.sections.set(list.filter(s => s.active));
+        this.sections.set(list.filter((s) => s.active));
         if (list.length > 0) this.selectSection(list[0]._id);
       },
     });
@@ -66,8 +72,14 @@ export class PointageComponent implements OnInit, OnDestroy {
     this.loading.set(true);
     this.error.set(null);
     this.pointageApi.getBySection(sectionId, this.today()).subscribe({
-      next: (list) => { this.entries.set(list); this.loading.set(false); },
-      error: () => { this.error.set('Impossible de charger le pointage.'); this.loading.set(false); },
+      next: (list) => {
+        this.entries.set(list);
+        this.loading.set(false);
+      },
+      error: () => {
+        this.error.set('Impossible de charger le pointage.');
+        this.loading.set(false);
+      },
     });
   }
 
@@ -75,7 +87,10 @@ export class PointageComponent implements OnInit, OnDestroy {
     if (this.saving.has(eleveId + 'A')) return;
     this.saving.add(eleveId + 'A');
     this.pointageApi.pointerArrivee(eleveId, this.today()).subscribe({
-      next: () => { this.saving.delete(eleveId + 'A'); this.load(); },
+      next: () => {
+        this.saving.delete(eleveId + 'A');
+        this.load();
+      },
       error: () => this.saving.delete(eleveId + 'A'),
     });
   }
@@ -84,7 +99,10 @@ export class PointageComponent implements OnInit, OnDestroy {
     if (this.saving.has(eleveId + 'D')) return;
     this.saving.add(eleveId + 'D');
     this.pointageApi.pointerDepart(eleveId, this.today()).subscribe({
-      next: () => { this.saving.delete(eleveId + 'D'); this.load(); },
+      next: () => {
+        this.saving.delete(eleveId + 'D');
+        this.load();
+      },
       error: () => this.saving.delete(eleveId + 'D'),
     });
   }
@@ -103,7 +121,7 @@ export class PointageComponent implements OnInit, OnDestroy {
 
   statut(e: PointageEntry): 'absent' | 'present' | 'parti' {
     if (!e.heureArrivee) return 'absent';
-    if (e.heureDepart)   return 'parti';
+    if (e.heureDepart) return 'parti';
     return 'present';
   }
 
@@ -121,40 +139,50 @@ export class PointageComponent implements OnInit, OnDestroy {
   }
 
   // Stats
-  get nbPresents():  number { return this.entries().filter(e => e.heureArrivee && !e.heureDepart).length; }
-  get nbPartis():    number { return this.entries().filter(e => !!e.heureDepart).length; }
-  get nbAbsents():   number { return this.entries().filter(e => !e.heureArrivee).length; }
+  get nbPresents(): number {
+    return this.entries().filter((e) => e.heureArrivee && !e.heureDepart).length;
+  }
+  get nbPartis(): number {
+    return this.entries().filter((e) => !!e.heureDepart).length;
+  }
+  get nbAbsents(): number {
+    return this.entries().filter((e) => !e.heureArrivee).length;
+  }
 
   loadHistorique(): void {
     this.hLoading.set(true);
     this.hError.set(null);
-    this.pointageApi.getHistorique(
-      this.hDateDebut(),
-      this.hDateFin(),
-      this.selectedSectionId() ?? undefined,
-    ).subscribe({
-      next: (records) => { this.hRecords.set(records); this.hLoading.set(false); },
-      error: () => { this.hError.set('Impossible de charger l\'historique.'); this.hLoading.set(false); },
-    });
+    this.pointageApi
+      .getHistorique(this.hDateDebut(), this.hDateFin(), this.selectedSectionId() ?? undefined)
+      .subscribe({
+        next: (records) => {
+          this.hRecords.set(records);
+          this.hLoading.set(false);
+        },
+        error: () => {
+          this.hError.set("Impossible de charger l'historique.");
+          this.hLoading.set(false);
+        },
+      });
   }
 
   duree(e: PointageHistoriqueEntry): string {
     if (!e.heureArrivee || !e.heureDepart) return '—';
     const [ha, ma] = e.heureArrivee.split(':').map(Number);
     const [hd, md] = e.heureDepart.split(':').map(Number);
-    const mins = (hd * 60 + md) - (ha * 60 + ma);
+    const mins = hd * 60 + md - (ha * 60 + ma);
     if (mins <= 0) return '—';
     return `${Math.floor(mins / 60)}h${String(mins % 60).padStart(2, '0')}`;
   }
 
   exportHistorique(): void {
     const rows = this.hRecords().map((r) => ({
-      Date:          r.date,
-      Prénom:        r.prenom,
-      Nom:           r.nom,
+      Date: r.date,
+      Prénom: r.prenom,
+      Nom: r.nom,
       'Heure arrivée': r.heureArrivee ?? '',
-      'Heure départ':  r.heureDepart  ?? '',
-      Durée:           this.duree(r),
+      'Heure départ': r.heureDepart ?? '',
+      Durée: this.duree(r),
     }));
     exportCsv(`pointage_${this.hDateDebut()}_${this.hDateFin()}.csv`, rows);
   }

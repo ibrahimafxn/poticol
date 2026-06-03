@@ -19,32 +19,48 @@
           }
           <div>
             <h1>{{ school.nom }}</h1>
-            <p class="hero-meta">{{ school.ville }} · {{ typeLabel(school.typeEtablissement) }} · {{ managementLabel(school.typeGestion) }}</p>
+            <p class="hero-meta">
+              {{ school.ville }} · {{ typeLabel(school.typeEtablissement) }} ·
+              {{ managementLabel(school.typeGestion) }}
+            </p>
           </div>
         </div>
       }
       <p class="hero-subtitle">
-        Modification des informations administratives, consultation des KPI pédagogiques et financiers, puis lecture du journal CRUD de l'établissement.
+        Modification des informations administratives, consultation des KPI pédagogiques et
+        financiers, puis lecture du journal CRUD de l'établissement.
       </p>
     </div>
 
     <div class="detail-hero__side">
       <div class="school-year">
         <span>Année scolaire</span>
-        <select [value]="anneeScol()" (change)="onSchoolYearChange(($any($event.target)).value)">
+        <select [value]="anneeScol()" (change)="onSchoolYearChange($any($event.target).value)">
           @for (year of schoolYears; track year) {
             <option [value]="year">{{ year }}</option>
           }
         </select>
       </div>
       @if (school(); as school) {
-        <div class="status-chip" [class]="statusClass(school.statut)">{{ statusLabel(school.statut) }}</div>
+        <div class="status-chip" [class]="statusClass(school.statut)">
+          {{ statusLabel(school.statut) }}
+        </div>
       }
       <div class="hero-actions">
-        <button type="button" class="btn-soft" (click)="activateSchool()" [disabled]="actionLoading() || !school()">
+        <button
+          type="button"
+          class="btn-soft"
+          (click)="activateSchool()"
+          [disabled]="actionLoading() || !school()"
+        >
           Activer
         </button>
-        <button type="button" class="btn-soft btn-soft--danger" (click)="suspendSchool()" [disabled]="actionLoading() || !school()">
+        <button
+          type="button"
+          class="btn-soft btn-soft--danger"
+          (click)="suspendSchool()"
+          [disabled]="actionLoading() || !school()"
+        >
           Suspendre
         </button>
       </div>
@@ -106,8 +122,12 @@
           <div>
             <span>Coordonnées GPS</span>
             <strong>
-              {{ school.latitude !== null && school.latitude !== undefined ? school.latitude : '—' }},
-              {{ school.longitude !== null && school.longitude !== undefined ? school.longitude : '—' }}
+              {{
+                school.latitude !== null && school.latitude !== undefined ? school.latitude : '—'
+              }},
+              {{
+                school.longitude !== null && school.longitude !== undefined ? school.longitude : '—'
+              }}
             </strong>
           </div>
         </div>
@@ -132,7 +152,11 @@
         @if (kpis(); as kpis) {
           <div class="kpi-grid">
             <div class="kpi-box">
-              <span class="kpi-value">{{ kpis.performance.moyenneAcademique === null ? '—' : kpis.performance.moyenneAcademique.toFixed(2) }}</span>
+              <span class="kpi-value">{{
+                kpis.performance.moyenneAcademique === null
+                  ? '—'
+                  : kpis.performance.moyenneAcademique.toFixed(2)
+              }}</span>
               <span class="kpi-label">Moyenne académique</span>
             </div>
             <div class="kpi-box">
@@ -140,7 +164,9 @@
               <span class="kpi-label">Taux de réussite</span>
             </div>
             <div class="kpi-box">
-              <span class="kpi-value">{{ formatPercentage(kpis.solvabilite.tauxRecouvrement) }}</span>
+              <span class="kpi-value">{{
+                formatPercentage(kpis.solvabilite.tauxRecouvrement)
+              }}</span>
               <span class="kpi-label">Taux de recouvrement</span>
             </div>
             <div class="kpi-box">
@@ -188,23 +214,47 @@
         <form class="edit-form" (ngSubmit)="saveSchool()">
           <label>
             <span>Nom</span>
-            <input type="text" name="nom" [ngModel]="draft().nom" (ngModelChange)="updateDraft('nom', $event)" />
+            <input
+              type="text"
+              name="nom"
+              [ngModel]="draft().nom"
+              (ngModelChange)="updateDraft('nom', $event)"
+            />
           </label>
           <label>
             <span>Ville</span>
-            <input type="text" name="ville" [ngModel]="draft().ville" (ngModelChange)="updateDraft('ville', $event)" />
+            <input
+              type="text"
+              name="ville"
+              [ngModel]="draft().ville"
+              (ngModelChange)="updateDraft('ville', $event)"
+            />
           </label>
           <label>
             <span>Téléphone</span>
-            <input type="text" name="telephone" [ngModel]="draft().telephone" (ngModelChange)="updateDraft('telephone', $event)" />
+            <input
+              type="text"
+              name="telephone"
+              [ngModel]="draft().telephone"
+              (ngModelChange)="updateDraft('telephone', $event)"
+            />
           </label>
           <label>
             <span>Adresse</span>
-            <input type="text" name="adresse" [ngModel]="draft().adresse" (ngModelChange)="updateDraft('adresse', $event)" />
+            <input
+              type="text"
+              name="adresse"
+              [ngModel]="draft().adresse"
+              (ngModelChange)="updateDraft('adresse', $event)"
+            />
           </label>
           <label>
             <span>Type d’établissement</span>
-            <select name="typeEtablissement" [ngModel]="draft().typeEtablissement" (ngModelChange)="updateDraft('typeEtablissement', $event)">
+            <select
+              name="typeEtablissement"
+              [ngModel]="draft().typeEtablissement"
+              (ngModelChange)="updateDraft('typeEtablissement', $event)"
+            >
               <option value="prescolaire">Préscolaire</option>
               <option value="maternelle">Maternelle</option>
               <option value="maternelle_primaire">Maternelle + primaire</option>
@@ -216,7 +266,11 @@
           </label>
           <label>
             <span>Type de gestion</span>
-            <select name="typeGestion" [ngModel]="draft().typeGestion" (ngModelChange)="updateDraft('typeGestion', $event)">
+            <select
+              name="typeGestion"
+              [ngModel]="draft().typeGestion"
+              (ngModelChange)="updateDraft('typeGestion', $event)"
+            >
               <option value="prive_laic">Privé laïc</option>
               <option value="prive_catholique">Privé catholique</option>
               <option value="prive_protestant">Privé protestant</option>
@@ -227,41 +281,62 @@
           </label>
           <label>
             <span>Numéro d’agrément</span>
-            <input type="text" name="numeroAgrement" [ngModel]="draft().numeroAgrement" (ngModelChange)="updateDraft('numeroAgrement', $event)" />
+            <input
+              type="text"
+              name="numeroAgrement"
+              [ngModel]="draft().numeroAgrement"
+              (ngModelChange)="updateDraft('numeroAgrement', $event)"
+            />
           </label>
           <label>
             <span>Code IEPP</span>
-            <input type="text" name="codeIepp" [ngModel]="draft().codeIepp" (ngModelChange)="updateDraft('codeIepp', $event)" />
+            <input
+              type="text"
+              name="codeIepp"
+              [ngModel]="draft().codeIepp"
+              (ngModelChange)="updateDraft('codeIepp', $event)"
+            />
           </label>
           <label>
             <span>Région DRENA</span>
-            <input type="text" name="regionDrena" [ngModel]="draft().regionDrena" (ngModelChange)="updateDraft('regionDrena', $event)" />
+            <input
+              type="text"
+              name="regionDrena"
+              [ngModel]="draft().regionDrena"
+              (ngModelChange)="updateDraft('regionDrena', $event)"
+            />
           </label>
           <label>
             <span>Latitude GPS</span>
-            <input type="number"
-                   name="latitude"
-                   min="-90"
-                   max="90"
-                   step="0.000001"
-                   [ngModel]="draft().latitude"
-                   (ngModelChange)="updateDraft('latitude', coordinateValue($event))" />
+            <input
+              type="number"
+              name="latitude"
+              min="-90"
+              max="90"
+              step="0.000001"
+              [ngModel]="draft().latitude"
+              (ngModelChange)="updateDraft('latitude', coordinateValue($event))"
+            />
           </label>
           <label>
             <span>Longitude GPS</span>
-            <input type="number"
-                   name="longitude"
-                   min="-180"
-                   max="180"
-                   step="0.000001"
-                   [ngModel]="draft().longitude"
-                   (ngModelChange)="updateDraft('longitude', coordinateValue($event))" />
+            <input
+              type="number"
+              name="longitude"
+              min="-180"
+              max="180"
+              step="0.000001"
+              [ngModel]="draft().longitude"
+              (ngModelChange)="updateDraft('longitude', coordinateValue($event))"
+            />
           </label>
           <label>
             <span>Validation GPS</span>
-            <select name="statutGeolocalisation"
-                    [ngModel]="draft().statutGeolocalisation"
-                    (ngModelChange)="updateDraft('statutGeolocalisation', $event)">
+            <select
+              name="statutGeolocalisation"
+              [ngModel]="draft().statutGeolocalisation"
+              (ngModelChange)="updateDraft('statutGeolocalisation', $event)"
+            >
               <option value="non_renseignee">Non renseignée</option>
               <option value="a_verifier">À vérifier</option>
               <option value="a_valider">À valider</option>
@@ -270,19 +345,23 @@
           </label>
           <label>
             <span>Source GPS</span>
-            <input type="text"
-                   name="sourceGeolocalisation"
-                   [ngModel]="draft().sourceGeolocalisation"
-                   (ngModelChange)="updateDraft('sourceGeolocalisation', $event)"
-                   placeholder="ex: relevé terrain" />
+            <input
+              type="text"
+              name="sourceGeolocalisation"
+              [ngModel]="draft().sourceGeolocalisation"
+              (ngModelChange)="updateDraft('sourceGeolocalisation', $event)"
+              placeholder="ex: relevé terrain"
+            />
           </label>
         </form>
 
         <div class="geo-actions">
-          <button type="button"
-                  class="btn-soft"
-                  (click)="utiliserPositionActuelle()"
-                  [disabled]="geoLocating() || saving()">
+          <button
+            type="button"
+            class="btn-soft"
+            (click)="utiliserPositionActuelle()"
+            [disabled]="geoLocating() || saving()"
+          >
             {{ geoLocating() ? 'Recherche GPS…' : 'Utiliser ma position actuelle' }}
           </button>
           @if (geoMessage()) {
@@ -330,9 +409,23 @@
           <h2>Dernières opérations de l’établissement</h2>
         </div>
         <div class="log-nav">
-          <button type="button" class="btn-soft" (click)="previousLogPage()" [disabled]="logPage() <= 1 || logLoading()">←</button>
+          <button
+            type="button"
+            class="btn-soft"
+            (click)="previousLogPage()"
+            [disabled]="logPage() <= 1 || logLoading()"
+          >
+            ←
+          </button>
           <span>{{ logPage() }} / {{ logPages() || 1 }}</span>
-          <button type="button" class="btn-soft" (click)="nextLogPage()" [disabled]="logPage() >= logPages() || logLoading()">→</button>
+          <button
+            type="button"
+            class="btn-soft"
+            (click)="nextLogPage()"
+            [disabled]="logPage() >= logPages() || logLoading()"
+          >
+            →
+          </button>
         </div>
       </div>
 
@@ -355,8 +448,10 @@
             <tbody>
               @for (log of logRows(); track log._id) {
                 <tr>
-                  <td>{{ log.timestamp | date:'short' }}</td>
-                  <td><span class="action-chip">{{ actionLabel(log.action) }}</span></td>
+                  <td>{{ log.timestamp | date: 'short' }}</td>
+                  <td>
+                    <span class="action-chip">{{ actionLabel(log.action) }}</span>
+                  </td>
                   <td>
                     <strong>{{ log.ressource }}</strong>
                     @if (log.resourceId) {

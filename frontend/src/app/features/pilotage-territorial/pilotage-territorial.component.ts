@@ -11,9 +11,9 @@ import { AuthService } from '../../core/auth/auth.service';
 const CYCLE_LABEL: Record<string, string> = {
   maternelle: 'Préscolaire / Maternelle',
   maternelle_primaire: 'Maternelle + primaire',
-  primaire:   'Primaire',
-  college:    'Collège',
-  lycee:      'Lycée',
+  primaire: 'Primaire',
+  college: 'Collège',
+  lycee: 'Lycée',
 };
 
 @Component({
@@ -24,7 +24,7 @@ const CYCLE_LABEL: Record<string, string> = {
   styleUrls: ['./pilotage-territorial.component.scss'],
 })
 export class PilotageTerritorialComponent implements OnInit {
-  private api  = inject(PilotageTerritorialApiService);
+  private api = inject(PilotageTerritorialApiService);
   readonly auth = inject(AuthService);
 
   readonly cycleLabel = CYCLE_LABEL;
@@ -43,19 +43,21 @@ export class PilotageTerritorialComponent implements OnInit {
   }
 
   readonly isAdmin = computed(() => this.auth.hasRole('ADMIN') || this.auth.hasRole('SUPER_ADMIN'));
-  readonly isIepp  = computed(() => this.auth.hasRole('SUPERVISEUR_IEPP'));
-  readonly isDrena = computed(() => this.auth.hasRole('SUPERVISEUR_DRENA') || this.auth.hasRole('DREN'));
+  readonly isIepp = computed(() => this.auth.hasRole('SUPERVISEUR_IEPP'));
+  readonly isDrena = computed(
+    () => this.auth.hasRole('SUPERVISEUR_DRENA') || this.auth.hasRole('DREN'),
+  );
 
   /** Pour ADMIN : choix libre. Pour superviseur : verrouillé sur son scope. */
   modeScope = signal<'iepp' | 'drena'>('iepp');
-  saisie    = signal('');
+  saisie = signal('');
 
-  iepps   = signal<string[]>([]);
+  iepps = signal<string[]>([]);
   regions = signal<string[]>([]);
 
   consolidation = signal<ConsolidationTerritoriale | null>(null);
   loading = signal(false);
-  error   = signal<string | null>(null);
+  error = signal<string | null>(null);
 
   /** Pourcentage filles (parité — indicateur clé MENA-CI). */
   pctFilles = computed(() => {
@@ -90,9 +92,7 @@ export class PilotageTerritorialComponent implements OnInit {
     }
     this.loading.set(true);
     this.error.set(null);
-    const obs = this.modeScope() === 'iepp'
-      ? this.api.getByIepp(val)
-      : this.api.getByDrena(val);
+    const obs = this.modeScope() === 'iepp' ? this.api.getByIepp(val) : this.api.getByDrena(val);
     obs.pipe(finalize(() => this.loading.set(false))).subscribe({
       next: (data) => this.consolidation.set(data),
       error: (err) => {

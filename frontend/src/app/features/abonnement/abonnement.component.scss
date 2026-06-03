@@ -1,6 +1,6 @@
 /* Abonnement — overrides natifs */
 .abonn-error {
-  background: rgba(255, 59, 48, .1);
+  background: rgba(255, 59, 48, 0.1);
   color: var(--ios-red);
   font-weight: 600;
   text-align: center;
@@ -13,15 +13,15 @@
 
 .abonn-plans-grid {
   display: grid;
-  gap: .9rem;
-  margin: 0 .85rem;
+  gap: 0.9rem;
+  margin: 0 0.85rem;
 }
 
 .abonn-plan {
   position: relative;
   padding: 1.25rem 1.1rem;
   display: grid;
-  gap: .85rem;
+  gap: 0.85rem;
 
   &--premium {
     border: 2px solid var(--ios-orange);
@@ -29,7 +29,7 @@
 
   &__badge {
     position: absolute;
-    top: -.6rem;
+    top: -0.6rem;
     right: 1rem;
   }
 
@@ -49,13 +49,13 @@
     font-size: 1.95rem;
     font-weight: 800;
     color: var(--ios-label);
-    letter-spacing: -.02em;
+    letter-spacing: -0.02em;
   }
 
   &__devise {
-    margin-left: .35rem;
+    margin-left: 0.35rem;
     color: var(--ios-secondary);
-    font-size: .92rem;
+    font-size: 0.92rem;
     font-weight: 500;
   }
 
@@ -63,19 +63,25 @@
     margin: 0;
     padding-left: 1.15rem;
     display: grid;
-    gap: .3rem;
+    gap: 0.3rem;
     color: var(--ios-label-2);
-    font-size: .92rem;
+    font-size: 0.92rem;
     line-height: 1.4;
   }
 }
 
 /* Badges statut historique */
 .abonn-badge--success,
-.abonn-badge--paid    { background: var(--ios-green); }
-.abonn-badge--pending { background: var(--ios-orange); }
+.abonn-badge--paid {
+  background: var(--ios-green);
+}
+.abonn-badge--pending {
+  background: var(--ios-orange);
+}
 .abonn-badge--failed,
-.abonn-badge--cancelled { background: var(--ios-red); }
+.abonn-badge--cancelled {
+  background: var(--ios-red);
+}
 
 @media (min-width: 720px) {
   .abonn-plans-grid {
