@@ -49,13 +49,17 @@ export class SanteController {
       userId: req.user.userId,
       roles: req.user.roles,
     });
-    this.logsService.log(ActionLog.ACCESS_SANTE, `eleve:${id}`, {
-      userId:    req.user.userId,
-      userEmail: req.user.email,
-      ecoleId:   req.user.ecoleId ?? 'unknown',
-      ipAddress: req.ip,
-      userAgent: req.headers['user-agent'],
-    }).catch(() => {/* non-bloquant */});
+    this.logsService
+      .log(ActionLog.ACCESS_SANTE, `eleve:${id}`, {
+        userId: req.user.userId,
+        userEmail: req.user.email,
+        ecoleId: req.user.ecoleId ?? 'unknown',
+        ipAddress: req.ip,
+        userAgent: req.headers['user-agent'],
+      })
+      .catch(() => {
+        /* non-bloquant */
+      });
     return result;
   }
 
@@ -72,13 +76,17 @@ export class SanteController {
     @Request() req: AuthRequest,
   ) {
     const result = await this.santeService.updateSante(id, dto, ecoleId);
-    this.logsService.log(ActionLog.UPDATE_SANTE, `eleve:${id}`, {
-      userId:    req.user.userId,
-      userEmail: req.user.email,
-      ecoleId:   req.user.ecoleId ?? 'unknown',
-      ipAddress: req.ip,
-      userAgent: req.headers['user-agent'],
-    }).catch(() => {/* non-bloquant */});
+    this.logsService
+      .log(ActionLog.UPDATE_SANTE, `eleve:${id}`, {
+        userId: req.user.userId,
+        userEmail: req.user.email,
+        ecoleId: req.user.ecoleId ?? 'unknown',
+        ipAddress: req.ip,
+        userAgent: req.headers['user-agent'],
+      })
+      .catch(() => {
+        /* non-bloquant */
+      });
     return result;
   }
 }

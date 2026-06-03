@@ -1,15 +1,28 @@
-import { Injectable, NotFoundException, ForbiddenException, BadRequestException } from '@nestjs/common';
+import {
+  Injectable,
+  NotFoundException,
+  ForbiddenException,
+  BadRequestException,
+} from '@nestjs/common';
 import { InjectModel } from '@nestjs/mongoose';
 import { Model, Types } from 'mongoose';
 import { createHmac, timingSafeEqual } from 'crypto';
 import { ConfigService } from '@nestjs/config';
-import { Presence, PresenceDocument, SessionPresence, StatutPresence } from './presence.schema';
+import {
+  Presence,
+  PresenceDocument,
+  SessionPresence,
+  StatutPresence,
+} from './presence.schema';
 import { User, UserDocument } from '../auth/user.schema';
 import { Eleve, EleveDocument } from '../eleves/eleve.schema';
 import { BulkPresenceDto } from './dto/bulk-presence.dto';
 import { UpdatePresenceDto } from './dto/update-presence.dto';
 import { NotificationsService } from '../notifications/notifications.service';
-import { PrioriteNotification, TypeNotification } from '../notifications/notification.schema';
+import {
+  PrioriteNotification,
+  TypeNotification,
+} from '../notifications/notification.schema';
 import { SectionAccessService } from '../sections/section-access.service';
 import { Role } from '../common/enums/roles.enum';
 import { SmsService } from '../sms/sms.service';
@@ -18,12 +31,12 @@ import { SmsService } from '../sms/sms.service';
 export class PresencesService {
   constructor(
     @InjectModel(Presence.name) private presenceModel: Model<PresenceDocument>,
-    @InjectModel(User.name)     private userModel: Model<UserDocument>,
-    @InjectModel(Eleve.name)  private eleveModel:  Model<EleveDocument>,
+    @InjectModel(User.name) private userModel: Model<UserDocument>,
+    @InjectModel(Eleve.name) private eleveModel: Model<EleveDocument>,
     private sectionAccess: SectionAccessService,
-    private notifService:  NotificationsService,
-    private smsService:    SmsService,
-    private config?:       ConfigService,
+    private notifService: NotificationsService,
+    private smsService: SmsService,
+    private config?: ConfigService,
   ) {}
 
   /**
@@ -31,7 +44,10 @@ export class PresencesService {
    * Le document Presence ne porte pas de `sectionId` : le cloisonnement par
    * section passe donc toujours par les élèves de la section.
    */
-  private async eleveIdsInSections(ecoleId: string, sectionIds: string[]): Promise<Types.ObjectId[]> {
+  private async eleveIdsInSections(
+    ecoleId: string,
+    sectionIds: string[],
+  ): Promise<Types.ObjectId[]> {
     if (sectionIds.length === 0) return [];
     const eleves = await this.eleveModel
       .find({
@@ -53,7 +69,10 @@ export class PresencesService {
     session?: string,
   ) {
     const allowedSectionIds = await this.sectionAccess.resolveAllowedSections(
-      userId, roles, ecoleId, sectionId,
+      userId,
+      roles,
+      ecoleId,
+      sectionId,
     );
 
     const filter: Record<string, unknown> = {
@@ -61,7 +80,10 @@ export class PresencesService {
       date: new Date(date),
     };
     if (allowedSectionIds !== null) {
-      const eleveIds = await this.eleveIdsInSections(ecoleId, allowedSectionIds);
+      const eleveIds = await this.eleveIdsInSections(
+        ecoleId,
+        allowedSectionIds,
+      );
       if (eleveIds.length === 0) return [];
       filter.eleveId = { $in: eleveIds };
     }
@@ -71,21 +93,25 @@ export class PresencesService {
     const presences = await this.presenceModel.find(filter).lean().exec();
 
     // Résoudre les emails des saisisseurs
-    const userIds = [...new Set(presences.map(p => p.saisiPar))];
+    const userIds = [...new Set(presences.map((p) => p.saisiPar))];
     const users = await this.userModel
-      .find({ _id: { $in: userIds.map(id => new Types.ObjectId(id)) } })
+      .find({ _id: { $in: userIds.map((id) => new Types.ObjectId(id)) } })
       .select('email')
       .lean()
       .exec();
-    const emailMap = new Map(users.map(u => [u._id.toString(), u.email]));
+    const emailMap = new Map(users.map((u) => [u._id.toString(), u.email]));
 
-    return presences.map(p => ({
+    return presences.map((p) => ({
       ...p,
       saisiPar: emailMap.get(p.saisiPar) ?? p.saisiPar,
     }));
   }
 
-  async bulkUpsert(dto: BulkPresenceDto, saisiPar: string, roles: string[] = []) {
+  async bulkUpsert(
+    dto: BulkPresenceDto,
+    saisiPar: string,
+    roles: string[] = [],
+  ) {
     if (dto.presences.length === 0) {
       return { upserted: 0, modified: 0, total: 0 };
     }
@@ -104,12 +130,18 @@ export class PresencesService {
       const e = eleveMap.get(id);
       if (!e) throw new NotFoundException(`Élève introuvable : ${id}`);
       if (e.ecoleId.toString() !== dto.ecoleId) {
-        throw new ForbiddenException('Un élève visé ne fait pas partie de votre école.');
+        throw new ForbiddenException(
+          'Un élève visé ne fait pas partie de votre école.',
+        );
       }
     }
 
     // ENSEIGNANT/ATSEM : chaque élève doit relever de l'une de leurs sections.
-    const allowedSectionIds = await this.sectionAccess.getSectionIdsForUser(saisiPar, roles, dto.ecoleId);
+    const allowedSectionIds = await this.sectionAccess.getSectionIdsForUser(
+      saisiPar,
+      roles,
+      dto.ecoleId,
+    );
     if (allowedSectionIds !== null) {
       const allowed = new Set(allowedSectionIds);
       for (const e of eleves) {
@@ -128,15 +160,19 @@ export class PresencesService {
     const session = dto.session ?? SessionPresence.MATIN;
     const ops = dto.presences.map((p) => ({
       updateOne: {
-        filter: { eleveId: new Types.ObjectId(p.eleveId), date, session: p.session ?? session },
+        filter: {
+          eleveId: new Types.ObjectId(p.eleveId),
+          date,
+          session: p.session ?? session,
+        },
         update: {
           $set: {
             ecoleId,
             eleveId: new Types.ObjectId(p.eleveId),
             date,
-            session:  p.session ?? session,
-            statut:   p.statut,
-            note:     p.note ?? null,
+            session: p.session ?? session,
+            statut: p.statut,
+            note: p.note ?? null,
             saisiPar,
           },
         },
@@ -147,8 +183,10 @@ export class PresencesService {
     const result = await this.presenceModel.bulkWrite(ops);
 
     // Notifier les parents pour chaque absence enregistrée
-    const absents = dto.presences.filter(p =>
-      p.statut === StatutPresence.ABSENT || p.statut === StatutPresence.JUSTIFIE
+    const absents = dto.presences.filter(
+      (p) =>
+        p.statut === StatutPresence.ABSENT ||
+        p.statut === StatutPresence.JUSTIFIE,
     );
     if (absents.length > 0) {
       const dateStr = new Date(dto.date).toLocaleDateString('fr-FR');
@@ -156,31 +194,35 @@ export class PresencesService {
         const eleve = eleveMap.get(p.eleveId);
         if (!eleve?.parentIds?.length) continue;
         for (const parentId of eleve.parentIds) {
-          this.notifService.create({
-            ecoleId:        dto.ecoleId,
-            destinataireId: parentId.toString(),
-            type:           TypeNotification.ABSENCE_ENREGISTREE,
-            priorite:       PrioriteNotification.IMPORTANTE,
-            titre:          `Absence enregistrée — ${eleve.prenom} ${eleve.nom}`,
-            corps:          `Une absence a été enregistrée pour ${eleve.prenom} le ${dateStr}.`,
-            ressourceId:    p.eleveId,
-            dedupeKey:      `absence:${p.eleveId}:${dto.date}:${p.session ?? session}`,
-          }).catch(() => {});
-          this.smsService.triggerAbsence(
-            dto.ecoleId,
-            parentId.toString(),
-            eleve.prenom,
-            eleve.nom,
-            dateStr,
-          ).catch(() => {});
+          this.notifService
+            .create({
+              ecoleId: dto.ecoleId,
+              destinataireId: parentId.toString(),
+              type: TypeNotification.ABSENCE_ENREGISTREE,
+              priorite: PrioriteNotification.IMPORTANTE,
+              titre: `Absence enregistrée — ${eleve.prenom} ${eleve.nom}`,
+              corps: `Une absence a été enregistrée pour ${eleve.prenom} le ${dateStr}.`,
+              ressourceId: p.eleveId,
+              dedupeKey: `absence:${p.eleveId}:${dto.date}:${p.session ?? session}`,
+            })
+            .catch(() => {});
+          this.smsService
+            .triggerAbsence(
+              dto.ecoleId,
+              parentId.toString(),
+              eleve.prenom,
+              eleve.nom,
+              dateStr,
+            )
+            .catch(() => {});
         }
       }
     }
 
     return {
-      upserted:  result.upsertedCount,
-      modified:  result.modifiedCount,
-      total:     dto.presences.length,
+      upserted: result.upsertedCount,
+      modified: result.modifiedCount,
+      total: dto.presences.length,
     };
   }
 
@@ -190,19 +232,32 @@ export class PresencesService {
     ecoleId: string,
     user: { userId: string; roles: string[] },
   ) {
-    const existing = await this.presenceModel.findById(id).select('ecoleId eleveId').lean().exec();
+    const existing = await this.presenceModel
+      .findById(id)
+      .select('ecoleId eleveId')
+      .lean()
+      .exec();
     if (!existing) throw new NotFoundException('Présence introuvable');
-    if (existing.ecoleId.toString() !== ecoleId) throw new ForbiddenException('Accès refusé');
+    if (existing.ecoleId.toString() !== ecoleId)
+      throw new ForbiddenException('Accès refusé');
 
     // ENSEIGNANT/ATSEM : la présence doit concerner un élève de leurs sections.
     const allowedSectionIds = await this.sectionAccess.getSectionIdsForUser(
-      user.userId, user.roles, ecoleId,
+      user.userId,
+      user.roles,
+      ecoleId,
     );
     if (allowedSectionIds !== null) {
-      const eleve = await this.eleveModel.findById(existing.eleveId).select('sectionId').lean().exec();
+      const eleve = await this.eleveModel
+        .findById(existing.eleveId)
+        .select('sectionId')
+        .lean()
+        .exec();
       const sid = eleve?.sectionId?.toString();
       if (!sid || !allowedSectionIds.includes(sid)) {
-        throw new ForbiddenException('Accès refusé : élève hors de votre périmètre de section');
+        throw new ForbiddenException(
+          'Accès refusé : élève hors de votre périmètre de section',
+        );
       }
     }
 
@@ -244,13 +299,21 @@ export class PresencesService {
     ecoleId: string,
     token: string,
     user: { userId: string; roles: string[] },
-    opts: { date?: string; session?: SessionPresence; statut?: StatutPresence } = {},
+    opts: {
+      date?: string;
+      session?: SessionPresence;
+      statut?: StatutPresence;
+    } = {},
   ) {
     const payload = this.verifyQrToken(token);
     if (payload.ecoleId !== ecoleId) {
       throw new ForbiddenException('QR non valide pour cette école');
     }
-    const eleve = await this.assertEleveAccessible(ecoleId, payload.eleveId, user);
+    const eleve = await this.assertEleveAccessible(
+      ecoleId,
+      payload.eleveId,
+      user,
+    );
     const date = new Date(opts.date ?? new Date().toISOString().slice(0, 10));
     const session = opts.session ?? SessionPresence.MATIN;
     const statut = opts.statut ?? StatutPresence.PRESENT;
@@ -292,7 +355,15 @@ export class PresencesService {
     eleveIds: string[] | undefined,
     user: { userId: string; roles: string[] },
   ) {
-    const vide = { present: 0, absent: 0, justifie: 0, cantine: 0, total: 0, dateDebut, dateFin };
+    const vide = {
+      present: 0,
+      absent: 0,
+      justifie: 0,
+      cantine: 0,
+      total: 0,
+      dateDebut,
+      dateFin,
+    };
 
     // Périmètre d'élèves visible par l'appelant (null = aucune restriction).
     //  - PARENT : ses propres enfants.
@@ -301,14 +372,19 @@ export class PresencesService {
     let scopedIds: string[] | null = null;
     if (user.roles.includes(Role.PARENT)) {
       const enfants = await this.eleveModel
-        .find({ ecoleId: new Types.ObjectId(ecoleId), parentIds: new Types.ObjectId(user.userId) })
+        .find({
+          ecoleId: new Types.ObjectId(ecoleId),
+          parentIds: new Types.ObjectId(user.userId),
+        })
         .select('_id')
         .lean()
         .exec();
       scopedIds = enfants.map((e) => e._id.toString());
     } else {
       const allowedSectionIds = await this.sectionAccess.getSectionIdsForUser(
-        user.userId, user.roles, ecoleId,
+        user.userId,
+        user.roles,
+        ecoleId,
       );
       if (allowedSectionIds !== null) {
         const ids = await this.eleveIdsInSections(ecoleId, allowedSectionIds);
@@ -320,7 +396,9 @@ export class PresencesService {
     let effectiveIds: string[] | undefined;
     if (scopedIds !== null) {
       const scopedSet = new Set(scopedIds);
-      effectiveIds = eleveIds ? eleveIds.filter((id) => scopedSet.has(id)) : scopedIds;
+      effectiveIds = eleveIds
+        ? eleveIds.filter((id) => scopedSet.has(id))
+        : scopedIds;
       if (effectiveIds.length === 0) return vide;
     } else {
       if (eleveIds !== undefined && eleveIds.length === 0) return vide;
@@ -345,10 +423,10 @@ export class PresencesService {
     ]);
 
     const result: Record<string, number> = {
-      [StatutPresence.PRESENT]:  0,
-      [StatutPresence.ABSENT]:   0,
+      [StatutPresence.PRESENT]: 0,
+      [StatutPresence.ABSENT]: 0,
       [StatutPresence.JUSTIFIE]: 0,
-      [StatutPresence.CANTINE]:  0,
+      [StatutPresence.CANTINE]: 0,
     };
     for (const s of stats) {
       result[s._id as string] = s.count as number;
@@ -365,14 +443,21 @@ export class PresencesService {
     roles: string[],
     session?: string,
   ) {
-    const allowedSectionIds = await this.sectionAccess.resolveAllowedSections(userId, roles, ecoleId);
+    const allowedSectionIds = await this.sectionAccess.resolveAllowedSections(
+      userId,
+      roles,
+      ecoleId,
+    );
 
     const match: Record<string, unknown> = {
       ecoleId: new Types.ObjectId(ecoleId),
       date: { $gte: new Date(dateDebut), $lte: new Date(dateFin) },
     };
     if (allowedSectionIds !== null) {
-      const eleveIds = await this.eleveIdsInSections(ecoleId, allowedSectionIds);
+      const eleveIds = await this.eleveIdsInSections(
+        ecoleId,
+        allowedSectionIds,
+      );
       if (eleveIds.length === 0) return [];
       match.eleveId = { $in: eleveIds };
     }
@@ -392,7 +477,13 @@ export class PresencesService {
     for (const item of agg) {
       const key = (item._id.eleveId as Types.ObjectId).toString();
       if (!elevesMap.has(key)) {
-        elevesMap.set(key, { present: 0, absent: 0, justifie: 0, cantine: 0, total: 0 });
+        elevesMap.set(key, {
+          present: 0,
+          absent: 0,
+          justifie: 0,
+          cantine: 0,
+          total: 0,
+        });
       }
       const stats = elevesMap.get(key)!;
       stats[item._id.statut as string] = item.count as number;
@@ -401,28 +492,44 @@ export class PresencesService {
 
     return Array.from(elevesMap.entries()).map(([eleveId, s]) => ({
       eleveId,
-      present:    s.present,
-      absent:     s.absent,
-      justifie:   s.justifie,
-      cantine:    s.cantine,
-      total:      s.total,
-      pctPresent: s.total > 0 ? Math.round(((s.present + s.justifie) / s.total) * 100) : 0,
-      pctAbsent:  s.total > 0 ? Math.round((s.absent / s.total) * 100) : 0,
+      present: s.present,
+      absent: s.absent,
+      justifie: s.justifie,
+      cantine: s.cantine,
+      total: s.total,
+      pctPresent:
+        s.total > 0
+          ? Math.round(((s.present + s.justifie) / s.total) * 100)
+          : 0,
+      pctAbsent: s.total > 0 ? Math.round((s.absent / s.total) * 100) : 0,
     }));
   }
 
   /** GET présences d'un enfant sur un mois donné — accès PARENT uniquement pour ses enfants */
-  async findByEleveMonth(eleveId: string, annee: number, mois: number, parentId?: string) {
+  async findByEleveMonth(
+    eleveId: string,
+    annee: number,
+    mois: number,
+    parentId?: string,
+  ) {
     if (parentId) {
       const eleve = await this.eleveModel
-        .findOne({ _id: new Types.ObjectId(eleveId), parentIds: new Types.ObjectId(parentId) })
-        .select('_id').lean().exec();
+        .findOne({
+          _id: new Types.ObjectId(eleveId),
+          parentIds: new Types.ObjectId(parentId),
+        })
+        .select('_id')
+        .lean()
+        .exec();
       if (!eleve) throw new ForbiddenException('Accès refusé à cet élève');
     }
     const debut = new Date(annee, mois - 1, 1);
-    const fin   = new Date(annee, mois,     0, 23, 59, 59);
+    const fin = new Date(annee, mois, 0, 23, 59, 59);
     return this.presenceModel
-      .find({ eleveId: new Types.ObjectId(eleveId), date: { $gte: debut, $lte: fin } })
+      .find({
+        eleveId: new Types.ObjectId(eleveId),
+        date: { $gte: debut, $lte: fin },
+      })
       .select('date session statut note')
       .sort({ date: 1, session: 1 })
       .lean()
@@ -437,7 +544,11 @@ export class PresencesService {
     roles: string[],
     session?: string,
   ) {
-    const sectionIds = await this.sectionAccess.getSectionIdsForUser(userId, roles, ecoleId);
+    const sectionIds = await this.sectionAccess.getSectionIdsForUser(
+      userId,
+      roles,
+      ecoleId,
+    );
 
     const filter: Record<string, unknown> = {
       ecoleId: new Types.ObjectId(ecoleId),
@@ -448,10 +559,16 @@ export class PresencesService {
     if (sectionIds !== null) {
       if (sectionIds.length === 0) return [];
       const sectionEleves = await this.eleveModel
-        .find({ sectionId: { $in: sectionIds.map((id) => new Types.ObjectId(id)) } })
-        .select('_id').lean().exec();
+        .find({
+          sectionId: { $in: sectionIds.map((id) => new Types.ObjectId(id)) },
+        })
+        .select('_id')
+        .lean()
+        .exec();
       if (sectionEleves.length === 0) return [];
-      filter.eleveId = { $in: sectionEleves.map((e) => e._id as Types.ObjectId) };
+      filter.eleveId = {
+        $in: sectionEleves.map((e) => e._id as Types.ObjectId),
+      };
     }
 
     const presences = await this.presenceModel
@@ -478,8 +595,8 @@ export class PresencesService {
 
     return presences.map((p) => ({
       ...p,
-      prenom:   eleveMap.get(p.eleveId.toString())?.prenom ?? '—',
-      nom:      eleveMap.get(p.eleveId.toString())?.nom    ?? '—',
+      prenom: eleveMap.get(p.eleveId.toString())?.prenom ?? '—',
+      nom: eleveMap.get(p.eleveId.toString())?.nom ?? '—',
       saisiPar: emailMap.get(p.saisiPar) ?? p.saisiPar,
     }));
   }
@@ -503,10 +620,15 @@ export class PresencesService {
     };
     // ENSEIGNANT/ATSEM : alertes limitées aux élèves de leurs sections.
     const allowedSectionIds = await this.sectionAccess.getSectionIdsForUser(
-      user.userId, user.roles, ecoleId,
+      user.userId,
+      user.roles,
+      ecoleId,
     );
     if (allowedSectionIds !== null) {
-      const eleveIds = await this.eleveIdsInSections(ecoleId, allowedSectionIds);
+      const eleveIds = await this.eleveIdsInSections(
+        ecoleId,
+        allowedSectionIds,
+      );
       if (eleveIds.length === 0) return [];
       match.eleveId = { $in: eleveIds };
     }
@@ -530,25 +652,37 @@ export class PresencesService {
     user: { userId: string; roles: string[] },
   ) {
     const eleve = await this.eleveModel
-      .findOne({ _id: new Types.ObjectId(eleveId), ecoleId: new Types.ObjectId(ecoleId), actif: true })
+      .findOne({
+        _id: new Types.ObjectId(eleveId),
+        ecoleId: new Types.ObjectId(ecoleId),
+        actif: true,
+      })
       .select('_id prenom nom sectionId ecoleId')
       .lean()
       .exec();
     if (!eleve) throw new NotFoundException('Élève introuvable');
 
     const allowedSectionIds = await this.sectionAccess.getSectionIdsForUser(
-      user.userId, user.roles, ecoleId,
+      user.userId,
+      user.roles,
+      ecoleId,
     );
     if (allowedSectionIds !== null) {
       const sid = eleve.sectionId?.toString();
       if (!sid || !allowedSectionIds.includes(sid)) {
-        throw new ForbiddenException('Accès refusé : élève hors de votre périmètre de section');
+        throw new ForbiddenException(
+          'Accès refusé : élève hors de votre périmètre de section',
+        );
       }
     }
     return eleve;
   }
 
-  private verifyQrToken(token: string): { ecoleId: string; eleveId: string; exp: number } {
+  private verifyQrToken(token: string): {
+    ecoleId: string;
+    eleveId: string;
+    exp: number;
+  } {
     const [body, signature] = token.split('.');
     if (!body || !signature) throw new BadRequestException('QR invalide');
     const expected = this.signQrBody(body);
@@ -557,26 +691,41 @@ export class PresencesService {
     if (given.length !== ref.length || !timingSafeEqual(given, ref)) {
       throw new BadRequestException('QR invalide');
     }
-    let payload: { typ?: string; ecoleId?: string; eleveId?: string; exp?: number };
+    let payload: {
+      typ?: string;
+      ecoleId?: string;
+      eleveId?: string;
+      exp?: number;
+    };
     try {
       payload = JSON.parse(Buffer.from(body, 'base64url').toString('utf8'));
     } catch {
       throw new BadRequestException('QR invalide');
     }
-    if (payload.typ !== 'doniso-presence-qr' || !payload.ecoleId || !payload.eleveId || !payload.exp) {
+    if (
+      payload.typ !== 'doniso-presence-qr' ||
+      !payload.ecoleId ||
+      !payload.eleveId ||
+      !payload.exp
+    ) {
       throw new BadRequestException('QR invalide');
     }
     if (payload.exp < Date.now()) {
       throw new BadRequestException('QR expiré');
     }
-    return { ecoleId: payload.ecoleId, eleveId: payload.eleveId, exp: payload.exp };
+    return {
+      ecoleId: payload.ecoleId,
+      eleveId: payload.eleveId,
+      exp: payload.exp,
+    };
   }
 
   private signQrBody(body: string): string {
-    const secret = this.config?.get<string>('JWT_SECRET') ?? process.env.JWT_SECRET ?? 'doniso-dev-secret';
-    return createHmac('sha256', secret)
-      .update(body)
-      .digest('base64url');
+    const secret =
+      this.config?.get<string>('JWT_SECRET') ??
+      process.env.JWT_SECRET ??
+      'doniso-dev-secret';
+    return createHmac('sha256', secret).update(body).digest('base64url');
   }
 
   private base64url(input: string): string {

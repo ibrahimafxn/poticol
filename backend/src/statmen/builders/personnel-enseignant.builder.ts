@@ -3,7 +3,10 @@ import { InjectModel } from '@nestjs/mongoose';
 import { Model, Types } from 'mongoose';
 import { User, UserDocument } from '../../auth/user.schema';
 import { Section, SectionDocument } from '../../sections/section.schema';
-import { TeacherProfile, TeacherProfileDocument } from '../../teacher-profile/teacher-profile.schema';
+import {
+  TeacherProfile,
+  TeacherProfileDocument,
+} from '../../teacher-profile/teacher-profile.schema';
 import { Role } from '../../common/enums/roles.enum';
 
 export interface LignePersonnel {
@@ -26,12 +29,16 @@ export interface PersonnelEnseignant {
 @Injectable()
 export class PersonnelEnseignantBuilder {
   constructor(
-    @InjectModel(User.name)           private userModel:    Model<UserDocument>,
-    @InjectModel(Section.name)        private sectionModel: Model<SectionDocument>,
-    @InjectModel(TeacherProfile.name) private profileModel: Model<TeacherProfileDocument>,
+    @InjectModel(User.name) private userModel: Model<UserDocument>,
+    @InjectModel(Section.name) private sectionModel: Model<SectionDocument>,
+    @InjectModel(TeacherProfile.name)
+    private profileModel: Model<TeacherProfileDocument>,
   ) {}
 
-  async build(ecoleId: string, anneeScol: string): Promise<PersonnelEnseignant> {
+  async build(
+    ecoleId: string,
+    anneeScol: string,
+  ): Promise<PersonnelEnseignant> {
     const enseignants = await this.userModel
       .find({ ecoleId, roles: Role.ENSEIGNANT })
       .select('nom prenom email _id')
@@ -57,27 +64,31 @@ export class PersonnelEnseignantBuilder {
       .find({ ecoleId: new Types.ObjectId(ecoleId) })
       .lean()
       .exec();
-    const profileMap = new Map(profiles.map(p => [p.enseignantId.toString(), p]));
+    const profileMap = new Map(
+      profiles.map((p) => [p.enseignantId.toString(), p]),
+    );
 
-    const lignes: LignePersonnel[] = enseignants.map(u => {
-      const id      = (u._id as Types.ObjectId).toString();
+    const lignes: LignePersonnel[] = enseignants.map((u) => {
+      const id = (u._id as Types.ObjectId).toString();
       const profile = profileMap.get(id);
       return {
-        nom:              u.nom ?? '',
-        prenom:           u.prenom ?? '',
-        email:            u.email,
+        nom: u.nom ?? '',
+        prenom: u.prenom ?? '',
+        email: u.email,
         classesAssignees: classeMap.get(id) ?? [],
-        statutEmploi:     profile?.statutEmploi ?? 'non renseigné',
+        statutEmploi: profile?.statutEmploi ?? 'non renseigné',
         diplomePrincipal: profile?.diplomePrincipal ?? null,
-        anneeExperience:  profile?.anneeExperience ?? null,
+        anneeExperience: profile?.anneeExperience ?? null,
       };
     });
 
     return {
       lignes,
       totalEnseignants: lignes.length,
-      avecProfil:       lignes.filter(l => l.statutEmploi !== 'non renseigné').length,
-      sansProfil:       lignes.filter(l => l.statutEmploi === 'non renseigné').length,
+      avecProfil: lignes.filter((l) => l.statutEmploi !== 'non renseigné')
+        .length,
+      sansProfil: lignes.filter((l) => l.statutEmploi === 'non renseigné')
+        .length,
     };
   }
 }

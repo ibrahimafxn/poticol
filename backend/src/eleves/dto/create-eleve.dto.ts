@@ -1,4 +1,10 @@
-import { IsString, IsDateString, IsOptional, IsMongoId, IsEnum } from 'class-validator';
+import {
+  IsString,
+  IsDateString,
+  IsOptional,
+  IsMongoId,
+  IsEnum,
+} from 'class-validator';
 
 export class CreateEleveDto {
   @IsMongoId()

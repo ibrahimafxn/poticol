@@ -59,9 +59,16 @@ export class ObservationsController {
     @Request() req: AuthRequest,
     @Res() res: Response,
   ): Promise<void> {
-    const pdf = await this.carnetPdf.generateDossierPdf(eleveId, ecoleId, req.user);
+    const pdf = await this.carnetPdf.generateDossierPdf(
+      eleveId,
+      ecoleId,
+      req.user,
+    );
     res.setHeader('Content-Type', 'application/pdf');
-    res.setHeader('Content-Disposition', `inline; filename="carnet-${eleveId}.pdf"`);
+    res.setHeader(
+      'Content-Disposition',
+      `inline; filename="carnet-${eleveId}.pdf"`,
+    );
     res.setHeader('Content-Length', pdf.length);
     res.end(pdf);
   }

@@ -4,14 +4,14 @@ import { Document, Types } from 'mongoose';
 export type PresenceDocument = Presence & Document;
 
 export enum StatutPresence {
-  PRESENT  = 'present',
-  ABSENT   = 'absent',
+  PRESENT = 'present',
+  ABSENT = 'absent',
   JUSTIFIE = 'justifie',
-  CANTINE  = 'cantine',
+  CANTINE = 'cantine',
 }
 
 export enum SessionPresence {
-  MATIN      = 'matin',
+  MATIN = 'matin',
   APRES_MIDI = 'apres_midi',
 }
 
@@ -26,7 +26,11 @@ export class Presence {
   @Prop({ required: true })
   date: Date;
 
-  @Prop({ required: true, enum: SessionPresence, default: SessionPresence.MATIN })
+  @Prop({
+    required: true,
+    enum: SessionPresence,
+    default: SessionPresence.MATIN,
+  })
   session: SessionPresence;
 
   @Prop({ required: true, enum: StatutPresence })

@@ -1,7 +1,14 @@
-import { Injectable, NotFoundException, ForbiddenException } from '@nestjs/common';
+import {
+  Injectable,
+  NotFoundException,
+  ForbiddenException,
+} from '@nestjs/common';
 import { InjectModel } from '@nestjs/mongoose';
 import { Model, Types } from 'mongoose';
-import { VieQuotidienne, VieQuotidienneDocument } from './vie-quotidienne.schema';
+import {
+  VieQuotidienne,
+  VieQuotidienneDocument,
+} from './vie-quotidienne.schema';
 import { UpsertVqDto } from './dto/upsert-vq.dto';
 import { Eleve, EleveDocument } from '../eleves/eleve.schema';
 import { SectionAccessService } from '../sections/section-access.service';
@@ -51,16 +58,22 @@ export class VieQuotidienneService {
       throw new ForbiddenException('Accès refusé : école non autorisée');
     }
     if (user.roles.includes(Role.PARENT)) {
-      const owned = (eleve.parentIds ?? []).some((p) => p.toString() === user.userId);
+      const owned = (eleve.parentIds ?? []).some(
+        (p) => p.toString() === user.userId,
+      );
       if (!owned) throw new ForbiddenException('Accès refusé');
     }
     const sectionIds = await this.sectionAccess.getSectionIdsForUser(
-      user.userId, user.roles, ecoleId,
+      user.userId,
+      user.roles,
+      ecoleId,
     );
     if (sectionIds !== null) {
       const sid = eleve.sectionId?.toString();
       if (!sid || !sectionIds.includes(sid)) {
-        throw new ForbiddenException('Accès refusé : élève hors de votre périmètre de section');
+        throw new ForbiddenException(
+          'Accès refusé : élève hors de votre périmètre de section',
+        );
       }
     }
   }
@@ -76,23 +89,26 @@ export class VieQuotidienneService {
     const filter = { eleveId: new Types.ObjectId(dto.eleveId), date: dto.date };
     const update = {
       $set: {
-        ecoleId:     new Types.ObjectId(ecoleId),
-        repas:       dto.repas ?? null,
+        ecoleId: new Types.ObjectId(ecoleId),
+        repas: dto.repas ?? null,
         menuCantine: dto.menuCantine ?? [],
         platPrincipal: dto.platPrincipal ?? null,
         accompagnement: dto.accompagnement ?? null,
         dessert: dto.dessert ?? null,
         boisson: dto.boisson ?? null,
-        sieste:      dto.sieste ?? null,
-        humeur:      dto.humeur ?? null,
-        activites:   dto.activites ?? [],
-        commentaire:          dto.commentaire ?? null,
+        sieste: dto.sieste ?? null,
+        humeur: dto.humeur ?? null,
+        activites: dto.activites ?? [],
+        commentaire: dto.commentaire ?? null,
         medicamentAdministre: dto.medicamentAdministre ?? false,
-        noteMedicament:       dto.noteMedicament ?? null,
+        noteMedicament: dto.noteMedicament ?? null,
         auteurId: user.userId,
       },
     };
-    return this.model.findOneAndUpdate(filter, update, { upsert: true, new: true }).lean().exec();
+    return this.model
+      .findOneAndUpdate(filter, update, { upsert: true, new: true })
+      .lean()
+      .exec();
   }
 
   async getByEleveDate(
@@ -102,18 +118,25 @@ export class VieQuotidienneService {
     user: RequestUser,
   ): Promise<VieQuotidienne | null> {
     await this.assertAccesEleve(eleveId, ecoleId, user);
-    return this.model.findOne({ eleveId: new Types.ObjectId(eleveId), date }).lean().exec();
+    return this.model
+      .findOne({ eleveId: new Types.ObjectId(eleveId), date })
+      .lean()
+      .exec();
   }
 
   async getByEleve(
     eleveId: string,
     ecoleId: string,
     user: RequestUser,
-    opts: { dateDebut?: string; dateFin?: string; limit?: number } | number = 30,
+    opts:
+      | { dateDebut?: string; dateFin?: string; limit?: number }
+      | number = 30,
   ): Promise<VieQuotidienne[]> {
     await this.assertAccesEleve(eleveId, ecoleId, user);
     const options = typeof opts === 'number' ? { limit: opts } : opts;
-    const filter: Record<string, unknown> = { eleveId: new Types.ObjectId(eleveId) };
+    const filter: Record<string, unknown> = {
+      eleveId: new Types.ObjectId(eleveId),
+    };
     const dateFilter: Record<string, string> = {};
     if (options.dateDebut) dateFilter.$gte = options.dateDebut;
     if (options.dateFin) dateFilter.$lte = options.dateFin;
@@ -132,7 +155,10 @@ export class VieQuotidienneService {
     date: string,
     sectionIds?: string[] | null,
   ): Promise<VieQuotidienne[]> {
-    const filter: Record<string, unknown> = { ecoleId: new Types.ObjectId(ecoleId), date };
+    const filter: Record<string, unknown> = {
+      ecoleId: new Types.ObjectId(ecoleId),
+      date,
+    };
     // sectionIds === null/undefined → aucune restriction (staff non-enseignant)
     // sectionIds === []            → enseignant sans section → aucun résultat
     if (sectionIds !== undefined && sectionIds !== null) {
@@ -159,7 +185,10 @@ export class VieQuotidienneService {
       actif: true,
     };
 
-    if (opts.allowedSectionIds !== undefined && opts.allowedSectionIds !== null) {
+    if (
+      opts.allowedSectionIds !== undefined &&
+      opts.allowedSectionIds !== null
+    ) {
       if (opts.allowedSectionIds.length === 0) return [];
       eleveFilter.sectionId = {
         $in: opts.allowedSectionIds.map((id) => new Types.ObjectId(id)),
@@ -176,7 +205,9 @@ export class VieQuotidienneService {
 
     if (eleves.length === 0) return [];
 
-    const eleveMap = new Map(eleves.map((eleve) => [eleve._id.toString(), eleve]));
+    const eleveMap = new Map(
+      eleves.map((eleve) => [eleve._id.toString(), eleve]),
+    );
     const filter: Record<string, unknown> = {
       ecoleId: new Types.ObjectId(ecoleId),
       eleveId: { $in: eleves.map((eleve) => eleve._id) },

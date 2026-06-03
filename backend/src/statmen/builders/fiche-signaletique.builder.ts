@@ -30,14 +30,14 @@ export class FicheSignaletiqueBuilder {
     if (!school) throw new Error(`École introuvable: ${ecoleId}`);
 
     return {
-      nomEtablissement:  school.nom,
+      nomEtablissement: school.nom,
       typeEtablissement: school.typeEtablissement,
-      typeGestion:       (school as any).typeGestion ?? 'prive_laic',
-      ville:             school.ville,
-      adresse:           school.adresse,
-      telephone:         school.telephone,
-      numeroAgrement:    (school as any).numeroAgrement ?? null,
-      codeIepp:          (school as any).codeIepp ?? null,
+      typeGestion: (school as any).typeGestion ?? 'prive_laic',
+      ville: school.ville,
+      adresse: school.adresse,
+      telephone: school.telephone,
+      numeroAgrement: (school as any).numeroAgrement ?? null,
+      codeIepp: (school as any).codeIepp ?? null,
       anneeScol,
     };
   }

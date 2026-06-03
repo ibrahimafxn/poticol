@@ -47,8 +47,14 @@ export class ElevesController {
   @Roles(Role.DIRECTEUR, Role.ADMIN)
   async downloadTemplate(@Res() res: Response): Promise<void> {
     const buf = await this.importService.genererTemplate();
-    res.setHeader('Content-Type', 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
-    res.setHeader('Content-Disposition', 'attachment; filename="modele-import-eleves.xlsx"');
+    res.setHeader(
+      'Content-Type',
+      'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+    );
+    res.setHeader(
+      'Content-Disposition',
+      'attachment; filename="modele-import-eleves.xlsx"',
+    );
     res.send(buf);
   }
 
@@ -59,15 +65,25 @@ export class ElevesController {
    */
   @Post('import')
   @Roles(Role.DIRECTEUR, Role.ADMIN)
-  @UseInterceptors(FileInterceptor('fichier', {
-    limits: { fileSize: 5 * 1024 * 1024 },
-    fileFilter: (_: unknown, file: { mimetype: string; originalname: string }, cb: (e: Error | null, ok: boolean) => void) => {
-      const ok = /\.(xlsx|xls)$/i.test(file.originalname)
-        || file.mimetype.includes('spreadsheet')
-        || file.mimetype.includes('excel');
-      cb(ok ? null : new BadRequestException('Fichier Excel (.xlsx) attendu'), ok);
-    },
-  }))
+  @UseInterceptors(
+    FileInterceptor('fichier', {
+      limits: { fileSize: 5 * 1024 * 1024 },
+      fileFilter: (
+        _: unknown,
+        file: { mimetype: string; originalname: string },
+        cb: (e: Error | null, ok: boolean) => void,
+      ) => {
+        const ok =
+          /\.(xlsx|xls)$/i.test(file.originalname) ||
+          file.mimetype.includes('spreadsheet') ||
+          file.mimetype.includes('excel');
+        cb(
+          ok ? null : new BadRequestException('Fichier Excel (.xlsx) attendu'),
+          ok,
+        );
+      },
+    }),
+  )
   importEleves(
     @UploadedFile() file: Express.Multer.File | undefined,
     @CurrentEcole() ecoleId: string,
@@ -123,18 +139,25 @@ export class ElevesController {
 
   @Post(':id/photo')
   @Roles(Role.ENSEIGNANT, Role.DIRECTEUR, Role.ADMIN)
-  @UseInterceptors(FileInterceptor('photo', {
-    limits: { fileSize: 5 * 1024 * 1024 },
-    fileFilter: (_: unknown, file: { mimetype: string }, cb: (e: Error | null, ok: boolean) => void) => {
-      if (!file.mimetype.match(/^image\/(jpeg|png|webp)$/)) cb(new BadRequestException('JPEG/PNG/WebP uniquement'), false);
-      else cb(null, true);
-    },
-  }))
+  @UseInterceptors(
+    FileInterceptor('photo', {
+      limits: { fileSize: 5 * 1024 * 1024 },
+      fileFilter: (
+        _: unknown,
+        file: { mimetype: string },
+        cb: (e: Error | null, ok: boolean) => void,
+      ) => {
+        if (!file.mimetype.match(/^image\/(jpeg|png|webp)$/))
+          cb(new BadRequestException('JPEG/PNG/WebP uniquement'), false);
+        else cb(null, true);
+      },
+    }),
+  )
   uploadPhotoEleve(
     @Param('id', ParseObjectIdPipe) id: string,
-    @CurrentEcole()                 ecoleId: string,
-    @Request()                      req: AuthRequest,
-    @UploadedFile()                 file: Express.Multer.File | undefined,
+    @CurrentEcole() ecoleId: string,
+    @Request() req: AuthRequest,
+    @UploadedFile() file: Express.Multer.File | undefined,
   ) {
     if (!file) throw new BadRequestException('Photo requise');
     return this.elevesService.uploadPhotoEleve(id, file, ecoleId, req.user);
@@ -149,13 +172,21 @@ export class ElevesController {
     @CurrentEcole() ecoleId: string,
     @Request() req: AuthRequest,
   ) {
-    return this.elevesService.updateVulnerabilite(id, { ...dto }, ecoleId, req.user);
+    return this.elevesService.updateVulnerabilite(
+      id,
+      { ...dto },
+      ecoleId,
+      req.user,
+    );
   }
 
   @Delete(':id')
   @HttpCode(HttpStatus.NO_CONTENT)
   @Roles(Role.DIRECTEUR, Role.ADMIN)
-  archive(@Param('id', ParseObjectIdPipe) id: string, @CurrentEcole() ecoleId: string) {
+  archive(
+    @Param('id', ParseObjectIdPipe) id: string,
+    @CurrentEcole() ecoleId: string,
+  ) {
     return this.elevesService.archive(id, ecoleId);
   }
 
@@ -173,45 +204,79 @@ export class ElevesController {
 
   @Post(':id/personnes-autorisees')
   @Roles(Role.PARENT, Role.ENSEIGNANT, Role.DIRECTEUR, Role.ADMIN)
-  @UseInterceptors(FileInterceptor('photo', {
-    limits: { fileSize: 5 * 1024 * 1024 },
-    fileFilter: (_: unknown, file: { mimetype: string }, cb: (e: Error | null, ok: boolean) => void) => {
-      if (!file.mimetype.match(/^image\/(jpeg|png|webp)$/)) cb(new BadRequestException('JPEG/PNG/WebP uniquement'), false);
-      else cb(null, true);
-    },
-  }))
+  @UseInterceptors(
+    FileInterceptor('photo', {
+      limits: { fileSize: 5 * 1024 * 1024 },
+      fileFilter: (
+        _: unknown,
+        file: { mimetype: string },
+        cb: (e: Error | null, ok: boolean) => void,
+      ) => {
+        if (!file.mimetype.match(/^image\/(jpeg|png|webp)$/))
+          cb(new BadRequestException('JPEG/PNG/WebP uniquement'), false);
+        else cb(null, true);
+      },
+    }),
+  )
   @HttpCode(HttpStatus.CREATED)
   addPersonneAutorisee(
     @Param('id', ParseObjectIdPipe) eleveId: string,
-    @Body()            body: { prenom: string; nom: string; telephone?: string; lienAvecEnfant: string },
-    @CurrentEcole()    ecoleId: string,
-    @Request()         req: AuthRequest,
-    @UploadedFile()    file?: Express.Multer.File,
+    @Body()
+    body: {
+      prenom: string;
+      nom: string;
+      telephone?: string;
+      lienAvecEnfant: string;
+    },
+    @CurrentEcole() ecoleId: string,
+    @Request() req: AuthRequest,
+    @UploadedFile() file?: Express.Multer.File,
   ) {
     if (!body.prenom || !body.nom || !body.lienAvecEnfant) {
-      throw new BadRequestException('prenom, nom et lienAvecEnfant sont requis');
+      throw new BadRequestException(
+        'prenom, nom et lienAvecEnfant sont requis',
+      );
     }
-    return this.elevesService.addPersonneAutorisee(eleveId, body, file, ecoleId, req.user);
+    return this.elevesService.addPersonneAutorisee(
+      eleveId,
+      body,
+      file,
+      ecoleId,
+      req.user,
+    );
   }
 
   @Post(':id/personnes-autorisees/:personneId/photo')
   @Roles(Role.PARENT, Role.ENSEIGNANT, Role.DIRECTEUR, Role.ADMIN)
-  @UseInterceptors(FileInterceptor('photo', {
-    limits: { fileSize: 5 * 1024 * 1024 },
-    fileFilter: (_: unknown, file: { mimetype: string }, cb: (e: Error | null, ok: boolean) => void) => {
-      if (!file.mimetype.match(/^image\/(jpeg|png|webp)$/)) cb(new BadRequestException('JPEG/PNG/WebP uniquement'), false);
-      else cb(null, true);
-    },
-  }))
+  @UseInterceptors(
+    FileInterceptor('photo', {
+      limits: { fileSize: 5 * 1024 * 1024 },
+      fileFilter: (
+        _: unknown,
+        file: { mimetype: string },
+        cb: (e: Error | null, ok: boolean) => void,
+      ) => {
+        if (!file.mimetype.match(/^image\/(jpeg|png|webp)$/))
+          cb(new BadRequestException('JPEG/PNG/WebP uniquement'), false);
+        else cb(null, true);
+      },
+    }),
+  )
   uploadPhotoPersonne(
     @Param('id', ParseObjectIdPipe) eleveId: string,
-    @Param('personneId')  personneId: string,
-    @CurrentEcole()       ecoleId: string,
-    @Request()            req: AuthRequest,
-    @UploadedFile()       file: Express.Multer.File,
+    @Param('personneId') personneId: string,
+    @CurrentEcole() ecoleId: string,
+    @Request() req: AuthRequest,
+    @UploadedFile() file: Express.Multer.File,
   ) {
     if (!file) throw new BadRequestException('Photo requise');
-    return this.elevesService.uploadPhotoPersonne(eleveId, personneId, file, ecoleId, req.user);
+    return this.elevesService.uploadPhotoPersonne(
+      eleveId,
+      personneId,
+      file,
+      ecoleId,
+      req.user,
+    );
   }
 
   @Delete(':id/personnes-autorisees/:personneId')
@@ -220,9 +285,14 @@ export class ElevesController {
   removePersonneAutorisee(
     @Param('id', ParseObjectIdPipe) eleveId: string,
     @Param('personneId') personneId: string,
-    @CurrentEcole()      ecoleId: string,
-    @Request()           req: AuthRequest,
+    @CurrentEcole() ecoleId: string,
+    @Request() req: AuthRequest,
   ) {
-    return this.elevesService.removePersonneAutorisee(eleveId, personneId, ecoleId, req.user);
+    return this.elevesService.removePersonneAutorisee(
+      eleveId,
+      personneId,
+      ecoleId,
+      req.user,
+    );
   }
 }

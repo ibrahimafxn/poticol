@@ -2,7 +2,11 @@ import { ExecutionContext, ForbiddenException } from '@nestjs/common';
 import { TenantGuard } from './tenant.guard';
 import { Role } from '../../common/enums/roles.enum';
 
-function makeCtx(user: Record<string, unknown>, query: Record<string, string> = {}, body: Record<string, unknown> = {}): ExecutionContext {
+function makeCtx(
+  user: Record<string, unknown>,
+  query: Record<string, string> = {},
+  body: Record<string, unknown> = {},
+): ExecutionContext {
   return {
     switchToHttp: () => ({
       getRequest: () => ({ user, query, body }),

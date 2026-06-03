@@ -26,22 +26,25 @@ describe('AuthService — rotation et révocation refresh (SEC-09)', () => {
   let userModel: { findById: jest.Mock };
 
   beforeEach(async () => {
-    jwtService = { sign: jest.fn().mockReturnValue('new-token'), verify: jest.fn() };
+    jwtService = {
+      sign: jest.fn().mockReturnValue('new-token'),
+      verify: jest.fn(),
+    };
     blocklist = {
-      revoke:                  jest.fn().mockResolvedValue(undefined),
-      isRevoked:               jest.fn().mockResolvedValue(false),
-      revokeAllForUser:        jest.fn().mockResolvedValue(undefined),
+      revoke: jest.fn().mockResolvedValue(undefined),
+      isRevoked: jest.fn().mockResolvedValue(false),
+      revokeAllForUser: jest.fn().mockResolvedValue(undefined),
       getUserRevocationCutoff: jest.fn().mockResolvedValue(0),
     };
     userModel = {
       findById: jest.fn().mockResolvedValue({
-        _id:          { toString: () => 'user-1' },
-        email:        'u@doniso.ci',
-        roles:        ['PARENT'],
-        ecoleId:      'ecole-1',
-        mfaSecret:    null,
-        nom:          'Diallo',
-        prenom:       'Aya',
+        _id: { toString: () => 'user-1' },
+        email: 'u@doniso.ci',
+        roles: ['PARENT'],
+        ecoleId: 'ecole-1',
+        mfaSecret: null,
+        nom: 'Diallo',
+        prenom: 'Aya',
       }),
     };
 
@@ -49,8 +52,11 @@ describe('AuthService — rotation et révocation refresh (SEC-09)', () => {
       providers: [
         AuthService,
         { provide: getModelToken(User.name), useValue: userModel },
-        { provide: JwtService,    useValue: jwtService },
-        { provide: ConfigService, useValue: { getOrThrow: () => 'jwt-secret' } },
+        { provide: JwtService, useValue: jwtService },
+        {
+          provide: ConfigService,
+          useValue: { getOrThrow: () => 'jwt-secret' },
+        },
         { provide: TokenBlocklistService, useValue: blocklist },
       ],
     }).compile();
@@ -60,53 +66,74 @@ describe('AuthService — rotation et révocation refresh (SEC-09)', () => {
 
   it('refresh : 401 si JTI blocklisté', async () => {
     jwtService.verify.mockReturnValue({
-      sub: 'user-1', type: 'refresh', jti: 'jti-blocklisted',
-      iat: Math.floor(Date.now() / 1000), exp: Math.floor(Date.now() / 1000) + 3600,
+      sub: 'user-1',
+      type: 'refresh',
+      jti: 'jti-blocklisted',
+      iat: Math.floor(Date.now() / 1000),
+      exp: Math.floor(Date.now() / 1000) + 3600,
     });
     blocklist.isRevoked.mockResolvedValueOnce(true);
 
-    await expect(svc.refresh({ refresh_token: 'whatever' }))
-      .rejects.toThrow(UnauthorizedException);
+    await expect(svc.refresh({ refresh_token: 'whatever' })).rejects.toThrow(
+      UnauthorizedException,
+    );
     expect(blocklist.isRevoked).toHaveBeenCalledWith('jti-blocklisted');
   });
 
   it('refresh : 401 si iat antérieur au cutoff user (revoke-all)', async () => {
     const iatSec = Math.floor((Date.now() - 60_000) / 1000); // émis il y a 1 min
     jwtService.verify.mockReturnValue({
-      sub: 'user-1', type: 'refresh', jti: 'jti-ok',
-      iat: iatSec, exp: iatSec + 3600,
+      sub: 'user-1',
+      type: 'refresh',
+      jti: 'jti-ok',
+      iat: iatSec,
+      exp: iatSec + 3600,
     });
     blocklist.getUserRevocationCutoff.mockResolvedValueOnce(Date.now()); // cutoff = maintenant
 
-    await expect(svc.refresh({ refresh_token: 'whatever' }))
-      .rejects.toThrow(/révoqué \(compte\)/);
+    await expect(svc.refresh({ refresh_token: 'whatever' })).rejects.toThrow(
+      /révoqué \(compte\)/,
+    );
   });
 
-  it('refresh nominal : blocklist l\'ancien JTI (rotation) et renvoie de nouveaux tokens', async () => {
+  it("refresh nominal : blocklist l'ancien JTI (rotation) et renvoie de nouveaux tokens", async () => {
     const nowSec = Math.floor(Date.now() / 1000);
     jwtService.verify.mockReturnValue({
-      sub: 'user-1', type: 'refresh', jti: 'jti-courant',
-      iat: nowSec, exp: nowSec + 3600,
+      sub: 'user-1',
+      type: 'refresh',
+      jti: 'jti-courant',
+      iat: nowSec,
+      exp: nowSec + 3600,
     });
 
     const tokens = await svc.refresh({ refresh_token: 'whatever' });
     expect(tokens.access_token).toBe('new-token');
-    expect(blocklist.revoke).toHaveBeenCalledWith('jti-courant', expect.any(Number));
-    expect((blocklist.revoke.mock.calls[0][1] as number)).toBeGreaterThan(0);
+    expect(blocklist.revoke).toHaveBeenCalledWith(
+      'jti-courant',
+      expect.any(Number),
+    );
+    expect(blocklist.revoke.mock.calls[0][1] as number).toBeGreaterThan(0);
   });
 
   it('logout : blocklist le JTI du refresh token transmis', async () => {
     const nowSec = Math.floor(Date.now() / 1000);
     jwtService.verify.mockReturnValue({
-      sub: 'user-1', jti: 'jti-logout', exp: nowSec + 7200,
+      sub: 'user-1',
+      jti: 'jti-logout',
+      exp: nowSec + 7200,
     });
 
     await svc.logout('some-refresh-token');
-    expect(blocklist.revoke).toHaveBeenCalledWith('jti-logout', expect.any(Number));
+    expect(blocklist.revoke).toHaveBeenCalledWith(
+      'jti-logout',
+      expect.any(Number),
+    );
   });
 
   it('logout : silencieux si le token est invalide (token déjà expiré)', async () => {
-    jwtService.verify.mockImplementation(() => { throw new Error('jwt expired'); });
+    jwtService.verify.mockImplementation(() => {
+      throw new Error('jwt expired');
+    });
     await expect(svc.logout('expired-token')).resolves.toBeUndefined();
     expect(blocklist.revoke).not.toHaveBeenCalled();
   });

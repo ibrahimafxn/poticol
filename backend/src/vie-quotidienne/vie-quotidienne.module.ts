@@ -14,8 +14,8 @@ import { Eleve, EleveSchema } from '../eleves/eleve.schema';
     ]),
     SectionsModule,
   ],
-  providers:   [VieQuotidienneService],
+  providers: [VieQuotidienneService],
   controllers: [VieQuotidienneController],
-  exports:     [VieQuotidienneService],
+  exports: [VieQuotidienneService],
 })
 export class VieQuotidienneModule {}

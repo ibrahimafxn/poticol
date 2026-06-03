@@ -9,7 +9,11 @@ export class DevicesService {
     @InjectModel(PushToken.name) private tokenModel: Model<PushTokenDocument>,
   ) {}
 
-  async registerToken(userId: string, fcmToken: string, platform: string): Promise<void> {
+  async registerToken(
+    userId: string,
+    fcmToken: string,
+    platform: string,
+  ): Promise<void> {
     await this.tokenModel.findOneAndUpdate(
       { userId: new Types.ObjectId(userId), fcmToken },
       { platform, lastSeenAt: new Date() },
@@ -18,7 +22,9 @@ export class DevicesService {
   }
 
   async getTokensForUser(userId: string): Promise<string[]> {
-    const docs = await this.tokenModel.find({ userId: new Types.ObjectId(userId) }).lean();
+    const docs = await this.tokenModel
+      .find({ userId: new Types.ObjectId(userId) })
+      .lean();
     return docs.map((d) => d.fcmToken);
   }
 

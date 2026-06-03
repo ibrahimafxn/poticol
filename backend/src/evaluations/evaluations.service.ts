@@ -15,19 +15,19 @@ import { SectionAccessService } from '../sections/section-access.service';
 
 export interface MoyenneMatiere {
   matiere: string;
-  moyenne: number;       // moyenne pondérée des notes ramenées sur 20
-  coefficient: number;   // coef appliqué dans la moyenne générale
-  notes: number;         // nombre d'évaluations agrégées
+  moyenne: number; // moyenne pondérée des notes ramenées sur 20
+  coefficient: number; // coef appliqué dans la moyenne générale
+  notes: number; // nombre d'évaluations agrégées
 }
 
 export interface BulletinTrimestriel {
-  eleveId:        string;
-  trimestre:      Trimestre;
-  anneeScol:      string;
-  parMatiere:     MoyenneMatiere[];
-  moyenneGenerale: number;          // sur 20
-  rang:            number | null;   // calculé en classe (null si pas demandé)
-  effectifClasse:  number | null;
+  eleveId: string;
+  trimestre: Trimestre;
+  anneeScol: string;
+  parMatiere: MoyenneMatiere[];
+  moyenneGenerale: number; // sur 20
+  rang: number | null; // calculé en classe (null si pas demandé)
+  effectifClasse: number | null;
 }
 
 /** Identité minimale de l'appelant pour les contrôles d'accès. */
@@ -40,7 +40,7 @@ export interface RequestUser {
 export class EvaluationsService {
   constructor(
     @InjectModel(Evaluation.name) private evalModel: Model<EvaluationDocument>,
-    @InjectModel(Eleve.name)      private eleveModel: Model<EleveDocument>,
+    @InjectModel(Eleve.name) private eleveModel: Model<EleveDocument>,
     private sectionAccess: SectionAccessService,
   ) {}
 
@@ -65,11 +65,18 @@ export class EvaluationsService {
       throw new BadRequestException("L'élève n'est affecté à aucune section");
     }
     if (dto.sectionId !== sectionEleve) {
-      throw new BadRequestException("La section indiquée ne correspond pas à celle de l'élève");
+      throw new BadRequestException(
+        "La section indiquée ne correspond pas à celle de l'élève",
+      );
     }
 
     // ENSEIGNANT/ATSEM : la section doit être l'une des leurs.
-    await this.sectionAccess.assertSectionAllowed(user.userId, user.roles, ecoleId, sectionEleve);
+    await this.sectionAccess.assertSectionAllowed(
+      user.userId,
+      user.roles,
+      ecoleId,
+      sectionEleve,
+    );
 
     const bareme = dto.bareme ?? 20;
     if (dto.note > bareme) {
@@ -77,24 +84,33 @@ export class EvaluationsService {
     }
 
     return this.evalModel.create({
-      ecoleId:     new Types.ObjectId(ecoleId),
-      eleveId:     new Types.ObjectId(dto.eleveId),
-      sectionId:   new Types.ObjectId(sectionEleve),
-      matiere:     dto.matiere,
-      type:        dto.type,
-      note:        dto.note,
+      ecoleId: new Types.ObjectId(ecoleId),
+      eleveId: new Types.ObjectId(dto.eleveId),
+      sectionId: new Types.ObjectId(sectionEleve),
+      matiere: dto.matiere,
+      type: dto.type,
+      note: dto.note,
       bareme,
       coefficient: dto.coefficient ?? 1,
-      trimestre:   dto.trimestre,
-      anneeScol:   dto.anneeScol,
-      dateEval:    dto.dateEval ? new Date(dto.dateEval) : new Date(),
+      trimestre: dto.trimestre,
+      anneeScol: dto.anneeScol,
+      dateEval: dto.dateEval ? new Date(dto.dateEval) : new Date(),
       commentaire: dto.commentaire ?? null,
-      saisiPar:    new Types.ObjectId(user.userId),
+      saisiPar: new Types.ObjectId(user.userId),
     });
   }
 
-  async update(id: string, ecoleId: string, user: RequestUser, dto: UpdateEvaluationDto) {
-    const evalu = await this.evalModel.findById(id).select('ecoleId sectionId bareme').lean().exec();
+  async update(
+    id: string,
+    ecoleId: string,
+    user: RequestUser,
+    dto: UpdateEvaluationDto,
+  ) {
+    const evalu = await this.evalModel
+      .findById(id)
+      .select('ecoleId sectionId bareme')
+      .lean()
+      .exec();
     if (!evalu) throw new NotFoundException('Évaluation introuvable');
     if (evalu.ecoleId.toString() !== ecoleId) {
       throw new ForbiddenException('Accès refusé : école non autorisée');
@@ -102,7 +118,10 @@ export class EvaluationsService {
 
     // ENSEIGNANT/ATSEM : ne peut corriger que les notes de ses sections.
     await this.sectionAccess.assertSectionAllowed(
-      user.userId, user.roles, ecoleId, evalu.sectionId.toString(),
+      user.userId,
+      user.roles,
+      ecoleId,
+      evalu.sectionId.toString(),
     );
 
     const newBareme = dto.bareme ?? evalu.bareme;
@@ -116,7 +135,11 @@ export class EvaluationsService {
   }
 
   async remove(id: string, ecoleId: string) {
-    const evalu = await this.evalModel.findById(id).select('ecoleId').lean().exec();
+    const evalu = await this.evalModel
+      .findById(id)
+      .select('ecoleId')
+      .lean()
+      .exec();
     if (!evalu) throw new NotFoundException('Évaluation introuvable');
     if (evalu.ecoleId.toString() !== ecoleId) {
       throw new ForbiddenException('Accès refusé : école non autorisée');
@@ -164,8 +187,8 @@ export class EvaluationsService {
     await this.assertAccesEleve(eleveId, ecoleId, user);
     const evals = await this.evalModel
       .find({
-        ecoleId:   new Types.ObjectId(ecoleId),
-        eleveId:   new Types.ObjectId(eleveId),
+        ecoleId: new Types.ObjectId(ecoleId),
+        eleveId: new Types.ObjectId(eleveId),
         anneeScol,
         trimestre,
       })
@@ -215,8 +238,8 @@ export class EvaluationsService {
     await this.assertAccesEleve(eleveId, ecoleId, user);
     const evals = await this.evalModel
       .find({
-        ecoleId:   new Types.ObjectId(ecoleId),
-        eleveId:   new Types.ObjectId(eleveId),
+        ecoleId: new Types.ObjectId(ecoleId),
+        eleveId: new Types.ObjectId(eleveId),
         trimestre: { $in: [Trimestre.T1, Trimestre.T2, Trimestre.T3] },
       })
       .select('anneeScol trimestre')
@@ -226,15 +249,27 @@ export class EvaluationsService {
     // Périodes distinctes (anneeScol, trimestre), triées chronologiquement.
     const keys = new Map<string, { anneeScol: string; trimestre: Trimestre }>();
     for (const e of evals) {
-      keys.set(`${e.anneeScol}|${e.trimestre}`, { anneeScol: e.anneeScol, trimestre: e.trimestre });
+      keys.set(`${e.anneeScol}|${e.trimestre}`, {
+        anneeScol: e.anneeScol,
+        trimestre: e.trimestre,
+      });
     }
     const periodes = [...keys.values()].sort(
-      (a, b) => a.anneeScol.localeCompare(b.anneeScol) || a.trimestre.localeCompare(b.trimestre),
+      (a, b) =>
+        a.anneeScol.localeCompare(b.anneeScol) ||
+        a.trimestre.localeCompare(b.trimestre),
     );
 
     return Promise.all(
       periodes.map((p) =>
-        this.getBulletinTrimestre(eleveId, ecoleId, p.anneeScol, p.trimestre, true, user),
+        this.getBulletinTrimestre(
+          eleveId,
+          ecoleId,
+          p.anneeScol,
+          p.trimestre,
+          true,
+          user,
+        ),
       ),
     );
   }
@@ -252,7 +287,12 @@ export class EvaluationsService {
     user: RequestUser,
   ) {
     // ENSEIGNANT/ATSEM : seul le classement de leurs sections est consultable.
-    await this.sectionAccess.assertSectionAllowed(user.userId, user.roles, ecoleId, sectionId);
+    await this.sectionAccess.assertSectionAllowed(
+      user.userId,
+      user.roles,
+      ecoleId,
+      sectionId,
+    );
     return this.calculerRangSection(sectionId, ecoleId, anneeScol, trimestre);
   }
 
@@ -277,24 +317,41 @@ export class EvaluationsService {
       throw new ForbiddenException('Accès refusé : école non autorisée');
     }
     if (user.roles.includes(Role.PARENT)) {
-      const owned = (eleve.parentIds ?? []).some((pid) => pid.toString() === user.userId);
-      if (!owned) throw new ForbiddenException('Accès refusé : élève hors périmètre parent');
+      const owned = (eleve.parentIds ?? []).some(
+        (pid) => pid.toString() === user.userId,
+      );
+      if (!owned)
+        throw new ForbiddenException(
+          'Accès refusé : élève hors périmètre parent',
+        );
     }
     const sectionIds = await this.sectionAccess.getSectionIdsForUser(
-      user.userId, user.roles, ecoleId,
+      user.userId,
+      user.roles,
+      ecoleId,
     );
     if (sectionIds !== null) {
       const sid = eleve.sectionId?.toString();
       if (!sid || !sectionIds.includes(sid)) {
-        throw new ForbiddenException('Accès refusé : élève hors de votre périmètre de section');
+        throw new ForbiddenException(
+          'Accès refusé : élève hors de votre périmètre de section',
+        );
       }
     }
   }
 
   private calculerMoyennesParMatiere(
-    evals: Array<{ matiere: string; note: number; bareme: number; coefficient: number }>,
+    evals: Array<{
+      matiere: string;
+      note: number;
+      bareme: number;
+      coefficient: number;
+    }>,
   ): MoyenneMatiere[] {
-    const groupes = new Map<string, Array<{ noteSur20: number; coef: number }>>();
+    const groupes = new Map<
+      string,
+      Array<{ noteSur20: number; coef: number }>
+    >();
 
     for (const e of evals) {
       // Ramener systématiquement la note sur 20 (barème garanti >= 1 par le schéma)
@@ -303,24 +360,32 @@ export class EvaluationsService {
       groupes.get(e.matiere)!.push({ noteSur20, coef: e.coefficient });
     }
 
-    return Array.from(groupes.entries()).map(([matiere, notes]) => {
-      const sommePond = notes.reduce((acc, n) => acc + n.noteSur20 * n.coef, 0);
-      const sommeCoef = notes.reduce((acc, n) => acc + n.coef, 0);
-      const moyenne = sommeCoef > 0 ? sommePond / sommeCoef : 0;
-      // Coef de la matière dans la moy générale = max coef trouvé pour cette matière
-      // (convention CI : on retient le coef officiel défini pour la matière).
-      const coefMatiere = Math.max(...notes.map((n) => n.coef));
-      return {
-        matiere,
-        moyenne: Math.round(moyenne * 100) / 100,
-        coefficient: coefMatiere,
-        notes: notes.length,
-      };
-    }).sort((a, b) => a.matiere.localeCompare(b.matiere));
+    return Array.from(groupes.entries())
+      .map(([matiere, notes]) => {
+        const sommePond = notes.reduce(
+          (acc, n) => acc + n.noteSur20 * n.coef,
+          0,
+        );
+        const sommeCoef = notes.reduce((acc, n) => acc + n.coef, 0);
+        const moyenne = sommeCoef > 0 ? sommePond / sommeCoef : 0;
+        // Coef de la matière dans la moy générale = max coef trouvé pour cette matière
+        // (convention CI : on retient le coef officiel défini pour la matière).
+        const coefMatiere = Math.max(...notes.map((n) => n.coef));
+        return {
+          matiere,
+          moyenne: Math.round(moyenne * 100) / 100,
+          coefficient: coefMatiere,
+          notes: notes.length,
+        };
+      })
+      .sort((a, b) => a.matiere.localeCompare(b.matiere));
   }
 
   private calculerMoyenneGenerale(parMatiere: MoyenneMatiere[]): number {
-    const sommePond = parMatiere.reduce((acc, m) => acc + m.moyenne * m.coefficient, 0);
+    const sommePond = parMatiere.reduce(
+      (acc, m) => acc + m.moyenne * m.coefficient,
+      0,
+    );
     const sommeCoef = parMatiere.reduce((acc, m) => acc + m.coefficient, 0);
     if (sommeCoef === 0) return 0;
     return Math.round((sommePond / sommeCoef) * 100) / 100;
@@ -331,13 +396,15 @@ export class EvaluationsService {
     ecoleId: string,
     anneeScol: string,
     trimestre: Trimestre,
-  ): Promise<Array<{ eleveId: string; moyenne: number; nbNotes: number; rang: number }>> {
+  ): Promise<
+    Array<{ eleveId: string; moyenne: number; nbNotes: number; rang: number }>
+  > {
     // 1. Tous les élèves actifs de la section
     const eleves = await this.eleveModel
       .find({
-        ecoleId:   new Types.ObjectId(ecoleId),
+        ecoleId: new Types.ObjectId(ecoleId),
         sectionId: new Types.ObjectId(sectionId),
-        actif:     true,
+        actif: true,
       })
       .select('_id')
       .lean()
@@ -347,7 +414,7 @@ export class EvaluationsService {
     // 2. Toutes les évaluations de la section sur le trimestre
     const evals = await this.evalModel
       .find({
-        ecoleId:   new Types.ObjectId(ecoleId),
+        ecoleId: new Types.ObjectId(ecoleId),
         sectionId: new Types.ObjectId(sectionId),
         anneeScol,
         trimestre,
@@ -357,7 +424,9 @@ export class EvaluationsService {
 
     // 3. Calcul moyenne par élève
     const moyennes = eleves.map((eleve) => {
-      const evalsEleve = evals.filter((e) => e.eleveId.toString() === eleve._id.toString());
+      const evalsEleve = evals.filter(
+        (e) => e.eleveId.toString() === eleve._id.toString(),
+      );
       const parMat = this.calculerMoyennesParMatiere(evalsEleve);
       return {
         eleveId: eleve._id.toString(),

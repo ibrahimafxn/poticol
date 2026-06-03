@@ -4,19 +4,19 @@ import { Document, Types } from 'mongoose';
 export type PortfolioItemDocument = PortfolioItem & Document;
 
 export enum TypeFichier {
-  IMAGE    = 'image',
+  IMAGE = 'image',
   DOCUMENT = 'document',
-  AUDIO    = 'audio',
-  VIDEO    = 'video',
+  AUDIO = 'audio',
+  VIDEO = 'video',
 }
 
 export enum DomaineApprentissage {
-  LANGAGE      = 'Langage',
-  MATHS        = 'Mathématiques',
-  ARTISTIQUE   = 'Activités artistiques',
-  PHYSIQUE     = 'Éducation physique',
-  MONDE        = 'Découverte du monde',
-  VIE_CLASSE   = 'Comportement / Vie de classe',
+  LANGAGE = 'Langage',
+  MATHS = 'Mathématiques',
+  ARTISTIQUE = 'Activités artistiques',
+  PHYSIQUE = 'Éducation physique',
+  MONDE = 'Découverte du monde',
+  VIE_CLASSE = 'Comportement / Vie de classe',
 }
 
 export enum StatutValidationPortfolio {
@@ -65,7 +65,12 @@ export class PortfolioItem {
   @Prop({ type: Number, min: 1, max: 3, default: null })
   niveauEleve: number | null;
 
-  @Prop({ required: true, enum: StatutValidationPortfolio, default: StatutValidationPortfolio.EN_ATTENTE, index: true })
+  @Prop({
+    required: true,
+    enum: StatutValidationPortfolio,
+    default: StatutValidationPortfolio.EN_ATTENTE,
+    index: true,
+  })
   statutValidation: StatutValidationPortfolio;
 
   @Prop({ type: String, default: null })

@@ -3,7 +3,7 @@ import { PrioriteNotification, TypeNotification } from './notification.schema';
 import { Types } from 'mongoose';
 
 const ECOLE_ID = new Types.ObjectId();
-const USER_ID  = new Types.ObjectId();
+const USER_ID = new Types.ObjectId();
 
 function makeFcm() {
   return { send: jest.fn().mockResolvedValue(undefined) };
@@ -18,27 +18,35 @@ function makeModel(overrides: Partial<Record<string, jest.Mock>> = {}) {
       lean: jest.fn().mockReturnThis(),
       exec: jest.fn().mockResolvedValue([]),
     }),
-    findOne: jest.fn().mockReturnValue({ lean: jest.fn().mockReturnThis(), exec: jest.fn().mockResolvedValue(null) }),
+    findOne: jest.fn().mockReturnValue({
+      lean: jest.fn().mockReturnThis(),
+      exec: jest.fn().mockResolvedValue(null),
+    }),
     findOneAndUpdate: jest.fn().mockReturnValue({
       lean: jest.fn().mockReturnThis(),
-      exec: jest.fn().mockResolvedValue({ _id: new Types.ObjectId(), lue: true }),
+      exec: jest
+        .fn()
+        .mockResolvedValue({ _id: new Types.ObjectId(), lue: true }),
     }),
     countDocuments: jest.fn().mockResolvedValue(0),
     updateMany: jest.fn().mockResolvedValue({ modifiedCount: 0 }),
     create: jest.fn().mockResolvedValue({
-      _id:             new Types.ObjectId(),
-      ecoleId:         ECOLE_ID,
-      destinataireId:  USER_ID,
-      type:            TypeNotification.NOUVEAU_MESSAGE,
-      priorite:        PrioriteNotification.NORMALE,
-      ressourceId:     null,
-      lue:             false,
+      _id: new Types.ObjectId(),
+      ecoleId: ECOLE_ID,
+      destinataireId: USER_ID,
+      type: TypeNotification.NOUVEAU_MESSAGE,
+      priorite: PrioriteNotification.NORMALE,
+      ressourceId: null,
+      lue: false,
     }),
     ...overrides,
   };
 }
 
-function makeSettingsModel(settings: Record<string, boolean> | null = null, overrides: Partial<Record<string, jest.Mock>> = {}) {
+function makeSettingsModel(
+  settings: Record<string, boolean> | null = null,
+  overrides: Partial<Record<string, jest.Mock>> = {},
+) {
   return {
     findOne: jest.fn().mockReturnValue({
       lean: jest.fn().mockReturnThis(),
@@ -46,14 +54,16 @@ function makeSettingsModel(settings: Record<string, boolean> | null = null, over
     }),
     findOneAndUpdate: jest.fn().mockReturnValue({
       lean: jest.fn().mockReturnThis(),
-      exec: jest.fn().mockResolvedValue(settings ?? {
-        presence:  true,
-        absence:   true,
-        photo:     true,
-        message:   true,
-        evenement: true,
-        devoir:    true,
-      }),
+      exec: jest.fn().mockResolvedValue(
+        settings ?? {
+          presence: true,
+          absence: true,
+          photo: true,
+          message: true,
+          evenement: true,
+          devoir: true,
+        },
+      ),
     }),
     ...overrides,
   };
@@ -73,7 +83,12 @@ function makeService(
   gateway = makeGateway(),
 ) {
   return {
-    service: new NotificationsService(model as never, settingsModel as never, fcm as never, gateway as never),
+    service: new NotificationsService(
+      model as never,
+      settingsModel as never,
+      fcm as never,
+      gateway as never,
+    ),
     model,
     settingsModel,
     fcm,
@@ -82,11 +97,11 @@ function makeService(
 }
 
 const baseDto = {
-  ecoleId:        ECOLE_ID.toHexString(),
+  ecoleId: ECOLE_ID.toHexString(),
   destinataireId: USER_ID.toHexString(),
-  type:           TypeNotification.NOUVEAU_MESSAGE,
-  titre:          'Nouveau message',
-  corps:          'Vous avez reçu un message.',
+  type: TypeNotification.NOUVEAU_MESSAGE,
+  titre: 'Nouveau message',
+  corps: 'Vous avez reçu un message.',
 };
 
 describe('NotificationsService', () => {
@@ -94,7 +109,11 @@ describe('NotificationsService', () => {
     it('crée une notification avec TTL', async () => {
       const { service, model, gateway } = makeService();
       await service.create(baseDto);
-      const arg = model.create.mock.calls[0][0] as { expireAt: Date; lue: boolean; priorite: PrioriteNotification };
+      const arg = model.create.mock.calls[0][0] as {
+        expireAt: Date;
+        lue: boolean;
+        priorite: PrioriteNotification;
+      };
       expect(arg.lue).toBe(false);
       expect(arg.priorite).toBe(PrioriteNotification.NORMALE);
       expect(arg.expireAt.getTime()).toBeGreaterThan(Date.now());
@@ -105,23 +124,30 @@ describe('NotificationsService', () => {
       const { service, model } = makeService();
       const ressourceId = new Types.ObjectId().toHexString();
       await service.create({ ...baseDto, ressourceId });
-      const arg = model.create.mock.calls[0][0] as { ressourceId: Types.ObjectId };
+      const arg = model.create.mock.calls[0][0] as {
+        ressourceId: Types.ObjectId;
+      };
       expect(arg.ressourceId.toHexString()).toBe(ressourceId);
     });
 
     it('ignore un type désactivé dans les préférences', async () => {
       const model = makeModel();
       const settingsModel = makeSettingsModel({
-        presence:  true,
-        absence:   true,
-        photo:     true,
-        message:   false,
+        presence: true,
+        absence: true,
+        photo: true,
+        message: false,
         evenement: true,
-        devoir:    true,
+        devoir: true,
       });
       const fcm = makeFcm();
       const gateway = makeGateway();
-      const service = new NotificationsService(model as never, settingsModel as never, fcm as never, gateway as never);
+      const service = new NotificationsService(
+        model as never,
+        settingsModel as never,
+        fcm as never,
+        gateway as never,
+      );
 
       const result = await service.create(baseDto);
 
@@ -141,9 +167,17 @@ describe('NotificationsService', () => {
       });
       const fcm = makeFcm();
       const gateway = makeGateway();
-      const service = new NotificationsService(model as never, makeSettingsModel() as never, fcm as never, gateway as never);
+      const service = new NotificationsService(
+        model as never,
+        makeSettingsModel() as never,
+        fcm as never,
+        gateway as never,
+      );
 
-      const result = await service.create({ ...baseDto, dedupeKey: 'message:1' });
+      const result = await service.create({
+        ...baseDto,
+        dedupeKey: 'message:1',
+      });
 
       expect(result).toBe(existing);
       expect(model.create).not.toHaveBeenCalled();
@@ -155,13 +189,18 @@ describe('NotificationsService', () => {
   describe('findByUser', () => {
     it('retourne une page vide si aucune notification', async () => {
       const { service } = makeService();
-      const result = await service.findByUser(ECOLE_ID.toHexString(), USER_ID.toHexString());
+      const result = await service.findByUser(
+        ECOLE_ID.toHexString(),
+        USER_ID.toHexString(),
+      );
       expect(result.items).toHaveLength(0);
       expect(result.total).toBe(0);
     });
 
     it('retourne les notifications avec pagination', async () => {
-      const notifs = [{ type: TypeNotification.ABSENCE_ENREGISTREE, lue: false }];
+      const notifs = [
+        { type: TypeNotification.ABSENCE_ENREGISTREE, lue: false },
+      ];
       const model = makeModel({
         find: jest.fn().mockReturnValue({
           sort: jest.fn().mockReturnThis(),
@@ -173,7 +212,10 @@ describe('NotificationsService', () => {
         countDocuments: jest.fn().mockResolvedValue(1),
       });
       const { service } = makeService(model);
-      const result = await service.findByUser(ECOLE_ID.toHexString(), USER_ID.toHexString());
+      const result = await service.findByUser(
+        ECOLE_ID.toHexString(),
+        USER_ID.toHexString(),
+      );
       expect(result.items).toHaveLength(1);
       expect(result.total).toBe(1);
     });
@@ -181,9 +223,16 @@ describe('NotificationsService', () => {
 
   describe('countUnread', () => {
     it('retourne le nombre de non-lues', async () => {
-      const model = makeModel({ countDocuments: jest.fn().mockReturnValue({ exec: jest.fn().mockResolvedValue(5) }) });
+      const model = makeModel({
+        countDocuments: jest
+          .fn()
+          .mockReturnValue({ exec: jest.fn().mockResolvedValue(5) }),
+      });
       const { service } = makeService(model);
-      const result = await service.countUnread(ECOLE_ID.toHexString(), USER_ID.toHexString());
+      const result = await service.countUnread(
+        ECOLE_ID.toHexString(),
+        USER_ID.toHexString(),
+      );
       expect(result.nonLues).toBe(5);
     });
   });
@@ -192,7 +241,10 @@ describe('NotificationsService', () => {
     it('marque une notification comme lue si elle appartient à l’utilisateur', async () => {
       const model = makeModel();
       const { service } = makeService(model);
-      const result = await service.markAsRead(new Types.ObjectId().toHexString(), USER_ID.toHexString());
+      const result = await service.markAsRead(
+        new Types.ObjectId().toHexString(),
+        USER_ID.toHexString(),
+      );
       expect(model.findOneAndUpdate).toHaveBeenCalled();
       expect(result).toHaveProperty('lue', true);
     });
@@ -200,9 +252,14 @@ describe('NotificationsService', () => {
 
   describe('markAllAsRead', () => {
     it('met à jour toutes les non-lues', async () => {
-      const model = makeModel({ updateMany: jest.fn().mockResolvedValue({ modifiedCount: 7 }) });
+      const model = makeModel({
+        updateMany: jest.fn().mockResolvedValue({ modifiedCount: 7 }),
+      });
       const { service } = makeService(model);
-      const result = await service.markAllAsRead(ECOLE_ID.toHexString(), USER_ID.toHexString());
+      const result = await service.markAllAsRead(
+        ECOLE_ID.toHexString(),
+        USER_ID.toHexString(),
+      );
       expect(result.updated).toBe(7);
     });
   });
@@ -210,36 +267,46 @@ describe('NotificationsService', () => {
   describe('settings', () => {
     it('retourne les préférences par défaut', async () => {
       const { service } = makeService();
-      const result = await service.getSettings(ECOLE_ID.toHexString(), USER_ID.toHexString());
+      const result = await service.getSettings(
+        ECOLE_ID.toHexString(),
+        USER_ID.toHexString(),
+      );
       expect(result).toEqual({
-        presence:  true,
-        absence:   true,
-        photo:     true,
-        message:   true,
+        presence: true,
+        absence: true,
+        photo: true,
+        message: true,
         evenement: true,
-        devoir:    true,
+        devoir: true,
       });
     });
 
     it('met à jour seulement les clés booléennes autorisées', async () => {
       const settingsModel = makeSettingsModel({
-        presence:  true,
-        absence:   false,
-        photo:     true,
-        message:   true,
+        presence: true,
+        absence: false,
+        photo: true,
+        message: true,
         evenement: true,
-        devoir:    true,
+        devoir: true,
       });
       const { service, gateway } = makeService(makeModel(), settingsModel);
 
-      const result = await service.updateSettings(ECOLE_ID.toHexString(), USER_ID.toHexString(), {
-        absence: false,
-        photo:   true,
-      });
+      const result = await service.updateSettings(
+        ECOLE_ID.toHexString(),
+        USER_ID.toHexString(),
+        {
+          absence: false,
+          photo: true,
+        },
+      );
 
       expect(result.absence).toBe(false);
       expect(settingsModel.findOneAndUpdate).toHaveBeenCalled();
-      expect(gateway.notifySettingsUpdated).toHaveBeenCalledWith(USER_ID.toHexString(), result);
+      expect(gateway.notifySettingsUpdated).toHaveBeenCalledWith(
+        USER_ID.toHexString(),
+        result,
+      );
     });
   });
 });

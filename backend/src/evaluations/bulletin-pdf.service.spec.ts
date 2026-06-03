@@ -3,25 +3,27 @@ import { BulletinPdfService } from './bulletin-pdf.service';
 import { EvaluationsService } from './evaluations.service';
 import { Trimestre } from './evaluation.schema';
 
-const ECOLE_ID   = new Types.ObjectId();
-const ELEVE_ID   = new Types.ObjectId();
+const ECOLE_ID = new Types.ObjectId();
+const ELEVE_ID = new Types.ObjectId();
 const SECTION_ID = new Types.ObjectId();
 const USER = { userId: new Types.ObjectId().toString(), roles: ['DIRECTEUR'] };
 
-function makeEvalService(bulletinOverride: Record<string, unknown> = {}): EvaluationsService {
+function makeEvalService(
+  bulletinOverride: Record<string, unknown> = {},
+): EvaluationsService {
   return {
     getBulletinTrimestre: jest.fn().mockResolvedValue({
-      eleveId:         ELEVE_ID.toString(),
-      trimestre:       'T2' as Trimestre,
-      anneeScol:       '2025-2026',
+      eleveId: ELEVE_ID.toString(),
+      trimestre: 'T2' as Trimestre,
+      anneeScol: '2025-2026',
       parMatiere: [
         { matiere: 'Mathématiques', moyenne: 14.5, coefficient: 4, notes: 3 },
-        { matiere: 'Français',      moyenne: 12.0, coefficient: 4, notes: 2 },
-        { matiere: 'Anglais',       moyenne: 16.0, coefficient: 3, notes: 2 },
+        { matiere: 'Français', moyenne: 12.0, coefficient: 4, notes: 2 },
+        { matiere: 'Anglais', moyenne: 16.0, coefficient: 3, notes: 2 },
       ],
       moyenneGenerale: 13.86,
-      rang:            3,
-      effectifClasse:  28,
+      rang: 3,
+      effectifClasse: 28,
       ...bulletinOverride,
     }),
   } as unknown as EvaluationsService;
@@ -32,11 +34,11 @@ function makeEleveModel() {
     findById: jest.fn().mockReturnValue({
       lean: jest.fn().mockReturnThis(),
       exec: jest.fn().mockResolvedValue({
-        _id:           ELEVE_ID,
-        ecoleId:       ECOLE_ID,
-        sectionId:     SECTION_ID,
-        nom:           'KOUAME',
-        prenom:        'Aya',
+        _id: ELEVE_ID,
+        ecoleId: ECOLE_ID,
+        sectionId: SECTION_ID,
+        nom: 'KOUAME',
+        prenom: 'Aya',
         dateNaissance: new Date('2010-06-15'),
       }),
     }),
@@ -48,10 +50,10 @@ function makeSectionModel() {
     findById: jest.fn().mockReturnValue({
       lean: jest.fn().mockReturnThis(),
       exec: jest.fn().mockResolvedValue({
-        _id:    SECTION_ID,
-        nom:    'Tle C',
+        _id: SECTION_ID,
+        nom: 'Tle C',
         niveau: 'Tle',
-        serie:  'C',
+        serie: 'C',
       }),
     }),
   };
@@ -62,12 +64,12 @@ function makeSchoolModel() {
     findById: jest.fn().mockReturnValue({
       lean: jest.fn().mockReturnThis(),
       exec: jest.fn().mockResolvedValue({
-        _id:             ECOLE_ID,
-        nom:             "Groupe Scolaire Pilote d'Abidjan",
-        ville:           'Abidjan',
-        pays:            'CI',
-        codeIepp:        'IEPP-22',
-        numeroAgrement:  'AG-2018-04',
+        _id: ECOLE_ID,
+        nom: "Groupe Scolaire Pilote d'Abidjan",
+        ville: 'Abidjan',
+        pays: 'CI',
+        codeIepp: 'IEPP-22',
+        numeroAgrement: 'AG-2018-04',
       }),
     }),
   };
@@ -101,7 +103,12 @@ describe('BulletinPdfService', () => {
       makeEleveModel() as never,
       makeSectionModel() as never,
       makeSchoolModel() as never,
-      makeEvalService({ parMatiere: [], moyenneGenerale: 0, rang: null, effectifClasse: null }),
+      makeEvalService({
+        parMatiere: [],
+        moyenneGenerale: 0,
+        rang: null,
+        effectifClasse: null,
+      }),
     );
 
     const pdf = await service.generateBulletinPdf(
@@ -131,7 +138,13 @@ describe('BulletinPdfService', () => {
     );
 
     await expect(
-      service.generateBulletinPdf(ELEVE_ID.toString(), ECOLE_ID.toString(), '2025-2026', 'T1', USER),
+      service.generateBulletinPdf(
+        ELEVE_ID.toString(),
+        ECOLE_ID.toString(),
+        '2025-2026',
+        'T1',
+        USER,
+      ),
     ).rejects.toThrow('Élève introuvable');
   });
 });

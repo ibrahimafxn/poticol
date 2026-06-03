@@ -7,7 +7,12 @@ import { Section, SectionDocument } from '../sections/section.schema';
 
 /** Colonnes attendues dans le fichier d'import, dans l'ordre. */
 const COLONNES = [
-  'Prénom', 'Nom', 'Date de naissance', 'Genre', 'Classe', 'Nationalité',
+  'Prénom',
+  'Nom',
+  'Date de naissance',
+  'Genre',
+  'Classe',
+  'Nationalité',
 ] as const;
 
 export interface LigneImport {
@@ -35,7 +40,7 @@ export interface ResultatImport {
 @Injectable()
 export class ElevesImportService {
   constructor(
-    @InjectModel(Eleve.name)   private eleveModel:   Model<EleveDocument>,
+    @InjectModel(Eleve.name) private eleveModel: Model<EleveDocument>,
     @InjectModel(Section.name) private sectionModel: Model<SectionDocument>,
   ) {}
 
@@ -51,7 +56,9 @@ export class ElevesImportService {
     ws.columns = COLONNES.map((c) => ({ header: c, key: c, width: 22 }));
     ws.getRow(1).font = { bold: true };
     ws.getRow(1).fill = {
-      type: 'pattern', pattern: 'solid', fgColor: { argb: 'FF1B5E20' },
+      type: 'pattern',
+      pattern: 'solid',
+      fgColor: { argb: 'FF1B5E20' },
     };
     ws.getRow(1).font = { bold: true, color: { argb: 'FFFFFFFF' } };
 
@@ -62,15 +69,15 @@ export class ElevesImportService {
     const help = wb.addWorksheet('Instructions');
     help.columns = [{ width: 90 }];
     [
-      'IMPORT DES ÉLÈVES — Mode d\'emploi',
+      "IMPORT DES ÉLÈVES — Mode d'emploi",
       '',
-      '1. Renseignez une ligne par élève dans l\'onglet « Élèves ».',
+      "1. Renseignez une ligne par élève dans l'onglet « Élèves ».",
       '2. Colonnes obligatoires : Prénom, Nom, Date de naissance, Genre.',
       '3. Date de naissance au format JJ/MM/AAAA (ex : 12/03/2019).',
       '4. Genre : « Garçon » ou « Fille » (G / F acceptés).',
-      '5. Classe : nom EXACT d\'une classe déjà créée (ex : « PS A »). Laissez vide si non affecté.',
+      "5. Classe : nom EXACT d'une classe déjà créée (ex : « PS A »). Laissez vide si non affecté.",
       '6. Nationalité : code pays (CI par défaut).',
-      '7. Ne modifiez pas la ligne d\'en-tête.',
+      "7. Ne modifiez pas la ligne d'en-tête.",
       '8. Enregistrez puis téléversez ce fichier dans Doniso.',
     ].forEach((line) => help.addRow([line]));
 
@@ -91,9 +98,13 @@ export class ElevesImportService {
     try {
       // Cast explicite : le Buffer générique de Node (Buffer<ArrayBufferLike>)
       // et la signature attendue par ExcelJS divergent au typage, pas au runtime.
-      await wb.xlsx.load(fileBuffer as unknown as Parameters<ExcelJS.Xlsx['load']>[0]);
+      await wb.xlsx.load(
+        fileBuffer as unknown as Parameters<ExcelJS.Xlsx['load']>[0],
+      );
     } catch {
-      throw new BadRequestException('Fichier illisible — utilisez le modèle Excel fourni.');
+      throw new BadRequestException(
+        'Fichier illisible — utilisez le modèle Excel fourni.',
+      );
     }
     const ws = wb.getWorksheet('Élèves') ?? wb.worksheets[0];
     if (!ws) throw new BadRequestException('Aucune feuille de calcul trouvée.');
@@ -104,7 +115,10 @@ export class ElevesImportService {
       .select('_id nom')
       .lean();
     const sectionParNom = new Map(
-      sections.map((s) => [this.normaliser((s as { nom: string }).nom), (s as { _id: Types.ObjectId })._id]),
+      sections.map((s) => [
+        this.normaliser((s as { nom: string }).nom),
+        (s as { _id: Types.ObjectId })._id,
+      ]),
     );
 
     // Élèves existants (pour détecter les doublons) : prénom+nom+naissance.
@@ -113,11 +127,13 @@ export class ElevesImportService {
       .select('prenom nom dateNaissance')
       .lean();
     const clesExistantes = new Set(
-      existants.map((e) => this.cleEleve(
-        (e as { prenom: string }).prenom,
-        (e as { nom: string }).nom,
-        (e as { dateNaissance: Date }).dateNaissance,
-      )),
+      existants.map((e) =>
+        this.cleEleve(
+          (e as { prenom: string }).prenom,
+          (e as { nom: string }).nom,
+          (e as { dateNaissance: Date }).dateNaissance,
+        ),
+      ),
     );
 
     const lignes: LigneImport[] = [];
@@ -126,26 +142,26 @@ export class ElevesImportService {
     ws.eachRow((row, rowNumber) => {
       if (rowNumber === 1) return; // en-tête
 
-      const prenom        = this.cellText(row.getCell(1));
-      const nom           = this.cellText(row.getCell(2));
+      const prenom = this.cellText(row.getCell(1));
+      const nom = this.cellText(row.getCell(2));
       const dateNaissance = this.cellText(row.getCell(3));
-      const genreRaw      = this.cellText(row.getCell(4));
-      const classe        = this.cellText(row.getCell(5));
-      const nationalite   = this.cellText(row.getCell(6)) || 'CI';
+      const genreRaw = this.cellText(row.getCell(4));
+      const classe = this.cellText(row.getCell(5));
+      const nationalite = this.cellText(row.getCell(6)) || 'CI';
 
       // Ligne entièrement vide → on l'ignore.
       if (!prenom && !nom && !dateNaissance && !genreRaw && !classe) return;
 
       const erreurs: string[] = [];
       if (!prenom) erreurs.push('Prénom manquant');
-      if (!nom)    erreurs.push('Nom manquant');
+      if (!nom) erreurs.push('Nom manquant');
 
       const dateIso = this.parseDate(dateNaissance);
-      if (!dateNaissance)      erreurs.push('Date de naissance manquante');
-      else if (!dateIso)       erreurs.push('Date invalide (attendu JJ/MM/AAAA)');
+      if (!dateNaissance) erreurs.push('Date de naissance manquante');
+      else if (!dateIso) erreurs.push('Date invalide (attendu JJ/MM/AAAA)');
 
       const genre = this.normaliserGenre(genreRaw);
-      if (!genreRaw)   erreurs.push('Genre manquant');
+      if (!genreRaw) erreurs.push('Genre manquant');
       else if (!genre) erreurs.push('Genre invalide (Garçon ou Fille)');
 
       if (classe && !sectionParNom.has(this.normaliser(classe))) {
@@ -162,41 +178,52 @@ export class ElevesImportService {
 
       lignes.push({
         ligne: rowNumber,
-        prenom, nom, dateNaissance, genre: genreRaw, classe, nationalite,
+        prenom,
+        nom,
+        dateNaissance,
+        genre: genreRaw,
+        classe,
+        nationalite,
         erreurs,
         valide: erreurs.length === 0,
       });
     });
 
     if (lignes.length === 0) {
-      throw new BadRequestException('Le fichier ne contient aucune ligne exploitable.');
+      throw new BadRequestException(
+        'Le fichier ne contient aucune ligne exploitable.',
+      );
     }
 
-    const valides   = lignes.filter((l) => l.valide);
-    const doublons  = lignes.filter((l) => l.erreurs.some((e) => e.includes('doublon') || e.includes('déjà'))).length;
+    const valides = lignes.filter((l) => l.valide);
+    const doublons = lignes.filter((l) =>
+      l.erreurs.some((e) => e.includes('doublon') || e.includes('déjà')),
+    ).length;
 
     let importes = 0;
     if (commit && valides.length > 0) {
       const docs = valides.map((l) => ({
-        ecoleId:       new Types.ObjectId(ecoleId),
-        prenom:        l.prenom,
-        nom:           l.nom,
+        ecoleId: new Types.ObjectId(ecoleId),
+        prenom: l.prenom,
+        nom: l.nom,
         dateNaissance: new Date(this.parseDate(l.dateNaissance)!),
-        genre:         this.normaliserGenre(l.genre),
-        nationalite:   l.nationalite || 'CI',
+        genre: this.normaliserGenre(l.genre),
+        nationalite: l.nationalite || 'CI',
         ...(l.classe && sectionParNom.has(this.normaliser(l.classe))
           ? { sectionId: sectionParNom.get(this.normaliser(l.classe)) }
           : {}),
         actif: true,
       }));
-      const inserted = await this.eleveModel.insertMany(docs, { ordered: false });
+      const inserted = await this.eleveModel.insertMany(docs, {
+        ordered: false,
+      });
       importes = inserted.length;
     }
 
     return {
-      total:     lignes.length,
-      valides:   valides.length,
-      enErreur:  lignes.length - valides.length,
+      total: lignes.length,
+      valides: valides.length,
+      enErreur: lignes.length - valides.length,
       doublons,
       lignes,
       committed: commit,
@@ -213,7 +240,8 @@ export class ElevesImportService {
       const mm = String(v.getMonth() + 1).padStart(2, '0');
       return `${jj}/${mm}/${v.getFullYear()}`;
     }
-    if (typeof v === 'object' && 'text' in v) return String((v as { text: string }).text).trim();
+    if (typeof v === 'object' && 'text' in v)
+      return String((v as { text: string }).text).trim();
     return String(v).trim();
   }
 
@@ -224,7 +252,7 @@ export class ElevesImportService {
   private normaliserGenre(g: string): 'Garçon' | 'Fille' | null {
     const n = this.normaliser(g);
     if (['garçon', 'garcon', 'g', 'm', 'masculin'].includes(n)) return 'Garçon';
-    if (['fille', 'f', 'féminin', 'feminin'].includes(n))       return 'Fille';
+    if (['fille', 'f', 'féminin', 'feminin'].includes(n)) return 'Fille';
     return null;
   }
 
@@ -238,7 +266,8 @@ export class ElevesImportService {
       d.getFullYear() !== Number(aaaa) ||
       d.getMonth() !== Number(mm) - 1 ||
       d.getDate() !== Number(jj)
-    ) return null;
+    )
+      return null;
     // Garde-fou : âge plausible (2 à 25 ans).
     const age = (Date.now() - d.getTime()) / (365.25 * 24 * 3600 * 1000);
     if (age < 2 || age > 25) return null;

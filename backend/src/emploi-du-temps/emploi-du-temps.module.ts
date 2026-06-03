@@ -6,7 +6,9 @@ import { EmploiDuTempsController } from './emploi-du-temps.controller';
 
 @Module({
   imports: [
-    MongooseModule.forFeature([{ name: EmploiDuTemps.name, schema: EmploiDuTempsSchema }]),
+    MongooseModule.forFeature([
+      { name: EmploiDuTemps.name, schema: EmploiDuTempsSchema },
+    ]),
   ],
   providers: [EmploiDuTempsService],
   controllers: [EmploiDuTempsController],

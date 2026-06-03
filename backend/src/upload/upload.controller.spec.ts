@@ -40,8 +40,10 @@ describe('UploadController', () => {
         { provide: getModelToken(Eleve.name), useValue: mockEleveModel },
       ],
     })
-      .overrideGuard(JwtAuthGuard).useValue({ canActivate: () => true })
-      .overrideGuard(RolesGuard).useValue({ canActivate: () => true })
+      .overrideGuard(JwtAuthGuard)
+      .useValue({ canActivate: () => true })
+      .overrideGuard(RolesGuard)
+      .useValue({ canActivate: () => true })
       .compile();
 
     controller = module.get<UploadController>(UploadController);
@@ -78,11 +80,19 @@ describe('UploadController', () => {
       path: '',
     };
 
-    it('upload une photo et retourne l\'URL signée', async () => {
-      mockEleveModel.findById.mockReturnValue({ exec: () => Promise.resolve(mockEleveDoc) });
-      mockUploadService.uploadPhoto.mockResolvedValueOnce('ecole1/eleve1/photo.jpeg');
-      mockEleveModel.findByIdAndUpdate.mockReturnValue({ exec: () => Promise.resolve({}) });
-      mockUploadService.getSignedUrl.mockResolvedValueOnce('https://minio/signed-url');
+    it("upload une photo et retourne l'URL signée", async () => {
+      mockEleveModel.findById.mockReturnValue({
+        exec: () => Promise.resolve(mockEleveDoc),
+      });
+      mockUploadService.uploadPhoto.mockResolvedValueOnce(
+        'ecole1/eleve1/photo.jpeg',
+      );
+      mockEleveModel.findByIdAndUpdate.mockReturnValue({
+        exec: () => Promise.resolve({}),
+      });
+      mockUploadService.getSignedUrl.mockResolvedValueOnce(
+        'https://minio/signed-url',
+      );
 
       const result = await controller.uploadPhoto(mockEleveDoc._id, mockFile);
       expect(result).toEqual({ photoUrl: 'https://minio/signed-url' });
@@ -95,8 +105,12 @@ describe('UploadController', () => {
     });
 
     it('lève BadRequestException si élève introuvable', async () => {
-      mockEleveModel.findById.mockReturnValue({ exec: () => Promise.resolve(null) });
-      await expect(controller.uploadPhoto('id1', mockFile)).rejects.toThrow(BadRequestException);
+      mockEleveModel.findById.mockReturnValue({
+        exec: () => Promise.resolve(null),
+      });
+      await expect(controller.uploadPhoto('id1', mockFile)).rejects.toThrow(
+        BadRequestException,
+      );
     });
   });
 });

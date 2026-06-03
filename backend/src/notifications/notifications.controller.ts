@@ -1,6 +1,14 @@
 import {
-  Controller, Get, Patch, Param, Query, Body,
-  UseGuards, Request, HttpCode, HttpStatus,
+  Controller,
+  Get,
+  Patch,
+  Param,
+  Query,
+  Body,
+  UseGuards,
+  Request,
+  HttpCode,
+  HttpStatus,
 } from '@nestjs/common';
 import { NotificationsService } from './notifications.service';
 import type { UpdateNotificationSettingsDto } from './notifications.service';
@@ -26,26 +34,25 @@ export class NotificationsController {
     @Query('limit') limit = '20',
     @Request() req: AuthRequest,
   ) {
-    return this.notificationsService.findByUser(ecoleId, req.user.userId, +page, +limit);
+    return this.notificationsService.findByUser(
+      ecoleId,
+      req.user.userId,
+      +page,
+      +limit,
+    );
   }
 
   /** GET /non-lues — compteur */
   @Get('non-lues')
   @Roles(Role.PARENT, Role.ENSEIGNANT, Role.ATSEM, Role.DIRECTEUR, Role.ADMIN)
-  countUnread(
-    @CurrentEcole() ecoleId: string,
-    @Request() req: AuthRequest,
-  ) {
+  countUnread(@CurrentEcole() ecoleId: string, @Request() req: AuthRequest) {
     return this.notificationsService.countUnread(ecoleId, req.user.userId);
   }
 
   /** GET /settings — préférences de notifications */
   @Get('settings')
   @Roles(Role.PARENT, Role.ENSEIGNANT, Role.ATSEM, Role.DIRECTEUR, Role.ADMIN)
-  getSettings(
-    @CurrentEcole() ecoleId: string,
-    @Request() req: AuthRequest,
-  ) {
+  getSettings(@CurrentEcole() ecoleId: string, @Request() req: AuthRequest) {
     return this.notificationsService.getSettings(ecoleId, req.user.userId);
   }
 
@@ -58,7 +65,11 @@ export class NotificationsController {
     @Request() req: AuthRequest,
     @Body() body: UpdateNotificationSettingsDto,
   ) {
-    return this.notificationsService.updateSettings(ecoleId, req.user.userId, body);
+    return this.notificationsService.updateSettings(
+      ecoleId,
+      req.user.userId,
+      body,
+    );
   }
 
   /** PATCH /:id/lue — marquer une notification comme lue (vérification ownership) */
@@ -73,10 +84,7 @@ export class NotificationsController {
   @Patch('lue-tout')
   @Roles(Role.PARENT, Role.ENSEIGNANT, Role.ATSEM, Role.DIRECTEUR, Role.ADMIN)
   @HttpCode(HttpStatus.OK)
-  markAllAsRead(
-    @CurrentEcole() ecoleId: string,
-    @Request() req: AuthRequest,
-  ) {
+  markAllAsRead(@CurrentEcole() ecoleId: string, @Request() req: AuthRequest) {
     return this.notificationsService.markAllAsRead(ecoleId, req.user.userId);
   }
 }

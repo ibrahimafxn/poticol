@@ -6,7 +6,11 @@ import { DevicesController } from './devices.controller';
 import { FcmService } from './fcm.service';
 
 @Module({
-  imports: [MongooseModule.forFeature([{ name: PushToken.name, schema: PushTokenSchema }])],
+  imports: [
+    MongooseModule.forFeature([
+      { name: PushToken.name, schema: PushTokenSchema },
+    ]),
+  ],
   controllers: [DevicesController],
   providers: [DevicesService, FcmService],
   exports: [DevicesService, FcmService],

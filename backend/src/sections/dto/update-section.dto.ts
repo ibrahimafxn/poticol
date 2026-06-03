@@ -1,4 +1,13 @@
-import { IsBoolean, IsEnum, IsMongoId, IsNumber, IsOptional, IsString, Max, Min } from 'class-validator';
+import {
+  IsBoolean,
+  IsEnum,
+  IsMongoId,
+  IsNumber,
+  IsOptional,
+  IsString,
+  Max,
+  Min,
+} from 'class-validator';
 import { SerieLycee } from '../section.schema';
 
 export class UpdateSectionDto {

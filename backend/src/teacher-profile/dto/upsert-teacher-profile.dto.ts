@@ -1,4 +1,15 @@
-import { IsString, IsOptional, IsEnum, IsNumber, IsArray, ValidateNested, IsDateString, IsMongoId, Min, Max } from 'class-validator';
+import {
+  IsString,
+  IsOptional,
+  IsEnum,
+  IsNumber,
+  IsArray,
+  ValidateNested,
+  IsDateString,
+  IsMongoId,
+  Min,
+  Max,
+} from 'class-validator';
 import { Type } from 'class-transformer';
 import { StatutEmploi, NiveauDiplome } from '../teacher-profile.schema';
 

@@ -1,7 +1,16 @@
 import {
-  Controller, Get, Post, Delete, Patch,
-  Param, Body, Query, UseGuards, Request,
-  HttpCode, HttpStatus,
+  Controller,
+  Get,
+  Post,
+  Delete,
+  Patch,
+  Param,
+  Body,
+  Query,
+  UseGuards,
+  Request,
+  HttpCode,
+  HttpStatus,
 } from '@nestjs/common';
 import { MessagesService } from './messages.service';
 import { SendMessageDto } from './dto/send-message.dto';
@@ -32,7 +41,12 @@ export class MessagesController {
     @Query('limit') limit = '20',
     @Request() req: AuthRequest,
   ) {
-    return this.messagesService.findInbox(ecoleId, req.user.userId, +page, +limit);
+    return this.messagesService.findInbox(
+      ecoleId,
+      req.user.userId,
+      +page,
+      +limit,
+    );
   }
 
   /** GET /envoyes — messages envoyés */
@@ -44,16 +58,18 @@ export class MessagesController {
     @Query('limit') limit = '20',
     @Request() req: AuthRequest,
   ) {
-    return this.messagesService.findSent(ecoleId, req.user.userId, +page, +limit);
+    return this.messagesService.findSent(
+      ecoleId,
+      req.user.userId,
+      +page,
+      +limit,
+    );
   }
 
   /** GET /non-lus — compteur */
   @Get('non-lus')
   @Roles(Role.PARENT, Role.ENSEIGNANT, Role.ATSEM, Role.DIRECTEUR, Role.ADMIN)
-  countUnread(
-    @CurrentEcole() ecoleId: string,
-    @Request() req: AuthRequest,
-  ) {
+  countUnread(@CurrentEcole() ecoleId: string, @Request() req: AuthRequest) {
     return this.messagesService.countUnread(ecoleId, req.user.userId);
   }
 
@@ -73,7 +89,11 @@ export class MessagesController {
   async findById(@Param('id') id: string, @Request() req: AuthRequest) {
     const msg = await this.messagesService.findById(id, req.user.userId);
     this.logsService
-      .log(ActionLog.ACCESS_MESSAGE, `message:${id}`, { userId: req.user.userId, userEmail: req.user.email, ecoleId: req.user.ecoleId ?? '' })
+      .log(ActionLog.ACCESS_MESSAGE, `message:${id}`, {
+        userId: req.user.userId,
+        userEmail: req.user.email,
+        ecoleId: req.user.ecoleId ?? '',
+      })
       .catch(() => {});
     return msg;
   }

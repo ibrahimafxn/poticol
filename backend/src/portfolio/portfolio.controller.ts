@@ -25,7 +25,9 @@ import { CurrentEcole } from '../auth/decorators/current-ecole.decorator';
 import { Role } from '../common/enums/roles.enum';
 import { ParseObjectIdPipe } from '../common/pipes/parse-object-id.pipe';
 
-interface AuthRequest { user: { userId: string; roles: string[] } }
+interface AuthRequest {
+  user: { userId: string; roles: string[] };
+}
 
 @Controller(['api/v1/portfolio', 'api/v2/portfolio', 'api/v2/journal-vie'])
 @UseGuards(JwtAuthGuard, RolesGuard, TenantGuard)
@@ -73,7 +75,13 @@ export class PortfolioController {
     @CurrentEcole() ecoleId: string,
     @Request() req: AuthRequest,
   ) {
-    return this.portfolioService.validerItem(id, ecoleId, req.user.userId, dto.statut, dto.commentaire);
+    return this.portfolioService.validerItem(
+      id,
+      ecoleId,
+      req.user.userId,
+      dto.statut,
+      dto.commentaire,
+    );
   }
 
   /** DELETE /:id — ENSEIGNANT, DIRECTEUR */

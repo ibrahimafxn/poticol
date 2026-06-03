@@ -50,7 +50,11 @@ export class CantineMenu {
   @Prop({ required: true, trim: true })
   titre: string;
 
-  @Prop({ type: String, enum: StatutCantineMenu, default: StatutCantineMenu.BROUILLON })
+  @Prop({
+    type: String,
+    enum: StatutCantineMenu,
+    default: StatutCantineMenu.BROUILLON,
+  })
   statut: StatutCantineMenu;
 
   @Prop({ type: [String], default: [] })

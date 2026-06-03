@@ -13,13 +13,21 @@ function nowHHMM(): string {
 export class PointageService {
   constructor(
     @InjectModel(Pointage.name) private pointageModel: Model<PointageDocument>,
-    @InjectModel(Eleve.name)    private eleveModel: Model<EleveDocument>,
+    @InjectModel(Eleve.name) private eleveModel: Model<EleveDocument>,
   ) {}
 
-  async getBySection(ecoleId: string, sectionId: string | undefined, date: string) {
+  async getBySection(
+    ecoleId: string,
+    sectionId: string | undefined,
+    date: string,
+  ) {
     if (!sectionId) return [];
     const eleves = await this.eleveModel
-      .find({ ecoleId: new Types.ObjectId(ecoleId), sectionId: new Types.ObjectId(sectionId), actif: true })
+      .find({
+        ecoleId: new Types.ObjectId(ecoleId),
+        sectionId: new Types.ObjectId(sectionId),
+        actif: true,
+      })
       .lean()
       .exec();
 
@@ -28,16 +36,16 @@ export class PointageService {
       .lean()
       .exec();
 
-    const map = new Map(pointages.map(p => [p.eleveId.toString(), p]));
+    const map = new Map(pointages.map((p) => [p.eleveId.toString(), p]));
 
-    return eleves.map(e => ({
-      eleveId:      e._id.toString(),
-      prenom:       e.prenom,
-      nom:          e.nom,
-      genre:        e.genre,
+    return eleves.map((e) => ({
+      eleveId: e._id.toString(),
+      prenom: e.prenom,
+      nom: e.nom,
+      genre: e.genre,
       photoMinioPath: e.photoMinioPath ?? null,
       heureArrivee: map.get(e._id.toString())?.heureArrivee ?? null,
-      heureDepart:  map.get(e._id.toString())?.heureDepart ?? null,
+      heureDepart: map.get(e._id.toString())?.heureDepart ?? null,
     }));
   }
 
@@ -45,22 +53,38 @@ export class PointageService {
     const eleve = await this.eleveModel.findById(eleveId).lean().exec();
     if (!eleve) throw new NotFoundException('Élève introuvable');
 
-    return this.pointageModel.findOneAndUpdate(
-      { ecoleId: new Types.ObjectId(ecoleId), eleveId: new Types.ObjectId(eleveId), date },
-      { $set: { heureArrivee: nowHHMM(), sectionId: eleve.sectionId ?? null } },
-      { upsert: true, returnDocument: 'after', lean: true },
-    ).exec();
+    return this.pointageModel
+      .findOneAndUpdate(
+        {
+          ecoleId: new Types.ObjectId(ecoleId),
+          eleveId: new Types.ObjectId(eleveId),
+          date,
+        },
+        {
+          $set: { heureArrivee: nowHHMM(), sectionId: eleve.sectionId ?? null },
+        },
+        { upsert: true, returnDocument: 'after', lean: true },
+      )
+      .exec();
   }
 
   async pointerDepart(ecoleId: string, eleveId: string, date: string) {
     const eleve = await this.eleveModel.findById(eleveId).lean().exec();
     if (!eleve) throw new NotFoundException('Élève introuvable');
 
-    return this.pointageModel.findOneAndUpdate(
-      { ecoleId: new Types.ObjectId(ecoleId), eleveId: new Types.ObjectId(eleveId), date },
-      { $set: { heureDepart: nowHHMM(), sectionId: eleve.sectionId ?? null } },
-      { upsert: true, returnDocument: 'after', lean: true },
-    ).exec();
+    return this.pointageModel
+      .findOneAndUpdate(
+        {
+          ecoleId: new Types.ObjectId(ecoleId),
+          eleveId: new Types.ObjectId(eleveId),
+          date,
+        },
+        {
+          $set: { heureDepart: nowHHMM(), sectionId: eleve.sectionId ?? null },
+        },
+        { upsert: true, returnDocument: 'after', lean: true },
+      )
+      .exec();
   }
 
   async getHistorique(
@@ -77,7 +101,9 @@ export class PointageService {
     // sectionIds === []            → enseignant sans section → aucun résultat
     if (sectionIds !== undefined && sectionIds !== null) {
       if (sectionIds.length === 0) return [];
-      filter.sectionId = { $in: sectionIds.map((id) => new Types.ObjectId(id)) };
+      filter.sectionId = {
+        $in: sectionIds.map((id) => new Types.ObjectId(id)),
+      };
     }
 
     const pointages = await this.pointageModel
@@ -97,17 +123,19 @@ export class PointageService {
     return pointages.map((p) => ({
       ...p,
       prenom: eleveMap.get(p.eleveId.toString())?.prenom ?? '—',
-      nom:    eleveMap.get(p.eleveId.toString())?.nom    ?? '—',
-      genre:  eleveMap.get(p.eleveId.toString())?.genre  ?? '—',
+      nom: eleveMap.get(p.eleveId.toString())?.nom ?? '—',
+      genre: eleveMap.get(p.eleveId.toString())?.genre ?? '—',
     }));
   }
 
   async resetPointage(ecoleId: string, eleveId: string, date: string) {
-    await this.pointageModel.deleteOne({
-      ecoleId: new Types.ObjectId(ecoleId),
-      eleveId: new Types.ObjectId(eleveId),
-      date,
-    }).exec();
+    await this.pointageModel
+      .deleteOne({
+        ecoleId: new Types.ObjectId(ecoleId),
+        eleveId: new Types.ObjectId(eleveId),
+        date,
+      })
+      .exec();
     return { reset: true };
   }
 }

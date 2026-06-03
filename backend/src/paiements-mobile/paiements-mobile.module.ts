@@ -1,7 +1,10 @@
 import { Module } from '@nestjs/common';
 import { MongooseModule } from '@nestjs/mongoose';
 import { ConfigModule } from '@nestjs/config';
-import { PaiementCinetpay, PaiementCinetpaySchema } from './paiement-cinetpay.schema';
+import {
+  PaiementCinetpay,
+  PaiementCinetpaySchema,
+} from './paiement-cinetpay.schema';
 import { Frais, FraisSchema } from '../frais/frais.schema';
 import { Paiement, PaiementSchema } from '../frais/paiement.schema';
 import { Eleve, EleveSchema } from '../eleves/eleve.schema';
@@ -17,14 +20,14 @@ import { PaiementsMobileController } from './paiements-mobile.controller';
     AuthModule,
     MongooseModule.forFeature([
       { name: PaiementCinetpay.name, schema: PaiementCinetpaySchema },
-      { name: Frais.name,            schema: FraisSchema },
-      { name: Paiement.name,         schema: PaiementSchema },
-      { name: Eleve.name,            schema: EleveSchema },
-      { name: User.name,             schema: UserSchema },
+      { name: Frais.name, schema: FraisSchema },
+      { name: Paiement.name, schema: PaiementSchema },
+      { name: Eleve.name, schema: EleveSchema },
+      { name: User.name, schema: UserSchema },
     ]),
   ],
-  providers:   [CinetpayService, PaiementsMobileService],
+  providers: [CinetpayService, PaiementsMobileService],
   controllers: [PaiementsMobileController],
-  exports:     [PaiementsMobileService],
+  exports: [PaiementsMobileService],
 })
 export class PaiementsMobileModule {}

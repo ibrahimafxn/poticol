@@ -32,9 +32,12 @@ describe('ElevesController', () => {
         { provide: ElevesImportService, useValue: mockImportService },
       ],
     })
-      .overrideGuard(JwtAuthGuard).useValue({ canActivate: () => true })
-      .overrideGuard(MfaGuard).useValue({ canActivate: () => true })
-      .overrideGuard(RolesGuard).useValue({ canActivate: () => true })
+      .overrideGuard(JwtAuthGuard)
+      .useValue({ canActivate: () => true })
+      .overrideGuard(MfaGuard)
+      .useValue({ canActivate: () => true })
+      .overrideGuard(RolesGuard)
+      .useValue({ canActivate: () => true })
       .compile();
 
     controller = module.get<ElevesController>(ElevesController);
@@ -46,7 +49,10 @@ describe('ElevesController', () => {
       mockElevesService.findAll.mockResolvedValueOnce([]);
       const req = { user: mockUser };
       await controller.findAll(req, 'ecole-id');
-      expect(mockElevesService.findAll).toHaveBeenCalledWith(mockUser, 'ecole-id');
+      expect(mockElevesService.findAll).toHaveBeenCalledWith(
+        mockUser,
+        'ecole-id',
+      );
     });
   });
 
@@ -62,7 +68,12 @@ describe('ElevesController', () => {
 
   describe('create', () => {
     it('appelle elevesService.create', async () => {
-      const dto = { ecoleId: 'eid', prenom: 'Ali', nom: 'Coulibaly', dateNaissance: '2021-01-01' };
+      const dto = {
+        ecoleId: 'eid',
+        prenom: 'Ali',
+        nom: 'Coulibaly',
+        dateNaissance: '2021-01-01',
+      };
       mockElevesService.create.mockResolvedValueOnce({ _id: 'new-id', ...dto });
       await controller.create(dto);
       expect(mockElevesService.create).toHaveBeenCalledWith(dto);
@@ -74,7 +85,12 @@ describe('ElevesController', () => {
       mockElevesService.update.mockResolvedValueOnce({ _id: 'id1' });
       const req = { user: mockUser };
       await controller.update('id1', { prenom: 'Nouveau' }, 'ecole-id', req);
-      expect(mockElevesService.update).toHaveBeenCalledWith('id1', { prenom: 'Nouveau' }, 'ecole-id', mockUser);
+      expect(mockElevesService.update).toHaveBeenCalledWith(
+        'id1',
+        { prenom: 'Nouveau' },
+        'ecole-id',
+        mockUser,
+      );
     });
   });
 

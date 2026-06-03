@@ -5,13 +5,28 @@ import { School, SchoolDocument } from '../schools/school.schema';
 import { Eleve, EleveDocument } from '../eleves/eleve.schema';
 import { User, UserDocument } from '../auth/user.schema';
 import { Role } from '../common/enums/roles.enum';
-import { Evaluation, EvaluationDocument } from '../evaluations/evaluation.schema';
+import {
+  Evaluation,
+  EvaluationDocument,
+} from '../evaluations/evaluation.schema';
 import { Frais, FraisDocument } from '../frais/frais.schema';
-import { Presence, PresenceDocument, StatutPresence } from '../presences/presence.schema';
-import { AlerteTraitement, AlerteTraitementDocument } from './alerte-traitement.schema';
+import {
+  Presence,
+  PresenceDocument,
+  StatutPresence,
+} from '../presences/presence.schema';
+import {
+  AlerteTraitement,
+  AlerteTraitementDocument,
+} from './alerte-traitement.schema';
 
 export type Severite = 'critique' | 'avertissement' | 'info';
-export type CategorieAnomalie = 'saas' | 'pedagogique' | 'couverture' | 'financier' | 'absenteisme';
+export type CategorieAnomalie =
+  | 'saas'
+  | 'pedagogique'
+  | 'couverture'
+  | 'financier'
+  | 'absenteisme';
 export type StatutTraitement = 'acquittee' | 'resolue' | 'ignoree';
 
 export interface TraitementInfo {
@@ -28,15 +43,19 @@ export interface Anomalie {
   type: string;
   titre: string;
   description: string;
-  cible: { type: 'ecole' | 'drena' | 'systeme'; id: string | null; libelle: string };
+  cible: {
+    type: 'ecole' | 'drena' | 'systeme';
+    id: string | null;
+    libelle: string;
+  };
   /** Décision humaine en cours sur cette anomalie (null = active). */
   traitement: TraitementInfo | null;
 }
 
 const SEUIL_TRIAL_BIENTOT_JOURS = 7;
-const SEUIL_RATIO_SUREFFECTIF   = 50;
-const SEUIL_MOYENNE_FAIBLE      = 10;
-const SEUIL_NOTES_MIN           = 10;
+const SEUIL_RATIO_SUREFFECTIF = 50;
+const SEUIL_MOYENNE_FAIBLE = 10;
+const SEUIL_NOTES_MIN = 10;
 const SEUIL_RECOUVREMENT_FAIBLE = 50;
 
 /**
@@ -47,49 +66,74 @@ const SEUIL_RECOUVREMENT_FAIBLE = 50;
 @Injectable()
 export class AlertingService {
   constructor(
-    @InjectModel(School.name)     private schoolModel:     Model<SchoolDocument>,
-    @InjectModel(Eleve.name)      private eleveModel:      Model<EleveDocument>,
-    @InjectModel(User.name)       private userModel:       Model<UserDocument>,
-    @InjectModel(Evaluation.name) private evaluationModel: Model<EvaluationDocument>,
-    @InjectModel(Frais.name)      private fraisModel:      Model<FraisDocument>,
-    @InjectModel(Presence.name)   private presenceModel:   Model<PresenceDocument>,
-    @InjectModel(AlerteTraitement.name) private traitementModel: Model<AlerteTraitementDocument>,
+    @InjectModel(School.name) private schoolModel: Model<SchoolDocument>,
+    @InjectModel(Eleve.name) private eleveModel: Model<EleveDocument>,
+    @InjectModel(User.name) private userModel: Model<UserDocument>,
+    @InjectModel(Evaluation.name)
+    private evaluationModel: Model<EvaluationDocument>,
+    @InjectModel(Frais.name) private fraisModel: Model<FraisDocument>,
+    @InjectModel(Presence.name) private presenceModel: Model<PresenceDocument>,
+    @InjectModel(AlerteTraitement.name)
+    private traitementModel: Model<AlerteTraitementDocument>,
   ) {}
 
   async detecterAnomalies(anneeScol: string) {
-    const ecoles = await this.schoolModel.find({}).lean<Array<Record<string, unknown>>>();
+    const ecoles = await this.schoolModel
+      .find({})
+      .lean<Array<Record<string, unknown>>>();
 
     // Comptages par école — en une passe d'agrégation chacun.
-    const [elevesParEcole, enseignantsParEcole, notesParEcole, fraisParEcole] = await Promise.all([
-      this.groupCount(this.eleveModel, { actif: true }, '$ecoleId'),
-      this.groupCount(this.userModel, { roles: Role.ENSEIGNANT }, '$ecoleId'),
-      this.evaluationModel.aggregate<{ _id: Types.ObjectId; moyenne: number; nb: number }>([
-        { $match: { anneeScol } },
-        { $group: {
-            _id: '$ecoleId',
-            moyenne: { $avg: { $multiply: [{ $divide: ['$note', '$bareme'] }, 20] } },
-            nb: { $sum: 1 },
-        } },
-      ]),
-      this.fraisModel.aggregate<{ _id: Types.ObjectId; du: number; paye: number }>([
-        { $match: { anneeScol } },
-        { $group: { _id: '$ecoleId', du: { $sum: '$montantDu' }, paye: { $sum: '$montantPaye' } } },
-      ]),
-    ]);
+    const [elevesParEcole, enseignantsParEcole, notesParEcole, fraisParEcole] =
+      await Promise.all([
+        this.groupCount(this.eleveModel, { actif: true }, '$ecoleId'),
+        this.groupCount(this.userModel, { roles: Role.ENSEIGNANT }, '$ecoleId'),
+        this.evaluationModel.aggregate<{
+          _id: Types.ObjectId;
+          moyenne: number;
+          nb: number;
+        }>([
+          { $match: { anneeScol } },
+          {
+            $group: {
+              _id: '$ecoleId',
+              moyenne: {
+                $avg: { $multiply: [{ $divide: ['$note', '$bareme'] }, 20] },
+              },
+              nb: { $sum: 1 },
+            },
+          },
+        ]),
+        this.fraisModel.aggregate<{
+          _id: Types.ObjectId;
+          du: number;
+          paye: number;
+        }>([
+          { $match: { anneeScol } },
+          {
+            $group: {
+              _id: '$ecoleId',
+              du: { $sum: '$montantDu' },
+              paye: { $sum: '$montantPaye' },
+            },
+          },
+        ]),
+      ]);
 
-    const idxEleves      = new Map(elevesParEcole.map((r) => [r.id, r.count]));
-    const idxEnseignants = new Map(enseignantsParEcole.map((r) => [r.id, r.count]));
-    const idxNotes       = new Map(notesParEcole.map((r) => [r._id.toString(), r]));
-    const idxFrais       = new Map(fraisParEcole.map((r) => [r._id.toString(), r]));
-    const idxEcoles      = new Map(ecoles.map((ec) => [String(ec._id), ec]));
+    const idxEleves = new Map(elevesParEcole.map((r) => [r.id, r.count]));
+    const idxEnseignants = new Map(
+      enseignantsParEcole.map((r) => [r.id, r.count]),
+    );
+    const idxNotes = new Map(notesParEcole.map((r) => [r._id.toString(), r]));
+    const idxFrais = new Map(fraisParEcole.map((r) => [r._id.toString(), r]));
+    const idxEcoles = new Map(ecoles.map((ec) => [String(ec._id), ec]));
 
     const anomaliesBrutes: Array<Omit<Anomalie, 'traitement'>> = [];
     const now = Date.now();
     const parRegion = new Map<string, number>();
 
     for (const ec of ecoles) {
-      const id     = String(ec._id);
-      const nom    = String(ec.nom ?? 'École');
+      const id = String(ec._id);
+      const nom = String(ec.nom ?? 'École');
       const statut = String(ec.statut ?? '');
       const region = (ec.regionDrena as string) ?? 'Non renseignée';
       parRegion.set(region, (parRegion.get(region) ?? 0) + 1);
@@ -102,15 +146,21 @@ export class AlertingService {
         const joursRestants = Math.ceil((fin - now) / 86_400_000);
         if (joursRestants < 0) {
           anomaliesBrutes.push({
-            id: `TRIAL_EXPIRE:${id}`, severite: 'critique', categorie: 'saas',
-            type: 'TRIAL_EXPIRE', titre: 'Période d\'essai expirée',
+            id: `TRIAL_EXPIRE:${id}`,
+            severite: 'critique',
+            categorie: 'saas',
+            type: 'TRIAL_EXPIRE',
+            titre: "Période d'essai expirée",
             description: `L'essai de « ${nom} » a expiré il y a ${-joursRestants} jour(s) — l'établissement n'est toujours pas activé.`,
             cible: cibleEcole,
           });
         } else if (joursRestants <= SEUIL_TRIAL_BIENTOT_JOURS) {
           anomaliesBrutes.push({
-            id: `TRIAL_BIENTOT:${id}`, severite: 'avertissement', categorie: 'saas',
-            type: 'TRIAL_EXPIRE_BIENTOT', titre: 'Période d\'essai bientôt terminée',
+            id: `TRIAL_BIENTOT:${id}`,
+            severite: 'avertissement',
+            categorie: 'saas',
+            type: 'TRIAL_EXPIRE_BIENTOT',
+            titre: "Période d'essai bientôt terminée",
             description: `L'essai de « ${nom} » se termine dans ${joursRestants} jour(s).`,
             cible: cibleEcole,
           });
@@ -119,28 +169,37 @@ export class AlertingService {
 
       if (ec.adminCompteActif === false) {
         anomaliesBrutes.push({
-          id: `ADMIN_INACTIF:${id}`, severite: 'info', categorie: 'saas',
-          type: 'ADMIN_INACTIF', titre: 'Compte administrateur non activé',
+          id: `ADMIN_INACTIF:${id}`,
+          severite: 'info',
+          categorie: 'saas',
+          type: 'ADMIN_INACTIF',
+          titre: 'Compte administrateur non activé',
           description: `« ${nom} » n'a pas encore de compte administrateur actif.`,
           cible: cibleEcole,
         });
       }
 
-      const nbEleves      = idxEleves.get(id) ?? 0;
+      const nbEleves = idxEleves.get(id) ?? 0;
       const nbEnseignants = idxEnseignants.get(id) ?? 0;
 
       if (statut !== 'suspended' && nbEleves === 0) {
         anomaliesBrutes.push({
-          id: `SANS_ELEVES:${id}`, severite: 'avertissement', categorie: 'saas',
-          type: 'ECOLE_SANS_ELEVES', titre: 'Onboarding bloqué — aucun élève',
+          id: `SANS_ELEVES:${id}`,
+          severite: 'avertissement',
+          categorie: 'saas',
+          type: 'ECOLE_SANS_ELEVES',
+          titre: 'Onboarding bloqué — aucun élève',
           description: `« ${nom} » est enregistrée mais ne compte aucun élève. L'import en masse n'a probablement pas été fait.`,
           cible: cibleEcole,
         });
       }
       if (statut !== 'suspended' && nbEnseignants === 0) {
         anomaliesBrutes.push({
-          id: `SANS_ENSEIGNANT:${id}`, severite: 'avertissement', categorie: 'saas',
-          type: 'ECOLE_SANS_ENSEIGNANT', titre: 'Aucun enseignant',
+          id: `SANS_ENSEIGNANT:${id}`,
+          severite: 'avertissement',
+          categorie: 'saas',
+          type: 'ECOLE_SANS_ENSEIGNANT',
+          titre: 'Aucun enseignant',
           description: `« ${nom} » n'a aucun compte enseignant.`,
           cible: cibleEcole,
         });
@@ -151,8 +210,11 @@ export class AlertingService {
         const ratio = nbEleves / nbEnseignants;
         if (ratio > SEUIL_RATIO_SUREFFECTIF) {
           anomaliesBrutes.push({
-            id: `SUREFFECTIF:${id}`, severite: 'avertissement', categorie: 'couverture',
-            type: 'SUREFFECTIF', titre: 'Sureffectif',
+            id: `SUREFFECTIF:${id}`,
+            severite: 'avertissement',
+            categorie: 'couverture',
+            type: 'SUREFFECTIF',
+            titre: 'Sureffectif',
             description: `« ${nom} » affiche ${Math.round(ratio)} élèves par enseignant (seuil : ${SEUIL_RATIO_SUREFFECTIF}).`,
             cible: cibleEcole,
           });
@@ -161,10 +223,17 @@ export class AlertingService {
 
       // ── Pédagogique — performance ────────────────────────────────────────
       const notes = idxNotes.get(id);
-      if (notes && notes.nb >= SEUIL_NOTES_MIN && notes.moyenne < SEUIL_MOYENNE_FAIBLE) {
+      if (
+        notes &&
+        notes.nb >= SEUIL_NOTES_MIN &&
+        notes.moyenne < SEUIL_MOYENNE_FAIBLE
+      ) {
         anomaliesBrutes.push({
-          id: `PERF_FAIBLE:${id}`, severite: 'critique', categorie: 'pedagogique',
-          type: 'PERFORMANCE_FAIBLE', titre: 'Performance académique faible',
+          id: `PERF_FAIBLE:${id}`,
+          severite: 'critique',
+          categorie: 'pedagogique',
+          type: 'PERFORMANCE_FAIBLE',
+          titre: 'Performance académique faible',
           description: `Moyenne générale de « ${nom} » : ${notes.moyenne.toFixed(1)}/20 (sur ${notes.nb} notes).`,
           cible: cibleEcole,
         });
@@ -176,8 +245,11 @@ export class AlertingService {
         const taux = (frais.paye / frais.du) * 100;
         if (taux < SEUIL_RECOUVREMENT_FAIBLE) {
           anomaliesBrutes.push({
-            id: `RECOUVREMENT:${id}`, severite: 'avertissement', categorie: 'financier',
-            type: 'RECOUVREMENT_FAIBLE', titre: 'Recouvrement faible',
+            id: `RECOUVREMENT:${id}`,
+            severite: 'avertissement',
+            categorie: 'financier',
+            type: 'RECOUVREMENT_FAIBLE',
+            titre: 'Recouvrement faible',
             description: `« ${nom} » n'a recouvré que ${taux.toFixed(0)} % des frais dus.`,
             cible: cibleEcole,
           });
@@ -189,8 +261,11 @@ export class AlertingService {
     for (const [region, count] of parRegion) {
       if (region !== 'Non renseignée' && count < 2) {
         anomaliesBrutes.push({
-          id: `DESERT:${region}`, severite: 'info', categorie: 'couverture',
-          type: 'DESERT_SCOLAIRE', titre: 'Désert scolaire',
+          id: `DESERT:${region}`,
+          severite: 'info',
+          categorie: 'couverture',
+          type: 'DESERT_SCOLAIRE',
+          titre: 'Désert scolaire',
           description: `La DRENA « ${region} » ne compte que ${count} établissement(s) connecté(s).`,
           cible: { type: 'drena', id: null, libelle: region },
         });
@@ -205,11 +280,13 @@ export class AlertingService {
       joursSemaine: number[];
     }>([
       { $match: { statut: StatutPresence.ABSENT, date: { $gte: depuis } } },
-      { $group: {
+      {
+        $group: {
           _id: { eleveId: '$eleveId', ecoleId: '$ecoleId' },
           absences: { $sum: 1 },
           joursSemaine: { $addToSet: { $dayOfWeek: '$date' } },
-      } },
+        },
+      },
       { $match: { absences: { $gte: 5 } } },
       { $sort: { absences: -1 } },
       { $limit: 200 },
@@ -218,9 +295,10 @@ export class AlertingService {
       const ecoleId = item._id.ecoleId.toString();
       const school = idxEcoles.get(ecoleId);
       if (!school) continue;
-      const joursLabel = item.joursSemaine.length === 1
-        ? `, toujours le même jour de semaine (${item.joursSemaine[0]})`
-        : '';
+      const joursLabel =
+        item.joursSemaine.length === 1
+          ? `, toujours le même jour de semaine (${item.joursSemaine[0]})`
+          : '';
       anomaliesBrutes.push({
         id: `ABSENCE_ANORMALE:${item._id.eleveId.toString()}`,
         severite: item.absences >= 8 ? 'critique' : 'avertissement',
@@ -228,7 +306,11 @@ export class AlertingService {
         type: 'ABSENCES_ANORMALES',
         titre: 'Absences anormales',
         description: `Un élève de « ${String(school.nom ?? 'École')} » cumule ${item.absences} absences sur 30 jours${joursLabel}. Une vérification humaine est requise.`,
-        cible: { type: 'ecole', id: ecoleId, libelle: String(school.nom ?? 'École') },
+        cible: {
+          type: 'ecole',
+          id: ecoleId,
+          libelle: String(school.nom ?? 'École'),
+        },
       });
     }
 
@@ -255,10 +337,10 @@ export class AlertingService {
       return {
         ...a,
         traitement: {
-          statut:      t['statut'] as StatutTraitement,
+          statut: t['statut'] as StatutTraitement,
           acteurEmail: String(t['acteurEmail']),
-          note:        (t['note'] as string) ?? null,
-          traiteLe:    new Date(t['traiteLe'] as string).toISOString(),
+          note: (t['note'] as string) ?? null,
+          traiteLe: new Date(t['traiteLe'] as string).toISOString(),
         },
       };
     });
@@ -269,7 +351,11 @@ export class AlertingService {
     }
 
     // Tri : critique → avertissement → info
-    const ordre: Record<Severite, number> = { critique: 0, avertissement: 1, info: 2 };
+    const ordre: Record<Severite, number> = {
+      critique: 0,
+      avertissement: 1,
+      info: 2,
+    };
     anomalies.sort((a, b) => ordre[a.severite] - ordre[b.severite]);
 
     const estActive = (a: Anomalie) =>
@@ -280,22 +366,40 @@ export class AlertingService {
       genereLe: new Date().toISOString(),
       total: anomalies.length,
       parSeverite: {
-        critique:      anomalies.filter((a) => estActive(a) && a.severite === 'critique').length,
-        avertissement: anomalies.filter((a) => estActive(a) && a.severite === 'avertissement').length,
-        info:          anomalies.filter((a) => estActive(a) && a.severite === 'info').length,
+        critique: anomalies.filter(
+          (a) => estActive(a) && a.severite === 'critique',
+        ).length,
+        avertissement: anomalies.filter(
+          (a) => estActive(a) && a.severite === 'avertissement',
+        ).length,
+        info: anomalies.filter((a) => estActive(a) && a.severite === 'info')
+          .length,
       },
       parCategorie: {
-        saas:        anomalies.filter((a) => estActive(a) && a.categorie === 'saas').length,
-        pedagogique: anomalies.filter((a) => estActive(a) && a.categorie === 'pedagogique').length,
-        couverture:  anomalies.filter((a) => estActive(a) && a.categorie === 'couverture').length,
-        financier:   anomalies.filter((a) => estActive(a) && a.categorie === 'financier').length,
-        absenteisme: anomalies.filter((a) => estActive(a) && a.categorie === 'absenteisme').length,
+        saas: anomalies.filter((a) => estActive(a) && a.categorie === 'saas')
+          .length,
+        pedagogique: anomalies.filter(
+          (a) => estActive(a) && a.categorie === 'pedagogique',
+        ).length,
+        couverture: anomalies.filter(
+          (a) => estActive(a) && a.categorie === 'couverture',
+        ).length,
+        financier: anomalies.filter(
+          (a) => estActive(a) && a.categorie === 'financier',
+        ).length,
+        absenteisme: anomalies.filter(
+          (a) => estActive(a) && a.categorie === 'absenteisme',
+        ).length,
       },
       parStatut: {
-        actives:    anomalies.filter((a) => !a.traitement).length,
-        acquittees: anomalies.filter((a) => a.traitement?.statut === 'acquittee').length,
-        resolues:   anomalies.filter((a) => a.traitement?.statut === 'resolue').length,
-        ignorees:   anomalies.filter((a) => a.traitement?.statut === 'ignoree').length,
+        actives: anomalies.filter((a) => !a.traitement).length,
+        acquittees: anomalies.filter(
+          (a) => a.traitement?.statut === 'acquittee',
+        ).length,
+        resolues: anomalies.filter((a) => a.traitement?.statut === 'resolue')
+          .length,
+        ignorees: anomalies.filter((a) => a.traitement?.statut === 'ignoree')
+          .length,
       },
       anomalies,
     };
@@ -321,14 +425,16 @@ export class AlertingService {
     }
     await this.traitementModel.updateOne(
       { anomalieId: input.anomalieId },
-      { $set: {
-          statut:             input.statut,
-          note:               input.note ?? null,
+      {
+        $set: {
+          statut: input.statut,
+          note: input.note ?? null,
           descriptionTraitee: input.description,
-          acteurEmail:        input.acteurEmail,
-          acteurId:           input.acteurId,
-          traiteLe:           new Date(),
-      } },
+          acteurEmail: input.acteurEmail,
+          acteurId: input.acteurId,
+          traiteLe: new Date(),
+        },
+      },
       { upsert: true },
     );
     return { anomalieId: input.anomalieId, statut: input.statut };
@@ -347,7 +453,10 @@ export class AlertingService {
     match: Record<string, unknown>,
     groupField: string,
   ): Promise<Array<{ id: string; count: number }>> {
-    const rows = await (model as Model<EleveDocument>).aggregate<{ _id: Types.ObjectId; count: number }>([
+    const rows = await (model as Model<EleveDocument>).aggregate<{
+      _id: Types.ObjectId;
+      count: number;
+    }>([
       { $match: match },
       { $group: { _id: groupField, count: { $sum: 1 } } },
     ]);

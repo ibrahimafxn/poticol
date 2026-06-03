@@ -35,18 +35,32 @@ describe('AuthController', () => {
 
   describe('login', () => {
     it('appelle authService.login et retourne les tokens', async () => {
-      const tokens = { access_token: 'acc', refresh_token: 'ref', expires_in: 28800 };
+      const tokens = {
+        access_token: 'acc',
+        refresh_token: 'ref',
+        expires_in: 28800,
+      };
       mockAuthService.login.mockResolvedValueOnce(tokens);
 
-      const result = await controller.login({ email: 'test@test.com', password: 'pass' });
+      const result = await controller.login({
+        email: 'test@test.com',
+        password: 'pass',
+      });
       expect(result).toEqual(tokens);
-      expect(mockAuthService.login).toHaveBeenCalledWith({ email: 'test@test.com', password: 'pass' });
+      expect(mockAuthService.login).toHaveBeenCalledWith({
+        email: 'test@test.com',
+        password: 'pass',
+      });
     });
   });
 
   describe('refresh', () => {
     it('appelle authService.refresh et retourne les nouveaux tokens', async () => {
-      const tokens = { access_token: 'new', refresh_token: 'new-ref', expires_in: 28800 };
+      const tokens = {
+        access_token: 'new',
+        refresh_token: 'new-ref',
+        expires_in: 28800,
+      };
       mockAuthService.refresh.mockResolvedValueOnce(tokens);
 
       const result = await controller.refresh({ refresh_token: 'old' });
@@ -66,7 +80,10 @@ describe('AuthController', () => {
     it('appelle authService.verifyTotp avec le secret du user', () => {
       mockAuthService.verifyTotp.mockReturnValueOnce(true);
       const req = { user: { mfaSecret: 'SECRET' } };
-      const result = controller.verifyMfa({ totp_code: '123456', user_id: 'uid' }, req);
+      const result = controller.verifyMfa(
+        { totp_code: '123456', user_id: 'uid' },
+        req,
+      );
       expect(result).toBe(true);
       expect(mockAuthService.verifyTotp).toHaveBeenCalledWith(
         { totp_code: '123456', user_id: 'uid' },

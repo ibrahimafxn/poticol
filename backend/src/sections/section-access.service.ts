@@ -37,7 +37,10 @@ export class SectionAccessService {
     if (!isValidObjectId(userId) || !isValidObjectId(ecoleId)) return [];
 
     const sections = await this.sectionModel
-      .find({ ecoleId: new Types.ObjectId(ecoleId), enseignantId: new Types.ObjectId(userId) })
+      .find({
+        ecoleId: new Types.ObjectId(ecoleId),
+        enseignantId: new Types.ObjectId(userId),
+      })
       .select('_id')
       .lean()
       .exec();
@@ -66,7 +69,9 @@ export class SectionAccessService {
 
     if (requestedSectionId) {
       if (!owned.includes(requestedSectionId)) {
-        throw new ForbiddenException('Accès refusé : section hors de votre périmètre');
+        throw new ForbiddenException(
+          'Accès refusé : section hors de votre périmètre',
+        );
       }
       return [requestedSectionId];
     }
@@ -87,7 +92,9 @@ export class SectionAccessService {
     const owned = await this.getSectionIdsForUser(userId, roles, ecoleId);
     if (owned === null) return;
     if (!sectionId || !owned.includes(sectionId)) {
-      throw new ForbiddenException('Accès refusé : section hors de votre périmètre');
+      throw new ForbiddenException(
+        'Accès refusé : section hors de votre périmètre',
+      );
     }
   }
 }

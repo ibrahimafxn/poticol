@@ -17,7 +17,9 @@ const NATIVE_APP_ORIGINS = [
 ];
 
 function getAllowedOrigins(): string[] {
-  const configuredOrigins = (process.env.ALLOWED_ORIGINS ?? DEFAULT_ALLOWED_ORIGINS)
+  const configuredOrigins = (
+    process.env.ALLOWED_ORIGINS ?? DEFAULT_ALLOWED_ORIGINS
+  )
     .split(',')
     .map((origin) => origin.trim())
     .filter(Boolean);
@@ -32,7 +34,9 @@ function getAllowedOrigins(): string[] {
     credentials: true,
   },
 })
-export class NotificationsGateway implements OnGatewayConnection, OnGatewayDisconnect {
+export class NotificationsGateway
+  implements OnGatewayConnection, OnGatewayDisconnect
+{
   @WebSocketServer() server!: Server;
 
   constructor(
@@ -61,10 +65,14 @@ export class NotificationsGateway implements OnGatewayConnection, OnGatewayDisco
   }
 
   notifyNewNotification(destinataireId: string, notification: unknown): void {
-    this.server?.to(`user:${destinataireId}`).emit('notification', notification);
+    this.server
+      ?.to(`user:${destinataireId}`)
+      .emit('notification', notification);
   }
 
   notifySettingsUpdated(destinataireId: string, settings: unknown): void {
-    this.server?.to(`user:${destinataireId}`).emit('settings_updated', settings);
+    this.server
+      ?.to(`user:${destinataireId}`)
+      .emit('settings_updated', settings);
   }
 }

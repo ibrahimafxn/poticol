@@ -4,26 +4,28 @@ import { Model } from 'mongoose';
 import { School, SchoolDocument } from '../schools/school.schema';
 import { User, UserDocument } from '../auth/user.schema';
 import { Eleve, EleveDocument } from '../eleves/eleve.schema';
-import { Evaluation, EvaluationDocument } from '../evaluations/evaluation.schema';
+import {
+  Evaluation,
+  EvaluationDocument,
+} from '../evaluations/evaluation.schema';
 import { Frais, FraisDocument } from '../frais/frais.schema';
 import { Role } from '../common/enums/roles.enum';
 
 function currentSchoolYear(): string {
   const now = new Date();
   const year = now.getFullYear();
-  return now.getMonth() >= 8
-    ? `${year}-${year + 1}`
-    : `${year - 1}-${year}`;
+  return now.getMonth() >= 8 ? `${year}-${year + 1}` : `${year - 1}-${year}`;
 }
 
 @Injectable()
 export class AdminService {
   constructor(
     @InjectModel(School.name) private schoolModel: Model<SchoolDocument>,
-    @InjectModel(User.name)   private userModel:   Model<UserDocument>,
-    @InjectModel(Eleve.name)  private eleveModel:  Model<EleveDocument>,
-    @InjectModel(Evaluation.name) private evaluationModel: Model<EvaluationDocument>,
-    @InjectModel(Frais.name)      private fraisModel:      Model<FraisDocument>,
+    @InjectModel(User.name) private userModel: Model<UserDocument>,
+    @InjectModel(Eleve.name) private eleveModel: Model<EleveDocument>,
+    @InjectModel(Evaluation.name)
+    private evaluationModel: Model<EvaluationDocument>,
+    @InjectModel(Frais.name) private fraisModel: Model<FraisDocument>,
   ) {}
 
   /** Vue d'ensemble plateforme pour le super-admin */
@@ -47,31 +49,35 @@ export class AdminService {
       this.schoolModel.countDocuments({ statut: 'trial' }).exec(),
       this.schoolModel.countDocuments({ statut: 'suspended' }).exec(),
       // Trials qui expirent dans les 7 prochains jours
-      this.schoolModel.countDocuments({
-        statut: 'trial',
-        trialEndsAt: { $lte: new Date(Date.now() + 7 * 24 * 60 * 60 * 1000) },
-      }).exec(),
+      this.schoolModel
+        .countDocuments({
+          statut: 'trial',
+          trialEndsAt: { $lte: new Date(Date.now() + 7 * 24 * 60 * 60 * 1000) },
+        })
+        .exec(),
       this.userModel.countDocuments().exec(),
       this.eleveModel.countDocuments({ actif: true }).exec(),
       this.schoolModel
         .find()
         .sort({ createdAt: -1 })
         .limit(10)
-        .select('nom ville typeEtablissement statut adminEmail trialEndsAt adminCompteActif createdAt')
+        .select(
+          'nom ville typeEtablissement statut adminEmail trialEndsAt adminCompteActif createdAt',
+        )
         .lean()
         .exec(),
     ]);
 
     return {
       ecoles: {
-        total:            totalEcoles,
-        actives:          ecolesActives,
-        trial:            ecolesTrial,
-        suspendues:       ecolesSuspendues,
+        total: totalEcoles,
+        actives: ecolesActives,
+        trial: ecolesTrial,
+        suspendues: ecolesSuspendues,
         trialsExpirantBientot: ecolesTrialExpirantSoon,
       },
       utilisateurs: { total: totalUsers },
-      eleves:       { total: totalEleves },
+      eleves: { total: totalEleves },
       ecolesRecentes,
     };
   }
@@ -118,65 +124,72 @@ export class AdminService {
     const periode = anneeScol?.trim() || currentSchoolYear();
     const schoolObjectId = school._id;
 
-    const [
-      nbEleves,
-      nbUtilisateurs,
-      nbEnseignants,
-      perfAgg,
-      financeAgg,
-    ] = await Promise.all([
-      this.eleveModel.countDocuments({ ecoleId: schoolObjectId, actif: true }).exec(),
-      this.userModel.countDocuments({ ecoleId: ecoleId.toString() }).exec(),
-      this.userModel.countDocuments({ ecoleId: ecoleId.toString(), roles: Role.ENSEIGNANT }).exec(),
-      this.evaluationModel.aggregate<{
-        _id: null;
-        moyenneAcademique: number;
-        nbEvaluations: number;
-        nbReussites: number;
-      }>([
-        { $match: { ecoleId: schoolObjectId, anneeScol: periode } },
-        {
-          $group: {
-            _id: null,
-            moyenneAcademique: {
-              $avg: { $multiply: [{ $divide: ['$note', '$bareme'] }, 20] },
-            },
-            nbEvaluations: { $sum: 1 },
-            nbReussites: {
-              $sum: {
-                $cond: [
-                  { $gte: [{ $multiply: [{ $divide: ['$note', '$bareme'] }, 20] }, 10] },
-                  1,
-                  0,
-                ],
+    const [nbEleves, nbUtilisateurs, nbEnseignants, perfAgg, financeAgg] =
+      await Promise.all([
+        this.eleveModel
+          .countDocuments({ ecoleId: schoolObjectId, actif: true })
+          .exec(),
+        this.userModel.countDocuments({ ecoleId: ecoleId.toString() }).exec(),
+        this.userModel
+          .countDocuments({
+            ecoleId: ecoleId.toString(),
+            roles: Role.ENSEIGNANT,
+          })
+          .exec(),
+        this.evaluationModel.aggregate<{
+          _id: null;
+          moyenneAcademique: number;
+          nbEvaluations: number;
+          nbReussites: number;
+        }>([
+          { $match: { ecoleId: schoolObjectId, anneeScol: periode } },
+          {
+            $group: {
+              _id: null,
+              moyenneAcademique: {
+                $avg: { $multiply: [{ $divide: ['$note', '$bareme'] }, 20] },
+              },
+              nbEvaluations: { $sum: 1 },
+              nbReussites: {
+                $sum: {
+                  $cond: [
+                    {
+                      $gte: [
+                        { $multiply: [{ $divide: ['$note', '$bareme'] }, 20] },
+                        10,
+                      ],
+                    },
+                    1,
+                    0,
+                  ],
+                },
               },
             },
           },
-        },
-      ]),
-      this.fraisModel.aggregate<{
-        _id: string;
-        count: number;
-        totalDu: number;
-        totalPaye: number;
-      }>([
-        { $match: { ecoleId: schoolObjectId, anneeScol: periode } },
-        {
-          $group: {
-            _id: '$statut',
-            count: { $sum: 1 },
-            totalDu: { $sum: '$montantDu' },
-            totalPaye: { $sum: '$montantPaye' },
+        ]),
+        this.fraisModel.aggregate<{
+          _id: string;
+          count: number;
+          totalDu: number;
+          totalPaye: number;
+        }>([
+          { $match: { ecoleId: schoolObjectId, anneeScol: periode } },
+          {
+            $group: {
+              _id: '$statut',
+              count: { $sum: 1 },
+              totalDu: { $sum: '$montantDu' },
+              totalPaye: { $sum: '$montantPaye' },
+            },
           },
-        },
-      ]),
-    ]);
+        ]),
+      ]);
 
     const perf = perfAgg[0] ?? null;
     const finance = {
-      IMPAYE:  { count: 0, totalDu: 0, totalPaye: 0 },
+      IMPAYE: { count: 0, totalDu: 0, totalPaye: 0 },
       PARTIEL: { count: 0, totalDu: 0, totalPaye: 0 },
-      SOLDE:   { count: 0, totalDu: 0, totalPaye: 0 },
+      SOLDE: { count: 0, totalDu: 0, totalPaye: 0 },
     };
 
     for (const row of financeAgg) {
@@ -189,13 +202,21 @@ export class AdminService {
       }
     }
 
-    const totalDu = Object.values(finance).reduce((sum, row) => sum + row.totalDu, 0);
-    const totalEncaisse = Object.values(finance).reduce((sum, row) => sum + row.totalPaye, 0);
-    const tauxRecouvrement = totalDu > 0 ? Math.round((totalEncaisse / totalDu) * 100) : 0;
+    const totalDu = Object.values(finance).reduce(
+      (sum, row) => sum + row.totalDu,
+      0,
+    );
+    const totalEncaisse = Object.values(finance).reduce(
+      (sum, row) => sum + row.totalPaye,
+      0,
+    );
+    const tauxRecouvrement =
+      totalDu > 0 ? Math.round((totalEncaisse / totalDu) * 100) : 0;
     const resteDu = Math.max(0, totalDu - totalEncaisse);
-    const tauxReussite = perf && perf.nbEvaluations > 0
-      ? Math.round((perf.nbReussites / perf.nbEvaluations) * 100)
-      : null;
+    const tauxReussite =
+      perf && perf.nbEvaluations > 0
+        ? Math.round((perf.nbReussites / perf.nbEvaluations) * 100)
+        : null;
 
     return {
       ecoleId,
@@ -212,7 +233,9 @@ export class AdminService {
         enseignants: nbEnseignants,
       },
       performance: {
-        moyenneAcademique: perf ? Math.round(perf.moyenneAcademique * 100) / 100 : null,
+        moyenneAcademique: perf
+          ? Math.round(perf.moyenneAcademique * 100) / 100
+          : null,
         nbEvaluations: perf?.nbEvaluations ?? 0,
         tauxReussite,
       },

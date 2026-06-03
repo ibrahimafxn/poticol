@@ -1,4 +1,10 @@
-import { IsBoolean, IsEnum, IsOptional, IsString, MaxLength } from 'class-validator';
+import {
+  IsBoolean,
+  IsEnum,
+  IsOptional,
+  IsString,
+  MaxLength,
+} from 'class-validator';
 
 /**
  * Mise à jour des marqueurs d'inclusion / vulnérabilité d'un élève.
@@ -10,9 +16,20 @@ export class UpdateVulnerabiliteDto {
   situationHandicap?: boolean;
 
   @IsOptional()
-  @IsEnum(['moteur', 'visuel', 'auditif', 'intellectuel', 'langage', 'multiple', 'autre'], {
-    message: 'Type de handicap invalide.',
-  })
+  @IsEnum(
+    [
+      'moteur',
+      'visuel',
+      'auditif',
+      'intellectuel',
+      'langage',
+      'multiple',
+      'autre',
+    ],
+    {
+      message: 'Type de handicap invalide.',
+    },
+  )
   typeHandicap?: string | null;
 
   @IsOptional()
@@ -32,7 +49,9 @@ export class UpdateVulnerabiliteDto {
   enfantRefugie?: boolean;
 
   @IsOptional()
-  @IsEnum(['aucun', 'surveille', 'eleve'], { message: 'Niveau de risque invalide.' })
+  @IsEnum(['aucun', 'surveille', 'eleve'], {
+    message: 'Niveau de risque invalide.',
+  })
   risqueDecrochage?: string;
 
   @IsOptional()

@@ -2,9 +2,11 @@ import { ConfigService } from '@nestjs/config';
 import { TokenBlocklistService } from './token-blocklist.service';
 
 /** ConfigService minimal qui n'expose jamais REDIS_URL → force le fallback mémoire. */
-function makeConfig(values: Record<string, string | undefined> = {}): ConfigService {
+function makeConfig(
+  values: Record<string, string | undefined> = {},
+): ConfigService {
   return {
-    get:        (k: string, d?: string) => values[k] ?? d,
+    get: (k: string, d?: string) => values[k] ?? d,
     getOrThrow: (k: string) => values[k] ?? '',
   } as unknown as ConfigService;
 }

@@ -26,7 +26,7 @@ export interface CreateIeppInput {
 export class ReferentielTerritorialService {
   constructor(
     @InjectModel(Drena.name) private drenaModel: Model<DrenaDocument>,
-    @InjectModel(Iepp.name)  private ieppModel:  Model<IeppDocument>,
+    @InjectModel(Iepp.name) private ieppModel: Model<IeppDocument>,
   ) {}
 
   // ── DRENA ──────────────────────────────────────────────────────────────────
@@ -36,29 +36,39 @@ export class ReferentielTerritorialService {
 
   async createDrena(dto: CreateDrenaInput) {
     const exists = await this.drenaModel.findOne({ code: dto.code });
-    if (exists) throw new ConflictException('Une DRENA existe déjà avec ce code.');
+    if (exists)
+      throw new ConflictException('Une DRENA existe déjà avec ce code.');
     return this.drenaModel.create({
-      code:       dto.code.trim(),
-      nom:        dto.nom.trim(),
+      code: dto.code.trim(),
+      nom: dto.nom.trim(),
       villeSiege: dto.villeSiege ?? null,
       territoireAdministratif: dto.territoireAdministratif ?? null,
     });
   }
 
-  async updateDrena(id: string, patch: Partial<CreateDrenaInput> & { actif?: boolean }) {
+  async updateDrena(
+    id: string,
+    patch: Partial<CreateDrenaInput> & { actif?: boolean },
+  ) {
     const drena = await this.drenaModel.findById(id);
     if (!drena) throw new NotFoundException('DRENA introuvable.');
     const set: Record<string, unknown> = {};
-    if (patch.code !== undefined)       set.code = patch.code.trim();
-    if (patch.nom !== undefined)        set.nom = patch.nom.trim();
+    if (patch.code !== undefined) set.code = patch.code.trim();
+    if (patch.nom !== undefined) set.nom = patch.nom.trim();
     if (patch.villeSiege !== undefined) set.villeSiege = patch.villeSiege;
-    if (patch.territoireAdministratif !== undefined) set.territoireAdministratif = patch.territoireAdministratif;
-    if (patch.actif !== undefined)      set.actif = patch.actif;
-    return this.drenaModel.findByIdAndUpdate(id, { $set: set }, { new: true }).lean().exec();
+    if (patch.territoireAdministratif !== undefined)
+      set.territoireAdministratif = patch.territoireAdministratif;
+    if (patch.actif !== undefined) set.actif = patch.actif;
+    return this.drenaModel
+      .findByIdAndUpdate(id, { $set: set }, { new: true })
+      .lean()
+      .exec();
   }
 
   async deleteDrena(id: string) {
-    const nbIepp = await this.ieppModel.countDocuments({ drenaId: new Types.ObjectId(id) });
+    const nbIepp = await this.ieppModel.countDocuments({
+      drenaId: new Types.ObjectId(id),
+    });
     if (nbIepp > 0) {
       throw new BadRequestException(
         `Cette DRENA compte ${nbIepp} IEPP rattaché(s) — supprimez-les d'abord.`,
@@ -78,29 +88,38 @@ export class ReferentielTerritorialService {
 
   async createIepp(dto: CreateIeppInput) {
     const drena = await this.drenaModel.findById(dto.drenaId);
-    if (!drena) throw new BadRequestException('DRENA de rattachement introuvable.');
+    if (!drena)
+      throw new BadRequestException('DRENA de rattachement introuvable.');
     const exists = await this.ieppModel.findOne({ code: dto.code });
-    if (exists) throw new ConflictException('Un IEPP existe déjà avec ce code.');
+    if (exists)
+      throw new ConflictException('Un IEPP existe déjà avec ce code.');
     return this.ieppModel.create({
-      code:    dto.code.trim(),
-      nom:     dto.nom.trim(),
+      code: dto.code.trim(),
+      nom: dto.nom.trim(),
       drenaId: new Types.ObjectId(dto.drenaId),
     });
   }
 
-  async updateIepp(id: string, patch: Partial<CreateIeppInput> & { actif?: boolean }) {
+  async updateIepp(
+    id: string,
+    patch: Partial<CreateIeppInput> & { actif?: boolean },
+  ) {
     const iepp = await this.ieppModel.findById(id);
     if (!iepp) throw new NotFoundException('IEPP introuvable.');
     const set: Record<string, unknown> = {};
     if (patch.code !== undefined) set.code = patch.code.trim();
-    if (patch.nom !== undefined)  set.nom = patch.nom.trim();
+    if (patch.nom !== undefined) set.nom = patch.nom.trim();
     if (patch.actif !== undefined) set.actif = patch.actif;
     if (patch.drenaId !== undefined) {
       const drena = await this.drenaModel.findById(patch.drenaId);
-      if (!drena) throw new BadRequestException('DRENA de rattachement introuvable.');
+      if (!drena)
+        throw new BadRequestException('DRENA de rattachement introuvable.');
       set.drenaId = new Types.ObjectId(patch.drenaId);
     }
-    return this.ieppModel.findByIdAndUpdate(id, { $set: set }, { new: true }).lean().exec();
+    return this.ieppModel
+      .findByIdAndUpdate(id, { $set: set }, { new: true })
+      .lean()
+      .exec();
   }
 
   async deleteIepp(id: string) {
@@ -113,13 +132,18 @@ export class ReferentielTerritorialService {
    * Résout un IEPP en couple (codeIepp, nomDrena) — utilisé à la création
    * d'une école pour dénormaliser de façon cohérente les deux champs.
    */
-  async resoudreRattachement(ieppId: string): Promise<{ codeIepp: string; regionDrena: string }> {
+  async resoudreRattachement(
+    ieppId: string,
+  ): Promise<{ codeIepp: string; regionDrena: string }> {
     const iepp = await this.ieppModel.findById(ieppId).lean();
     if (!iepp) throw new BadRequestException('IEPP introuvable.');
-    const drena = await this.drenaModel.findById((iepp as { drenaId: Types.ObjectId }).drenaId).lean();
-    if (!drena) throw new BadRequestException('DRENA de rattachement introuvable.');
+    const drena = await this.drenaModel
+      .findById((iepp as { drenaId: Types.ObjectId }).drenaId)
+      .lean();
+    if (!drena)
+      throw new BadRequestException('DRENA de rattachement introuvable.');
     return {
-      codeIepp:    (iepp as { code: string }).code,
+      codeIepp: (iepp as { code: string }).code,
       regionDrena: (drena as { nom: string }).nom,
     };
   }
@@ -133,7 +157,9 @@ export class ReferentielTerritorialService {
     return drenas.map((d) => ({
       ...d,
       iepps: iepps.filter(
-        (i) => (i as { drenaId: Types.ObjectId }).drenaId.toString() === (d as { _id: Types.ObjectId })._id.toString(),
+        (i) =>
+          (i as { drenaId: Types.ObjectId }).drenaId.toString() ===
+          (d as { _id: Types.ObjectId })._id.toString(),
       ),
     }));
   }

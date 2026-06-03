@@ -6,14 +6,27 @@ import {
 } from '@nestjs/common';
 import { InjectModel } from '@nestjs/mongoose';
 import { Model, Types } from 'mongoose';
-import { PortfolioItem, PortfolioItemDocument, StatutValidationPortfolio } from './portfolio-item.schema';
+import {
+  PortfolioItem,
+  PortfolioItemDocument,
+  StatutValidationPortfolio,
+} from './portfolio-item.schema';
 import { Eleve, EleveDocument } from '../eleves/eleve.schema';
 import { UploadService } from '../upload/upload.service';
 import { CreatePortfolioItemDto } from './dto/create-portfolio-item.dto';
 import { SectionAccessService } from '../sections/section-access.service';
 import { Role } from '../common/enums/roles.enum';
 
-const ALLOWED_MIME = ['image/jpeg', 'image/png', 'image/webp', 'application/pdf', 'audio/mpeg', 'audio/ogg', 'video/mp4', 'video/webm'];
+const ALLOWED_MIME = [
+  'image/jpeg',
+  'image/png',
+  'image/webp',
+  'application/pdf',
+  'audio/mpeg',
+  'audio/ogg',
+  'video/mp4',
+  'video/webm',
+];
 const MAX_VIDEO_SIZE = 50 * 1024 * 1024; // 50 Mo
 
 interface RequestUser {
@@ -24,7 +37,8 @@ interface RequestUser {
 @Injectable()
 export class PortfolioService {
   constructor(
-    @InjectModel(PortfolioItem.name) private itemModel: Model<PortfolioItemDocument>,
+    @InjectModel(PortfolioItem.name)
+    private itemModel: Model<PortfolioItemDocument>,
     @InjectModel(Eleve.name) private eleveModel: Model<EleveDocument>,
     private uploadService: UploadService,
     private sectionAccess: SectionAccessService,
@@ -49,16 +63,25 @@ export class PortfolioService {
       throw new ForbiddenException('Accès refusé : école non autorisée');
     }
     if (user.roles.includes(Role.PARENT)) {
-      const owned = (eleve.parentIds ?? []).some((p) => p.toString() === user.userId);
-      if (!owned) throw new ForbiddenException('Accès refusé : élève hors périmètre parent');
+      const owned = (eleve.parentIds ?? []).some(
+        (p) => p.toString() === user.userId,
+      );
+      if (!owned)
+        throw new ForbiddenException(
+          'Accès refusé : élève hors périmètre parent',
+        );
     }
     const sectionIds = await this.sectionAccess.getSectionIdsForUser(
-      user.userId, user.roles, ecoleId,
+      user.userId,
+      user.roles,
+      ecoleId,
     );
     if (sectionIds !== null) {
       const sid = eleve.sectionId?.toString();
       if (!sid || !sectionIds.includes(sid)) {
-        throw new ForbiddenException('Accès refusé : élève hors de votre périmètre de section');
+        throw new ForbiddenException(
+          'Accès refusé : élève hors de votre périmètre de section',
+        );
       }
     }
   }
@@ -67,7 +90,10 @@ export class PortfolioService {
     await this.assertAccesEleve(eleveId, ecoleId, user);
 
     const items = await this.itemModel
-      .find({ ecoleId: new Types.ObjectId(ecoleId), eleveId: new Types.ObjectId(eleveId) })
+      .find({
+        ecoleId: new Types.ObjectId(ecoleId),
+        eleveId: new Types.ObjectId(eleveId),
+      })
       .lean()
       .exec();
 
@@ -95,7 +121,10 @@ export class PortfolioService {
     if (!ALLOWED_MIME.includes(file.mimetype)) {
       throw new BadRequestException('Type de fichier non autorisé');
     }
-    if ((file.mimetype === 'video/mp4' || file.mimetype === 'video/webm') && file.size > MAX_VIDEO_SIZE) {
+    if (
+      (file.mimetype === 'video/mp4' || file.mimetype === 'video/webm') &&
+      file.size > MAX_VIDEO_SIZE
+    ) {
       throw new BadRequestException('La vidéo ne doit pas dépasser 50 Mo');
     }
 
@@ -108,28 +137,30 @@ export class PortfolioService {
     await this.uploadService.uploadFile(objectPath, file.buffer, file.mimetype);
 
     return this.itemModel.create({
-      ecoleId:                new Types.ObjectId(dto.ecoleId),
-      eleveId:                new Types.ObjectId(dto.eleveId),
-      titre:                  dto.titre,
-      description:            dto.description ?? null,
-      typeFichier:            this.mimeToType(file.mimetype),
-      minioPath:              objectPath,
-      ajoutePar:              user.userId,
-      domaine:                dto.domaine ?? null,
-      competenceIds:          (dto.competenceIds ?? []).map(id => new Types.ObjectId(id)),
-      commentaireEnseignant:  dto.commentaireEnseignant ?? null,
-      niveauEleve:            dto.niveauEleve ?? null,
-      statutValidation:       StatutValidationPortfolio.EN_ATTENTE,
-      commentaireValidation:  null,
-      validePar:              null,
-      dateValidation:         null,
+      ecoleId: new Types.ObjectId(dto.ecoleId),
+      eleveId: new Types.ObjectId(dto.eleveId),
+      titre: dto.titre,
+      description: dto.description ?? null,
+      typeFichier: this.mimeToType(file.mimetype),
+      minioPath: objectPath,
+      ajoutePar: user.userId,
+      domaine: dto.domaine ?? null,
+      competenceIds: (dto.competenceIds ?? []).map(
+        (id) => new Types.ObjectId(id),
+      ),
+      commentaireEnseignant: dto.commentaireEnseignant ?? null,
+      niveauEleve: dto.niveauEleve ?? null,
+      statutValidation: StatutValidationPortfolio.EN_ATTENTE,
+      commentaireValidation: null,
+      validePar: null,
+      dateValidation: null,
     });
   }
 
   private mimeToType(mime: string): string {
-    if (mime.startsWith('image/'))  return 'image';
-    if (mime.startsWith('audio/'))  return 'audio';
-    if (mime.startsWith('video/'))  return 'video';
+    if (mime.startsWith('image/')) return 'image';
+    if (mime.startsWith('audio/')) return 'audio';
+    if (mime.startsWith('video/')) return 'video';
     return 'document';
   }
 

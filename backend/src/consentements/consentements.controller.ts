@@ -46,17 +46,25 @@ export class ConsentsController {
     @CurrentEcole() ecoleId: string,
     @Request() req: AuthRequest,
   ) {
-    const result = await this.consentsService.getConsentement(eleveId, ecoleId, {
-      userId: req.user.userId,
-      roles: req.user.roles,
-    });
-    this.logsService.log(ActionLog.ACCESS_CONSENTEMENT, `eleve:${eleveId}`, {
-      userId:    req.user.userId,
-      userEmail: req.user.email,
-      ecoleId:   req.user.ecoleId ?? 'unknown',
-      ipAddress: req.ip,
-      userAgent: req.headers['user-agent'],
-    }).catch(() => {/* non-bloquant */});
+    const result = await this.consentsService.getConsentement(
+      eleveId,
+      ecoleId,
+      {
+        userId: req.user.userId,
+        roles: req.user.roles,
+      },
+    );
+    this.logsService
+      .log(ActionLog.ACCESS_CONSENTEMENT, `eleve:${eleveId}`, {
+        userId: req.user.userId,
+        userEmail: req.user.email,
+        ecoleId: req.user.ecoleId ?? 'unknown',
+        ipAddress: req.ip,
+        userAgent: req.headers['user-agent'],
+      })
+      .catch(() => {
+        /* non-bloquant */
+      });
     return result;
   }
 
@@ -66,18 +74,26 @@ export class ConsentsController {
   @Post()
   @Roles(Role.ENSEIGNANT, Role.DIRECTEUR, Role.ADMIN)
   @HttpCode(HttpStatus.CREATED)
-  async createConsentement(@Body() dto: CreateConsentementDto, @CurrentEcole() ecoleId: string, @Request() req: AuthRequest) {
+  async createConsentement(
+    @Body() dto: CreateConsentementDto,
+    @CurrentEcole() ecoleId: string,
+    @Request() req: AuthRequest,
+  ) {
     const result = await this.consentsService.createConsentement(dto, ecoleId, {
       userId: req.user.userId,
       roles: req.user.roles,
     });
-    this.logsService.log(ActionLog.CREATE_CONSENTEMENT, `eleve:${dto.eleveId}`, {
-      userId:    req.user.userId,
-      userEmail: req.user.email,
-      ecoleId:   req.user.ecoleId ?? 'unknown',
-      ipAddress: req.ip,
-      userAgent: req.headers['user-agent'],
-    }).catch(() => {/* non-bloquant */});
+    this.logsService
+      .log(ActionLog.CREATE_CONSENTEMENT, `eleve:${dto.eleveId}`, {
+        userId: req.user.userId,
+        userEmail: req.user.email,
+        ecoleId: req.user.ecoleId ?? 'unknown',
+        ipAddress: req.ip,
+        userAgent: req.headers['user-agent'],
+      })
+      .catch(() => {
+        /* non-bloquant */
+      });
     return result;
   }
 
@@ -92,17 +108,25 @@ export class ConsentsController {
     @CurrentEcole() ecoleId: string,
     @Request() req: AuthRequest,
   ) {
-    const result = await this.consentsService.revoquerConsentement(eleveId, ecoleId, {
-      userId: req.user.userId,
-      roles: req.user.roles,
-    });
-    this.logsService.log(ActionLog.REVOKE_CONSENTEMENT, `eleve:${eleveId}`, {
-      userId:    req.user.userId,
-      userEmail: req.user.email,
-      ecoleId:   req.user.ecoleId ?? 'unknown',
-      ipAddress: req.ip,
-      userAgent: req.headers['user-agent'],
-    }).catch(() => {/* non-bloquant */});
+    const result = await this.consentsService.revoquerConsentement(
+      eleveId,
+      ecoleId,
+      {
+        userId: req.user.userId,
+        roles: req.user.roles,
+      },
+    );
+    this.logsService
+      .log(ActionLog.REVOKE_CONSENTEMENT, `eleve:${eleveId}`, {
+        userId: req.user.userId,
+        userEmail: req.user.email,
+        ecoleId: req.user.ecoleId ?? 'unknown',
+        ipAddress: req.ip,
+        userAgent: req.headers['user-agent'],
+      })
+      .catch(() => {
+        /* non-bloquant */
+      });
     return result;
   }
 }

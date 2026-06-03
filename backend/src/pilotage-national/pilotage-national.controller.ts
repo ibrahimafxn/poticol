@@ -17,7 +17,14 @@ import { PilotageNationalService } from './pilotage-national.service';
  */
 @Controller(['api/v1/pilotage-national', 'api/v2/pilotage-national'])
 @UseGuards(JwtAuthGuard, RolesGuard)
-@Roles(Role.SUPERVISEUR_MENA, Role.MINISTRE, Role.DGPE, Role.DPS, Role.DISI, Role.SUPER_ADMIN)
+@Roles(
+  Role.SUPERVISEUR_MENA,
+  Role.MINISTRE,
+  Role.DGPE,
+  Role.DPS,
+  Role.DISI,
+  Role.SUPER_ADMIN,
+)
 export class PilotageNationalController {
   constructor(private readonly service: PilotageNationalService) {}
 

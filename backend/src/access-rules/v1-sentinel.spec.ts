@@ -24,7 +24,10 @@ import { StatmenController } from '../statmen/statmen.controller';
 type ControllerClass = { prototype: Record<string, unknown> };
 
 function controllerPaths(controller: ControllerClass): string[] {
-  const raw = Reflect.getMetadata(PATH_METADATA, controller) as string | string[] | undefined;
+  const raw = Reflect.getMetadata(PATH_METADATA, controller) as
+    | string
+    | string[]
+    | undefined;
   return Array.isArray(raw) ? raw : raw ? [raw] : [];
 }
 
@@ -38,27 +41,95 @@ function controllerPaths(controller: ControllerClass): string[] {
  * en parallèle, puis suivre la fenêtre de dépréciation documentée (cohabitation
  * v1+v2 minimum 2 sprints + warning HTTP `Deprecation:` documenté).
  */
-const V1_LEGACY_CONTROLLERS: Array<{ name: string; ctrl: ControllerClass; v1Path: string }> = [
-  { name: 'AcquisController',                 ctrl: AcquisController,                 v1Path: 'api/v1/acquis' },
-  { name: 'AlertingController',               ctrl: AlertingController,               v1Path: 'api/v1/alerting' },
-  { name: 'ConnecteurSigeController',         ctrl: ConnecteurSigeController,         v1Path: 'api/v1/connecteur-sige' },
-  { name: 'ConsentsController',               ctrl: ConsentsController,               v1Path: 'api/v1/consentements' },
-  { name: 'DashboardController',              ctrl: DashboardController,              v1Path: 'api/v1/dashboard' },
-  { name: 'ElevesController',                 ctrl: ElevesController,                 v1Path: 'api/v1/eleves' },
-  { name: 'EvaluationsController',            ctrl: EvaluationsController,            v1Path: 'api/v1/evaluations' },
-  { name: 'FacilityController',               ctrl: FacilityController,               v1Path: 'api/v1/facilities' },
-  { name: 'LogsController',                   ctrl: LogsController,                   v1Path: 'api/v1/logs' },
-  { name: 'MessagesController',               ctrl: MessagesController,               v1Path: 'api/v1/messages' },
-  { name: 'NotificationsController',          ctrl: NotificationsController,          v1Path: 'api/v1/notifications' },
-  { name: 'PilotageNationalController',       ctrl: PilotageNationalController,       v1Path: 'api/v1/pilotage-national' },
-  { name: 'PilotageTerritorialController',    ctrl: PilotageTerritorialController,    v1Path: 'api/v1/pilotage-territorial' },
-  { name: 'PortfolioController',              ctrl: PortfolioController,              v1Path: 'api/v1/portfolio' },
-  { name: 'PresencesController',              ctrl: PresencesController,              v1Path: 'api/v1/presences' },
-  { name: 'ReferentielTerritorialController', ctrl: ReferentielTerritorialController, v1Path: 'api/v1/referentiel-territorial' },
-  { name: 'RgpdController',                   ctrl: RgpdController,                   v1Path: 'api/v1/rgpd' },
-  { name: 'SchoolsController',                ctrl: SchoolsController,                v1Path: 'api/v1/schools' },
-  { name: 'SectionsController',               ctrl: SectionsController,               v1Path: 'api/v1/sections' },
-  { name: 'StatmenController',                ctrl: StatmenController,                v1Path: 'api/v1/statmen' },
+const V1_LEGACY_CONTROLLERS: Array<{
+  name: string;
+  ctrl: ControllerClass;
+  v1Path: string;
+}> = [
+  { name: 'AcquisController', ctrl: AcquisController, v1Path: 'api/v1/acquis' },
+  {
+    name: 'AlertingController',
+    ctrl: AlertingController,
+    v1Path: 'api/v1/alerting',
+  },
+  {
+    name: 'ConnecteurSigeController',
+    ctrl: ConnecteurSigeController,
+    v1Path: 'api/v1/connecteur-sige',
+  },
+  {
+    name: 'ConsentsController',
+    ctrl: ConsentsController,
+    v1Path: 'api/v1/consentements',
+  },
+  {
+    name: 'DashboardController',
+    ctrl: DashboardController,
+    v1Path: 'api/v1/dashboard',
+  },
+  { name: 'ElevesController', ctrl: ElevesController, v1Path: 'api/v1/eleves' },
+  {
+    name: 'EvaluationsController',
+    ctrl: EvaluationsController,
+    v1Path: 'api/v1/evaluations',
+  },
+  {
+    name: 'FacilityController',
+    ctrl: FacilityController,
+    v1Path: 'api/v1/facilities',
+  },
+  { name: 'LogsController', ctrl: LogsController, v1Path: 'api/v1/logs' },
+  {
+    name: 'MessagesController',
+    ctrl: MessagesController,
+    v1Path: 'api/v1/messages',
+  },
+  {
+    name: 'NotificationsController',
+    ctrl: NotificationsController,
+    v1Path: 'api/v1/notifications',
+  },
+  {
+    name: 'PilotageNationalController',
+    ctrl: PilotageNationalController,
+    v1Path: 'api/v1/pilotage-national',
+  },
+  {
+    name: 'PilotageTerritorialController',
+    ctrl: PilotageTerritorialController,
+    v1Path: 'api/v1/pilotage-territorial',
+  },
+  {
+    name: 'PortfolioController',
+    ctrl: PortfolioController,
+    v1Path: 'api/v1/portfolio',
+  },
+  {
+    name: 'PresencesController',
+    ctrl: PresencesController,
+    v1Path: 'api/v1/presences',
+  },
+  {
+    name: 'ReferentielTerritorialController',
+    ctrl: ReferentielTerritorialController,
+    v1Path: 'api/v1/referentiel-territorial',
+  },
+  { name: 'RgpdController', ctrl: RgpdController, v1Path: 'api/v1/rgpd' },
+  {
+    name: 'SchoolsController',
+    ctrl: SchoolsController,
+    v1Path: 'api/v1/schools',
+  },
+  {
+    name: 'SectionsController',
+    ctrl: SectionsController,
+    v1Path: 'api/v1/sections',
+  },
+  {
+    name: 'StatmenController',
+    ctrl: StatmenController,
+    v1Path: 'api/v1/statmen',
+  },
 ];
 
 describe('API v1 sentinel — non-régression des routes legacy', () => {

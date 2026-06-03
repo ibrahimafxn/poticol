@@ -83,7 +83,9 @@ describe('Isolation multi-tenant (e2e)', () => {
       .useValue({
         onModuleInit: async () => {},
         uploadPhoto: jest.fn().mockResolvedValue('path/photo.jpg'),
-        getSignedUrl: jest.fn().mockResolvedValue('https://minio.test/photo.jpg'),
+        getSignedUrl: jest
+          .fn()
+          .mockResolvedValue('https://minio.test/photo.jpg'),
         deletePhoto: jest.fn().mockResolvedValue(undefined),
         uploadFile: jest.fn().mockResolvedValue('portfolio/file.jpg'),
       })
@@ -94,24 +96,39 @@ describe('Isolation multi-tenant (e2e)', () => {
     await app.init();
 
     jwtService = moduleFixture.get<JwtService>(JwtService);
-    eleveModel  = moduleFixture.get<Model<EleveDocument>>(getModelToken(Eleve.name));
-    sectionModel = moduleFixture.get<Model<SectionDocument>>(getModelToken(Section.name));
+    eleveModel = moduleFixture.get<Model<EleveDocument>>(
+      getModelToken(Eleve.name),
+    );
+    sectionModel = moduleFixture.get<Model<SectionDocument>>(
+      getModelToken(Section.name),
+    );
 
     // Seed : 1 élève dans ecoleA, 1 dans ecoleB
     await eleveModel.deleteMany({});
     await sectionModel.deleteMany({});
 
     await eleveModel.create({
-      nom: 'Diallo', prenom: 'Awa', ecoleId: ecoleA, genre: 'Fille',
-      dateNaissance: new Date('2021-03-01'), actif: true,
+      nom: 'Diallo',
+      prenom: 'Awa',
+      ecoleId: ecoleA,
+      genre: 'Fille',
+      dateNaissance: new Date('2021-03-01'),
+      actif: true,
     });
     await eleveModel.create({
-      nom: 'Koné', prenom: 'Ibrahim', ecoleId: ecoleB, genre: 'Garçon',
-      dateNaissance: new Date('2021-06-15'), actif: true,
+      nom: 'Koné',
+      prenom: 'Ibrahim',
+      ecoleId: ecoleB,
+      genre: 'Garçon',
+      dateNaissance: new Date('2021-06-15'),
+      actif: true,
     });
 
     await sectionModel.create({
-      nom: 'PS A', niveau: NiveauSection.PS, ecoleId: ecoleA, anneeScol: '2025-2026',
+      nom: 'PS A',
+      niveau: NiveauSection.PS,
+      ecoleId: ecoleA,
+      anneeScol: '2025-2026',
     });
   });
 
@@ -124,7 +141,9 @@ describe('Isolation multi-tenant (e2e)', () => {
   // ── 1. Attaque cross-tenant via query param ──────────────────────────────
   describe('Attaque via ?ecoleId en query param', () => {
     it('ENSEIGNANT de ecoleA ne peut pas lire les élèves de ecoleB (403)', async () => {
-      const token = makeToken(jwtService, ['ENSEIGNANT'], { ecoleId: ecoleA.toHexString() });
+      const token = makeToken(jwtService, ['ENSEIGNANT'], {
+        ecoleId: ecoleA.toHexString(),
+      });
 
       await request(app.getHttpServer())
         .get(`/api/v1/eleves?ecoleId=${ecoleB.toHexString()}`)
@@ -133,7 +152,9 @@ describe('Isolation multi-tenant (e2e)', () => {
     });
 
     it('DIRECTEUR de ecoleA ne peut pas lire les sections de ecoleB (403)', async () => {
-      const token = makeToken(jwtService, ['DIRECTEUR'], { ecoleId: ecoleA.toHexString() });
+      const token = makeToken(jwtService, ['DIRECTEUR'], {
+        ecoleId: ecoleA.toHexString(),
+      });
 
       await request(app.getHttpServer())
         .get(`/api/v1/sections?ecoleId=${ecoleB.toHexString()}`)
@@ -142,10 +163,14 @@ describe('Isolation multi-tenant (e2e)', () => {
     });
 
     it('PARENT de ecoleA ne peut pas lire les présences de ecoleB (403)', async () => {
-      const token = makeToken(jwtService, ['PARENT'], { ecoleId: ecoleA.toHexString() });
+      const token = makeToken(jwtService, ['PARENT'], {
+        ecoleId: ecoleA.toHexString(),
+      });
 
       await request(app.getHttpServer())
-        .get(`/api/v1/presences?ecoleId=${ecoleB.toHexString()}&date=2025-09-02`)
+        .get(
+          `/api/v1/presences?ecoleId=${ecoleB.toHexString()}&date=2025-09-02`,
+        )
         .set('Authorization', `Bearer ${token}`)
         .expect(403);
     });
@@ -154,7 +179,9 @@ describe('Isolation multi-tenant (e2e)', () => {
   // ── 2. Isolation des données — chaque école voit uniquement ses données ──
   describe('Isolation des données par école', () => {
     it('DIRECTEUR de ecoleA voit uniquement les élèves de ecoleA', async () => {
-      const token = makeToken(jwtService, ['DIRECTEUR'], { ecoleId: ecoleA.toHexString() });
+      const token = makeToken(jwtService, ['DIRECTEUR'], {
+        ecoleId: ecoleA.toHexString(),
+      });
 
       const res = await request(app.getHttpServer())
         .get('/api/v1/eleves')
@@ -169,7 +196,9 @@ describe('Isolation multi-tenant (e2e)', () => {
     });
 
     it('DIRECTEUR de ecoleA voit uniquement ses sections', async () => {
-      const token = makeToken(jwtService, ['DIRECTEUR'], { ecoleId: ecoleA.toHexString() });
+      const token = makeToken(jwtService, ['DIRECTEUR'], {
+        ecoleId: ecoleA.toHexString(),
+      });
 
       const res = await request(app.getHttpServer())
         .get('/api/v1/sections')
@@ -188,7 +217,9 @@ describe('Isolation multi-tenant (e2e)', () => {
   // SUPER_ADMIN (concepteur SaaS). Un ADMIN reste contraint à son école.
   describe('ADMIN cloisonné à son établissement', () => {
     it('ADMIN ne peut pas interroger les élèves de ecoleB via query param (403)', async () => {
-      const token = makeToken(jwtService, ['ADMIN'], { ecoleId: ecoleA.toHexString() });
+      const token = makeToken(jwtService, ['ADMIN'], {
+        ecoleId: ecoleA.toHexString(),
+      });
 
       const res = await request(app.getHttpServer())
         .get(`/api/v1/eleves?ecoleId=${ecoleB.toHexString()}`)
@@ -198,7 +229,9 @@ describe('Isolation multi-tenant (e2e)', () => {
     });
 
     it('SUPER_ADMIN traverse les tenants — jamais 403 au TenantGuard', async () => {
-      const token = makeToken(jwtService, ['SUPER_ADMIN'], { ecoleId: ecoleA.toHexString() });
+      const token = makeToken(jwtService, ['SUPER_ADMIN'], {
+        ecoleId: ecoleA.toHexString(),
+      });
 
       // SUPER_ADMIN n'est pas un rôle autorisé sur /eleves : le RolesGuard
       // renvoie 403 « rôle insuffisant ». On vérifie ici le contrat du
@@ -214,7 +247,9 @@ describe('Isolation multi-tenant (e2e)', () => {
   // ── 4. Compte sans ecoleId (orphelin) ────────────────────────────────────
   describe('Compte orphelin sans ecoleId', () => {
     it('Utilisateur sans ecoleId dans le JWT reçoit 403', async () => {
-      const token = makeToken(jwtService, ['DIRECTEUR'], { ecoleId: undefined });
+      const token = makeToken(jwtService, ['DIRECTEUR'], {
+        ecoleId: undefined,
+      });
 
       await request(app.getHttpServer())
         .get('/api/v1/sections')
@@ -226,7 +261,9 @@ describe('Isolation multi-tenant (e2e)', () => {
   // ── 5. Requête sans paramètre ecoleId — écoleId pris du JWT ──────────────
   describe('Extraction automatique de ecoleId depuis JWT', () => {
     it('GET /sections sans ?ecoleId utilise automatiquement ecoleId du JWT', async () => {
-      const token = makeToken(jwtService, ['DIRECTEUR'], { ecoleId: ecoleA.toHexString() });
+      const token = makeToken(jwtService, ['DIRECTEUR'], {
+        ecoleId: ecoleA.toHexString(),
+      });
 
       const res = await request(app.getHttpServer())
         .get('/api/v1/sections')

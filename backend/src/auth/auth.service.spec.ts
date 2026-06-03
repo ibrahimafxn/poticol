@@ -4,12 +4,17 @@ import { TokenBlocklistService } from './token-blocklist.service';
 import { getModelToken } from '@nestjs/mongoose';
 import { ConfigService } from '@nestjs/config';
 import { JwtService } from '@nestjs/jwt';
-import { ConflictException, UnauthorizedException, BadRequestException, ForbiddenException } from '@nestjs/common';
+import {
+  ConflictException,
+  UnauthorizedException,
+  BadRequestException,
+  ForbiddenException,
+} from '@nestjs/common';
 import { User } from './user.schema';
 
 // Mock bcryptjs
 jest.mock('bcryptjs', () => ({
-  hash:    jest.fn().mockResolvedValue('$hashed'),
+  hash: jest.fn().mockResolvedValue('$hashed'),
   compare: jest.fn(),
 }));
 import { compare } from 'bcryptjs';
@@ -17,31 +22,33 @@ const mockedCompare = compare as jest.MockedFunction<typeof compare>;
 
 // Mock otplib
 jest.mock('otplib', () => ({
-  verifySync:     jest.fn(),
+  verifySync: jest.fn(),
   generateSecret: jest.fn().mockReturnValue('MOCKSECRET'),
 }));
 import { verifySync as totpVerify, generateSecret } from 'otplib';
-const mockedVerify         = totpVerify     as jest.MockedFunction<typeof totpVerify>;
-const mockedGenerateSecret = generateSecret as jest.MockedFunction<typeof generateSecret>;
+const mockedVerify = totpVerify as jest.MockedFunction<typeof totpVerify>;
+const mockedGenerateSecret = generateSecret as jest.MockedFunction<
+  typeof generateSecret
+>;
 
 const USER_ID = 'user-objectid-123';
 const mockUser = {
-  _id:          { toString: () => USER_ID },
-  email:        'test@test.com',
+  _id: { toString: () => USER_ID },
+  email: 'test@test.com',
   passwordHash: '$hashed',
-  roles:        ['DIRECTEUR'],
-  ecoleId:      'ecole-123',
-  nom:          'Diallo',
-  prenom:       'Ibrahima',
-  mfaSecret:    null,
+  roles: ['DIRECTEUR'],
+  ecoleId: 'ecole-123',
+  nom: 'Diallo',
+  prenom: 'Ibrahima',
+  mfaSecret: null,
 };
 
 function makeUserModel(overrides: Record<string, jest.Mock> = {}) {
   return {
-    findOne:           jest.fn().mockResolvedValue(null),
-    findById:          jest.fn().mockResolvedValue(null),
+    findOne: jest.fn().mockResolvedValue(null),
+    findById: jest.fn().mockResolvedValue(null),
     findByIdAndUpdate: jest.fn().mockResolvedValue(mockUser),
-    create:            jest.fn().mockResolvedValue(mockUser),
+    create: jest.fn().mockResolvedValue(mockUser),
     ...overrides,
   };
 }
@@ -52,13 +59,16 @@ describe('AuthService', () => {
   let jwtService: { sign: jest.Mock; verify: jest.Mock };
 
   beforeEach(async () => {
-    userModel  = makeUserModel();
-    jwtService = { sign: jest.fn().mockReturnValue('mock-token'), verify: jest.fn() };
+    userModel = makeUserModel();
+    jwtService = {
+      sign: jest.fn().mockReturnValue('mock-token'),
+      verify: jest.fn(),
+    };
 
     const blocklistMock = {
-      revoke:                 jest.fn().mockResolvedValue(undefined),
-      isRevoked:              jest.fn().mockResolvedValue(false),
-      revokeAllForUser:       jest.fn().mockResolvedValue(undefined),
+      revoke: jest.fn().mockResolvedValue(undefined),
+      isRevoked: jest.fn().mockResolvedValue(false),
+      revokeAllForUser: jest.fn().mockResolvedValue(undefined),
       getUserRevocationCutoff: jest.fn().mockResolvedValue(0),
     };
 
@@ -68,7 +78,10 @@ describe('AuthService', () => {
         { provide: getModelToken(User.name), useValue: userModel },
         {
           provide: ConfigService,
-          useValue: { getOrThrow: (k: string) => k === 'JWT_SECRET' ? 'test-secret' : '' },
+          useValue: {
+            getOrThrow: (k: string) =>
+              k === 'JWT_SECRET' ? 'test-secret' : '',
+          },
         },
         { provide: JwtService, useValue: jwtService },
         { provide: TokenBlocklistService, useValue: blocklistMock },
@@ -84,7 +97,10 @@ describe('AuthService', () => {
     it('crée un utilisateur et retourne userId/email/roles', async () => {
       userModel.findOne.mockResolvedValue(null);
       const result = await service.register({
-        email: 'test@test.com', password: 'pass', roles: ['DIRECTEUR'], ecoleId: 'ecole-123',
+        email: 'test@test.com',
+        password: 'pass',
+        roles: ['DIRECTEUR'],
+        ecoleId: 'ecole-123',
       });
       expect(result.email).toBe('test@test.com');
       expect(result.roles).toContain('DIRECTEUR');
@@ -93,7 +109,12 @@ describe('AuthService', () => {
     it('lève ConflictException si email déjà utilisé', async () => {
       userModel.findOne.mockResolvedValue(mockUser);
       await expect(
-        service.register({ email: 'test@test.com', password: 'pass', roles: ['DIRECTEUR'], ecoleId: 'ecole-123' }),
+        service.register({
+          email: 'test@test.com',
+          password: 'pass',
+          roles: ['DIRECTEUR'],
+          ecoleId: 'ecole-123',
+        }),
       ).rejects.toThrow(ConflictException);
     });
   });
@@ -104,7 +125,10 @@ describe('AuthService', () => {
     it('retourne access_token et refresh_token sur login réussi', async () => {
       userModel.findOne.mockResolvedValue(mockUser);
       (mockedCompare as unknown as jest.Mock).mockResolvedValueOnce(true);
-      const result = await service.login({ email: 'test@test.com', password: 'pass' });
+      const result = await service.login({
+        email: 'test@test.com',
+        password: 'pass',
+      });
       expect(result.access_token).toBe('mock-token');
       expect(result.refresh_token).toBe('mock-token');
       expect(result.expires_in).toBe(28_800);
@@ -112,57 +136,74 @@ describe('AuthService', () => {
 
     it('lève UnauthorizedException si utilisateur introuvable', async () => {
       userModel.findOne.mockResolvedValue(null);
-      await expect(service.login({ email: 'bad@test.com', password: 'pass' }))
-        .rejects.toThrow(UnauthorizedException);
+      await expect(
+        service.login({ email: 'bad@test.com', password: 'pass' }),
+      ).rejects.toThrow(UnauthorizedException);
     });
 
     it('lève UnauthorizedException si mot de passe incorrect', async () => {
       userModel.findOne.mockResolvedValue(mockUser);
       (mockedCompare as unknown as jest.Mock).mockResolvedValueOnce(false);
-      await expect(service.login({ email: 'test@test.com', password: 'wrong' }))
-        .rejects.toThrow(UnauthorizedException);
+      await expect(
+        service.login({ email: 'test@test.com', password: 'wrong' }),
+      ).rejects.toThrow(UnauthorizedException);
     });
 
     it('refuse un compte école sur le portail ministère', async () => {
       userModel.findOne.mockResolvedValue(mockUser);
       (mockedCompare as unknown as jest.Mock).mockResolvedValueOnce(true);
 
-      await expect(service.login({ email: 'test@test.com', password: 'pass', portal: 'ministere' }))
-        .rejects.toThrow(ForbiddenException);
+      await expect(
+        service.login({
+          email: 'test@test.com',
+          password: 'pass',
+          portal: 'ministere',
+        }),
+      ).rejects.toThrow(ForbiddenException);
     });
 
     it('refuse un compte école sur le mauvais portail école', async () => {
       userModel.findOne.mockResolvedValue(mockUser);
       (mockedCompare as unknown as jest.Mock).mockResolvedValueOnce(true);
 
-      await expect(service.login({ email: 'test@test.com', password: 'pass', portal: 'ecole', schoolId: 'autre-ecole' }))
-        .rejects.toThrow(ForbiddenException);
+      await expect(
+        service.login({
+          email: 'test@test.com',
+          password: 'pass',
+          portal: 'ecole',
+          schoolId: 'autre-ecole',
+        }),
+      ).rejects.toThrow(ForbiddenException);
     });
 
     it('refuse un compte direction sur l’espace parents', async () => {
       userModel.findOne.mockResolvedValue(mockUser);
       (mockedCompare as unknown as jest.Mock).mockResolvedValueOnce(true);
 
-      await expect(service.login({
-        email: 'test@test.com',
-        password: 'pass',
-        portal: 'ecole',
-        schoolId: 'ecole-123',
-        audience: 'family',
-      })).rejects.toThrow(ForbiddenException);
+      await expect(
+        service.login({
+          email: 'test@test.com',
+          password: 'pass',
+          portal: 'ecole',
+          schoolId: 'ecole-123',
+          audience: 'family',
+        }),
+      ).rejects.toThrow(ForbiddenException);
     });
 
     it('refuse un compte parent sur l’espace équipe école', async () => {
       userModel.findOne.mockResolvedValue({ ...mockUser, roles: ['PARENT'] });
       (mockedCompare as unknown as jest.Mock).mockResolvedValueOnce(true);
 
-      await expect(service.login({
-        email: 'parent@test.com',
-        password: 'pass',
-        portal: 'ecole',
-        schoolId: 'ecole-123',
-        audience: 'institution',
-      })).rejects.toThrow(ForbiddenException);
+      await expect(
+        service.login({
+          email: 'parent@test.com',
+          password: 'pass',
+          portal: 'ecole',
+          schoolId: 'ecole-123',
+          audience: 'institution',
+        }),
+      ).rejects.toThrow(ForbiddenException);
     });
 
     it('accepte un compte parent sur l’espace parents', async () => {
@@ -181,10 +222,18 @@ describe('AuthService', () => {
     });
 
     it('accepte un compte institutionnel sur le portail ministère', async () => {
-      userModel.findOne.mockResolvedValue({ ...mockUser, roles: ['SUPERVISEUR_MENA'], ecoleId: null });
+      userModel.findOne.mockResolvedValue({
+        ...mockUser,
+        roles: ['SUPERVISEUR_MENA'],
+        ecoleId: null,
+      });
       (mockedCompare as unknown as jest.Mock).mockResolvedValueOnce(true);
 
-      const result = await service.login({ email: 'test@test.com', password: 'pass', portal: 'ministere' });
+      const result = await service.login({
+        email: 'test@test.com',
+        password: 'pass',
+        portal: 'ministere',
+      });
 
       expect(result.access_token).toBe('mock-token');
     });
@@ -201,22 +250,26 @@ describe('AuthService', () => {
     });
 
     it('lève UnauthorizedException si refresh token invalide', async () => {
-      jwtService.verify.mockImplementation(() => { throw new Error('expired'); });
-      await expect(service.refresh({ refresh_token: 'bad-token' }))
-        .rejects.toThrow(UnauthorizedException);
+      jwtService.verify.mockImplementation(() => {
+        throw new Error('expired');
+      });
+      await expect(
+        service.refresh({ refresh_token: 'bad-token' }),
+      ).rejects.toThrow(UnauthorizedException);
     });
 
     it('lève UnauthorizedException si type !== refresh', async () => {
       jwtService.verify.mockReturnValue({ sub: USER_ID, type: 'access' });
-      await expect(service.refresh({ refresh_token: 'wrong-type' }))
-        .rejects.toThrow(UnauthorizedException);
+      await expect(
+        service.refresh({ refresh_token: 'wrong-type' }),
+      ).rejects.toThrow(UnauthorizedException);
     });
   });
 
   // ── logout ────────────────────────────────────────────────────────────────
 
   describe('logout', () => {
-    it('ne lève pas d\'erreur (stateless)', async () => {
+    it("ne lève pas d'erreur (stateless)", async () => {
       await expect(service.logout()).resolves.not.toThrow();
     });
   });
@@ -232,8 +285,9 @@ describe('AuthService', () => {
 
     it('lève BadRequestException si code invalide', () => {
       mockedVerify.mockReturnValueOnce(false as ReturnType<typeof totpVerify>);
-      expect(() => service.verifyTotp({ totp_code: '000000' }, 'SECRET'))
-        .toThrow(BadRequestException);
+      expect(() =>
+        service.verifyTotp({ totp_code: '000000' }, 'SECRET'),
+      ).toThrow(BadRequestException);
     });
   });
 

@@ -11,7 +11,10 @@ import {
 } from '../sections/section.schema';
 import { User, UserDocument } from '../auth/user.schema';
 import { Role } from '../common/enums/roles.enum';
-import { Evaluation, EvaluationDocument } from '../evaluations/evaluation.schema';
+import {
+  Evaluation,
+  EvaluationDocument,
+} from '../evaluations/evaluation.schema';
 import { Frais, FraisDocument } from '../frais/frais.schema';
 
 /**
@@ -41,12 +44,13 @@ import { Frais, FraisDocument } from '../frais/frais.schema';
 @Injectable()
 export class ConnecteurSigeService {
   constructor(
-    @InjectModel(School.name)     private schoolModel:     Model<SchoolDocument>,
-    @InjectModel(Eleve.name)      private eleveModel:      Model<EleveDocument>,
-    @InjectModel(Section.name)    private sectionModel:    Model<SectionDocument>,
-    @InjectModel(User.name)       private userModel:       Model<UserDocument>,
-    @InjectModel(Evaluation.name) private evaluationModel: Model<EvaluationDocument>,
-    @InjectModel(Frais.name)      private fraisModel:      Model<FraisDocument>,
+    @InjectModel(School.name) private schoolModel: Model<SchoolDocument>,
+    @InjectModel(Eleve.name) private eleveModel: Model<EleveDocument>,
+    @InjectModel(Section.name) private sectionModel: Model<SectionDocument>,
+    @InjectModel(User.name) private userModel: Model<UserDocument>,
+    @InjectModel(Evaluation.name)
+    private evaluationModel: Model<EvaluationDocument>,
+    @InjectModel(Frais.name) private fraisModel: Model<FraisDocument>,
   ) {}
 
   /**
@@ -54,21 +58,23 @@ export class ConnecteurSigeService {
    * Utilisé par la page UI pour la prévisualisation.
    */
   async getApercu(anneeScol: string) {
-    const ecoles = await this.schoolModel.find({}).lean<Array<Record<string, unknown>>>();
+    const ecoles = await this.schoolModel
+      .find({})
+      .lean<Array<Record<string, unknown>>>();
     const lignes = await Promise.all(
       ecoles.map((ec) => this.buildLigneEcole(ec, anneeScol)),
     );
 
     return {
       meta: {
-        format:        'SIGE-MENA-CI v1',
+        format: 'SIGE-MENA-CI v1',
         anneeScol,
         dateGeneration: new Date().toISOString(),
         nbEtablissements: ecoles.length,
-        nbEleves:      lignes.reduce((s, l) => s + l.NB_ELEVES_TOTAL, 0),
-        nbEnseignants: lignes.reduce((s, l) => s + l.NB_ENSEIGNANTS,  0),
-        emetteur:      'Doniso ENT',
-        cible:         'SIGE / DSPS — MENA-CI',
+        nbEleves: lignes.reduce((s, l) => s + l.NB_ELEVES_TOTAL, 0),
+        nbEnseignants: lignes.reduce((s, l) => s + l.NB_ENSEIGNANTS, 0),
+        emetteur: 'Doniso ENT',
+        cible: 'SIGE / DSPS — MENA-CI',
       },
       etablissements: lignes,
     };
@@ -80,12 +86,24 @@ export class ConnecteurSigeService {
       statut: 'document_de_travail_a_valider_DISI_DPS',
       objets: {
         etablissement: [
-          'CODE_ETAB', 'NOM_ETAB', 'VILLE', 'REGION_DRENA', 'CODE_IEPP',
-          'TYPE_GESTION', 'TYPE_ETAB', 'STATUT',
+          'CODE_ETAB',
+          'NOM_ETAB',
+          'VILLE',
+          'REGION_DRENA',
+          'CODE_IEPP',
+          'TYPE_GESTION',
+          'TYPE_ETAB',
+          'STATUT',
         ],
         indicateurs: [
-          'NB_ELEVES_TOTAL', 'NB_ELEVES_G', 'NB_ELEVES_F', 'TAUX_FILLES_PCT',
-          'NB_ENSEIGNANTS', 'RATIO_E_M', 'MOYENNE_GENERALE', 'TAUX_RECOUVREMENT_PCT',
+          'NB_ELEVES_TOTAL',
+          'NB_ELEVES_G',
+          'NB_ELEVES_F',
+          'TAUX_FILLES_PCT',
+          'NB_ENSEIGNANTS',
+          'RATIO_E_M',
+          'MOYENNE_GENERALE',
+          'TAUX_RECOUVREMENT_PCT',
         ],
         synchronisation: ['etablissements', 'classes', 'effectifsAgreges'],
       },
@@ -107,12 +125,24 @@ export class ConnecteurSigeService {
   static readonly REFERENCE_SCHEMA = {
     objets: {
       etablissement: [
-        'CODE_ETAB', 'NOM_ETAB', 'VILLE', 'REGION_DRENA', 'CODE_IEPP',
-        'TYPE_GESTION', 'TYPE_ETAB', 'STATUT',
+        'CODE_ETAB',
+        'NOM_ETAB',
+        'VILLE',
+        'REGION_DRENA',
+        'CODE_IEPP',
+        'TYPE_GESTION',
+        'TYPE_ETAB',
+        'STATUT',
       ],
       indicateurs: [
-        'NB_ELEVES_TOTAL', 'NB_ELEVES_G', 'NB_ELEVES_F', 'TAUX_FILLES_PCT',
-        'NB_ENSEIGNANTS', 'RATIO_E_M', 'MOYENNE_GENERALE', 'TAUX_RECOUVREMENT_PCT',
+        'NB_ELEVES_TOTAL',
+        'NB_ELEVES_G',
+        'NB_ELEVES_F',
+        'TAUX_FILLES_PCT',
+        'NB_ENSEIGNANTS',
+        'RATIO_E_M',
+        'MOYENNE_GENERALE',
+        'TAUX_RECOUVREMENT_PCT',
       ],
       synchronisation: ['etablissements', 'classes', 'effectifsAgreges'],
     },
@@ -136,10 +166,16 @@ export class ConnecteurSigeService {
 
     const objetsKnown = new Set([...Object.keys(ref), ...Object.keys(objets)]);
     for (const objet of objetsKnown) {
-      const attendus = new Set<string>((ref as Record<string, readonly string[]>)[objet] ?? []);
+      const attendus = new Set<string>(
+        (ref as Record<string, readonly string[]>)[objet] ?? [],
+      );
       const presents = new Set<string>(objets[objet] ?? []);
-      const champsManquants = [...attendus].filter((champ) => !presents.has(champ));
-      const champsEnTrop = [...presents].filter((champ) => !attendus.has(champ));
+      const champsManquants = [...attendus].filter(
+        (champ) => !presents.has(champ),
+      );
+      const champsEnTrop = [...presents].filter(
+        (champ) => !attendus.has(champ),
+      );
       if (champsManquants.length > 0 || champsEnTrop.length > 0) {
         ecartsDetectes.push({ objet, champsManquants, champsEnTrop });
       }
@@ -148,7 +184,7 @@ export class ConnecteurSigeService {
     const recommandations: string[] = [];
     if (courant.statut !== 'valide_DISI_DPS') {
       recommandations.push(
-        'Schéma en document de travail : aucun export de production ne doit être livré au SIGE tant que la convention DISI/DPS n\'est pas signée.',
+        "Schéma en document de travail : aucun export de production ne doit être livré au SIGE tant que la convention DISI/DPS n'est pas signée.",
       );
     }
     if (ecartsDetectes.length > 0) {
@@ -172,7 +208,9 @@ export class ConnecteurSigeService {
     const schoolFilter = { updatedAt: { $gte: since } };
     const schools = await this.schoolModel
       .find(schoolFilter)
-      .select('nom ville regionDrena codeIepp typeGestion typeEtablissement statut updatedAt')
+      .select(
+        'nom ville regionDrena codeIepp typeGestion typeEtablissement statut updatedAt',
+      )
       .lean<Array<Record<string, unknown>>>()
       .exec();
     const schoolIds = schools.map((school) => school._id as Types.ObjectId);
@@ -187,7 +225,16 @@ export class ConnecteurSigeService {
       count: number;
     }>([
       { $match: { ecoleId: { $in: schoolIds }, actif: true } },
-      { $group: { _id: { ecoleId: '$ecoleId', sectionId: '$sectionId', genre: '$genre' }, count: { $sum: 1 } } },
+      {
+        $group: {
+          _id: {
+            ecoleId: '$ecoleId',
+            sectionId: '$sectionId',
+            genre: '$genre',
+          },
+          count: { $sum: 1 },
+        },
+      },
     ]);
 
     return {
@@ -240,7 +287,9 @@ export class ConnecteurSigeService {
     const lines = [
       headers.join(';'),
       ...etablissements.map((row) =>
-        headers.map((h) => escape((row as Record<string, unknown>)[h])).join(';'),
+        headers
+          .map((h) => escape((row as Record<string, unknown>)[h]))
+          .join(';'),
       ),
     ];
     return '﻿' + lines.join('\n');
@@ -249,86 +298,127 @@ export class ConnecteurSigeService {
   /** Convertit en XML avec balisage SIGE. */
   async toXml(anneeScol: string): Promise<string> {
     const payload = await this.getApercu(anneeScol);
-    const xmlEsc = (v: unknown): string => String(v ?? '')
-      .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
-      .replace(/"/g, '&quot;').replace(/'/g, '&apos;');
+    const xmlEsc = (v: unknown): string =>
+      String(v ?? '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&apos;');
 
-    const etablissementsXml = payload.etablissements.map((e) => {
-      const fields = Object.entries(e)
-        .map(([k, v]) => `      <${k}>${xmlEsc(v)}</${k}>`)
-        .join('\n');
-      return `    <Etablissement>\n${fields}\n    </Etablissement>`;
-    }).join('\n');
+    const etablissementsXml = payload.etablissements
+      .map((e) => {
+        const fields = Object.entries(e)
+          .map(([k, v]) => `      <${k}>${xmlEsc(v)}</${k}>`)
+          .join('\n');
+        return `    <Etablissement>\n${fields}\n    </Etablissement>`;
+      })
+      .join('\n');
 
-    return `<?xml version="1.0" encoding="UTF-8"?>\n`
-      + `<ExportSIGE format="${payload.meta.format}" anneeScol="${payload.meta.anneeScol}" `
-      + `dateGeneration="${payload.meta.dateGeneration}" emetteur="${payload.meta.emetteur}">\n`
-      + `  <Etablissements>\n${etablissementsXml}\n  </Etablissements>\n`
-      + `</ExportSIGE>\n`;
+    return (
+      `<?xml version="1.0" encoding="UTF-8"?>\n` +
+      `<ExportSIGE format="${payload.meta.format}" anneeScol="${payload.meta.anneeScol}" ` +
+      `dateGeneration="${payload.meta.dateGeneration}" emetteur="${payload.meta.emetteur}">\n` +
+      `  <Etablissements>\n${etablissementsXml}\n  </Etablissements>\n` +
+      `</ExportSIGE>\n`
+    );
   }
 
   // ── Construction d'une ligne par établissement ─────────────────────────────
-  private async buildLigneEcole(ecole: Record<string, unknown>, anneeScol: string) {
+  private async buildLigneEcole(
+    ecole: Record<string, unknown>,
+    anneeScol: string,
+  ) {
     const ecoleId = ecole._id as { toString(): string };
     const filterEcole = { ecoleId };
 
-    const [nbG, nbF, sections, enseignants, moyenne, recouv] = await Promise.all([
-      this.eleveModel.countDocuments({ ...filterEcole, actif: true, genre: 'Garçon' }),
-      this.eleveModel.countDocuments({ ...filterEcole, actif: true, genre: 'Fille'  }),
-      this.sectionModel.find(filterEcole).select('niveau').lean(),
-      this.userModel.countDocuments({ ecoleId, roles: Role.ENSEIGNANT }),
-      this.computeMoyenneEcole(ecoleId, anneeScol),
-      this.computeRecouvrement(ecoleId, anneeScol),
-    ]);
+    const [nbG, nbF, sections, enseignants, moyenne, recouv] =
+      await Promise.all([
+        this.eleveModel.countDocuments({
+          ...filterEcole,
+          actif: true,
+          genre: 'Garçon',
+        }),
+        this.eleveModel.countDocuments({
+          ...filterEcole,
+          actif: true,
+          genre: 'Fille',
+        }),
+        this.sectionModel.find(filterEcole).select('niveau').lean(),
+        this.userModel.countDocuments({ ecoleId, roles: Role.ENSEIGNANT }),
+        this.computeMoyenneEcole(ecoleId, anneeScol),
+        this.computeRecouvrement(ecoleId, anneeScol),
+      ]);
 
     // Cycles couverts par l'établissement.
     const cyclesSet = new Set<CycleScolaire>();
     for (const s of sections) {
-      const cycle = NIVEAU_TO_CYCLE[(s as { niveau: keyof typeof NIVEAU_TO_CYCLE }).niveau];
+      const cycle =
+        NIVEAU_TO_CYCLE[(s as { niveau: keyof typeof NIVEAU_TO_CYCLE }).niveau];
       if (cycle) cyclesSet.add(cycle);
     }
 
     const total = nbG + nbF;
 
     return {
-      CODE_ETAB:        ecoleId.toString(),
-      NOM_ETAB:         (ecole.nom as string) ?? '',
-      VILLE:            (ecole.ville as string) ?? '',
-      REGION_DRENA:     (ecole.regionDrena as string) ?? '',
-      TYPE_GESTION:     (ecole.typeGestion as string) ?? '',
-      TYPE_ETAB:        (ecole.typeEtablissement as string) ?? '',
-      CODE_IEPP:        (ecole.codeIepp as string) ?? '',
-      NUMERO_AGREMENT:  (ecole.numeroAgrement as string) ?? '',
-      STATUT:           (ecole.statut as string) ?? '',
-      CYCLES_COUVERTS:  Array.from(cyclesSet).join('|'),
-      NB_ELEVES_TOTAL:  total,
-      NB_ELEVES_G:      nbG,
-      NB_ELEVES_F:      nbF,
-      TAUX_FILLES_PCT:  total > 0 ? Math.round((nbF / total) * 1000) / 10 : 0,
-      NB_ENSEIGNANTS:   enseignants,
-      RATIO_E_M:        enseignants > 0 ? Math.round((total / enseignants) * 10) / 10 : null,
+      CODE_ETAB: ecoleId.toString(),
+      NOM_ETAB: (ecole.nom as string) ?? '',
+      VILLE: (ecole.ville as string) ?? '',
+      REGION_DRENA: (ecole.regionDrena as string) ?? '',
+      TYPE_GESTION: (ecole.typeGestion as string) ?? '',
+      TYPE_ETAB: (ecole.typeEtablissement as string) ?? '',
+      CODE_IEPP: (ecole.codeIepp as string) ?? '',
+      NUMERO_AGREMENT: (ecole.numeroAgrement as string) ?? '',
+      STATUT: (ecole.statut as string) ?? '',
+      CYCLES_COUVERTS: Array.from(cyclesSet).join('|'),
+      NB_ELEVES_TOTAL: total,
+      NB_ELEVES_G: nbG,
+      NB_ELEVES_F: nbF,
+      TAUX_FILLES_PCT: total > 0 ? Math.round((nbF / total) * 1000) / 10 : 0,
+      NB_ENSEIGNANTS: enseignants,
+      RATIO_E_M:
+        enseignants > 0 ? Math.round((total / enseignants) * 10) / 10 : null,
       MOYENNE_GENERALE: moyenne,
       TAUX_RECOUVREMENT_PCT: recouv,
     };
   }
 
-  private async computeMoyenneEcole(ecoleId: unknown, anneeScol: string): Promise<number | null> {
-    const agg = await this.evaluationModel.aggregate<{ moyenne: number; nb: number }>([
+  private async computeMoyenneEcole(
+    ecoleId: unknown,
+    anneeScol: string,
+  ): Promise<number | null> {
+    const agg = await this.evaluationModel.aggregate<{
+      moyenne: number;
+      nb: number;
+    }>([
       { $match: { ecoleId, anneeScol } },
-      { $group: {
+      {
+        $group: {
           _id: null,
-          moyenne: { $avg: { $multiply: [{ $divide: ['$note', '$bareme'] }, 20] } },
+          moyenne: {
+            $avg: { $multiply: [{ $divide: ['$note', '$bareme'] }, 20] },
+          },
           nb: { $sum: 1 },
-      } },
+        },
+      },
     ]);
     if (agg.length === 0 || agg[0].nb < 5) return null;
     return Math.round(agg[0].moyenne * 100) / 100;
   }
 
-  private async computeRecouvrement(ecoleId: unknown, anneeScol: string): Promise<number | null> {
+  private async computeRecouvrement(
+    ecoleId: unknown,
+    anneeScol: string,
+  ): Promise<number | null> {
     const agg = await this.fraisModel.aggregate<{ du: number; paye: number }>([
       { $match: { ecoleId, anneeScol } },
-      { $group: { _id: null, du: { $sum: '$montantDu' }, paye: { $sum: '$montantPaye' } } },
+      {
+        $group: {
+          _id: null,
+          du: { $sum: '$montantDu' },
+          paye: { $sum: '$montantPaye' },
+        },
+      },
     ]);
     if (agg.length === 0 || agg[0].du === 0) return null;
     return Math.round((agg[0].paye / agg[0].du) * 1000) / 10;

@@ -36,10 +36,7 @@ export class ReferentielController {
   /** GET /?ecoleId=&niveau= — lecture pour tous les rôles */
   @Get()
   @Roles(Role.PARENT, Role.ENSEIGNANT, Role.ATSEM, Role.DIRECTEUR, Role.ADMIN)
-  findAll(
-    @CurrentEcole() ecoleId: string,
-    @Query('niveau') niveau?: string,
-  ) {
+  findAll(@CurrentEcole() ecoleId: string, @Query('niveau') niveau?: string) {
     return this.referentielService.findByEcole(ecoleId, niveau);
   }
 
@@ -105,16 +102,19 @@ export class ReferentielController {
     @UploadedFile() file: Express.Multer.File,
   ) {
     if (!file) throw new BadRequestException('Fichier manquant');
-    return { photos: await this.referentielService.addPhoto(id, file.buffer, file.mimetype) };
+    return {
+      photos: await this.referentielService.addPhoto(
+        id,
+        file.buffer,
+        file.mimetype,
+      ),
+    };
   }
 
   /** DELETE /:id/photo — supprimer une photo d'une compétence */
   @Delete(':id/photo')
   @Roles(Role.ENSEIGNANT, Role.DIRECTEUR, Role.ADMIN)
-  async removePhoto(
-    @Param('id') id: string,
-    @Query('path') minioPath: string,
-  ) {
+  async removePhoto(@Param('id') id: string, @Query('path') minioPath: string) {
     if (!minioPath) throw new BadRequestException('Paramètre path manquant');
     return { photos: await this.referentielService.removePhoto(id, minioPath) };
   }

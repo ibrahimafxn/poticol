@@ -1,4 +1,13 @@
-import { Controller, Get, Post, Body, Param, Query, UseGuards, Request } from '@nestjs/common';
+import {
+  Controller,
+  Get,
+  Post,
+  Body,
+  Param,
+  Query,
+  UseGuards,
+  Request,
+} from '@nestjs/common';
 import { VieQuotidienneService } from './vie-quotidienne.service';
 import { UpsertVqDto } from './dto/upsert-vq.dto';
 import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
@@ -38,11 +47,13 @@ export class VieQuotidienneController {
   @Roles(Role.ENSEIGNANT, Role.DIRECTEUR, Role.ADMIN, Role.ATSEM)
   async getByEcoleDate(
     @CurrentEcole() ecoleId: string,
-    @Query('date')   date: string,
-    @Request()       req: AuthRequest,
+    @Query('date') date: string,
+    @Request() req: AuthRequest,
   ) {
     const allowedSectionIds = await this.sectionAccess.resolveAllowedSections(
-      req.user.userId, req.user.roles, ecoleId,
+      req.user.userId,
+      req.user.roles,
+      ecoleId,
     );
     return this.service.getByEcoleDate(ecoleId, date, allowedSectionIds);
   }
@@ -79,14 +90,15 @@ export class VieQuotidienneController {
   @Roles(Role.PARENT, Role.ENSEIGNANT, Role.DIRECTEUR, Role.ADMIN, Role.ATSEM)
   getByEleveDate(
     @Param('eleveId') eleveId: string,
-    @CurrentEcole()   ecoleId: string,
-    @Request()        req: AuthRequest,
-    @Query('date')    date?: string,
+    @CurrentEcole() ecoleId: string,
+    @Request() req: AuthRequest,
+    @Query('date') date?: string,
     @Query('dateDebut') dateDebut?: string,
     @Query('dateFin') dateFin?: string,
     @Query('limit') limit?: string,
   ) {
-    if (date) return this.service.getByEleveDate(eleveId, date, ecoleId, req.user);
+    if (date)
+      return this.service.getByEleveDate(eleveId, date, ecoleId, req.user);
     return this.service.getByEleve(eleveId, ecoleId, req.user, {
       dateDebut,
       dateFin,

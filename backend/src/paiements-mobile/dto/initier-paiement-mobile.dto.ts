@@ -1,4 +1,12 @@
-import { ArrayMinSize, ArrayMaxSize, IsArray, IsMongoId, IsOptional, IsString, Length } from 'class-validator';
+import {
+  ArrayMinSize,
+  ArrayMaxSize,
+  IsArray,
+  IsMongoId,
+  IsOptional,
+  IsString,
+  Length,
+} from 'class-validator';
 
 export class InitierPaiementMobileDto {
   @IsMongoId()

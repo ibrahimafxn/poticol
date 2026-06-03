@@ -6,12 +6,14 @@ import { Types } from 'mongoose';
 
 const VALID_KEY = 'a'.repeat(64);
 const ECOLE_ID = new Types.ObjectId();
-const USER_A   = new Types.ObjectId(); // expéditeur
-const USER_B   = new Types.ObjectId(); // destinataire
-const OTHER    = new Types.ObjectId(); // tiers
+const USER_A = new Types.ObjectId(); // expéditeur
+const USER_B = new Types.ObjectId(); // destinataire
+const OTHER = new Types.ObjectId(); // tiers
 
 function makeCrypto(): CryptoService {
-  const cfg = { getOrThrow: jest.fn().mockReturnValue(VALID_KEY) } as unknown as ConfigService;
+  const cfg = {
+    getOrThrow: jest.fn().mockReturnValue(VALID_KEY),
+  } as unknown as ConfigService;
   return new CryptoService(cfg);
 }
 
@@ -31,8 +33,16 @@ function makeMsg(overrides: Record<string, unknown> = {}) {
 
 function makeUserModel(overrides: Partial<Record<string, jest.Mock>> = {}) {
   return {
-    findById: jest.fn().mockReturnValue({ select: jest.fn().mockReturnThis(), lean: jest.fn().mockReturnThis(), exec: jest.fn().mockResolvedValue(null) }),
-    find:     jest.fn().mockReturnValue({ select: jest.fn().mockReturnThis(), lean: jest.fn().mockReturnThis(), exec: jest.fn().mockResolvedValue([]) }),
+    findById: jest.fn().mockReturnValue({
+      select: jest.fn().mockReturnThis(),
+      lean: jest.fn().mockReturnThis(),
+      exec: jest.fn().mockResolvedValue(null),
+    }),
+    find: jest.fn().mockReturnValue({
+      select: jest.fn().mockReturnThis(),
+      lean: jest.fn().mockReturnThis(),
+      exec: jest.fn().mockResolvedValue([]),
+    }),
     ...overrides,
   };
 }
@@ -81,7 +91,9 @@ function makeModel(overrides: Partial<Record<string, jest.Mock>> = {}) {
       lean: jest.fn().mockReturnThis(),
       exec: jest.fn().mockResolvedValue(null),
     }),
-    findByIdAndDelete: jest.fn().mockReturnValue({ exec: jest.fn().mockResolvedValue(null) }),
+    findByIdAndDelete: jest
+      .fn()
+      .mockReturnValue({ exec: jest.fn().mockResolvedValue(null) }),
     countDocuments: jest.fn().mockResolvedValue(0),
     create: jest.fn().mockResolvedValue({
       ...msg,
@@ -117,7 +129,10 @@ describe('MessagesService', () => {
   describe('findInbox', () => {
     it('retourne une page vide', async () => {
       const service = makeService();
-      const result = await service.findInbox(ECOLE_ID.toHexString(), USER_B.toHexString());
+      const result = await service.findInbox(
+        ECOLE_ID.toHexString(),
+        USER_B.toHexString(),
+      );
       expect(result.items).toHaveLength(0);
       expect(result.total).toBe(0);
     });
@@ -136,7 +151,10 @@ describe('MessagesService', () => {
         countDocuments: jest.fn().mockResolvedValue(1),
       });
       const service = makeService(model, crypto);
-      const result = await service.findInbox(ECOLE_ID.toHexString(), USER_B.toHexString());
+      const result = await service.findInbox(
+        ECOLE_ID.toHexString(),
+        USER_B.toHexString(),
+      );
       expect(result.items[0].corps).toBe('Contenu secret');
     });
   });
@@ -144,7 +162,10 @@ describe('MessagesService', () => {
   describe('findSent', () => {
     it('retourne les messages envoyés', async () => {
       const service = makeService();
-      const result = await service.findSent(ECOLE_ID.toHexString(), USER_A.toHexString());
+      const result = await service.findSent(
+        ECOLE_ID.toHexString(),
+        USER_A.toHexString(),
+      );
       expect(Array.isArray(result.items)).toBe(true);
     });
   });
@@ -152,7 +173,9 @@ describe('MessagesService', () => {
   describe('findById', () => {
     it('lève NotFoundException si message inexistant', async () => {
       const service = makeService();
-      await expect(service.findById('nonexistent', USER_A.toHexString())).rejects.toThrow(NotFoundException);
+      await expect(
+        service.findById('nonexistent', USER_A.toHexString()),
+      ).rejects.toThrow(NotFoundException);
     });
 
     it('lève ForbiddenException si ni expéditeur ni destinataire', async () => {
@@ -164,12 +187,17 @@ describe('MessagesService', () => {
         }),
       });
       const service = makeService(model);
-      await expect(service.findById(msg._id.toHexString(), OTHER.toHexString())).rejects.toThrow(ForbiddenException);
+      await expect(
+        service.findById(msg._id.toHexString(), OTHER.toHexString()),
+      ).rejects.toThrow(ForbiddenException);
     });
 
     it('retourne le message déchiffré pour le destinataire', async () => {
       const crypto = makeCrypto();
-      const msg = { ...makeMsg(), corps: crypto.encrypt('Message confidentiel') };
+      const msg = {
+        ...makeMsg(),
+        corps: crypto.encrypt('Message confidentiel'),
+      };
       const model = makeModel({
         findById: jest.fn().mockReturnValue({
           lean: jest.fn().mockReturnThis(),
@@ -177,7 +205,10 @@ describe('MessagesService', () => {
         }),
       });
       const service = makeService(model, crypto);
-      const result = await service.findById(msg._id.toHexString(), USER_B.toHexString());
+      const result = await service.findById(
+        msg._id.toHexString(),
+        USER_B.toHexString(),
+      );
       expect(result.corps).toBe('Message confidentiel');
     });
   });
@@ -187,12 +218,15 @@ describe('MessagesService', () => {
       const model = makeModel();
       const crypto = makeCrypto();
       const service = makeService(model, crypto);
-      const result = await service.send({
-        ecoleId: ECOLE_ID.toHexString(),
-        destinataireId: USER_B.toHexString(),
-        sujet: 'Réunion',
-        corps: 'Bonjour, réunion vendredi.',
-      }, USER_A.toHexString());
+      const result = await service.send(
+        {
+          ecoleId: ECOLE_ID.toHexString(),
+          destinataireId: USER_B.toHexString(),
+          sujet: 'Réunion',
+          corps: 'Bonjour, réunion vendredi.',
+        },
+        USER_A.toHexString(),
+      );
       expect(model.create).toHaveBeenCalled();
       const createArg = model.create.mock.calls[0][0] as { corps: string };
       // Le corps persisté doit être chiffré (≠ plaintext)
@@ -223,7 +257,12 @@ describe('MessagesService', () => {
           select: jest.fn().mockReturnThis(),
           lean: jest.fn().mockReturnThis(),
           exec: jest.fn().mockResolvedValue([
-            { _id: new Types.ObjectId(), prenom: 'Awa', nom: 'Diallo', sectionId: new Types.ObjectId('64a000000000000000000010') },
+            {
+              _id: new Types.ObjectId(),
+              prenom: 'Awa',
+              nom: 'Diallo',
+              sectionId: new Types.ObjectId('64a000000000000000000010'),
+            },
           ]),
         }),
       });
@@ -232,26 +271,39 @@ describe('MessagesService', () => {
           select: jest.fn().mockReturnThis(),
           lean: jest.fn().mockReturnThis(),
           exec: jest.fn().mockResolvedValue([
-            { _id: new Types.ObjectId('64a000000000000000000010'), nom: '2nde A', enseignantId: USER_B },
+            {
+              _id: new Types.ObjectId('64a000000000000000000010'),
+              nom: '2nde A',
+              enseignantId: USER_B,
+            },
           ]),
         }),
       });
-      const service = makeService(makeModel(), makeCrypto(), { userModel, eleveModel, sectionModel });
+      const service = makeService(makeModel(), makeCrypto(), {
+        userModel,
+        eleveModel,
+        sectionModel,
+      });
 
-      await expect(service.send({
-        ecoleId: ECOLE_ID.toHexString(),
-        destinataireId: OTHER.toHexString(),
-        sujet: 'Test',
-        corps: 'Bonjour',
-      }, {
-        userId: USER_A.toHexString(),
-        roles: ['PARENT'],
-        email: 'parent@test.ci',
-        prenom: 'Parent',
-        nom: 'Test',
-        ecoleId: ECOLE_ID.toHexString(),
-        mfaVerified: true,
-      })).rejects.toThrow(ForbiddenException);
+      await expect(
+        service.send(
+          {
+            ecoleId: ECOLE_ID.toHexString(),
+            destinataireId: OTHER.toHexString(),
+            sujet: 'Test',
+            corps: 'Bonjour',
+          },
+          {
+            userId: USER_A.toHexString(),
+            roles: ['PARENT'],
+            email: 'parent@test.ci',
+            prenom: 'Parent',
+            nom: 'Test',
+            ecoleId: ECOLE_ID.toHexString(),
+            mfaVerified: true,
+          },
+        ),
+      ).rejects.toThrow(ForbiddenException);
     });
   });
 
@@ -266,9 +318,27 @@ describe('MessagesService', () => {
           sort: jest.fn().mockReturnThis(),
           lean: jest.fn().mockReturnThis(),
           exec: jest.fn().mockResolvedValue([
-            { _id: teacherId, email: 'ens@test.ci', nom: 'Kone', prenom: 'Aminata', roles: ['ENSEIGNANT'] },
-            { _id: directionId, email: 'dir@test.ci', nom: 'Michel', prenom: 'Abou', roles: ['DIRECTEUR'] },
-            { _id: vieScolaireId, email: 'vs@test.ci', nom: 'Ouattara', prenom: 'Rose', roles: ['ATSEM'] },
+            {
+              _id: teacherId,
+              email: 'ens@test.ci',
+              nom: 'Kone',
+              prenom: 'Aminata',
+              roles: ['ENSEIGNANT'],
+            },
+            {
+              _id: directionId,
+              email: 'dir@test.ci',
+              nom: 'Michel',
+              prenom: 'Abou',
+              roles: ['DIRECTEUR'],
+            },
+            {
+              _id: vieScolaireId,
+              email: 'vs@test.ci',
+              nom: 'Ouattara',
+              prenom: 'Rose',
+              roles: ['ATSEM'],
+            },
           ]),
         }),
       });
@@ -277,7 +347,12 @@ describe('MessagesService', () => {
           select: jest.fn().mockReturnThis(),
           lean: jest.fn().mockReturnThis(),
           exec: jest.fn().mockResolvedValue([
-            { _id: new Types.ObjectId(), prenom: 'Awa', nom: 'Diallo', sectionId: new Types.ObjectId('64a000000000000000000011') },
+            {
+              _id: new Types.ObjectId(),
+              prenom: 'Awa',
+              nom: 'Diallo',
+              sectionId: new Types.ObjectId('64a000000000000000000011'),
+            },
           ]),
         }),
       });
@@ -286,34 +361,50 @@ describe('MessagesService', () => {
           select: jest.fn().mockReturnThis(),
           lean: jest.fn().mockReturnThis(),
           exec: jest.fn().mockResolvedValue([
-            { _id: new Types.ObjectId('64a000000000000000000011'), nom: '2nde A', enseignantId: teacherId },
+            {
+              _id: new Types.ObjectId('64a000000000000000000011'),
+              nom: '2nde A',
+              enseignantId: teacherId,
+            },
           ]),
         }),
       });
-      const service = makeService(makeModel(), makeCrypto(), { userModel, eleveModel, sectionModel });
-
-      const recipients = await service.findAllowedRecipients(ECOLE_ID.toHexString(), {
-        userId: USER_A.toHexString(),
-        roles: ['PARENT'],
-        email: 'parent@test.ci',
-        prenom: 'Parent',
-        nom: 'Test',
-        ecoleId: ECOLE_ID.toHexString(),
-        mfaVerified: true,
+      const service = makeService(makeModel(), makeCrypto(), {
+        userModel,
+        eleveModel,
+        sectionModel,
       });
+
+      const recipients = await service.findAllowedRecipients(
+        ECOLE_ID.toHexString(),
+        {
+          userId: USER_A.toHexString(),
+          roles: ['PARENT'],
+          email: 'parent@test.ci',
+          prenom: 'Parent',
+          nom: 'Test',
+          ecoleId: ECOLE_ID.toHexString(),
+          mfaVerified: true,
+        },
+      );
 
       expect(recipients).toHaveLength(3);
       expect(recipients.map((recipient) => recipient.channel)).toEqual(
         expect.arrayContaining(['enseignant', 'direction', 'vie_scolaire']),
       );
-      expect(recipients.find((recipient) => recipient.channel === 'enseignant')?.reason).toContain('2nde A');
+      expect(
+        recipients.find((recipient) => recipient.channel === 'enseignant')
+          ?.reason,
+      ).toContain('2nde A');
     });
   });
 
   describe('markAsRead', () => {
     it('lève NotFoundException si message inexistant', async () => {
       const service = makeService();
-      await expect(service.markAsRead('nonexistent', USER_B.toHexString())).rejects.toThrow(NotFoundException);
+      await expect(
+        service.markAsRead('nonexistent', USER_B.toHexString()),
+      ).rejects.toThrow(NotFoundException);
     });
 
     it('lève ForbiddenException si pas le destinataire', async () => {
@@ -322,10 +413,14 @@ describe('MessagesService', () => {
         save: jest.fn(),
       };
       const model = makeModel({
-        findById: jest.fn().mockReturnValue({ exec: jest.fn().mockResolvedValue(msg) }),
+        findById: jest
+          .fn()
+          .mockReturnValue({ exec: jest.fn().mockResolvedValue(msg) }),
       });
       const service = makeService(model);
-      await expect(service.markAsRead(msg._id.toHexString(), OTHER.toHexString())).rejects.toThrow(ForbiddenException);
+      await expect(
+        service.markAsRead(msg._id.toHexString(), OTHER.toHexString()),
+      ).rejects.toThrow(ForbiddenException);
     });
 
     it('marque le message comme lu', async () => {
@@ -335,7 +430,9 @@ describe('MessagesService', () => {
         save: jest.fn().mockResolvedValue(undefined),
       };
       const model = makeModel({
-        findById: jest.fn().mockReturnValue({ exec: jest.fn().mockResolvedValue(msg) }),
+        findById: jest
+          .fn()
+          .mockReturnValue({ exec: jest.fn().mockResolvedValue(msg) }),
       });
       const service = makeService(model);
       await service.markAsRead(msg._id.toHexString(), USER_B.toHexString());
@@ -347,7 +444,9 @@ describe('MessagesService', () => {
   describe('delete', () => {
     it('lève NotFoundException si message inexistant', async () => {
       const service = makeService();
-      await expect(service.delete('nonexistent', USER_A.toHexString())).rejects.toThrow(NotFoundException);
+      await expect(
+        service.delete('nonexistent', USER_A.toHexString()),
+      ).rejects.toThrow(NotFoundException);
     });
 
     it('lève ForbiddenException si tiers', async () => {
@@ -359,20 +458,27 @@ describe('MessagesService', () => {
         }),
       });
       const service = makeService(model);
-      await expect(service.delete(msg._id.toHexString(), OTHER.toHexString())).rejects.toThrow(ForbiddenException);
+      await expect(
+        service.delete(msg._id.toHexString(), OTHER.toHexString()),
+      ).rejects.toThrow(ForbiddenException);
     });
 
-    it('supprime le message pour l\'expéditeur', async () => {
+    it("supprime le message pour l'expéditeur", async () => {
       const msg = makeMsg();
       const model = makeModel({
         findById: jest.fn().mockReturnValue({
           lean: jest.fn().mockReturnThis(),
           exec: jest.fn().mockResolvedValue(msg),
         }),
-        findByIdAndDelete: jest.fn().mockReturnValue({ exec: jest.fn().mockResolvedValue(msg) }),
+        findByIdAndDelete: jest
+          .fn()
+          .mockReturnValue({ exec: jest.fn().mockResolvedValue(msg) }),
       });
       const service = makeService(model);
-      const result = await service.delete(msg._id.toHexString(), USER_A.toHexString());
+      const result = await service.delete(
+        msg._id.toHexString(),
+        USER_A.toHexString(),
+      );
       expect(model.findByIdAndDelete).toHaveBeenCalled();
       expect(result.message).toBe('Message supprimé');
     });
@@ -380,9 +486,16 @@ describe('MessagesService', () => {
 
   describe('countUnread', () => {
     it('retourne le nombre de messages non lus', async () => {
-      const model = makeModel({ countDocuments: jest.fn().mockReturnValue({ exec: jest.fn().mockResolvedValue(3) }) });
+      const model = makeModel({
+        countDocuments: jest
+          .fn()
+          .mockReturnValue({ exec: jest.fn().mockResolvedValue(3) }),
+      });
       const service = makeService(model);
-      const result = await service.countUnread(ECOLE_ID.toHexString(), USER_B.toHexString());
+      const result = await service.countUnread(
+        ECOLE_ID.toHexString(),
+        USER_B.toHexString(),
+      );
       expect(result.nonLus).toBe(3);
     });
   });

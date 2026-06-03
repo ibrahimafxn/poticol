@@ -34,12 +34,15 @@ export class AcquisController {
   @Roles(Role.ENSEIGNANT, Role.DIRECTEUR, Role.ADMIN, Role.ATSEM)
   getSyntheseSection(
     @CurrentEcole() ecoleId: string,
-    @Query('periode')   periode: string,
+    @Query('periode') periode: string,
     @Request() req: AuthRequest,
     @Query('sectionId') sectionId?: string,
   ) {
     return this.acquisService.getSyntheseSection(
-      ecoleId, periode, { userId: req.user.userId, roles: req.user.roles }, sectionId,
+      ecoleId,
+      periode,
+      { userId: req.user.userId, roles: req.user.roles },
+      sectionId,
     );
   }
 
@@ -53,7 +56,10 @@ export class AcquisController {
     @Query('periode') periode?: string,
   ) {
     return this.acquisService.findByEleve(
-      eleveId, ecoleId, { userId: req.user.userId, roles: req.user.roles }, periode,
+      eleveId,
+      ecoleId,
+      { userId: req.user.userId, roles: req.user.roles },
+      periode,
     );
   }
 
@@ -66,9 +72,10 @@ export class AcquisController {
     @Query('periode') periode: string,
     @Request() req: AuthRequest,
   ) {
-    return this.acquisService.getSynthese(
-      eleveId, periode, ecoleId, { userId: req.user.userId, roles: req.user.roles },
-    );
+    return this.acquisService.getSynthese(eleveId, periode, ecoleId, {
+      userId: req.user.userId,
+      roles: req.user.roles,
+    });
   }
 
   /** GET /:eleveId/assistant — suggestions pédagogiques et résumé des progrès. */
@@ -81,7 +88,10 @@ export class AcquisController {
     @Request() req: AuthRequest,
   ) {
     return this.acquisService.getAssistantPedagogique(
-      eleveId, periode, ecoleId, { userId: req.user.userId, roles: req.user.roles },
+      eleveId,
+      periode,
+      ecoleId,
+      { userId: req.user.userId, roles: req.user.roles },
     );
   }
 
@@ -109,9 +119,12 @@ export class AcquisController {
     @CurrentEcole() ecoleId: string,
     @Request() req: AuthRequest,
   ) {
-    return this.acquisService.upsert({ ...dto, ecoleId }, {
-      userId: req.user.userId,
-      roles: req.user.roles,
-    });
+    return this.acquisService.upsert(
+      { ...dto, ecoleId },
+      {
+        userId: req.user.userId,
+        roles: req.user.roles,
+      },
+    );
   }
 }

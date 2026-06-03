@@ -5,8 +5,8 @@ export type AcquisDocument = Acquis & Document;
 
 export enum NiveauMaitrise {
   NON_EVALUE = 'non_evalue',
-  EN_COURS   = 'en_cours',
-  ACQUIS     = 'acquis',
+  EN_COURS = 'en_cours',
+  ACQUIS = 'acquis',
 }
 
 @Schema({ timestamps: true, collection: 'acquis' })

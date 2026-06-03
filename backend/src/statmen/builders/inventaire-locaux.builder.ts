@@ -1,7 +1,11 @@
 import { Injectable } from '@nestjs/common';
 import { InjectModel } from '@nestjs/mongoose';
 import { Model, Types } from 'mongoose';
-import { Facility, FacilityDocument, TypeLocal } from '../../facility/facility.schema';
+import {
+  Facility,
+  FacilityDocument,
+  TypeLocal,
+} from '../../facility/facility.schema';
 
 export interface EquipementLocalStatmen {
   nom: string;
@@ -45,38 +49,54 @@ export class InventaireLocauxBuilder {
       .exec();
 
     const lignes: LigneLocal[] = facilities.map((f, index) => ({
-      idLocal:     String(index + 1).padStart(3, '0'),
-      nom:         f.nom,
-      type:        f.type,
-      sousType:    f.sousType ?? 'dur',
-      usage:       f.usage ?? this.usageFromType(f.type),
-      superficie:  f.superficie,
-      capacite:    f.capacite,
-      etat:        f.etat,
+      idLocal: String(index + 1).padStart(3, '0'),
+      nom: f.nom,
+      type: f.type,
+      sousType: f.sousType ?? 'dur',
+      usage: f.usage ?? this.usageFromType(f.type),
+      superficie: f.superficie,
+      capacite: f.capacite,
+      etat: f.etat,
       equipements: f.equipements ?? [],
       equipementsDetails: this.equipementsDetails(f),
-      site:        f.site ?? null,
+      site: f.site ?? null,
       commentaires: f.commentaires ?? null,
     }));
 
     // Tri : salles de classe en premier
     lignes.sort((a, b) => {
-      if (a.type === TypeLocal.SALLE_CLASSE && b.type !== TypeLocal.SALLE_CLASSE) return -1;
-      if (a.type !== TypeLocal.SALLE_CLASSE && b.type === TypeLocal.SALLE_CLASSE) return 1;
+      if (
+        a.type === TypeLocal.SALLE_CLASSE &&
+        b.type !== TypeLocal.SALLE_CLASSE
+      )
+        return -1;
+      if (
+        a.type !== TypeLocal.SALLE_CLASSE &&
+        b.type === TypeLocal.SALLE_CLASSE
+      )
+        return 1;
       return a.nom.localeCompare(b.nom);
     });
 
     return {
       lignes,
-      sallesClasse:       facilities.filter(f => f.type === TypeLocal.SALLE_CLASSE).length,
-      autresLocaux:       facilities.filter(f => f.type !== TypeLocal.SALLE_CLASSE).length,
-      totalLocaux:        facilities.length,
-      alertesDegradees:   facilities.filter(f => f.etat === 'degrade').map(f => f.nom),
+      sallesClasse: facilities.filter((f) => f.type === TypeLocal.SALLE_CLASSE)
+        .length,
+      autresLocaux: facilities.filter((f) => f.type !== TypeLocal.SALLE_CLASSE)
+        .length,
+      totalLocaux: facilities.length,
+      alertesDegradees: facilities
+        .filter((f) => f.etat === 'degrade')
+        .map((f) => f.nom),
     };
   }
 
   private usageFromType(type: string): string {
-    if (type === TypeLocal.SALLE_CLASSE || type === TypeLocal.BIBLIOTHEQUE || type === TypeLocal.SALLE_SPORT) {
+    if (
+      type === TypeLocal.SALLE_CLASSE ||
+      type === TypeLocal.BIBLIOTHEQUE ||
+      type === TypeLocal.SALLE_SPORT
+    ) {
       return 'pedagogique';
     }
     if (type === TypeLocal.BUREAU) return 'administratif';
@@ -85,7 +105,8 @@ export class InventaireLocauxBuilder {
   }
 
   private equipementsDetails(f: FacilityDocument): EquipementLocalStatmen[] {
-    const details = (f.equipementsDetails ?? []) as unknown as EquipementLocalStatmen[];
+    const details = (f.equipementsDetails ??
+      []) as unknown as EquipementLocalStatmen[];
     if (details.length > 0) {
       return details.map((item) => ({
         nom: item.nom,
@@ -94,6 +115,10 @@ export class InventaireLocauxBuilder {
       }));
     }
 
-    return (f.equipements ?? []).map((nom) => ({ nom, quantite: 1, etat: f.etat }));
+    return (f.equipements ?? []).map((nom) => ({
+      nom,
+      quantite: 1,
+      etat: f.etat,
+    }));
   }
 }

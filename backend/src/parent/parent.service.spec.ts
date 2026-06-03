@@ -22,7 +22,9 @@ function makeService(overrides: Partial<Record<string, unknown>> = {}) {
     ]),
   };
   const familleService = {
-    getFamille: jest.fn().mockResolvedValue([{ prenom: 'Mariam', nom: 'Diallo' }]),
+    getFamille: jest
+      .fn()
+      .mockResolvedValue([{ prenom: 'Mariam', nom: 'Diallo' }]),
   };
   const presencesService = {
     findByEleveMonth: jest.fn().mockResolvedValue([
@@ -32,8 +34,20 @@ function makeService(overrides: Partial<Record<string, unknown>> = {}) {
   };
   const agendaService = {
     findByEcole: jest.fn().mockResolvedValue([
-      { _id: 'event-1', titre: 'Atelier lecture', type: 'ACTIVITE', sectionId: 'section-1', dateDebut: new Date() },
-      { _id: 'event-2', titre: 'Autre section', type: 'ACTIVITE', sectionId: 'section-2', dateDebut: new Date() },
+      {
+        _id: 'event-1',
+        titre: 'Atelier lecture',
+        type: 'ACTIVITE',
+        sectionId: 'section-1',
+        dateDebut: new Date(),
+      },
+      {
+        _id: 'event-2',
+        titre: 'Autre section',
+        type: 'ACTIVITE',
+        sectionId: 'section-2',
+        dateDebut: new Date(),
+      },
     ]),
   };
   const galerieService = {
@@ -46,7 +60,9 @@ function makeService(overrides: Partial<Record<string, unknown>> = {}) {
     ]),
   };
   const messagesService = {
-    findInbox: jest.fn().mockResolvedValue({ items: [{ _id: 'message-1', sujet: 'Bonjour' }] }),
+    findInbox: jest
+      .fn()
+      .mockResolvedValue({ items: [{ _id: 'message-1', sujet: 'Bonjour' }] }),
     countUnread: jest.fn().mockResolvedValue({ nonLus: 1 }),
   };
   const notificationsService = {
@@ -99,14 +115,25 @@ describe('ParentService', () => {
   it('agrège le résumé parent en limitant les données critiques à l enfant demandé', async () => {
     const { service, deps } = makeService();
 
-    const result = await service.getChildSummary(ELEVE_ID, PARENT_ID, ECOLE_ID, 2026, 5);
+    const result = await service.getChildSummary(
+      ELEVE_ID,
+      PARENT_ID,
+      ECOLE_ID,
+      2026,
+      5,
+    );
 
     expect(deps.elevesService.findOne).toHaveBeenCalledWith(
       ELEVE_ID,
       { userId: PARENT_ID, roles: ['PARENT'] },
       ECOLE_ID,
     );
-    expect(deps.presencesService.findByEleveMonth).toHaveBeenCalledWith(ELEVE_ID, 2026, 5, PARENT_ID);
+    expect(deps.presencesService.findByEleveMonth).toHaveBeenCalledWith(
+      ELEVE_ID,
+      2026,
+      5,
+      PARENT_ID,
+    );
     expect(deps.galerieService.findByEcole).toHaveBeenCalledWith(
       ECOLE_ID,
       undefined,
@@ -145,11 +172,14 @@ describe('ParentService', () => {
   it('propage le refus si le parent demande un enfant non rattaché', async () => {
     const { service } = makeService({
       elevesService: {
-        findOne: jest.fn().mockRejectedValue(new ForbiddenException('Accès refusé')),
+        findOne: jest
+          .fn()
+          .mockRejectedValue(new ForbiddenException('Accès refusé')),
       },
     });
 
-    await expect(service.getChildSummary(ELEVE_ID, PARENT_ID, ECOLE_ID, 2026, 5))
-      .rejects.toThrow(ForbiddenException);
+    await expect(
+      service.getChildSummary(ELEVE_ID, PARENT_ID, ECOLE_ID, 2026, 5),
+    ).rejects.toThrow(ForbiddenException);
   });
 });

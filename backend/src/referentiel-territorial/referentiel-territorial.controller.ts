@@ -1,5 +1,13 @@
 import {
-  Controller, Get, Post, Patch, Delete, Param, Body, Query, UseGuards,
+  Controller,
+  Get,
+  Post,
+  Patch,
+  Delete,
+  Param,
+  Body,
+  Query,
+  UseGuards,
 } from '@nestjs/common';
 import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
 import { RolesGuard } from '../auth/guards/roles.guard';
@@ -18,26 +26,59 @@ import type {
  * car les dropdowns de création d'école en ont besoin.
  * Écriture (CRUD) : réservée au SUPER_ADMIN (concepteur).
  */
-@Controller(['api/v1/referentiel-territorial', 'api/v2/referentiel-territorial'])
+@Controller([
+  'api/v1/referentiel-territorial',
+  'api/v2/referentiel-territorial',
+])
 @UseGuards(JwtAuthGuard, RolesGuard)
 export class ReferentielTerritorialController {
   constructor(private readonly service: ReferentielTerritorialService) {}
 
   // ── Lecture ────────────────────────────────────────────────────────────────
   @Get('arborescence')
-  @Roles(Role.DIRECTEUR, Role.ADMIN, Role.SUPER_ADMIN, Role.SUPERVISEUR_MENA, Role.MINISTRE, Role.DGPE, Role.DPS, Role.DISI, Role.DREN)
+  @Roles(
+    Role.DIRECTEUR,
+    Role.ADMIN,
+    Role.SUPER_ADMIN,
+    Role.SUPERVISEUR_MENA,
+    Role.MINISTRE,
+    Role.DGPE,
+    Role.DPS,
+    Role.DISI,
+    Role.DREN,
+  )
   getArborescence() {
     return this.service.getArborescence();
   }
 
   @Get('drena')
-  @Roles(Role.DIRECTEUR, Role.ADMIN, Role.SUPER_ADMIN, Role.SUPERVISEUR_MENA, Role.MINISTRE, Role.DGPE, Role.DPS, Role.DISI, Role.DREN)
+  @Roles(
+    Role.DIRECTEUR,
+    Role.ADMIN,
+    Role.SUPER_ADMIN,
+    Role.SUPERVISEUR_MENA,
+    Role.MINISTRE,
+    Role.DGPE,
+    Role.DPS,
+    Role.DISI,
+    Role.DREN,
+  )
   listDrena() {
     return this.service.listDrena();
   }
 
   @Get('iepp')
-  @Roles(Role.DIRECTEUR, Role.ADMIN, Role.SUPER_ADMIN, Role.SUPERVISEUR_MENA, Role.MINISTRE, Role.DGPE, Role.DPS, Role.DISI, Role.DREN)
+  @Roles(
+    Role.DIRECTEUR,
+    Role.ADMIN,
+    Role.SUPER_ADMIN,
+    Role.SUPERVISEUR_MENA,
+    Role.MINISTRE,
+    Role.DGPE,
+    Role.DPS,
+    Role.DISI,
+    Role.DREN,
+  )
   listIepp(@Query('drenaId') drenaId?: string) {
     return this.service.listIepp(drenaId);
   }
@@ -51,7 +92,10 @@ export class ReferentielTerritorialController {
 
   @Patch('drena/:id')
   @Roles(Role.SUPER_ADMIN)
-  updateDrena(@Param('id') id: string, @Body() dto: Partial<CreateDrenaInput> & { actif?: boolean }) {
+  updateDrena(
+    @Param('id') id: string,
+    @Body() dto: Partial<CreateDrenaInput> & { actif?: boolean },
+  ) {
     return this.service.updateDrena(id, dto);
   }
 
@@ -70,7 +114,10 @@ export class ReferentielTerritorialController {
 
   @Patch('iepp/:id')
   @Roles(Role.SUPER_ADMIN)
-  updateIepp(@Param('id') id: string, @Body() dto: Partial<CreateIeppInput> & { actif?: boolean }) {
+  updateIepp(
+    @Param('id') id: string,
+    @Body() dto: Partial<CreateIeppInput> & { actif?: boolean },
+  ) {
     return this.service.updateIepp(id, dto);
   }
 

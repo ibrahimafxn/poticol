@@ -1,43 +1,73 @@
-import { NotFoundException, ConflictException, ForbiddenException } from '@nestjs/common';
+import {
+  NotFoundException,
+  ConflictException,
+  ForbiddenException,
+} from '@nestjs/common';
 import { SectionsService } from './sections.service';
 import { NiveauSection } from './section.schema';
 import { Types } from 'mongoose';
 
-const ECOLE_ID   = new Types.ObjectId();
+const ECOLE_ID = new Types.ObjectId();
 const SECTION_ID = new Types.ObjectId();
 
 const baseSection = {
-  _id:         SECTION_ID,
-  ecoleId:     ECOLE_ID,
-  nom:         'PS A',
-  niveau:      NiveauSection.PS,
+  _id: SECTION_ID,
+  ecoleId: ECOLE_ID,
+  nom: 'PS A',
+  niveau: NiveauSection.PS,
   enseignantId: null,
-  capacite:    25,
-  anneeScol:   '2025-2026',
-  active:      true,
+  capacite: 25,
+  anneeScol: '2025-2026',
+  active: true,
 };
 
 /** Personnel de direction — non soumis au cloisonnement par section. */
-const STAFF_USER = { userId: new Types.ObjectId().toHexString(), roles: ['DIRECTEUR'] };
+const STAFF_USER = {
+  userId: new Types.ObjectId().toHexString(),
+  roles: ['DIRECTEUR'],
+};
 /** Enseignant — soumis au cloisonnement par section. */
-const TEACHER_USER = { userId: new Types.ObjectId().toHexString(), roles: ['ENSEIGNANT'] };
+const TEACHER_USER = {
+  userId: new Types.ObjectId().toHexString(),
+  roles: ['ENSEIGNANT'],
+};
 
 function makeSectionModel(overrides: Partial<Record<string, jest.Mock>> = {}) {
   return {
-    find:             jest.fn().mockReturnValue({ sort: jest.fn().mockReturnThis(), lean: jest.fn().mockReturnThis(), exec: jest.fn().mockResolvedValue([]) }),
-    findById:         jest.fn().mockReturnValue({ select: jest.fn().mockReturnThis(), lean: jest.fn().mockReturnThis(), exec: jest.fn().mockResolvedValue(null) }),
-    findOne:          jest.fn().mockReturnValue({ lean: jest.fn().mockReturnThis(), exec: jest.fn().mockResolvedValue(null) }),
-    findByIdAndUpdate: jest.fn().mockReturnValue({ lean: jest.fn().mockReturnThis(), exec: jest.fn().mockResolvedValue(null) }),
-    findByIdAndDelete: jest.fn().mockReturnValue({ lean: jest.fn().mockReturnThis(), exec: jest.fn().mockResolvedValue(null) }),
-    create:           jest.fn().mockResolvedValue(baseSection),
+    find: jest.fn().mockReturnValue({
+      sort: jest.fn().mockReturnThis(),
+      lean: jest.fn().mockReturnThis(),
+      exec: jest.fn().mockResolvedValue([]),
+    }),
+    findById: jest.fn().mockReturnValue({
+      select: jest.fn().mockReturnThis(),
+      lean: jest.fn().mockReturnThis(),
+      exec: jest.fn().mockResolvedValue(null),
+    }),
+    findOne: jest.fn().mockReturnValue({
+      lean: jest.fn().mockReturnThis(),
+      exec: jest.fn().mockResolvedValue(null),
+    }),
+    findByIdAndUpdate: jest.fn().mockReturnValue({
+      lean: jest.fn().mockReturnThis(),
+      exec: jest.fn().mockResolvedValue(null),
+    }),
+    findByIdAndDelete: jest.fn().mockReturnValue({
+      lean: jest.fn().mockReturnThis(),
+      exec: jest.fn().mockResolvedValue(null),
+    }),
+    create: jest.fn().mockResolvedValue(baseSection),
     ...overrides,
   };
 }
 
 function makeEleveModel(overrides: Partial<Record<string, jest.Mock>> = {}) {
   return {
-    find:        jest.fn().mockReturnValue({ lean: jest.fn().mockReturnThis(), exec: jest.fn().mockResolvedValue([]) }),
-    updateMany:  jest.fn().mockResolvedValue({ modifiedCount: 0 }),
+    find: jest.fn().mockReturnValue({
+      lean: jest.fn().mockReturnThis(),
+      exec: jest.fn().mockResolvedValue([]),
+    }),
+    updateMany: jest.fn().mockResolvedValue({ modifiedCount: 0 }),
     ...overrides,
   };
 }
@@ -46,8 +76,11 @@ function makeSchoolModel(overrides: Partial<Record<string, jest.Mock>> = {}) {
   return {
     findById: jest.fn().mockReturnValue({
       select: jest.fn().mockReturnThis(),
-      lean:   jest.fn().mockReturnThis(),
-      exec:   jest.fn().mockResolvedValue({ _id: ECOLE_ID, typeEtablissement: 'maternelle_primaire' }),
+      lean: jest.fn().mockReturnThis(),
+      exec: jest.fn().mockResolvedValue({
+        _id: ECOLE_ID,
+        typeEtablissement: 'maternelle_primaire',
+      }),
     }),
     ...overrides,
   };
@@ -60,9 +93,9 @@ function makeSchoolModel(overrides: Partial<Record<string, jest.Mock>> = {}) {
  */
 function makeSectionAccess(overrides: Partial<Record<string, jest.Mock>> = {}) {
   return {
-    getSectionIdsForUser:   jest.fn().mockResolvedValue(null),
+    getSectionIdsForUser: jest.fn().mockResolvedValue(null),
     resolveAllowedSections: jest.fn().mockResolvedValue(null),
-    assertSectionAllowed:   jest.fn().mockResolvedValue(undefined),
+    assertSectionAllowed: jest.fn().mockResolvedValue(undefined),
     ...overrides,
   };
 }
@@ -85,7 +118,11 @@ describe('SectionsService', () => {
   describe('findByEcole', () => {
     it('retourne la liste des sections', async () => {
       const model = makeSectionModel({
-        find: jest.fn().mockReturnValue({ sort: jest.fn().mockReturnThis(), lean: jest.fn().mockReturnThis(), exec: jest.fn().mockResolvedValue([baseSection]) }),
+        find: jest.fn().mockReturnValue({
+          sort: jest.fn().mockReturnThis(),
+          lean: jest.fn().mockReturnThis(),
+          exec: jest.fn().mockResolvedValue([baseSection]),
+        }),
       });
       const service = makeService(model);
       const result = await service.findByEcole(ECOLE_ID.toHexString());
@@ -104,28 +141,42 @@ describe('SectionsService', () => {
   describe('findById', () => {
     it('lève NotFoundException si inexistant', async () => {
       const service = makeService();
-      await expect(service.findById('nonexistent')).rejects.toThrow(NotFoundException);
+      await expect(service.findById('nonexistent')).rejects.toThrow(
+        NotFoundException,
+      );
     });
 
     it('retourne la section si existante', async () => {
       const model = makeSectionModel({
-        findById: jest.fn().mockReturnValue({ lean: jest.fn().mockReturnThis(), exec: jest.fn().mockResolvedValue(baseSection) }),
+        findById: jest.fn().mockReturnValue({
+          lean: jest.fn().mockReturnThis(),
+          exec: jest.fn().mockResolvedValue(baseSection),
+        }),
       });
       const service = makeService(model);
       const result = await service.findById(SECTION_ID.toHexString());
       expect(result.nom).toBe('PS A');
     });
 
-    it('refuse à un enseignant le détail d\'une section hors de son périmètre', async () => {
+    it("refuse à un enseignant le détail d'une section hors de son périmètre", async () => {
       const model = makeSectionModel({
-        findById: jest.fn().mockReturnValue({ lean: jest.fn().mockReturnThis(), exec: jest.fn().mockResolvedValue(baseSection) }),
+        findById: jest.fn().mockReturnValue({
+          lean: jest.fn().mockReturnThis(),
+          exec: jest.fn().mockResolvedValue(baseSection),
+        }),
       });
       const access = makeSectionAccess({
-        assertSectionAllowed: jest.fn().mockRejectedValue(new ForbiddenException()),
+        assertSectionAllowed: jest
+          .fn()
+          .mockRejectedValue(new ForbiddenException()),
       });
       const service = makeService(model, makeEleveModel(), access);
       await expect(
-        service.findById(SECTION_ID.toHexString(), ECOLE_ID.toHexString(), TEACHER_USER),
+        service.findById(
+          SECTION_ID.toHexString(),
+          ECOLE_ID.toHexString(),
+          TEACHER_USER,
+        ),
       ).rejects.toThrow(ForbiddenException);
     });
   });
@@ -133,21 +184,30 @@ describe('SectionsService', () => {
   describe('create', () => {
     it('lève ConflictException si section déjà existante', async () => {
       const model = makeSectionModel({
-        findOne: jest.fn().mockReturnValue({ lean: jest.fn().mockReturnThis(), exec: jest.fn().mockResolvedValue(baseSection) }),
+        findOne: jest.fn().mockReturnValue({
+          lean: jest.fn().mockReturnThis(),
+          exec: jest.fn().mockResolvedValue(baseSection),
+        }),
       });
       const service = makeService(model);
-      await expect(service.create({
-        ecoleId: ECOLE_ID.toHexString(), nom: 'PS A',
-        niveau: NiveauSection.PS, anneeScol: '2025-2026',
-      })).rejects.toThrow(ConflictException);
+      await expect(
+        service.create({
+          ecoleId: ECOLE_ID.toHexString(),
+          nom: 'PS A',
+          niveau: NiveauSection.PS,
+          anneeScol: '2025-2026',
+        }),
+      ).rejects.toThrow(ConflictException);
     });
 
     it('crée la section si aucun doublon', async () => {
       const model = makeSectionModel();
       const service = makeService(model);
       await service.create({
-        ecoleId: ECOLE_ID.toHexString(), nom: 'GS B',
-        niveau: NiveauSection.GS, anneeScol: '2025-2026',
+        ecoleId: ECOLE_ID.toHexString(),
+        nom: 'GS B',
+        niveau: NiveauSection.GS,
+        anneeScol: '2025-2026',
       });
       expect(model.create).toHaveBeenCalled();
     });
@@ -156,8 +216,10 @@ describe('SectionsService', () => {
       const model = makeSectionModel();
       const service = makeService(model);
       await service.create({
-        ecoleId: ECOLE_ID.toHexString(), nom: 'MS',
-        niveau: NiveauSection.MS, anneeScol: '2025-2026',
+        ecoleId: ECOLE_ID.toHexString(),
+        nom: 'MS',
+        niveau: NiveauSection.MS,
+        anneeScol: '2025-2026',
       });
       const arg = model.create.mock.calls[0][0] as { capacite: number };
       expect(arg.capacite).toBe(25);
@@ -167,17 +229,30 @@ describe('SectionsService', () => {
   describe('update', () => {
     it('lève NotFoundException si section inexistante', async () => {
       const service = makeService();
-      await expect(service.update('nonexistent', { nom: 'PS B' }, ECOLE_ID.toHexString())).rejects.toThrow(NotFoundException);
+      await expect(
+        service.update('nonexistent', { nom: 'PS B' }, ECOLE_ID.toHexString()),
+      ).rejects.toThrow(NotFoundException);
     });
 
     it('met à jour les champs fournis', async () => {
       const updated = { ...baseSection, capacite: 30 };
       const model = makeSectionModel({
-        findById: jest.fn().mockReturnValue({ select: jest.fn().mockReturnThis(), lean: jest.fn().mockReturnThis(), exec: jest.fn().mockResolvedValue(baseSection) }),
-        findByIdAndUpdate: jest.fn().mockReturnValue({ lean: jest.fn().mockReturnThis(), exec: jest.fn().mockResolvedValue(updated) }),
+        findById: jest.fn().mockReturnValue({
+          select: jest.fn().mockReturnThis(),
+          lean: jest.fn().mockReturnThis(),
+          exec: jest.fn().mockResolvedValue(baseSection),
+        }),
+        findByIdAndUpdate: jest.fn().mockReturnValue({
+          lean: jest.fn().mockReturnThis(),
+          exec: jest.fn().mockResolvedValue(updated),
+        }),
       });
       const service = makeService(model);
-      const result = await service.update(SECTION_ID.toHexString(), { capacite: 30 }, ECOLE_ID.toHexString());
+      const result = await service.update(
+        SECTION_ID.toHexString(),
+        { capacite: 30 },
+        ECOLE_ID.toHexString(),
+      );
       expect(result.capacite).toBe(30);
     });
   });
@@ -185,13 +260,18 @@ describe('SectionsService', () => {
   describe('remove', () => {
     it('lève NotFoundException si section inexistante', async () => {
       const service = makeService();
-      await expect(service.remove('nonexistent')).rejects.toThrow(NotFoundException);
+      await expect(service.remove('nonexistent')).rejects.toThrow(
+        NotFoundException,
+      );
     });
 
     it('supprime la section et désaffecte les élèves', async () => {
       const eleveModel = makeEleveModel();
       const model = makeSectionModel({
-        findByIdAndDelete: jest.fn().mockReturnValue({ lean: jest.fn().mockReturnThis(), exec: jest.fn().mockResolvedValue(baseSection) }),
+        findByIdAndDelete: jest.fn().mockReturnValue({
+          lean: jest.fn().mockReturnThis(),
+          exec: jest.fn().mockResolvedValue(baseSection),
+        }),
       });
       const service = makeService(model, eleveModel);
       const result = await service.remove(SECTION_ID.toHexString());
@@ -204,49 +284,77 @@ describe('SectionsService', () => {
     it('lève NotFoundException si section inexistante', async () => {
       const service = makeService();
       await expect(
-        service.findElevesBySection('nonexistent', ECOLE_ID.toHexString(), STAFF_USER),
+        service.findElevesBySection(
+          'nonexistent',
+          ECOLE_ID.toHexString(),
+          STAFF_USER,
+        ),
       ).rejects.toThrow(NotFoundException);
     });
 
     it('retourne les élèves actifs de la section', async () => {
       const eleve = { prenom: 'Ami', nom: 'Koné', actif: true };
       const model = makeSectionModel({
-        findById: jest.fn().mockReturnValue({ lean: jest.fn().mockReturnThis(), exec: jest.fn().mockResolvedValue(baseSection) }),
+        findById: jest.fn().mockReturnValue({
+          lean: jest.fn().mockReturnThis(),
+          exec: jest.fn().mockResolvedValue(baseSection),
+        }),
       });
       const eleveModel = makeEleveModel({
-        find: jest.fn().mockReturnValue({ lean: jest.fn().mockReturnThis(), exec: jest.fn().mockResolvedValue([eleve]) }),
+        find: jest.fn().mockReturnValue({
+          lean: jest.fn().mockReturnThis(),
+          exec: jest.fn().mockResolvedValue([eleve]),
+        }),
       });
       const service = makeService(model, eleveModel);
       const result = await service.findElevesBySection(
-        SECTION_ID.toHexString(), ECOLE_ID.toHexString(), STAFF_USER,
+        SECTION_ID.toHexString(),
+        ECOLE_ID.toHexString(),
+        STAFF_USER,
       );
       expect(result).toHaveLength(1);
       expect(result[0].prenom).toBe('Ami');
     });
 
-    it('refuse à un enseignant les élèves d\'une section hors de son périmètre', async () => {
+    it("refuse à un enseignant les élèves d'une section hors de son périmètre", async () => {
       const model = makeSectionModel({
-        findById: jest.fn().mockReturnValue({ lean: jest.fn().mockReturnThis(), exec: jest.fn().mockResolvedValue(baseSection) }),
+        findById: jest.fn().mockReturnValue({
+          lean: jest.fn().mockReturnThis(),
+          exec: jest.fn().mockResolvedValue(baseSection),
+        }),
       });
       const access = makeSectionAccess({
-        assertSectionAllowed: jest.fn().mockRejectedValue(
-          new ForbiddenException('Accès refusé : section hors de votre périmètre'),
-        ),
+        assertSectionAllowed: jest
+          .fn()
+          .mockRejectedValue(
+            new ForbiddenException(
+              'Accès refusé : section hors de votre périmètre',
+            ),
+          ),
       });
       const service = makeService(model, makeEleveModel(), access);
       await expect(
-        service.findElevesBySection(SECTION_ID.toHexString(), ECOLE_ID.toHexString(), TEACHER_USER),
+        service.findElevesBySection(
+          SECTION_ID.toHexString(),
+          ECOLE_ID.toHexString(),
+          TEACHER_USER,
+        ),
       ).rejects.toThrow(ForbiddenException);
     });
 
     it('refuse une section appartenant à une autre école', async () => {
       const model = makeSectionModel({
-        findById: jest.fn().mockReturnValue({ lean: jest.fn().mockReturnThis(), exec: jest.fn().mockResolvedValue(baseSection) }),
+        findById: jest.fn().mockReturnValue({
+          lean: jest.fn().mockReturnThis(),
+          exec: jest.fn().mockResolvedValue(baseSection),
+        }),
       });
       const service = makeService(model);
       await expect(
         service.findElevesBySection(
-          SECTION_ID.toHexString(), new Types.ObjectId().toHexString(), STAFF_USER,
+          SECTION_ID.toHexString(),
+          new Types.ObjectId().toHexString(),
+          STAFF_USER,
         ),
       ).rejects.toThrow(ForbiddenException);
     });

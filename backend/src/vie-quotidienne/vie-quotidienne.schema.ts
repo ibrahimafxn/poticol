@@ -3,9 +3,25 @@ import { Document, Types } from 'mongoose';
 
 export type VieQuotidienneDocument = VieQuotidienne & Document;
 
-export enum Repas   { RIEN = 'rien', PEU = 'peu', BIEN = 'bien', TOUT = 'tout' }
-export enum Sieste  { AUCUNE = 'aucune', COURTE = 'courte', NORMALE = 'normale', LONGUE = 'longue' }
-export enum Humeur  { TRISTE = 'triste', NEUTRE = 'neutre', HEUREUX = 'heureux', EXCITE = 'excite', FATIGUE = 'fatigue' }
+export enum Repas {
+  RIEN = 'rien',
+  PEU = 'peu',
+  BIEN = 'bien',
+  TOUT = 'tout',
+}
+export enum Sieste {
+  AUCUNE = 'aucune',
+  COURTE = 'courte',
+  NORMALE = 'normale',
+  LONGUE = 'longue',
+}
+export enum Humeur {
+  TRISTE = 'triste',
+  NEUTRE = 'neutre',
+  HEUREUX = 'heureux',
+  EXCITE = 'excite',
+  FATIGUE = 'fatigue',
+}
 
 @Schema({ timestamps: true, collection: 'vie_quotidienne' })
 export class VieQuotidienne {
@@ -59,6 +75,7 @@ export class VieQuotidienne {
   auteurId: string;
 }
 
-export const VieQuotidienneSchema = SchemaFactory.createForClass(VieQuotidienne);
+export const VieQuotidienneSchema =
+  SchemaFactory.createForClass(VieQuotidienne);
 VieQuotidienneSchema.index({ eleveId: 1, date: 1 }, { unique: true });
 VieQuotidienneSchema.index({ ecoleId: 1, date: -1 });

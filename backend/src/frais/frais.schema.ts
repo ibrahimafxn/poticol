@@ -3,7 +3,13 @@ import { HydratedDocument, Types } from 'mongoose';
 
 export type FraisDocument = HydratedDocument<Frais>;
 
-export type TypeFrais = 'INSCRIPTION' | 'MENSUALITE' | 'SORTIE' | 'MATERIEL' | 'CANTINE' | 'AUTRE';
+export type TypeFrais =
+  | 'INSCRIPTION'
+  | 'MENSUALITE'
+  | 'SORTIE'
+  | 'MATERIEL'
+  | 'CANTINE'
+  | 'AUTRE';
 export type StatutFrais = 'IMPAYE' | 'PARTIEL' | 'SOLDE';
 
 @Schema({ timestamps: true, collection: 'frais' })
@@ -17,7 +23,17 @@ export class Frais {
   @Prop({ required: true })
   libelle: string;
 
-  @Prop({ required: true, enum: ['INSCRIPTION','MENSUALITE','SORTIE','MATERIEL','CANTINE','AUTRE'] })
+  @Prop({
+    required: true,
+    enum: [
+      'INSCRIPTION',
+      'MENSUALITE',
+      'SORTIE',
+      'MATERIEL',
+      'CANTINE',
+      'AUTRE',
+    ],
+  })
   type: TypeFrais;
 
   @Prop({ required: true, min: 0 })
@@ -26,7 +42,12 @@ export class Frais {
   @Prop({ default: 0, min: 0 })
   montantPaye: number;
 
-  @Prop({ required: true, enum: ['IMPAYE','PARTIEL','SOLDE'], default: 'IMPAYE', index: true })
+  @Prop({
+    required: true,
+    enum: ['IMPAYE', 'PARTIEL', 'SOLDE'],
+    default: 'IMPAYE',
+    index: true,
+  })
   statut: StatutFrais;
 
   @Prop({ required: true })

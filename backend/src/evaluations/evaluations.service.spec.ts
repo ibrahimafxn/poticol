@@ -1,23 +1,27 @@
-import { BadRequestException, ForbiddenException, NotFoundException } from '@nestjs/common';
+import {
+  BadRequestException,
+  ForbiddenException,
+  NotFoundException,
+} from '@nestjs/common';
 import { Types } from 'mongoose';
 import { EvaluationsService } from './evaluations.service';
 import { Trimestre, TypeEvaluation } from './evaluation.schema';
 
-const ECOLE_ID   = new Types.ObjectId();
-const ELEVE_ID   = new Types.ObjectId();
+const ECOLE_ID = new Types.ObjectId();
+const ELEVE_ID = new Types.ObjectId();
 const SECTION_ID = new Types.ObjectId();
-const SAISI_PAR  = new Types.ObjectId();
+const SAISI_PAR = new Types.ObjectId();
 
 /** Personnel école sans restriction de section. */
 const STAFF = { userId: SAISI_PAR.toHexString(), roles: ['DIRECTEUR'] };
 
 function fakeEleve(overrides: Record<string, unknown> = {}) {
   return {
-    _id:        ELEVE_ID,
-    ecoleId:    ECOLE_ID,
-    sectionId:  SECTION_ID,
-    parentIds:  [] as Types.ObjectId[],
-    actif:      true,
+    _id: ELEVE_ID,
+    ecoleId: ECOLE_ID,
+    sectionId: SECTION_ID,
+    parentIds: [] as Types.ObjectId[],
+    actif: true,
     ...overrides,
   };
 }
@@ -35,13 +39,13 @@ function makeEleveModel(overrides: Partial<Record<string, jest.Mock>> = {}) {
   return {
     findById: jest.fn().mockReturnValue({
       select: jest.fn().mockReturnThis(),
-      lean:   jest.fn().mockReturnThis(),
-      exec:   jest.fn().mockResolvedValue(fakeEleve()),
+      lean: jest.fn().mockReturnThis(),
+      exec: jest.fn().mockResolvedValue(fakeEleve()),
     }),
     find: jest.fn().mockReturnValue({
       select: jest.fn().mockReturnThis(),
-      lean:   jest.fn().mockReturnThis(),
-      exec:   jest.fn().mockResolvedValue([fakeEleve()]),
+      lean: jest.fn().mockReturnThis(),
+      exec: jest.fn().mockResolvedValue([fakeEleve()]),
     }),
     ...overrides,
   };
@@ -49,7 +53,11 @@ function makeEleveModel(overrides: Partial<Record<string, jest.Mock>> = {}) {
 
 function makeEvalModel(overrides: Partial<Record<string, jest.Mock>> = {}) {
   return {
-    create: jest.fn().mockImplementation((doc) => Promise.resolve({ _id: new Types.ObjectId(), ...doc })),
+    create: jest
+      .fn()
+      .mockImplementation((doc) =>
+        Promise.resolve({ _id: new Types.ObjectId(), ...doc }),
+      ),
     find: jest.fn().mockReturnValue({
       sort: jest.fn().mockReturnThis(),
       lean: jest.fn().mockReturnThis(),
@@ -57,67 +65,98 @@ function makeEvalModel(overrides: Partial<Record<string, jest.Mock>> = {}) {
     }),
     findById: jest.fn().mockReturnValue({
       select: jest.fn().mockReturnThis(),
-      lean:   jest.fn().mockReturnThis(),
-      exec:   jest.fn().mockResolvedValue({ _id: new Types.ObjectId(), ecoleId: ECOLE_ID, sectionId: SECTION_ID, bareme: 20 }),
+      lean: jest.fn().mockReturnThis(),
+      exec: jest.fn().mockResolvedValue({
+        _id: new Types.ObjectId(),
+        ecoleId: ECOLE_ID,
+        sectionId: SECTION_ID,
+        bareme: 20,
+      }),
     }),
     findByIdAndUpdate: jest.fn().mockReturnValue({
       lean: jest.fn().mockReturnThis(),
       exec: jest.fn().mockResolvedValue({ _id: new Types.ObjectId() }),
     }),
-    findByIdAndDelete: jest.fn().mockReturnValue({ exec: jest.fn().mockResolvedValue(null) }),
+    findByIdAndDelete: jest
+      .fn()
+      .mockReturnValue({ exec: jest.fn().mockResolvedValue(null) }),
     ...overrides,
   };
 }
 
 const baseCreateDto = {
-  eleveId:     ELEVE_ID.toHexString(),
-  sectionId:   SECTION_ID.toHexString(),
-  matiere:     'Mathématiques',
-  type:        TypeEvaluation.DEVOIR,
-  note:        15,
-  bareme:      20,
+  eleveId: ELEVE_ID.toHexString(),
+  sectionId: SECTION_ID.toHexString(),
+  matiere: 'Mathématiques',
+  type: TypeEvaluation.DEVOIR,
+  note: 15,
+  bareme: 20,
   coefficient: 2,
-  trimestre:   Trimestre.T1,
-  anneeScol:   '2025-2026',
+  trimestre: Trimestre.T1,
+  anneeScol: '2025-2026',
 };
 
 describe('EvaluationsService', () => {
   describe('create', () => {
     it('crée une évaluation valide', async () => {
-      const evalModel  = makeEvalModel();
+      const evalModel = makeEvalModel();
       const eleveModel = makeEleveModel();
-      const service = new EvaluationsService(evalModel as never, eleveModel as never, makeSectionAccess() as never);
-      const result = await service.create(ECOLE_ID.toHexString(), STAFF, baseCreateDto);
+      const service = new EvaluationsService(
+        evalModel as never,
+        eleveModel as never,
+        makeSectionAccess() as never,
+      );
+      const result = await service.create(
+        ECOLE_ID.toHexString(),
+        STAFF,
+        baseCreateDto,
+      );
       expect(evalModel.create).toHaveBeenCalled();
       expect((result as { note: number }).note).toBe(15);
     });
 
     it('rejette une note > barème (400)', async () => {
-      const service = new EvaluationsService(makeEvalModel() as never, makeEleveModel() as never, makeSectionAccess() as never);
-      await expect(
-        service.create(ECOLE_ID.toHexString(), STAFF, { ...baseCreateDto, note: 25 }),
-      ).rejects.toThrow(BadRequestException);
-    });
-
-    it('rejette si la section ne correspond pas à celle de l\'élève (400)', async () => {
-      const service = new EvaluationsService(makeEvalModel() as never, makeEleveModel() as never, makeSectionAccess() as never);
+      const service = new EvaluationsService(
+        makeEvalModel() as never,
+        makeEleveModel() as never,
+        makeSectionAccess() as never,
+      );
       await expect(
         service.create(ECOLE_ID.toHexString(), STAFF, {
-          ...baseCreateDto, sectionId: new Types.ObjectId().toHexString(),
+          ...baseCreateDto,
+          note: 25,
         }),
       ).rejects.toThrow(BadRequestException);
     });
 
-    it('rejette si l\'élève appartient à une autre école', async () => {
+    it("rejette si la section ne correspond pas à celle de l'élève (400)", async () => {
+      const service = new EvaluationsService(
+        makeEvalModel() as never,
+        makeEleveModel() as never,
+        makeSectionAccess() as never,
+      );
+      await expect(
+        service.create(ECOLE_ID.toHexString(), STAFF, {
+          ...baseCreateDto,
+          sectionId: new Types.ObjectId().toHexString(),
+        }),
+      ).rejects.toThrow(BadRequestException);
+    });
+
+    it("rejette si l'élève appartient à une autre école", async () => {
       const otherEcole = new Types.ObjectId();
       const eleveModel = makeEleveModel({
         findById: jest.fn().mockReturnValue({
           select: jest.fn().mockReturnThis(),
-          lean:   jest.fn().mockReturnThis(),
-          exec:   jest.fn().mockResolvedValue(fakeEleve({ ecoleId: otherEcole })),
+          lean: jest.fn().mockReturnThis(),
+          exec: jest.fn().mockResolvedValue(fakeEleve({ ecoleId: otherEcole })),
         }),
       });
-      const service = new EvaluationsService(makeEvalModel() as never, eleveModel as never, makeSectionAccess() as never);
+      const service = new EvaluationsService(
+        makeEvalModel() as never,
+        eleveModel as never,
+        makeSectionAccess() as never,
+      );
       await expect(
         service.create(ECOLE_ID.toHexString(), STAFF, baseCreateDto),
       ).rejects.toThrow(ForbiddenException);
@@ -127,11 +166,15 @@ describe('EvaluationsService', () => {
       const eleveModel = makeEleveModel({
         findById: jest.fn().mockReturnValue({
           select: jest.fn().mockReturnThis(),
-          lean:   jest.fn().mockReturnThis(),
-          exec:   jest.fn().mockResolvedValue(null),
+          lean: jest.fn().mockReturnThis(),
+          exec: jest.fn().mockResolvedValue(null),
         }),
       });
-      const service = new EvaluationsService(makeEvalModel() as never, eleveModel as never, makeSectionAccess() as never);
+      const service = new EvaluationsService(
+        makeEvalModel() as never,
+        eleveModel as never,
+        makeSectionAccess() as never,
+      );
       await expect(
         service.create(ECOLE_ID.toHexString(), STAFF, baseCreateDto),
       ).rejects.toThrow(NotFoundException);
@@ -145,9 +188,30 @@ describe('EvaluationsService', () => {
       //   Français : coef 3, une note 14/20 → moy 14
       // Moyenne générale = (13.5 * 4 + 14 * 3) / 7 = (54 + 42) / 7 = 13.71
       const evals = [
-        { matiere: 'Maths',    note: 15, bareme: 20, coefficient: 4, eleveId: ELEVE_ID, sectionId: SECTION_ID },
-        { matiere: 'Maths',    note: 12, bareme: 20, coefficient: 4, eleveId: ELEVE_ID, sectionId: SECTION_ID },
-        { matiere: 'Français', note: 14, bareme: 20, coefficient: 3, eleveId: ELEVE_ID, sectionId: SECTION_ID },
+        {
+          matiere: 'Maths',
+          note: 15,
+          bareme: 20,
+          coefficient: 4,
+          eleveId: ELEVE_ID,
+          sectionId: SECTION_ID,
+        },
+        {
+          matiere: 'Maths',
+          note: 12,
+          bareme: 20,
+          coefficient: 4,
+          eleveId: ELEVE_ID,
+          sectionId: SECTION_ID,
+        },
+        {
+          matiere: 'Français',
+          note: 14,
+          bareme: 20,
+          coefficient: 3,
+          eleveId: ELEVE_ID,
+          sectionId: SECTION_ID,
+        },
       ];
       const evalModel = makeEvalModel({
         find: jest.fn().mockReturnValue({
@@ -156,16 +220,27 @@ describe('EvaluationsService', () => {
           exec: jest.fn().mockResolvedValue(evals),
         }),
       });
-      const service = new EvaluationsService(evalModel as never, makeEleveModel() as never, makeSectionAccess() as never);
+      const service = new EvaluationsService(
+        evalModel as never,
+        makeEleveModel() as never,
+        makeSectionAccess() as never,
+      );
       const bulletin = await service.getBulletinTrimestre(
-        ELEVE_ID.toHexString(), ECOLE_ID.toHexString(), '2025-2026', Trimestre.T1, false, STAFF,
+        ELEVE_ID.toHexString(),
+        ECOLE_ID.toHexString(),
+        '2025-2026',
+        Trimestre.T1,
+        false,
+        STAFF,
       );
       expect(bulletin.parMatiere).toHaveLength(2);
       const maths = bulletin.parMatiere.find((m) => m.matiere === 'Maths')!;
       expect(maths.moyenne).toBe(13.5);
       expect(maths.coefficient).toBe(4);
       expect(maths.notes).toBe(2);
-      const francais = bulletin.parMatiere.find((m) => m.matiere === 'Français')!;
+      const francais = bulletin.parMatiere.find(
+        (m) => m.matiere === 'Français',
+      )!;
       expect(francais.moyenne).toBe(14);
       expect(bulletin.moyenneGenerale).toBeCloseTo(13.71, 2);
     });
@@ -173,7 +248,14 @@ describe('EvaluationsService', () => {
     it('ramène les notes sur 20 si le barème est différent', async () => {
       // Note de 8/10 → équivaut à 16/20
       const evals = [
-        { matiere: 'EPS', note: 8, bareme: 10, coefficient: 1, eleveId: ELEVE_ID, sectionId: SECTION_ID },
+        {
+          matiere: 'EPS',
+          note: 8,
+          bareme: 10,
+          coefficient: 1,
+          eleveId: ELEVE_ID,
+          sectionId: SECTION_ID,
+        },
       ];
       const evalModel = makeEvalModel({
         find: jest.fn().mockReturnValue({
@@ -182,18 +264,36 @@ describe('EvaluationsService', () => {
           exec: jest.fn().mockResolvedValue(evals),
         }),
       });
-      const service = new EvaluationsService(evalModel as never, makeEleveModel() as never, makeSectionAccess() as never);
+      const service = new EvaluationsService(
+        evalModel as never,
+        makeEleveModel() as never,
+        makeSectionAccess() as never,
+      );
       const bulletin = await service.getBulletinTrimestre(
-        ELEVE_ID.toHexString(), ECOLE_ID.toHexString(), '2025-2026', Trimestre.T1, false, STAFF,
+        ELEVE_ID.toHexString(),
+        ECOLE_ID.toHexString(),
+        '2025-2026',
+        Trimestre.T1,
+        false,
+        STAFF,
       );
       expect(bulletin.parMatiere[0].moyenne).toBe(16);
       expect(bulletin.moyenneGenerale).toBe(16);
     });
 
     it('retourne moyenne 0 si aucune évaluation', async () => {
-      const service = new EvaluationsService(makeEvalModel() as never, makeEleveModel() as never, makeSectionAccess() as never);
+      const service = new EvaluationsService(
+        makeEvalModel() as never,
+        makeEleveModel() as never,
+        makeSectionAccess() as never,
+      );
       const bulletin = await service.getBulletinTrimestre(
-        ELEVE_ID.toHexString(), ECOLE_ID.toHexString(), '2025-2026', Trimestre.T1, false, STAFF,
+        ELEVE_ID.toHexString(),
+        ECOLE_ID.toHexString(),
+        '2025-2026',
+        Trimestre.T1,
+        false,
+        STAFF,
       );
       expect(bulletin.parMatiere).toHaveLength(0);
       expect(bulletin.moyenneGenerale).toBe(0);
@@ -208,16 +308,37 @@ describe('EvaluationsService', () => {
       const eleveModel = makeEleveModel({
         find: jest.fn().mockReturnValue({
           select: jest.fn().mockReturnThis(),
-          lean:   jest.fn().mockReturnThis(),
-          exec:   jest.fn().mockResolvedValue([
-            { _id: e1 }, { _id: e2 }, { _id: e3 },
-          ]),
+          lean: jest.fn().mockReturnThis(),
+          exec: jest
+            .fn()
+            .mockResolvedValue([{ _id: e1 }, { _id: e2 }, { _id: e3 }]),
         }),
       });
       const evals = [
-        { matiere: 'M', note: 18, bareme: 20, coefficient: 1, eleveId: e1, sectionId: SECTION_ID },
-        { matiere: 'M', note: 15, bareme: 20, coefficient: 1, eleveId: e2, sectionId: SECTION_ID },
-        { matiere: 'M', note: 15, bareme: 20, coefficient: 1, eleveId: e3, sectionId: SECTION_ID },
+        {
+          matiere: 'M',
+          note: 18,
+          bareme: 20,
+          coefficient: 1,
+          eleveId: e1,
+          sectionId: SECTION_ID,
+        },
+        {
+          matiere: 'M',
+          note: 15,
+          bareme: 20,
+          coefficient: 1,
+          eleveId: e2,
+          sectionId: SECTION_ID,
+        },
+        {
+          matiere: 'M',
+          note: 15,
+          bareme: 20,
+          coefficient: 1,
+          eleveId: e3,
+          sectionId: SECTION_ID,
+        },
       ];
       const evalModel = makeEvalModel({
         find: jest.fn().mockReturnValue({
@@ -226,9 +347,17 @@ describe('EvaluationsService', () => {
           exec: jest.fn().mockResolvedValue(evals),
         }),
       });
-      const service = new EvaluationsService(evalModel as never, eleveModel as never, makeSectionAccess() as never);
+      const service = new EvaluationsService(
+        evalModel as never,
+        eleveModel as never,
+        makeSectionAccess() as never,
+      );
       const rangs = await service.classementSection(
-        SECTION_ID.toHexString(), ECOLE_ID.toHexString(), '2025-2026', Trimestre.T1, STAFF,
+        SECTION_ID.toHexString(),
+        ECOLE_ID.toHexString(),
+        '2025-2026',
+        Trimestre.T1,
+        STAFF,
       );
       expect(rangs).toHaveLength(3);
       expect(rangs[0].rang).toBe(1);
@@ -242,31 +371,47 @@ describe('EvaluationsService', () => {
   });
 
   describe('update et remove — isolation tenant', () => {
-    it('rejette update sur évaluation d\'une autre école', async () => {
+    it("rejette update sur évaluation d'une autre école", async () => {
       const otherEcole = new Types.ObjectId();
       const evalModel = makeEvalModel({
         findById: jest.fn().mockReturnValue({
           select: jest.fn().mockReturnThis(),
-          lean:   jest.fn().mockReturnThis(),
-          exec:   jest.fn().mockResolvedValue({ _id: new Types.ObjectId(), ecoleId: otherEcole, sectionId: SECTION_ID, bareme: 20 }),
+          lean: jest.fn().mockReturnThis(),
+          exec: jest.fn().mockResolvedValue({
+            _id: new Types.ObjectId(),
+            ecoleId: otherEcole,
+            sectionId: SECTION_ID,
+            bareme: 20,
+          }),
         }),
       });
-      const service = new EvaluationsService(evalModel as never, makeEleveModel() as never, makeSectionAccess() as never);
+      const service = new EvaluationsService(
+        evalModel as never,
+        makeEleveModel() as never,
+        makeSectionAccess() as never,
+      );
       await expect(
         service.update('eval-id', ECOLE_ID.toHexString(), STAFF, { note: 10 }),
       ).rejects.toThrow(ForbiddenException);
     });
 
-    it('rejette remove sur évaluation d\'une autre école', async () => {
+    it("rejette remove sur évaluation d'une autre école", async () => {
       const otherEcole = new Types.ObjectId();
       const evalModel = makeEvalModel({
         findById: jest.fn().mockReturnValue({
           select: jest.fn().mockReturnThis(),
-          lean:   jest.fn().mockReturnThis(),
-          exec:   jest.fn().mockResolvedValue({ _id: new Types.ObjectId(), ecoleId: otherEcole }),
+          lean: jest.fn().mockReturnThis(),
+          exec: jest.fn().mockResolvedValue({
+            _id: new Types.ObjectId(),
+            ecoleId: otherEcole,
+          }),
         }),
       });
-      const service = new EvaluationsService(evalModel as never, makeEleveModel() as never, makeSectionAccess() as never);
+      const service = new EvaluationsService(
+        evalModel as never,
+        makeEleveModel() as never,
+        makeSectionAccess() as never,
+      );
       await expect(
         service.remove('eval-id', ECOLE_ID.toHexString()),
       ).rejects.toThrow(ForbiddenException);
@@ -274,20 +419,29 @@ describe('EvaluationsService', () => {
   });
 
   describe('findByEleve — RBAC parent', () => {
-    it('rejette si parent demande un élève qui n\'est pas le sien', async () => {
+    it("rejette si parent demande un élève qui n'est pas le sien", async () => {
       const parentId = new Types.ObjectId();
       const otherParent = new Types.ObjectId();
       const eleveModel = makeEleveModel({
         findById: jest.fn().mockReturnValue({
           select: jest.fn().mockReturnThis(),
-          lean:   jest.fn().mockReturnThis(),
-          exec:   jest.fn().mockResolvedValue(fakeEleve({ parentIds: [otherParent] })),
+          lean: jest.fn().mockReturnThis(),
+          exec: jest
+            .fn()
+            .mockResolvedValue(fakeEleve({ parentIds: [otherParent] })),
         }),
       });
-      const service = new EvaluationsService(makeEvalModel() as never, eleveModel as never, makeSectionAccess() as never);
+      const service = new EvaluationsService(
+        makeEvalModel() as never,
+        eleveModel as never,
+        makeSectionAccess() as never,
+      );
       await expect(
         service.findByEleve(
-          ELEVE_ID.toHexString(), ECOLE_ID.toHexString(), '2025-2026', Trimestre.T1,
+          ELEVE_ID.toHexString(),
+          ECOLE_ID.toHexString(),
+          '2025-2026',
+          Trimestre.T1,
           { userId: parentId.toHexString(), roles: ['PARENT'] },
         ),
       ).rejects.toThrow(ForbiddenException);

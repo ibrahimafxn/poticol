@@ -1,4 +1,12 @@
-import { IsEmail, IsString, MinLength, IsArray, IsEnum, IsNotEmpty, IsOptional } from 'class-validator';
+import {
+  IsEmail,
+  IsString,
+  MinLength,
+  IsArray,
+  IsEnum,
+  IsNotEmpty,
+  IsOptional,
+} from 'class-validator';
 import { Role } from '../../common/enums/roles.enum';
 
 export class RegisterDto {

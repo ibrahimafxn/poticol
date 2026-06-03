@@ -1,7 +1,15 @@
 import {
-  Controller, Get, Post, Delete,
-  Param, Body, Query, Request,
-  UseGuards, HttpCode, HttpStatus,
+  Controller,
+  Get,
+  Post,
+  Delete,
+  Param,
+  Body,
+  Query,
+  Request,
+  UseGuards,
+  HttpCode,
+  HttpStatus,
 } from '@nestjs/common';
 import { AppreciationsService } from './appreciations.service';
 import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
@@ -36,7 +44,13 @@ export class AppreciationsController {
     @CurrentEcole() ecoleId: string,
     @Request() req: AuthRequest,
   ) {
-    return this.svc.upsert(dto.eleveId, ecoleId, dto.periode, dto.texte, req.user);
+    return this.svc.upsert(
+      dto.eleveId,
+      ecoleId,
+      dto.periode,
+      dto.texte,
+      req.user,
+    );
   }
 
   @Delete(':id')

@@ -1,4 +1,8 @@
-import { Injectable, OnModuleInit, InternalServerErrorException } from '@nestjs/common';
+import {
+  Injectable,
+  OnModuleInit,
+  InternalServerErrorException,
+} from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import * as Minio from 'minio';
 
@@ -26,7 +30,9 @@ export class UploadService implements OnModuleInit {
         await this.client.makeBucket(this.bucket, 'eu-west-1');
       }
     } catch {
-      console.warn('[UploadService] MinIO non disponible — les uploads seront inactifs');
+      console.warn(
+        '[UploadService] MinIO non disponible — les uploads seront inactifs',
+      );
     }
   }
 
@@ -40,32 +46,59 @@ export class UploadService implements OnModuleInit {
     const objectPath = `${ecoleId}/${eleveId}/photo.${ext}`;
 
     try {
-      await this.client.putObject(this.bucket, objectPath, buffer, buffer.length, {
-        'Content-Type': mimeType,
-      });
+      await this.client.putObject(
+        this.bucket,
+        objectPath,
+        buffer,
+        buffer.length,
+        {
+          'Content-Type': mimeType,
+        },
+      );
       return objectPath;
     } catch {
-      throw new InternalServerErrorException("Erreur lors de l'upload de la photo");
+      throw new InternalServerErrorException(
+        "Erreur lors de l'upload de la photo",
+      );
     }
   }
 
-  async uploadFile(objectPath: string, buffer: Buffer, mimeType: string): Promise<string> {
+  async uploadFile(
+    objectPath: string,
+    buffer: Buffer,
+    mimeType: string,
+  ): Promise<string> {
     try {
-      await this.client.putObject(this.bucket, objectPath, buffer, buffer.length, {
-        'Content-Type': mimeType,
-      });
+      await this.client.putObject(
+        this.bucket,
+        objectPath,
+        buffer,
+        buffer.length,
+        {
+          'Content-Type': mimeType,
+        },
+      );
       return objectPath;
     } catch {
-      throw new InternalServerErrorException("Erreur lors de l'upload du fichier");
+      throw new InternalServerErrorException(
+        "Erreur lors de l'upload du fichier",
+      );
     }
   }
 
-  async getSignedUrl(objectPath: string, expirySeconds = 604800): Promise<string> {
+  async getSignedUrl(
+    objectPath: string,
+    expirySeconds = 604800,
+  ): Promise<string> {
     const publicBase = this.config.get<string>('MINIO_PUBLIC_URL');
     if (publicBase) {
       return `${publicBase.replace(/\/$/, '')}/${objectPath}`;
     }
-    return this.client.presignedGetObject(this.bucket, objectPath, expirySeconds);
+    return this.client.presignedGetObject(
+      this.bucket,
+      objectPath,
+      expirySeconds,
+    );
   }
 
   async deletePhoto(objectPath: string): Promise<void> {

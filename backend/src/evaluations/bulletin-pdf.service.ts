@@ -11,8 +11,8 @@ import type { RequestUser } from './evaluations.service';
 import { Trimestre } from './evaluation.schema';
 
 const COULEUR_ORANGE_CI = '#ff8400';
-const COULEUR_VERT_CI   = '#009e60';
-const COULEUR_BLEU      = '#1565c0';
+const COULEUR_VERT_CI = '#009e60';
+const COULEUR_BLEU = '#1565c0';
 
 const TRIMESTRE_LABELS: Record<Trimestre, string> = {
   T1: '1er Trimestre',
@@ -21,17 +21,25 @@ const TRIMESTRE_LABELS: Record<Trimestre, string> = {
 };
 
 const SERIE_LABELS: Record<string, string> = {
-  A1: 'A1', A2: 'A2', C: 'C', D: 'D', E: 'E', TI: 'T-Industriel', TG: 'T-Gestion',
-  PRO_COMPTA: 'Pro-Compta', PRO_COMMERCE: 'Pro-Commerce',
-  PRO_SECRETARIAT: 'Pro-Secrétariat', PRO_INDUSTRIEL: 'Pro-Industriel',
+  A1: 'A1',
+  A2: 'A2',
+  C: 'C',
+  D: 'D',
+  E: 'E',
+  TI: 'T-Industriel',
+  TG: 'T-Gestion',
+  PRO_COMPTA: 'Pro-Compta',
+  PRO_COMMERCE: 'Pro-Commerce',
+  PRO_SECRETARIAT: 'Pro-Secrétariat',
+  PRO_INDUSTRIEL: 'Pro-Industriel',
 };
 
 @Injectable()
 export class BulletinPdfService {
   constructor(
-    @InjectModel(Eleve.name)   private eleveModel:   Model<EleveDocument>,
+    @InjectModel(Eleve.name) private eleveModel: Model<EleveDocument>,
     @InjectModel(Section.name) private sectionModel: Model<SectionDocument>,
-    @InjectModel(School.name)  private schoolModel:  Model<SchoolDocument>,
+    @InjectModel(School.name) private schoolModel: Model<SchoolDocument>,
     private readonly evalService: EvaluationsService,
   ) {}
 
@@ -49,7 +57,12 @@ export class BulletinPdfService {
   ): Promise<Buffer> {
     // Données métier (autorisations gérées dans getBulletinTrimestre)
     const bulletin = await this.evalService.getBulletinTrimestre(
-      eleveId, ecoleId, anneeScol, trimestre, true, user,
+      eleveId,
+      ecoleId,
+      anneeScol,
+      trimestre,
+      true,
+      user,
     );
 
     const [eleve, ecole] = await Promise.all([
@@ -104,7 +117,7 @@ export class BulletinPdfService {
     const w = doc.page.width;
     const h = 8;
     doc.save();
-    doc.rect(0, 0, w / 3,     h).fill(COULEUR_ORANGE_CI);
+    doc.rect(0, 0, w / 3, h).fill(COULEUR_ORANGE_CI);
     doc.rect(w / 3, 0, w / 3, h).fill('#ffffff');
     doc.rect((2 * w) / 3, 0, w / 3, h).fill(COULEUR_VERT_CI);
     doc.restore();
@@ -118,37 +131,68 @@ export class BulletinPdfService {
     trimestre: Trimestre,
   ): void {
     doc.moveDown();
-    doc.fontSize(10).font('Helvetica-Bold')
+    doc
+      .fontSize(10)
+      .font('Helvetica-Bold')
       .text("RÉPUBLIQUE DE CÔTE D'IVOIRE", { align: 'center' });
-    doc.fontSize(9).font('Helvetica-Oblique').fillColor('#555')
+    doc
+      .fontSize(9)
+      .font('Helvetica-Oblique')
+      .fillColor('#555')
       .text('Union — Discipline — Travail', { align: 'center' });
-    doc.fontSize(8).font('Helvetica').fillColor('#555')
-      .text("Ministère de l'Éducation Nationale et de l'Alphabétisation", { align: 'center' });
+    doc
+      .fontSize(8)
+      .font('Helvetica')
+      .fillColor('#555')
+      .text("Ministère de l'Éducation Nationale et de l'Alphabétisation", {
+        align: 'center',
+      });
     doc.fillColor('black');
     doc.moveDown(0.5);
 
-    doc.fontSize(16).font('Helvetica-Bold').fillColor(COULEUR_BLEU)
+    doc
+      .fontSize(16)
+      .font('Helvetica-Bold')
+      .fillColor(COULEUR_BLEU)
       .text('BULLETIN SCOLAIRE', { align: 'center' });
-    doc.fontSize(11).font('Helvetica').fillColor('black')
-      .text(`${TRIMESTRE_LABELS[trimestre]} — Année scolaire ${anneeScol}`, { align: 'center' });
+    doc
+      .fontSize(11)
+      .font('Helvetica')
+      .fillColor('black')
+      .text(`${TRIMESTRE_LABELS[trimestre]} — Année scolaire ${anneeScol}`, {
+        align: 'center',
+      });
     doc.moveDown(0.5);
 
     // Bloc école centré
-    doc.fontSize(10).font('Helvetica-Bold').text(ecole.nom, { align: 'center' });
+    doc
+      .fontSize(10)
+      .font('Helvetica-Bold')
+      .text(ecole.nom, { align: 'center' });
     const sousLigne = [
       ecole.ville,
       ecole.codeIepp ? `IEPP : ${ecole.codeIepp}` : null,
       ecole.numeroAgrement ? `Agrément ${ecole.numeroAgrement}` : null,
-    ].filter(Boolean).join(' — ');
+    ]
+      .filter(Boolean)
+      .join(' — ');
     if (sousLigne) {
-      doc.fontSize(8).font('Helvetica').fillColor('#555').text(sousLigne, { align: 'center' });
+      doc
+        .fontSize(8)
+        .font('Helvetica')
+        .fillColor('#555')
+        .text(sousLigne, { align: 'center' });
       doc.fillColor('black');
     }
     doc.moveDown(0.5);
 
     // Trait séparateur
-    doc.moveTo(50, doc.y).lineTo(doc.page.width - 50, doc.y)
-      .strokeColor('#bbb').lineWidth(0.5).stroke();
+    doc
+      .moveTo(50, doc.y)
+      .lineTo(doc.page.width - 50, doc.y)
+      .strokeColor('#bbb')
+      .lineWidth(0.5)
+      .stroke();
     doc.strokeColor('black').lineWidth(1);
     doc.moveDown(0.5);
   }
@@ -163,14 +207,16 @@ export class BulletinPdfService {
 
     doc.fontSize(9).fillColor('#777');
     doc.text('Nom & Prénoms :', 50, startY, { width: colW, continued: false });
-    doc.text('Classe :',       50 + colW, startY, { width: colW });
+    doc.text('Classe :', 50 + colW, startY, { width: colW });
 
     doc.fontSize(11).font('Helvetica-Bold').fillColor('black');
     doc.text(`${eleve.nom} ${eleve.prenom}`, 50, startY + 11, { width: colW });
 
     let classeLabel = '—';
     if (section) {
-      const serieSuffix = section.serie ? ` ${SERIE_LABELS[section.serie] ?? section.serie}` : '';
+      const serieSuffix = section.serie
+        ? ` ${SERIE_LABELS[section.serie] ?? section.serie}`
+        : '';
       classeLabel = `${section.nom} (${section.niveau}${serieSuffix})`;
     }
     doc.text(classeLabel, 50 + colW, startY + 11, { width: colW });
@@ -180,41 +226,88 @@ export class BulletinPdfService {
     doc.fontSize(9).font('Helvetica').fillColor('#777');
     doc.text('Date de naissance :', 50, startY2);
     doc.fontSize(10).font('Helvetica-Bold').fillColor('black');
-    doc.text(new Date(eleve.dateNaissance).toLocaleDateString('fr-FR'), 50, startY2 + 11);
+    doc.text(
+      new Date(eleve.dateNaissance).toLocaleDateString('fr-FR'),
+      50,
+      startY2 + 11,
+    );
 
     doc.y = startY2 + 28;
-    doc.moveTo(50, doc.y).lineTo(doc.page.width - 50, doc.y)
-      .strokeColor('#ddd').lineWidth(0.5).stroke();
+    doc
+      .moveTo(50, doc.y)
+      .lineTo(doc.page.width - 50, doc.y)
+      .strokeColor('#ddd')
+      .lineWidth(0.5)
+      .stroke();
     doc.strokeColor('black').lineWidth(1);
     doc.moveDown(0.7);
   }
 
   private drawTableMatieres(
     doc: PDFKit.PDFDocument,
-    parMatiere: Array<{ matiere: string; moyenne: number; coefficient: number; notes: number }>,
+    parMatiere: Array<{
+      matiere: string;
+      moyenne: number;
+      coefficient: number;
+      notes: number;
+    }>,
   ): void {
     const tableX = 50;
     const tableW = doc.page.width - 100;
     const cols = {
-      matiere: { x: tableX,                        w: tableW * 0.40 },
-      notes:   { x: tableX + tableW * 0.40,        w: tableW * 0.12, align: 'right' as const },
-      moy:     { x: tableX + tableW * 0.52,        w: tableW * 0.16, align: 'right' as const },
-      coef:    { x: tableX + tableW * 0.68,        w: tableW * 0.12, align: 'right' as const },
-      total:   { x: tableX + tableW * 0.80,        w: tableW * 0.20, align: 'right' as const },
+      matiere: { x: tableX, w: tableW * 0.4 },
+      notes: {
+        x: tableX + tableW * 0.4,
+        w: tableW * 0.12,
+        align: 'right' as const,
+      },
+      moy: {
+        x: tableX + tableW * 0.52,
+        w: tableW * 0.16,
+        align: 'right' as const,
+      },
+      coef: {
+        x: tableX + tableW * 0.68,
+        w: tableW * 0.12,
+        align: 'right' as const,
+      },
+      total: {
+        x: tableX + tableW * 0.8,
+        w: tableW * 0.2,
+        align: 'right' as const,
+      },
     };
 
     // En-tête tableau
     const headerY = doc.y;
     doc.rect(tableX, headerY, tableW, 18).fill('#f5f5f5');
     doc.fillColor('black').fontSize(9).font('Helvetica-Bold');
-    doc.text('Matière',     cols.matiere.x + 6, headerY + 5, { width: cols.matiere.w - 6 });
-    doc.text('Nb notes',    cols.notes.x,       headerY + 5, { width: cols.notes.w - 6, align: 'right' });
-    doc.text('Moyenne /20', cols.moy.x,         headerY + 5, { width: cols.moy.w - 6, align: 'right' });
-    doc.text('Coef.',       cols.coef.x,        headerY + 5, { width: cols.coef.w - 6, align: 'right' });
-    doc.text('Total',       cols.total.x,       headerY + 5, { width: cols.total.w - 12, align: 'right' });
+    doc.text('Matière', cols.matiere.x + 6, headerY + 5, {
+      width: cols.matiere.w - 6,
+    });
+    doc.text('Nb notes', cols.notes.x, headerY + 5, {
+      width: cols.notes.w - 6,
+      align: 'right',
+    });
+    doc.text('Moyenne /20', cols.moy.x, headerY + 5, {
+      width: cols.moy.w - 6,
+      align: 'right',
+    });
+    doc.text('Coef.', cols.coef.x, headerY + 5, {
+      width: cols.coef.w - 6,
+      align: 'right',
+    });
+    doc.text('Total', cols.total.x, headerY + 5, {
+      width: cols.total.w - 12,
+      align: 'right',
+    });
     doc.y = headerY + 18;
-    doc.moveTo(tableX, doc.y).lineTo(tableX + tableW, doc.y)
-      .strokeColor('#999').lineWidth(0.5).stroke();
+    doc
+      .moveTo(tableX, doc.y)
+      .lineTo(tableX + tableW, doc.y)
+      .strokeColor('#999')
+      .lineWidth(0.5)
+      .stroke();
     doc.strokeColor('black').lineWidth(1);
 
     // Lignes
@@ -233,23 +326,50 @@ export class BulletinPdfService {
         doc.fillColor('black');
       }
       const total = Math.round(m.moyenne * m.coefficient * 100) / 100;
-      doc.font('Helvetica').text(m.matiere, cols.matiere.x + 6, rowY + 5, { width: cols.matiere.w - 6 });
-      doc.text(String(m.notes),       cols.notes.x, rowY + 5, { width: cols.notes.w - 6, align: 'right' });
-      doc.font('Helvetica-Bold').text(m.moyenne.toFixed(2), cols.moy.x, rowY + 5, { width: cols.moy.w - 6, align: 'right' });
-      doc.font('Helvetica').text(String(m.coefficient), cols.coef.x, rowY + 5, { width: cols.coef.w - 6, align: 'right' });
-      doc.text(total.toFixed(2), cols.total.x, rowY + 5, { width: cols.total.w - 12, align: 'right' });
+      doc.font('Helvetica').text(m.matiere, cols.matiere.x + 6, rowY + 5, {
+        width: cols.matiere.w - 6,
+      });
+      doc.text(String(m.notes), cols.notes.x, rowY + 5, {
+        width: cols.notes.w - 6,
+        align: 'right',
+      });
+      doc
+        .font('Helvetica-Bold')
+        .text(m.moyenne.toFixed(2), cols.moy.x, rowY + 5, {
+          width: cols.moy.w - 6,
+          align: 'right',
+        });
+      doc.font('Helvetica').text(String(m.coefficient), cols.coef.x, rowY + 5, {
+        width: cols.coef.w - 6,
+        align: 'right',
+      });
+      doc.text(total.toFixed(2), cols.total.x, rowY + 5, {
+        width: cols.total.w - 12,
+        align: 'right',
+      });
       doc.y = rowY + rowH;
       zebra = !zebra;
     }
 
     if (parMatiere.length === 0) {
-      doc.fontSize(10).font('Helvetica-Oblique').fillColor('#888')
-        .text('Aucune évaluation enregistrée pour ce trimestre.', tableX + 6, doc.y + 6);
+      doc
+        .fontSize(10)
+        .font('Helvetica-Oblique')
+        .fillColor('#888')
+        .text(
+          'Aucune évaluation enregistrée pour ce trimestre.',
+          tableX + 6,
+          doc.y + 6,
+        );
       doc.fillColor('black');
       doc.y += 24;
     }
-    doc.moveTo(tableX, doc.y).lineTo(tableX + tableW, doc.y)
-      .strokeColor('#999').lineWidth(0.5).stroke();
+    doc
+      .moveTo(tableX, doc.y)
+      .lineTo(tableX + tableW, doc.y)
+      .strokeColor('#999')
+      .lineWidth(0.5)
+      .stroke();
     doc.strokeColor('black').lineWidth(1);
     doc.moveDown(0.8);
   }
@@ -276,23 +396,38 @@ export class BulletinPdfService {
     const colW = blocW / 3;
 
     doc.fontSize(9).fillColor('#555').font('Helvetica');
-    doc.text('Moyenne générale', 50,           blocY + 8, { width: colW, align: 'center' });
-    doc.text('Mention',          50 + colW,    blocY + 8, { width: colW, align: 'center' });
-    doc.text('Rang',             50 + 2 * colW, blocY + 8, { width: colW, align: 'center' });
+    doc.text('Moyenne générale', 50, blocY + 8, {
+      width: colW,
+      align: 'center',
+    });
+    doc.text('Mention', 50 + colW, blocY + 8, { width: colW, align: 'center' });
+    doc.text('Rang', 50 + 2 * colW, blocY + 8, {
+      width: colW,
+      align: 'center',
+    });
 
     doc.fontSize(18).font('Helvetica-Bold').fillColor(COULEUR_BLEU);
-    doc.text(`${bulletin.moyenneGenerale.toFixed(2)} / 20`,
-      50, blocY + 24, { width: colW, align: 'center' });
+    doc.text(`${bulletin.moyenneGenerale.toFixed(2)} / 20`, 50, blocY + 24, {
+      width: colW,
+      align: 'center',
+    });
 
     doc.fontSize(14).fillColor('black');
     doc.text(mention, 50 + colW, blocY + 28, { width: colW, align: 'center' });
 
     if (bulletin.rang !== null && bulletin.effectifClasse !== null) {
       const suffix = bulletin.rang === 1 ? 'er' : 'e';
-      doc.text(`${bulletin.rang}${suffix} / ${bulletin.effectifClasse}`,
-        50 + 2 * colW, blocY + 28, { width: colW, align: 'center' });
+      doc.text(
+        `${bulletin.rang}${suffix} / ${bulletin.effectifClasse}`,
+        50 + 2 * colW,
+        blocY + 28,
+        { width: colW, align: 'center' },
+      );
     } else {
-      doc.fontSize(11).fillColor('#777').text('—', 50 + 2 * colW, blocY + 30, { width: colW, align: 'center' });
+      doc
+        .fontSize(11)
+        .fillColor('#777')
+        .text('—', 50 + 2 * colW, blocY + 30, { width: colW, align: 'center' });
     }
 
     doc.y = blocY + blocH;
@@ -306,11 +441,11 @@ export class BulletinPdfService {
     const colW = (doc.page.width - 100) / 2 - 10;
 
     doc.fontSize(9).fillColor('#555').font('Helvetica-Oblique');
-    doc.text('Visa du Directeur',  50,            sigY,      { width: colW });
-    doc.text('Visa des parents',   50 + colW + 20, sigY,    { width: colW });
+    doc.text('Visa du Directeur', 50, sigY, { width: colW });
+    doc.text('Visa des parents', 50 + colW + 20, sigY, { width: colW });
 
     doc.strokeColor('#999');
-    doc.rect(50,            sigY + 12, colW, 55).stroke();
+    doc.rect(50, sigY + 12, colW, 55).stroke();
     doc.rect(50 + colW + 20, sigY + 12, colW, 55).stroke();
     doc.strokeColor('black');
     doc.fillColor('black');
@@ -323,9 +458,11 @@ export class BulletinPdfService {
     doc.fontSize(7).fillColor('#888').font('Helvetica');
     doc.text(
       `Document généré par Doniso ENT — ${ecole.nom}, ${ecole.ville}. ` +
-      `Conforme au système éducatif ivoirien (MENA-CI / DECO). ` +
-      `Édité le ${new Date().toLocaleDateString('fr-FR')}.`,
-      50, y, { width: doc.page.width - 100, align: 'center' },
+        `Conforme au système éducatif ivoirien (MENA-CI / DECO). ` +
+        `Édité le ${new Date().toLocaleDateString('fr-FR')}.`,
+      50,
+      y,
+      { width: doc.page.width - 100, align: 'center' },
     );
     doc.fillColor('black');
   }
@@ -335,7 +472,7 @@ export class BulletinPdfService {
     if (moyenne >= 14) return 'Bien';
     if (moyenne >= 12) return 'Assez Bien';
     if (moyenne >= 10) return 'Passable';
-    if (moyenne >= 8)  return 'Insuffisant';
+    if (moyenne >= 8) return 'Insuffisant';
     return 'Très Insuffisant';
   }
 }

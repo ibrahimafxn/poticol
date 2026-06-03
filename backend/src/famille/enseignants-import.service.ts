@@ -7,7 +7,13 @@ import * as ExcelJS from 'exceljs';
 import { User, UserDocument } from '../auth/user.schema';
 import { Role } from '../common/enums/roles.enum';
 
-const COLONNES = ['Prénom', 'Nom', 'Email', 'Téléphone', 'Mot de passe'] as const;
+const COLONNES = [
+  'Prénom',
+  'Nom',
+  'Email',
+  'Téléphone',
+  'Mot de passe',
+] as const;
 const SALT_ROUNDS = 12;
 
 export interface LigneImportEnseignant {
@@ -34,9 +40,7 @@ export interface ResultatImportEnseignants {
 
 @Injectable()
 export class EnseignantsImportService {
-  constructor(
-    @InjectModel(User.name) private userModel: Model<UserDocument>,
-  ) {}
+  constructor(@InjectModel(User.name) private userModel: Model<UserDocument>) {}
 
   /** Génère le modèle Excel d'import des enseignants. */
   async genererTemplate(): Promise<Buffer> {
@@ -45,25 +49,41 @@ export class EnseignantsImportService {
     const ws = wb.addWorksheet('Enseignants');
     ws.columns = COLONNES.map((c) => ({ header: c, key: c, width: 24 }));
     ws.getRow(1).font = { bold: true, color: { argb: 'FFFFFFFF' } };
-    ws.getRow(1).fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FF1B5E20' } };
+    ws.getRow(1).fill = {
+      type: 'pattern',
+      pattern: 'solid',
+      fgColor: { argb: 'FF1B5E20' },
+    };
 
-    ws.addRow(['Awa', 'Traoré', 'awa.traore@ecole.ci', '+225 07 00 00 00 01', '']);
-    ws.addRow(['Koffi', 'Bamba', 'kofi.bamba@ecole.ci', '+225 07 00 00 00 02', 'MotDePasse123']);
+    ws.addRow([
+      'Awa',
+      'Traoré',
+      'awa.traore@ecole.ci',
+      '+225 07 00 00 00 01',
+      '',
+    ]);
+    ws.addRow([
+      'Koffi',
+      'Bamba',
+      'kofi.bamba@ecole.ci',
+      '+225 07 00 00 00 02',
+      'MotDePasse123',
+    ]);
 
     const help = wb.addWorksheet('Instructions');
     help.columns = [{ width: 95 }];
     [
-      'IMPORT DES ENSEIGNANTS — Mode d\'emploi',
+      "IMPORT DES ENSEIGNANTS — Mode d'emploi",
       '',
-      '1. Une ligne par enseignant dans l\'onglet « Enseignants ».',
+      "1. Une ligne par enseignant dans l'onglet « Enseignants ».",
       '2. Colonnes obligatoires : Prénom, Nom, Email.',
-      '3. L\'email sert d\'identifiant de connexion — il doit être unique.',
-      '4. Mot de passe : laissez VIDE pour qu\'il soit généré automatiquement.',
+      "3. L'email sert d'identifiant de connexion — il doit être unique.",
+      "4. Mot de passe : laissez VIDE pour qu'il soit généré automatiquement.",
       '   Si rempli : 8 caractères minimum.',
-      '5. Après import, la liste des mots de passe s\'affiche : communiquez-les',
+      "5. Après import, la liste des mots de passe s'affiche : communiquez-les",
       '   à chaque enseignant de manière sécurisée.',
       '6. À sa première connexion, chaque enseignant devra activer la MFA.',
-      '7. Ne modifiez pas la ligne d\'en-tête.',
+      "7. Ne modifiez pas la ligne d'en-tête.",
     ].forEach((l) => help.addRow([l]));
 
     const buf = await wb.xlsx.writeBuffer();
@@ -82,17 +102,22 @@ export class EnseignantsImportService {
   ): Promise<ResultatImportEnseignants> {
     const wb = new ExcelJS.Workbook();
     try {
-      await wb.xlsx.load(fileBuffer as unknown as Parameters<ExcelJS.Xlsx['load']>[0]);
+      await wb.xlsx.load(
+        fileBuffer as unknown as Parameters<ExcelJS.Xlsx['load']>[0],
+      );
     } catch {
-      throw new BadRequestException('Fichier illisible — utilisez le modèle Excel fourni.');
+      throw new BadRequestException(
+        'Fichier illisible — utilisez le modèle Excel fourni.',
+      );
     }
     const ws = wb.getWorksheet('Enseignants') ?? wb.worksheets[0];
     if (!ws) throw new BadRequestException('Aucune feuille de calcul trouvée.');
 
     // Emails déjà pris (toutes écoles — l'email est un identifiant global).
     const emailsExistants = new Set(
-      (await this.userModel.find({}).select('email').lean())
-        .map((u) => String((u as { email: string }).email).toLowerCase()),
+      (await this.userModel.find({}).select('email').lean()).map((u) =>
+        String((u as { email: string }).email).toLowerCase(),
+      ),
     );
 
     const lignes: LigneImportEnseignant[] = [];
@@ -101,17 +126,17 @@ export class EnseignantsImportService {
     ws.eachRow((row, rowNumber) => {
       if (rowNumber === 1) return;
 
-      const prenom    = this.cellText(row.getCell(1));
-      const nom       = this.cellText(row.getCell(2));
-      const email     = this.cellText(row.getCell(3)).toLowerCase();
+      const prenom = this.cellText(row.getCell(1));
+      const nom = this.cellText(row.getCell(2));
+      const email = this.cellText(row.getCell(3)).toLowerCase();
       const telephone = this.cellText(row.getCell(4));
-      const pwdSaisi  = this.cellText(row.getCell(5));
+      const pwdSaisi = this.cellText(row.getCell(5));
 
       if (!prenom && !nom && !email && !telephone && !pwdSaisi) return;
 
       const erreurs: string[] = [];
       if (!prenom) erreurs.push('Prénom manquant');
-      if (!nom)    erreurs.push('Nom manquant');
+      if (!nom) erreurs.push('Nom manquant');
 
       if (!email) {
         erreurs.push('Email manquant');
@@ -131,7 +156,10 @@ export class EnseignantsImportService {
 
       lignes.push({
         ligne: rowNumber,
-        prenom, nom, email, telephone,
+        prenom,
+        nom,
+        email,
+        telephone,
         motDePasse: null,
         motDePasseGenere: !pwdSaisi,
         erreurs,
@@ -140,7 +168,9 @@ export class EnseignantsImportService {
     });
 
     if (lignes.length === 0) {
-      throw new BadRequestException('Le fichier ne contient aucune ligne exploitable.');
+      throw new BadRequestException(
+        'Le fichier ne contient aucune ligne exploitable.',
+      );
     }
 
     const valides = lignes.filter((l) => l.valide);
@@ -155,12 +185,12 @@ export class EnseignantsImportService {
 
         const passwordHash = await hash(motDePasse, SALT_ROUNDS);
         await this.userModel.create({
-          email:     ligne.email,
+          email: ligne.email,
           passwordHash,
-          roles:     [Role.ENSEIGNANT],
+          roles: [Role.ENSEIGNANT],
           ecoleId,
-          nom:       ligne.nom,
-          prenom:    ligne.prenom,
+          nom: ligne.nom,
+          prenom: ligne.prenom,
           telephone: ligne.telephone || null,
           mfaSecret: null,
         });
@@ -170,9 +200,9 @@ export class EnseignantsImportService {
     }
 
     return {
-      total:     lignes.length,
-      valides:   valides.length,
-      enErreur:  lignes.length - valides.length,
+      total: lignes.length,
+      valides: valides.length,
+      enErreur: lignes.length - valides.length,
       lignes,
       committed: commit,
       importes,
@@ -183,7 +213,8 @@ export class EnseignantsImportService {
   private cellText(cell: ExcelJS.Cell): string {
     const v = cell.value;
     if (v === null || v === undefined) return '';
-    if (typeof v === 'object' && 'text' in v) return String((v as { text: string }).text).trim();
+    if (typeof v === 'object' && 'text' in v)
+      return String((v as { text: string }).text).trim();
     return String(v).trim();
   }
 
@@ -195,7 +226,8 @@ export class EnseignantsImportService {
   private genererMotDePasse(): string {
     const lettres = 'abcdefghjkmnpqrstuvwxyz';
     let partLettres = '';
-    for (let i = 0; i < 4; i++) partLettres += lettres[randomInt(lettres.length)];
+    for (let i = 0; i < 4; i++)
+      partLettres += lettres[randomInt(lettres.length)];
     const partChiffres = String(randomInt(1000, 10000));
     return `${partLettres}-${partChiffres}`;
   }

@@ -12,8 +12,8 @@ export class RappelsService {
   private readonly logger = new Logger(RappelsService.name);
 
   constructor(
-    @InjectModel(Frais.name)  private fraisModel:  Model<FraisDocument>,
-    @InjectModel(Eleve.name)  private eleveModel:  Model<EleveDocument>,
+    @InjectModel(Frais.name) private fraisModel: Model<FraisDocument>,
+    @InjectModel(Eleve.name) private eleveModel: Model<EleveDocument>,
     @InjectModel(School.name) private schoolModel: Model<SchoolDocument>,
     private smsService: SmsService,
   ) {}
@@ -24,20 +24,28 @@ export class RappelsService {
     this.logger.log('Cron rappels impayés — démarrage');
     const ecoles = await this.schoolModel.find({}).select('_id').lean();
     for (const ecole of ecoles) {
-      await this.envoyerRappelsEcole(ecole._id.toString(), this.currentAnnee()).catch(err =>
-        this.logger.error(`Rappels échoués pour école ${ecole._id}: ${String(err)}`)
+      await this.envoyerRappelsEcole(
+        ecole._id.toString(),
+        this.currentAnnee(),
+      ).catch((err) =>
+        this.logger.error(
+          `Rappels échoués pour école ${ecole._id}: ${String(err)}`,
+        ),
       );
     }
     this.logger.log('Cron rappels impayés — terminé');
   }
 
   /** Déclencher manuellement depuis le controller */
-  async envoyerRappelsEcole(ecoleId: string, anneeScol: string): Promise<{ envoyes: number }> {
+  async envoyerRappelsEcole(
+    ecoleId: string,
+    anneeScol: string,
+  ): Promise<{ envoyes: number }> {
     const impayes = await this.fraisModel
       .find({
-        ecoleId:  new Types.ObjectId(ecoleId),
+        ecoleId: new Types.ObjectId(ecoleId),
         anneeScol,
-        statut:   { $in: ['IMPAYE', 'PARTIEL'] },
+        statut: { $in: ['IMPAYE', 'PARTIEL'] },
       })
       .lean();
 
@@ -47,16 +55,29 @@ export class RappelsService {
     const parEleve = new Map<string, number>();
     for (const f of impayes) {
       const key = f.eleveId.toString();
-      parEleve.set(key, (parEleve.get(key) ?? 0) + (f.montantDu - f.montantPaye));
+      parEleve.set(
+        key,
+        (parEleve.get(key) ?? 0) + (f.montantDu - f.montantPaye),
+      );
     }
 
     let envoyes = 0;
     for (const [eleveId, restant] of parEleve) {
-      const eleve = await this.eleveModel.findById(eleveId).select('prenom nom parentIds').lean();
+      const eleve = await this.eleveModel
+        .findById(eleveId)
+        .select('prenom nom parentIds')
+        .lean();
       if (!eleve?.parentIds?.length) continue;
       const eleveNom = `${eleve.prenom} ${eleve.nom}`;
       for (const parentId of eleve.parentIds) {
-        await this.smsService.triggerPaiementRetard(ecoleId, parentId.toString(), eleveNom, restant).catch(() => {});
+        await this.smsService
+          .triggerPaiementRetard(
+            ecoleId,
+            parentId.toString(),
+            eleveNom,
+            restant,
+          )
+          .catch(() => {});
         envoyes++;
       }
     }

@@ -17,7 +17,9 @@ const NATIVE_APP_ORIGINS = [
 ];
 
 function getAllowedOrigins(): string[] {
-  const configuredOrigins = (process.env.ALLOWED_ORIGINS ?? DEFAULT_ALLOWED_ORIGINS)
+  const configuredOrigins = (
+    process.env.ALLOWED_ORIGINS ?? DEFAULT_ALLOWED_ORIGINS
+  )
     .split(',')
     .map((origin) => origin.trim())
     .filter(Boolean);
@@ -32,7 +34,9 @@ function getAllowedOrigins(): string[] {
     credentials: true,
   },
 })
-export class MessagesGateway implements OnGatewayConnection, OnGatewayDisconnect {
+export class MessagesGateway
+  implements OnGatewayConnection, OnGatewayDisconnect
+{
   @WebSocketServer() server!: Server;
 
   constructor(

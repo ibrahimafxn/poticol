@@ -13,16 +13,16 @@ import { AdminModule } from '../admin/admin.module';
 @Module({
   imports: [
     MongooseModule.forFeature([
-      { name: School.name,     schema: SchoolSchema     },
-      { name: Eleve.name,      schema: EleveSchema      },
-      { name: Section.name,    schema: SectionSchema    },
-      { name: User.name,       schema: UserSchema       },
+      { name: School.name, schema: SchoolSchema },
+      { name: Eleve.name, schema: EleveSchema },
+      { name: Section.name, schema: SectionSchema },
+      { name: User.name, schema: UserSchema },
       { name: Evaluation.name, schema: EvaluationSchema },
-      { name: Frais.name,      schema: FraisSchema      },
+      { name: Frais.name, schema: FraisSchema },
     ]),
     AdminModule,
   ],
   controllers: [ConnecteurSigeController],
-  providers:   [ConnecteurSigeService],
+  providers: [ConnecteurSigeService],
 })
 export class ConnecteurSigeModule {}

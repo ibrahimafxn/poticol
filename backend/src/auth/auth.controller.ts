@@ -1,5 +1,14 @@
 import {
-  Controller, Post, Patch, Param, Body, HttpCode, HttpStatus, UseGuards, Request, ForbiddenException,
+  Controller,
+  Post,
+  Patch,
+  Param,
+  Body,
+  HttpCode,
+  HttpStatus,
+  UseGuards,
+  Request,
+  ForbiddenException,
 } from '@nestjs/common';
 import type { Request as ExpressRequest } from 'express';
 import { Throttle, SkipThrottle } from '@nestjs/throttler';
@@ -29,13 +38,26 @@ export class AuthController {
   @HttpCode(HttpStatus.CREATED)
   register(
     @Body() dto: RegisterDto,
-    @Request() req: { user: { userId?: string; sub?: string; ecoleId?: string; ecole_id?: string; roles?: string[]; realm_access?: { roles: string[] } } },
+    @Request()
+    req: {
+      user: {
+        userId?: string;
+        sub?: string;
+        ecoleId?: string;
+        ecole_id?: string;
+        roles?: string[];
+        realm_access?: { roles: string[] };
+      };
+    },
   ) {
-    const callerRoles: string[] = req.user.roles ?? req.user.realm_access?.roles ?? [];
-    const isDirecteur = callerRoles.includes(Role.DIRECTEUR) && !callerRoles.includes(Role.ADMIN);
+    const callerRoles: string[] =
+      req.user.roles ?? req.user.realm_access?.roles ?? [];
+    const isDirecteur =
+      callerRoles.includes(Role.DIRECTEUR) && !callerRoles.includes(Role.ADMIN);
     if (isDirecteur) {
       const ecoleId = req.user.ecoleId ?? req.user.ecole_id;
-      if (!ecoleId) throw new ForbiddenException('ecoleId manquant dans le token');
+      if (!ecoleId)
+        throw new ForbiddenException('ecoleId manquant dans le token');
       dto.ecoleId = ecoleId;
     }
     return this.authService.register(dto);
@@ -91,11 +113,14 @@ export class AuthController {
   @UseGuards(JwtAuthGuard, RolesGuard)
   @Roles(Role.ADMIN, Role.SUPER_ADMIN)
   @HttpCode(HttpStatus.NO_CONTENT)
-  async revokeAll(@Param('userId') userId: string, @Request() req: ExpressRequest) {
+  async revokeAll(
+    @Param('userId') userId: string,
+    @Request() req: ExpressRequest,
+  ) {
     await this.authService.revokeAllForUser(userId);
     await this.audit.log({
       ...auditContext(req),
-      action:   'USER.REVOKE_TOKENS',
+      action: 'USER.REVOKE_TOKENS',
       targetId: userId,
     });
   }
@@ -123,13 +148,11 @@ export class AuthController {
   @Post('mfa/enroll')
   @UseGuards(JwtAuthGuard)
   @HttpCode(HttpStatus.OK)
-  async enrollMfa(
-    @Request() req: ExpressRequest & { user: { sub: string } },
-  ) {
+  async enrollMfa(@Request() req: ExpressRequest & { user: { sub: string } }) {
     const result = await this.authService.enrollMfa(req.user.sub);
     await this.audit.log({
       ...auditContext(req),
-      action:   'AUTH.MFA_ENROLL',
+      action: 'AUTH.MFA_ENROLL',
       targetId: req.user.sub,
     });
     return result;
@@ -150,7 +173,7 @@ export class AuthController {
     const result = await this.authService.activateMfa(req.user.sub, body.code);
     await this.audit.log({
       ...auditContext(req),
-      action:   'AUTH.MFA_ACTIVATE',
+      action: 'AUTH.MFA_ACTIVATE',
       targetId: req.user.sub,
     });
     return result;

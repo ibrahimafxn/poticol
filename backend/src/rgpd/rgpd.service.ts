@@ -6,24 +6,66 @@ import { Model, Types } from 'mongoose';
 import { Eleve, EleveDocument } from '../eleves/eleve.schema';
 import { Presence, PresenceDocument } from '../presences/presence.schema';
 import { Acquis, AcquisDocument } from '../acquis/acquis.schema';
-import { PortfolioItem, PortfolioItemDocument } from '../portfolio/portfolio-item.schema';
+import {
+  PortfolioItem,
+  PortfolioItemDocument,
+} from '../portfolio/portfolio-item.schema';
 import { Message, MessageDocument } from '../messages/message.schema';
-import { JournalAcces, JournalAccesDocument } from '../logs/journal-acces.schema';
+import {
+  JournalAcces,
+  JournalAccesDocument,
+} from '../logs/journal-acces.schema';
 import { CryptoService } from '../crypto/crypto.service';
 import { UploadService } from '../upload/upload.service';
 import { OppositionDto } from './dto/opposition.dto';
 
 // Registre des traitements Art. 30 RGPD (statique)
 const REGISTRE = [
-  { module: 'eleves',         base_legale: 'Art. 6.1.e — Mission service public', duree: 'Durée scolarité + 5 ans' },
-  { module: 'sante',          base_legale: 'Art. 6.1.c + Art. 9 — Obligation légale', duree: 'Année scolaire (purge annuelle)' },
-  { module: 'famille',        base_legale: 'Art. 6.1.e — Mission service public', duree: 'Durée scolarité' },
-  { module: 'consentements',  base_legale: 'Art. 6.1.a — Consentement explicite', duree: 'Durée consentement' },
-  { module: 'presences',      base_legale: 'Art. 6.1.e — Mission service public', duree: 'Année + 1 an (stats anonymes 3 ans)' },
-  { module: 'portfolio',      base_legale: 'Art. 6.1.e — Mission service public', duree: 'Durée scolarité' },
-  { module: 'acquis',         base_legale: 'Art. 6.1.e — Mission service public', duree: 'Durée scolarité' },
-  { module: 'messages',       base_legale: 'Art. 6.1.e — Mission service public', duree: '1 an (TTL MongoDB)' },
-  { module: 'logs_acces',     base_legale: 'Art. 6.1.c — Obligation légale (sécurité)', duree: '12 mois (TTL MongoDB)' },
+  {
+    module: 'eleves',
+    base_legale: 'Art. 6.1.e — Mission service public',
+    duree: 'Durée scolarité + 5 ans',
+  },
+  {
+    module: 'sante',
+    base_legale: 'Art. 6.1.c + Art. 9 — Obligation légale',
+    duree: 'Année scolaire (purge annuelle)',
+  },
+  {
+    module: 'famille',
+    base_legale: 'Art. 6.1.e — Mission service public',
+    duree: 'Durée scolarité',
+  },
+  {
+    module: 'consentements',
+    base_legale: 'Art. 6.1.a — Consentement explicite',
+    duree: 'Durée consentement',
+  },
+  {
+    module: 'presences',
+    base_legale: 'Art. 6.1.e — Mission service public',
+    duree: 'Année + 1 an (stats anonymes 3 ans)',
+  },
+  {
+    module: 'portfolio',
+    base_legale: 'Art. 6.1.e — Mission service public',
+    duree: 'Durée scolarité',
+  },
+  {
+    module: 'acquis',
+    base_legale: 'Art. 6.1.e — Mission service public',
+    duree: 'Durée scolarité',
+  },
+  {
+    module: 'messages',
+    base_legale: 'Art. 6.1.e — Mission service public',
+    duree: '1 an (TTL MongoDB)',
+  },
+  {
+    module: 'logs_acces',
+    base_legale: 'Art. 6.1.c — Obligation légale (sécurité)',
+    duree: '12 mois (TTL MongoDB)',
+  },
 ];
 
 @Injectable()
@@ -32,9 +74,11 @@ export class RgpdService {
     @InjectModel(Eleve.name) private eleveModel: Model<EleveDocument>,
     @InjectModel(Presence.name) private presenceModel: Model<PresenceDocument>,
     @InjectModel(Acquis.name) private acquisModel: Model<AcquisDocument>,
-    @InjectModel(PortfolioItem.name) private portfolioModel: Model<PortfolioItemDocument>,
+    @InjectModel(PortfolioItem.name)
+    private portfolioModel: Model<PortfolioItemDocument>,
     @InjectModel(Message.name) private messageModel: Model<MessageDocument>,
-    @InjectModel(JournalAcces.name) private journalModel: Model<JournalAccesDocument>,
+    @InjectModel(JournalAcces.name)
+    private journalModel: Model<JournalAccesDocument>,
     private crypto: CryptoService,
     private upload: UploadService,
   ) {}
@@ -48,13 +92,17 @@ export class RgpdService {
     // Déchiffrement des données sensibles
     const eleveDecrypte = {
       ...eleve,
-      sante: eleve.sante ? {
-        allergies:      this.crypto.decryptIfPresent(eleve.sante.allergies),
-        pathologies:    this.crypto.decryptIfPresent(eleve.sante.pathologies),
-        traitements:    this.crypto.decryptIfPresent(eleve.sante.traitements),
-        medecinContact: this.crypto.decryptIfPresent(eleve.sante.medecinContact),
-        updatedAt:      eleve.sante.updatedAt,
-      } : null,
+      sante: eleve.sante
+        ? {
+            allergies: this.crypto.decryptIfPresent(eleve.sante.allergies),
+            pathologies: this.crypto.decryptIfPresent(eleve.sante.pathologies),
+            traitements: this.crypto.decryptIfPresent(eleve.sante.traitements),
+            medecinContact: this.crypto.decryptIfPresent(
+              eleve.sante.medecinContact,
+            ),
+            updatedAt: eleve.sante.updatedAt,
+          }
+        : null,
     };
 
     const [presences, acquis, portfolio, messages] = await Promise.all([
@@ -66,11 +114,11 @@ export class RgpdService {
 
     return {
       exportDate: new Date().toISOString(),
-      eleve:      eleveDecrypte,
+      eleve: eleveDecrypte,
       presences,
       acquis,
       portfolio,
-      messages:   messages.map((m) => ({
+      messages: messages.map((m) => ({
         ...m,
         corps: this.crypto.decryptIfPresent(m.corps as string) ?? '',
       })),
@@ -80,10 +128,10 @@ export class RgpdService {
   /** Art.20 — Export portabilité PDF */
   async exportPortabilitePdf(eleveId: string): Promise<Buffer> {
     const data = await this.exportPortabilite(eleveId);
-    const eleve     = data.eleve as Record<string, unknown>;
+    const eleve = data.eleve as Record<string, unknown>;
     const presences = data.presences as unknown as Record<string, unknown>[];
-    const acquis    = data.acquis as unknown as Record<string, unknown>[];
-    const messages  = data.messages as Record<string, unknown>[];
+    const acquis = data.acquis as unknown as Record<string, unknown>[];
+    const messages = data.messages as Record<string, unknown>[];
 
     const fmt = (d: unknown) =>
       d ? new Date(String(d)).toLocaleDateString('fr-FR') : '—';
@@ -96,36 +144,67 @@ export class RgpdService {
       doc.on('error', reject);
 
       const hr = () =>
-        doc.moveTo(50, doc.y).lineTo(545, doc.y).stroke('#cccccc').moveDown(0.4);
+        doc
+          .moveTo(50, doc.y)
+          .lineTo(545, doc.y)
+          .stroke('#cccccc')
+          .moveDown(0.4);
 
       const section = (title: string) => {
         if (doc.y > 700) doc.addPage();
-        doc.moveDown(0.8)
-          .fontSize(12).font('Helvetica-Bold').fillColor('#1e3a5f').text(title);
+        doc
+          .moveDown(0.8)
+          .fontSize(12)
+          .font('Helvetica-Bold')
+          .fillColor('#1e3a5f')
+          .text(title);
         hr();
         doc.fontSize(10).font('Helvetica').fillColor('#222');
       };
 
       const row = (label: string, value: string) => {
-        doc.font('Helvetica-Bold').text(label, 50, doc.y, { continued: true, width: 180 });
+        doc
+          .font('Helvetica-Bold')
+          .text(label, 50, doc.y, { continued: true, width: 180 });
         doc.font('Helvetica').text(value, { width: 315 });
       };
 
       // ── En-tête ──────────────────────────────────────────────────────
       doc.rect(50, 45, 495, 60).fill('#1e3a5f');
-      doc.fontSize(16).font('Helvetica-Bold').fillColor('#ffffff')
-        .text('DEMANDE DE PORTABILITÉ — ART. 20 RGPD', 50, 58, { align: 'center', width: 495 });
-      doc.fontSize(9).font('Helvetica').fillColor('#aec6e8')
-        .text('Règlement (UE) 2016/679 — Droit à la portabilité des données personnelles', 50, 82, { align: 'center', width: 495 });
+      doc
+        .fontSize(16)
+        .font('Helvetica-Bold')
+        .fillColor('#ffffff')
+        .text('DEMANDE DE PORTABILITÉ — ART. 20 RGPD', 50, 58, {
+          align: 'center',
+          width: 495,
+        });
+      doc
+        .fontSize(9)
+        .font('Helvetica')
+        .fillColor('#aec6e8')
+        .text(
+          'Règlement (UE) 2016/679 — Droit à la portabilité des données personnelles',
+          50,
+          82,
+          { align: 'center', width: 495 },
+        );
       doc.moveDown(0.3);
-      doc.fontSize(9).font('Helvetica').fillColor('#555')
-        .text(`Responsable de traitement : Direction Donisô ENT`, { align: 'left' })
-        .text(`Date de génération : ${new Date().toLocaleDateString('fr-FR', { day: 'numeric', month: 'long', year: 'numeric' })}`)
+      doc
+        .fontSize(9)
+        .font('Helvetica')
+        .fillColor('#555')
+        .text(`Responsable de traitement : Direction Donisô ENT`, {
+          align: 'left',
+        })
+        .text(
+          `Date de génération : ${new Date().toLocaleDateString('fr-FR', { day: 'numeric', month: 'long', year: 'numeric' })}`,
+        )
         .text(`Identifiant interne élève : ${eleveId}`);
       doc.moveDown(0.5);
 
       // ── 1. Identité ───────────────────────────────────────────────────
-      section('1. Données d\'identité');
+      section("1. Données d'identité");
       row('Prénom :', String(eleve['prenom'] ?? '—'));
       row('Nom :', String(eleve['nom'] ?? '—'));
       row('Date de naissance :', fmt(eleve['dateNaissance']));
@@ -135,13 +214,19 @@ export class RgpdService {
 
       // ── 2. Responsables légaux ────────────────────────────────────────
       section('2. Responsables légaux');
-      const responsables = eleve['responsablesLegaux'] as Record<string, unknown>[] | undefined;
+      const responsables = eleve['responsablesLegaux'] as
+        | Record<string, unknown>[]
+        | undefined;
       if (responsables?.length) {
         for (const r of responsables) {
-          doc.font('Helvetica-Bold').text(`${String(r['type'] ?? '').toUpperCase()} — ${String(r['prenom'] ?? '')} ${String(r['nom'] ?? '')}`);
+          doc
+            .font('Helvetica-Bold')
+            .text(
+              `${String(r['type'] ?? '').toUpperCase()} — ${String(r['prenom'] ?? '')} ${String(r['nom'] ?? '')}`,
+            );
           doc.font('Helvetica');
           if (r['telephone']) row('  Téléphone :', String(r['telephone']));
-          if (r['email'])     row('  Email :', String(r['email']));
+          if (r['email']) row('  Email :', String(r['email']));
           row('  Autorité parentale :', r['autoriteParentale'] ? 'Oui' : 'Non');
           doc.moveDown(0.3);
         }
@@ -150,24 +235,34 @@ export class RgpdService {
       }
 
       // ── 3. Consentement droit à l'image ───────────────────────────────
-      section('3. Consentement — droit à l\'image');
-      const consent = eleve['consentementImage'] as Record<string, unknown> | null | undefined;
+      section("3. Consentement — droit à l'image");
+      const consent = eleve['consentementImage'] as
+        | Record<string, unknown>
+        | null
+        | undefined;
       if (consent) {
         row('Accord :', consent['accord'] ? 'Accordé' : 'Refusé');
         row('Date de signature :', fmt(consent['dateSignature']));
-        if (consent['dateRetrait']) row('Retiré le :', fmt(consent['dateRetrait']));
+        if (consent['dateRetrait'])
+          row('Retiré le :', fmt(consent['dateRetrait']));
       } else {
         doc.text('Aucun consentement enregistré.');
       }
 
       // ── 4. Données de santé / PAI ─────────────────────────────────────
       section('4. Données de santé / PAI');
-      const sante = eleve['sante'] as Record<string, unknown> | null | undefined;
+      const sante = eleve['sante'] as
+        | Record<string, unknown>
+        | null
+        | undefined;
       if (sante) {
         row('Allergies :', String(sante['allergies'] ?? 'Néant'));
         row('Pathologies :', String(sante['pathologies'] ?? 'Néant'));
         row('Traitements :', String(sante['traitements'] ?? 'Néant'));
-        row('Médecin contact :', String(sante['medecinContact'] ?? 'Non renseigné'));
+        row(
+          'Médecin contact :',
+          String(sante['medecinContact'] ?? 'Non renseigné'),
+        );
         row('Dernière mise à jour :', fmt(sante['updatedAt']));
       } else {
         doc.text('Aucune donnée de santé enregistrée.');
@@ -178,18 +273,23 @@ export class RgpdService {
       if (presences.length === 0) {
         doc.text('Aucune présence enregistrée.');
       } else {
-        const presents = presences.filter(p => p['present'] === true).length;
+        const presents = presences.filter((p) => p['present'] === true).length;
         row('Total enregistrements :', String(presences.length));
         row('Présent :', String(presents));
         row('Absent :', String(presences.length - presents));
         // Détail des 15 dernières
-        doc.moveDown(0.3).font('Helvetica-Bold').text('Dernières entrées :').font('Helvetica');
+        doc
+          .moveDown(0.3)
+          .font('Helvetica-Bold')
+          .text('Dernières entrées :')
+          .font('Helvetica');
         for (const p of presences.slice(-15)) {
           const statut = p['present'] ? 'P' : 'A';
-          const motif  = p['motif'] ? ` (${String(p['motif'])})` : '';
+          const motif = p['motif'] ? ` (${String(p['motif'])})` : '';
           doc.text(`  ${fmt(p['date'])}  [${statut}]${motif}`);
         }
-        if (presences.length > 15) doc.text(`  … et ${presences.length - 15} entrée(s) antérieure(s).`);
+        if (presences.length > 15)
+          doc.text(`  … et ${presences.length - 15} entrée(s) antérieure(s).`);
       }
 
       // ── 6. Évaluations / acquis ───────────────────────────────────────
@@ -198,21 +298,34 @@ export class RgpdService {
         doc.text('Aucune évaluation enregistrée.');
       } else {
         const niveauLabel: Record<string, string> = {
-          acquis: 'Acquis', en_cours: "En cours", non_evalue: 'Non évalué',
+          acquis: 'Acquis',
+          en_cours: 'En cours',
+          non_evalue: 'Non évalué',
         };
         // En-têtes de colonnes
-        const x0 = 50, x1 = 150, x2 = 380, x3 = 480;
-        doc.font('Helvetica-Bold').fillColor('#555')
+        const x0 = 50,
+          x1 = 150,
+          x2 = 380,
+          x3 = 480;
+        doc
+          .font('Helvetica-Bold')
+          .fillColor('#555')
           .text('Période', x0, doc.y, { width: 95 });
-        doc.text('Compétence', x1, doc.y - doc.currentLineHeight(), { width: 225 });
+        doc.text('Compétence', x1, doc.y - doc.currentLineHeight(), {
+          width: 225,
+        });
         doc.text('Niveau', x2, doc.y - doc.currentLineHeight(), { width: 95 });
         doc.font('Helvetica').fillColor('#222');
         hr();
         for (const a of acquis) {
-          if (doc.y > 740) { doc.addPage(); }
+          if (doc.y > 740) {
+            doc.addPage();
+          }
           const y = doc.y;
-          const niveau = niveauLabel[String(a['niveau'])] ?? String(a['niveau']);
-          doc.fontSize(9)
+          const niveau =
+            niveauLabel[String(a['niveau'])] ?? String(a['niveau']);
+          doc
+            .fontSize(9)
             .text(String(a['periode'] ?? '—'), x0, y, { width: 95 })
             .text(String(a['competence'] ?? '—'), x1, y, { width: 225 })
             .text(niveau, x2, y, { width: 100 });
@@ -228,18 +341,25 @@ export class RgpdService {
         doc.text('Aucun message envoyé.', 50, doc.y);
       } else {
         for (const m of messages.slice(0, 20)) {
-          doc.text(`  ${fmt(m['createdAt'])}  — ${String(m['sujet'] ?? '(sans sujet)')}`, 50, doc.y);
+          doc.text(
+            `  ${fmt(m['createdAt'])}  — ${String(m['sujet'] ?? '(sans sujet)')}`,
+            50,
+            doc.y,
+          );
         }
-        if (messages.length > 20) doc.text(`  … et ${messages.length - 20} autre(s).`, 50, doc.y);
+        if (messages.length > 20)
+          doc.text(`  … et ${messages.length - 20} autre(s).`, 50, doc.y);
       }
 
       // ── Pied de page ──────────────────────────────────────────────────
       doc.moveDown(1.5);
       hr();
-      doc.fontSize(8).fillColor('#888')
+      doc
+        .fontSize(8)
+        .fillColor('#888')
         .text(
-          'Document généré automatiquement en vertu de l\'Art. 20 RGPD (UE) 2016/679 — droit à la portabilité. ' +
-          'Données confidentielles, à l\'usage exclusif de la personne concernée ou de son représentant légal.',
+          "Document généré automatiquement en vertu de l'Art. 20 RGPD (UE) 2016/679 — droit à la portabilité. " +
+            "Données confidentielles, à l'usage exclusif de la personne concernée ou de son représentant légal.",
           { align: 'center' },
         );
 
@@ -255,20 +375,24 @@ export class RgpdService {
 
     // Suppression fichiers MinIO (portfolio + photo)
     const items = await this.portfolioModel.find({ eleveId: id }).lean().exec();
-    await Promise.allSettled(items.map((i) => this.upload.deletePhoto(i.minioPath)));
+    await Promise.allSettled(
+      items.map((i) => this.upload.deletePhoto(i.minioPath)),
+    );
 
     // Anonymisation de l'élève (effacement des PII)
-    await this.eleveModel.findByIdAndUpdate(id, {
-      prenom:             'ANONYMISÉ',
-      nom:                'ANONYMISÉ',
-      dateNaissance:      null,
-      photoMinioPath:     null,
-      photoUrl:           null,
-      sante:              null,
-      responsablesLegaux: [],
-      consentementImage:  null,
-      actif:              false,
-    }).exec();
+    await this.eleveModel
+      .findByIdAndUpdate(id, {
+        prenom: 'ANONYMISÉ',
+        nom: 'ANONYMISÉ',
+        dateNaissance: null,
+        photoMinioPath: null,
+        photoUrl: null,
+        sante: null,
+        responsablesLegaux: [],
+        consentementImage: null,
+        actif: false,
+      })
+      .exec();
 
     // Suppression des données associées
     await Promise.all([
@@ -279,14 +403,16 @@ export class RgpdService {
 
     // Entrée de journal (obligatoire — conservation légale)
     await this.journalModel.create({
-      ecoleId:   eleve.ecoleId,
-      userId:    id.toString(),
-      action:    'DELETE',
+      ecoleId: eleve.ecoleId,
+      userId: id.toString(),
+      action: 'DELETE',
       ressource: `eleve:${eleveId}`,
       timestamp: new Date(),
     });
 
-    return { message: 'Données personnelles effacées conformément à l\'Art. 17 RGPD' };
+    return {
+      message: "Données personnelles effacées conformément à l'Art. 17 RGPD",
+    };
   }
 
   /** Art.21 — Droit d'opposition */
@@ -297,9 +423,9 @@ export class RgpdService {
 
     // Enregistrement de l'opposition dans le journal
     await this.journalModel.create({
-      ecoleId:   eleve.ecoleId,
-      userId:    userId,
-      action:    'DELETE',
+      ecoleId: eleve.ecoleId,
+      userId: userId,
+      action: 'DELETE',
       ressource: `opposition:${dto.module}:${dto.eleveId}`,
       timestamp: new Date(),
     });
@@ -307,18 +433,18 @@ export class RgpdService {
     return {
       message: `Opposition enregistrée pour le module "${dto.module}"`,
       eleveId: dto.eleveId,
-      module:  dto.module,
-      motif:   dto.motif,
+      module: dto.module,
+      motif: dto.motif,
     };
   }
 
   /** Art.30 — Registre des traitements */
   getRegistre() {
     return {
-      responsable:  'Direction Donisô ENT',
-      dpo:          'À désigner',
-      traitements:  REGISTRE,
-      dateMAJ:      '2026-03-21',
+      responsable: 'Direction Donisô ENT',
+      dpo: 'À désigner',
+      traitements: REGISTRE,
+      dateMAJ: '2026-03-21',
     };
   }
 }

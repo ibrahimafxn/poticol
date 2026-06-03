@@ -49,7 +49,9 @@ export class ElevesService {
       throw new ForbiddenException('Accès refusé : école non autorisée');
     }
     if (user.roles.includes(Role.PARENT)) {
-      const owned = (eleve.parentIds ?? []).some((p) => p.toString() === user.userId);
+      const owned = (eleve.parentIds ?? []).some(
+        (p) => p.toString() === user.userId,
+      );
       if (!owned) throw new ForbiddenException('Accès refusé');
     }
     const sectionIds = await this.sectionAccessService.getSectionIdsForUser(
@@ -60,15 +62,19 @@ export class ElevesService {
     if (sectionIds !== null) {
       const sid = eleve.sectionId?.toString();
       if (!sid || !sectionIds.includes(sid)) {
-        throw new ForbiddenException('Accès refusé : élève hors de votre périmètre de section');
+        throw new ForbiddenException(
+          'Accès refusé : élève hors de votre périmètre de section',
+        );
       }
     }
   }
 
   /** Vrai si l'utilisateur est enseignant/ATSEM sans casquette de direction. */
   private isTeacherOnly(user: RequestUser): boolean {
-    const isStaffAdmin = user.roles.includes(Role.DIRECTEUR) || user.roles.includes(Role.ADMIN);
-    const isTeacher = user.roles.includes(Role.ENSEIGNANT) || user.roles.includes(Role.ATSEM);
+    const isStaffAdmin =
+      user.roles.includes(Role.DIRECTEUR) || user.roles.includes(Role.ADMIN);
+    const isTeacher =
+      user.roles.includes(Role.ENSEIGNANT) || user.roles.includes(Role.ATSEM);
     return isTeacher && !isStaffAdmin;
   }
 
@@ -84,12 +90,20 @@ export class ElevesService {
     }
 
     // ENSEIGNANT / ATSEM : limité aux élèves de ses sections
-    if (user.roles.includes(Role.ENSEIGNANT) || user.roles.includes(Role.ATSEM)) {
-      const sectionIds = await this.sectionAccessService.getSectionIdsForUser(user.userId, user.roles, ecoleId);
+    if (
+      user.roles.includes(Role.ENSEIGNANT) ||
+      user.roles.includes(Role.ATSEM)
+    ) {
+      const sectionIds = await this.sectionAccessService.getSectionIdsForUser(
+        user.userId,
+        user.roles,
+        ecoleId,
+      );
       if (sectionIds !== null) {
-        filter.sectionId = sectionIds.length > 0
-          ? { $in: sectionIds.map((id) => new Types.ObjectId(id)) }
-          : { $in: [] }; // aucune section assignée → aucun résultat
+        filter.sectionId =
+          sectionIds.length > 0
+            ? { $in: sectionIds.map((id) => new Types.ObjectId(id)) }
+            : { $in: [] }; // aucune section assignée → aucun résultat
       }
     }
 
@@ -116,7 +130,12 @@ export class ElevesService {
     return eleve.save();
   }
 
-  async update(id: string, dto: UpdateEleveDto, ecoleId: string, user: RequestUser) {
+  async update(
+    id: string,
+    dto: UpdateEleveDto,
+    ecoleId: string,
+    user: RequestUser,
+  ) {
     const existing = await this.eleveModel
       .findById(id)
       .select('ecoleId sectionId parentIds')
@@ -160,7 +179,9 @@ export class ElevesService {
     if (!existing) throw new NotFoundException('Élève introuvable');
     await this.assertScopedAccess(existing, user, ecoleId);
 
-    const set: Record<string, unknown> = { 'vulnerabilite.miseAJour': new Date() };
+    const set: Record<string, unknown> = {
+      'vulnerabilite.miseAJour': new Date(),
+    };
     for (const [cle, valeur] of Object.entries(patch)) {
       if (valeur !== undefined) set[`vulnerabilite.${cle}`] = valeur;
     }
@@ -172,7 +193,12 @@ export class ElevesService {
       .exec();
   }
 
-  async setCantine(id: string, inscrit: boolean, ecoleId: string, user: RequestUser) {
+  async setCantine(
+    id: string,
+    inscrit: boolean,
+    ecoleId: string,
+    user: RequestUser,
+  ) {
     const existing = await this.eleveModel
       .findById(id)
       .select('ecoleId sectionId parentIds')
@@ -181,7 +207,11 @@ export class ElevesService {
     if (!existing) throw new NotFoundException('Élève introuvable');
     await this.assertScopedAccess(existing, user, ecoleId);
     const eleve = await this.eleveModel
-      .findByIdAndUpdate(id, { inscritCantine: inscrit }, { returnDocument: 'after' })
+      .findByIdAndUpdate(
+        id,
+        { inscritCantine: inscrit },
+        { returnDocument: 'after' },
+      )
       .lean()
       .exec();
     return eleve;
@@ -197,12 +227,21 @@ export class ElevesService {
     if (!eleve) throw new NotFoundException('Élève introuvable');
     await this.assertScopedAccess(eleve, user, ecoleId);
 
-    if (!eleve.consentementImage?.accord || eleve.consentementImage.dateRetrait) {
-      throw new BadRequestException('Consentement image actif requis avant d’ajouter une photo.');
+    if (
+      !eleve.consentementImage?.accord ||
+      eleve.consentementImage.dateRetrait
+    ) {
+      throw new BadRequestException(
+        'Consentement image actif requis avant d’ajouter une photo.',
+      );
     }
 
     if (eleve.photoMinioPath) {
-      try { await this.uploadService.deletePhoto(eleve.photoMinioPath); } catch { /* continue */ }
+      try {
+        await this.uploadService.deletePhoto(eleve.photoMinioPath);
+      } catch {
+        /* continue */
+      }
     }
 
     const ext = file.mimetype.split('/')[1] ?? 'jpg';
@@ -213,14 +252,22 @@ export class ElevesService {
     await eleve.save();
 
     const photoUrl = await this.uploadService.getSignedUrl(objectPath);
-    const plain = typeof (eleve as any).toObject === 'function' ? (eleve as any).toObject() : eleve;
+    const plain =
+      typeof (eleve as any).toObject === 'function'
+        ? (eleve as any).toObject()
+        : eleve;
     return { ...plain, photoUrl };
   }
 
   async archive(id: string, ecoleId: string) {
-    const existing = await this.eleveModel.findById(id).select('ecoleId').lean().exec();
+    const existing = await this.eleveModel
+      .findById(id)
+      .select('ecoleId')
+      .lean()
+      .exec();
     if (!existing) throw new NotFoundException('Élève introuvable');
-    if (existing.ecoleId.toString() !== ecoleId) throw new ForbiddenException('Accès refusé');
+    if (existing.ecoleId.toString() !== ecoleId)
+      throw new ForbiddenException('Accès refusé');
     const eleve = await this.eleveModel
       .findByIdAndUpdate(id, { actif: false }, { returnDocument: 'after' })
       .lean()
@@ -230,21 +277,32 @@ export class ElevesService {
 
   // ── Personnes autorisées retrait ─────────────────────────────────────────
 
-  async getPersonnesAutorisees(eleveId: string, ecoleId: string, user: RequestUser) {
+  async getPersonnesAutorisees(
+    eleveId: string,
+    ecoleId: string,
+    user: RequestUser,
+  ) {
     const eleve = await this.eleveModel.findById(eleveId).lean().exec();
     if (!eleve) throw new NotFoundException('Élève introuvable');
     await this.assertScopedAccess(eleve, user, ecoleId);
     return Promise.all(
       (eleve.personnesAutorisees ?? []).map(async (p) => ({
         ...p,
-        photoUrl: p.photoMinioPath ? await this.uploadService.getSignedUrl(p.photoMinioPath) : null,
+        photoUrl: p.photoMinioPath
+          ? await this.uploadService.getSignedUrl(p.photoMinioPath)
+          : null,
       })),
     );
   }
 
   async addPersonneAutorisee(
     eleveId: string,
-    dto: { prenom: string; nom: string; telephone?: string; lienAvecEnfant: string },
+    dto: {
+      prenom: string;
+      nom: string;
+      telephone?: string;
+      lienAvecEnfant: string;
+    },
     file: Express.Multer.File | undefined,
     ecoleId: string,
     user: RequestUser,
@@ -257,15 +315,19 @@ export class ElevesService {
     if (file) {
       const ext = file.mimetype.split('/')[1] ?? 'jpg';
       photoMinioPath = `${eleve.ecoleId.toString()}/personnes-autorisees/${eleveId}/${Date.now()}.${ext}`;
-      await this.uploadService.uploadFile(photoMinioPath, file.buffer, file.mimetype);
+      await this.uploadService.uploadFile(
+        photoMinioPath,
+        file.buffer,
+        file.mimetype,
+      );
     }
 
     eleve.personnesAutorisees = eleve.personnesAutorisees ?? [];
     eleve.personnesAutorisees.push({
-      prenom:          dto.prenom,
-      nom:             dto.nom,
-      telephone:       dto.telephone ?? null,
-      lienAvecEnfant:  dto.lienAvecEnfant,
+      prenom: dto.prenom,
+      nom: dto.nom,
+      telephone: dto.telephone ?? null,
+      lienAvecEnfant: dto.lienAvecEnfant,
       photoMinioPath,
     } as never);
 
@@ -284,15 +346,21 @@ export class ElevesService {
     await this.assertScopedAccess(eleve, user, ecoleId);
 
     const personne = eleve.personnesAutorisees?.find(
-      (p) => (p as unknown as { _id: Types.ObjectId })._id.toString() === personneId,
+      (p) =>
+        (p as unknown as { _id: Types.ObjectId })._id.toString() === personneId,
     );
 
     if (personne?.photoMinioPath) {
-      try { await this.uploadService.deletePhoto(personne.photoMinioPath); } catch { /* continue */ }
+      try {
+        await this.uploadService.deletePhoto(personne.photoMinioPath);
+      } catch {
+        /* continue */
+      }
     }
 
     eleve.personnesAutorisees = (eleve.personnesAutorisees ?? []).filter(
-      (p) => (p as unknown as { _id: Types.ObjectId })._id.toString() !== personneId,
+      (p) =>
+        (p as unknown as { _id: Types.ObjectId })._id.toString() !== personneId,
     );
     await eleve.save();
     return { deleted: true };
@@ -310,13 +378,19 @@ export class ElevesService {
     await this.assertScopedAccess(eleve, user, ecoleId);
 
     const idx = (eleve.personnesAutorisees ?? []).findIndex(
-      (p) => (p as unknown as { _id: Types.ObjectId })._id.toString() === personneId,
+      (p) =>
+        (p as unknown as { _id: Types.ObjectId })._id.toString() === personneId,
     );
-    if (idx === -1) throw new NotFoundException('Personne autorisée introuvable');
+    if (idx === -1)
+      throw new NotFoundException('Personne autorisée introuvable');
 
     const personne = eleve.personnesAutorisees[idx];
     if (personne.photoMinioPath) {
-      try { await this.uploadService.deletePhoto(personne.photoMinioPath); } catch { /* continue */ }
+      try {
+        await this.uploadService.deletePhoto(personne.photoMinioPath);
+      } catch {
+        /* continue */
+      }
     }
 
     const ext = file.mimetype.split('/')[1] ?? 'jpg';
@@ -327,8 +401,12 @@ export class ElevesService {
     await eleve.save();
 
     const photoUrl = await this.uploadService.getSignedUrl(objectPath);
-    const p = eleve.personnesAutorisees[idx] as unknown as Record<string, unknown>;
-    const plain = typeof (p as any).toObject === 'function' ? (p as any).toObject() : p;
+    const p = eleve.personnesAutorisees[idx] as unknown as Record<
+      string,
+      unknown
+    >;
+    const plain =
+      typeof (p as any).toObject === 'function' ? (p as any).toObject() : p;
     return { ...plain, photoUrl };
   }
 

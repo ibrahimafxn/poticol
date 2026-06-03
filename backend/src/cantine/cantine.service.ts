@@ -1,4 +1,8 @@
-import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
+import {
+  BadRequestException,
+  Injectable,
+  NotFoundException,
+} from '@nestjs/common';
 import { InjectModel } from '@nestjs/mongoose';
 import { Model, Types } from 'mongoose';
 import {
@@ -38,7 +42,15 @@ export class CantineService {
     private readonly model: Model<CantineMenuDocument>,
   ) {}
 
-  async list(ecoleId: string, opts?: { dateDebut?: string; dateFin?: string; statut?: StatutCantineMenu; q?: string }) {
+  async list(
+    ecoleId: string,
+    opts?: {
+      dateDebut?: string;
+      dateFin?: string;
+      statut?: StatutCantineMenu;
+      q?: string;
+    },
+  ) {
     const query: Record<string, unknown> = {
       ecoleId: new Types.ObjectId(ecoleId),
       actif: true,
@@ -77,7 +89,11 @@ export class CantineService {
 
   async getById(ecoleId: string, id: string) {
     const doc = await this.model
-      .findOne({ _id: new Types.ObjectId(id), ecoleId: new Types.ObjectId(ecoleId), actif: true })
+      .findOne({
+        _id: new Types.ObjectId(id),
+        ecoleId: new Types.ObjectId(ecoleId),
+        actif: true,
+      })
       .lean()
       .exec();
 
@@ -85,7 +101,10 @@ export class CantineService {
     return doc;
   }
 
-  async historique(ecoleId: string, opts?: { dateDebut?: string; dateFin?: string; limit?: number }) {
+  async historique(
+    ecoleId: string,
+    opts?: { dateDebut?: string; dateFin?: string; limit?: number },
+  ) {
     const docs = await this.model
       .find({ ecoleId: new Types.ObjectId(ecoleId) })
       .sort({ date: -1, updatedAt: -1 })
@@ -120,13 +139,21 @@ export class CantineService {
 
   async create(ecoleId: string, user: JwtUserLike, dto: CreateCantineMenuDto) {
     const date = this.normalizeDate(dto.date);
-    const existing = await this.model.findOne({ ecoleId: new Types.ObjectId(ecoleId), date }).lean().exec();
+    const existing = await this.model
+      .findOne({ ecoleId: new Types.ObjectId(ecoleId), date })
+      .lean()
+      .exec();
     if (existing) {
       throw new BadRequestException('Un menu existe déjà pour cette date.');
     }
 
     const payload = this.normalizePayload(dto);
-    const historique = this.makeHistoryEntry(ActionHistoriqueCantine.CREATE, user, payload, `Création du menu du ${date}`);
+    const historique = this.makeHistoryEntry(
+      ActionHistoriqueCantine.CREATE,
+      user,
+      payload,
+      `Création du menu du ${date}`,
+    );
 
     return this.model.create({
       ecoleId: new Types.ObjectId(ecoleId),
@@ -136,9 +163,17 @@ export class CantineService {
     });
   }
 
-  async update(ecoleId: string, id: string, user: JwtUserLike, dto: UpdateCantineMenuDto) {
+  async update(
+    ecoleId: string,
+    id: string,
+    user: JwtUserLike,
+    dto: UpdateCantineMenuDto,
+  ) {
     const current = await this.model
-      .findOne({ _id: new Types.ObjectId(id), ecoleId: new Types.ObjectId(ecoleId) })
+      .findOne({
+        _id: new Types.ObjectId(id),
+        ecoleId: new Types.ObjectId(ecoleId),
+      })
       .exec();
     if (!current) throw new NotFoundException('Menu cantine introuvable');
     if (!current.actif) throw new NotFoundException('Menu cantine archivé');
@@ -146,11 +181,14 @@ export class CantineService {
     const before = this.snapshot(current);
     const patch = this.normalizePatch(dto);
     if (patch.date && patch.date !== current.date) {
-      const duplicate = await this.model.findOne({
-        ecoleId: new Types.ObjectId(ecoleId),
-        date: patch.date,
-        _id: { $ne: new Types.ObjectId(id) },
-      }).lean().exec();
+      const duplicate = await this.model
+        .findOne({
+          ecoleId: new Types.ObjectId(ecoleId),
+          date: patch.date,
+          _id: { $ne: new Types.ObjectId(id) },
+        })
+        .lean()
+        .exec();
       if (duplicate) {
         throw new BadRequestException('Un menu existe déjà pour cette date.');
       }
@@ -173,7 +211,10 @@ export class CantineService {
 
   async remove(ecoleId: string, id: string, user: JwtUserLike) {
     const current = await this.model
-      .findOne({ _id: new Types.ObjectId(id), ecoleId: new Types.ObjectId(ecoleId) })
+      .findOne({
+        _id: new Types.ObjectId(id),
+        ecoleId: new Types.ObjectId(ecoleId),
+      })
       .exec();
     if (!current) throw new NotFoundException('Menu cantine introuvable');
     if (!current.actif) return current;
@@ -214,13 +255,18 @@ export class CantineService {
     if (dto.date !== undefined) patch.date = this.normalizeDate(dto.date);
     if (dto.titre !== undefined) patch.titre = dto.titre.trim();
     if (dto.statut !== undefined) patch.statut = dto.statut;
-    if (dto.menuCantine !== undefined) patch.menuCantine = this.normalizeStrings(dto.menuCantine);
-    if (dto.platPrincipal !== undefined) patch.platPrincipal = dto.platPrincipal?.trim() || null;
-    if (dto.accompagnement !== undefined) patch.accompagnement = dto.accompagnement?.trim() || null;
+    if (dto.menuCantine !== undefined)
+      patch.menuCantine = this.normalizeStrings(dto.menuCantine);
+    if (dto.platPrincipal !== undefined)
+      patch.platPrincipal = dto.platPrincipal?.trim() || null;
+    if (dto.accompagnement !== undefined)
+      patch.accompagnement = dto.accompagnement?.trim() || null;
     if (dto.dessert !== undefined) patch.dessert = dto.dessert?.trim() || null;
     if (dto.boisson !== undefined) patch.boisson = dto.boisson?.trim() || null;
-    if (dto.allergenes !== undefined) patch.allergenes = this.normalizeStrings(dto.allergenes);
-    if (dto.nutritionScore !== undefined) patch.nutritionScore = dto.nutritionScore;
+    if (dto.allergenes !== undefined)
+      patch.allergenes = this.normalizeStrings(dto.allergenes);
+    if (dto.nutritionScore !== undefined)
+      patch.nutritionScore = dto.nutritionScore;
     if (dto.portions !== undefined) patch.portions = dto.portions;
     if (dto.notes !== undefined) patch.notes = dto.notes?.trim() || null;
     return patch;

@@ -10,32 +10,32 @@ import { SchoolsService } from '../schools/schools.service';
 import { MailService } from '../mail/mail.service';
 import { Types } from 'mongoose';
 
-const ECOLE_ID   = 'ecole-abc-123';
-const TRANS_ID   = 'trans-uuid-456';
-const SUB_ID     = new Types.ObjectId().toString();
+const ECOLE_ID = 'ecole-abc-123';
+const TRANS_ID = 'trans-uuid-456';
+const SUB_ID = new Types.ObjectId().toString();
 
 function mockSchool() {
   return {
-    _id:        { toString: () => ECOLE_ID },
-    nom:        'École des Cocotiers',
-    ville:      'Abidjan',
-    pays:       'CI',
+    _id: { toString: () => ECOLE_ID },
+    nom: 'École des Cocotiers',
+    ville: 'Abidjan',
+    pays: 'CI',
     adminEmail: 'dir@cocotiers.ci',
-    statut:     'active',
+    statut: 'active',
   };
 }
 
 function mockSub(overrides = {}) {
   return {
-    _id:             { toString: () => SUB_ID },
-    ecoleId:         ECOLE_ID,
-    plan:            'standard',
-    statut:          'active',
-    montant:         15_000,
-    dateDebut:       new Date(),
-    dateFin:         new Date(Date.now() + 30 * 86_400_000),
+    _id: { toString: () => SUB_ID },
+    ecoleId: ECOLE_ID,
+    plan: 'standard',
+    statut: 'active',
+    montant: 15_000,
+    dateDebut: new Date(),
+    dateFin: new Date(Date.now() + 30 * 86_400_000),
     cinetpayTransId: TRANS_ID,
-    warningsSent:    [],
+    warningsSent: [],
     ...overrides,
   };
 }
@@ -43,57 +43,83 @@ function mockSub(overrides = {}) {
 describe('SubscriptionsService', () => {
   let service: SubscriptionsService;
   let subscriptionModel: Record<string, jest.Mock>;
-  let paymentModel:      Record<string, jest.Mock>;
-  let cinetpay:          Record<string, jest.Mock>;
-  let factures:          Record<string, jest.Mock>;
-  let schools:           Record<string, jest.Mock>;
-  let mail:              Record<string, jest.Mock>;
+  let paymentModel: Record<string, jest.Mock>;
+  let cinetpay: Record<string, jest.Mock>;
+  let factures: Record<string, jest.Mock>;
+  let schools: Record<string, jest.Mock>;
+  let mail: Record<string, jest.Mock>;
 
   beforeEach(async () => {
     subscriptionModel = {
-      create:            jest.fn(),
-      findOne:           jest.fn().mockReturnValue({ sort: jest.fn().mockReturnValue({ lean: jest.fn().mockReturnValue({ exec: jest.fn() }) }) }),
-      find:              jest.fn().mockReturnValue({ lean: jest.fn().mockReturnValue({ exec: jest.fn().mockResolvedValue([]) }) }),
-      findByIdAndUpdate: jest.fn().mockReturnValue({ lean: jest.fn().mockReturnValue({ exec: jest.fn() }) }),
+      create: jest.fn(),
+      findOne: jest.fn().mockReturnValue({
+        sort: jest.fn().mockReturnValue({
+          lean: jest.fn().mockReturnValue({ exec: jest.fn() }),
+        }),
+      }),
+      find: jest.fn().mockReturnValue({
+        lean: jest
+          .fn()
+          .mockReturnValue({ exec: jest.fn().mockResolvedValue([]) }),
+      }),
+      findByIdAndUpdate: jest.fn().mockReturnValue({
+        lean: jest.fn().mockReturnValue({ exec: jest.fn() }),
+      }),
     };
 
     paymentModel = {
-      create:            jest.fn(),
-      find:              jest.fn().mockReturnValue({ sort: jest.fn().mockReturnValue({ lean: jest.fn().mockReturnValue({ exec: jest.fn().mockResolvedValue([]) }) }) }),
-      findOne:           jest.fn(),
+      create: jest.fn(),
+      find: jest.fn().mockReturnValue({
+        sort: jest.fn().mockReturnValue({
+          lean: jest
+            .fn()
+            .mockReturnValue({ exec: jest.fn().mockResolvedValue([]) }),
+        }),
+      }),
+      findOne: jest.fn(),
       findByIdAndUpdate: jest.fn().mockResolvedValue({}),
     };
 
     cinetpay = {
-      initierPaiement:  jest.fn().mockResolvedValue({ paymentUrl: 'https://pay.cinetpay.com/abc', transactionId: TRANS_ID }),
-      verifierPaiement: jest.fn().mockResolvedValue({ status: 'ACCEPTED', message: 'OK', data: {} }),
+      initierPaiement: jest.fn().mockResolvedValue({
+        paymentUrl: 'https://pay.cinetpay.com/abc',
+        transactionId: TRANS_ID,
+      }),
+      verifierPaiement: jest
+        .fn()
+        .mockResolvedValue({ status: 'ACCEPTED', message: 'OK', data: {} }),
     };
 
     factures = {
-      genererEtStocker: jest.fn().mockResolvedValue('ecole-abc/factures/FAC-001.pdf'),
+      genererEtStocker: jest
+        .fn()
+        .mockResolvedValue('ecole-abc/factures/FAC-001.pdf'),
     };
 
     schools = {
       findById: jest.fn().mockResolvedValue(mockSchool()),
       activate: jest.fn().mockResolvedValue({}),
-      suspend:  jest.fn().mockResolvedValue({}),
+      suspend: jest.fn().mockResolvedValue({}),
     };
 
     mail = {
-      sendPaiementConfirme:    jest.fn().mockResolvedValue(undefined),
-      sendAbonnementSuspendu:  jest.fn().mockResolvedValue(undefined),
+      sendPaiementConfirme: jest.fn().mockResolvedValue(undefined),
+      sendAbonnementSuspendu: jest.fn().mockResolvedValue(undefined),
       sendExpirationAbonnement: jest.fn().mockResolvedValue(undefined),
     };
 
     const module: TestingModule = await Test.createTestingModule({
       providers: [
         SubscriptionsService,
-        { provide: getModelToken(Subscription.name), useValue: subscriptionModel },
-        { provide: getModelToken(Payment.name),      useValue: paymentModel },
-        { provide: CinetPayService,  useValue: cinetpay },
-        { provide: FacturesService,  useValue: factures },
-        { provide: SchoolsService,   useValue: schools },
-        { provide: MailService,      useValue: mail },
+        {
+          provide: getModelToken(Subscription.name),
+          useValue: subscriptionModel,
+        },
+        { provide: getModelToken(Payment.name), useValue: paymentModel },
+        { provide: CinetPayService, useValue: cinetpay },
+        { provide: FacturesService, useValue: factures },
+        { provide: SchoolsService, useValue: schools },
+        { provide: MailService, useValue: mail },
       ],
     }).compile();
 
@@ -114,7 +140,12 @@ describe('SubscriptionsService', () => {
       const result = await service.initierPaiement(ECOLE_ID, 'standard');
 
       expect(subscriptionModel.create).toHaveBeenCalledWith(
-        expect.objectContaining({ ecoleId: ECOLE_ID, plan: 'standard', montant: 15_000, statut: 'pending' }),
+        expect.objectContaining({
+          ecoleId: ECOLE_ID,
+          plan: 'standard',
+          montant: 15_000,
+          statut: 'pending',
+        }),
       );
       expect(paymentModel.create).toHaveBeenCalled();
       expect(cinetpay.initierPaiement).toHaveBeenCalledWith(
@@ -124,7 +155,9 @@ describe('SubscriptionsService', () => {
     });
 
     it('rejette un plan invalide', async () => {
-      await expect(service.initierPaiement(ECOLE_ID, 'gold' as never)).rejects.toThrow(BadRequestException);
+      await expect(
+        service.initierPaiement(ECOLE_ID, 'gold' as never),
+      ).rejects.toThrow(BadRequestException);
     });
   });
 
@@ -132,13 +165,16 @@ describe('SubscriptionsService', () => {
   describe('confirmerWebhook()', () => {
     it('active la subscription si paiement ACCEPTED', async () => {
       const payment = {
-        _id:            { toString: () => 'pay-id' },
-        ecoleId:        ECOLE_ID,
+        _id: { toString: () => 'pay-id' },
+        ecoleId: ECOLE_ID,
         subscriptionId: SUB_ID,
       };
       paymentModel.findOne.mockResolvedValue(payment);
-      subscriptionModel.findByIdAndUpdate
-        .mockReturnValueOnce({ lean: jest.fn().mockReturnValue({ exec: jest.fn().mockResolvedValue(mockSub()) }) });
+      subscriptionModel.findByIdAndUpdate.mockReturnValueOnce({
+        lean: jest
+          .fn()
+          .mockReturnValue({ exec: jest.fn().mockResolvedValue(mockSub()) }),
+      });
 
       await service.confirmerWebhook(TRANS_ID, { cpm_trans_id: TRANS_ID });
 
@@ -152,9 +188,17 @@ describe('SubscriptionsService', () => {
     });
 
     it('marque failed si paiement REFUSED', async () => {
-      const payment = { _id: { toString: () => 'pay-id' }, ecoleId: ECOLE_ID, subscriptionId: SUB_ID };
+      const payment = {
+        _id: { toString: () => 'pay-id' },
+        ecoleId: ECOLE_ID,
+        subscriptionId: SUB_ID,
+      };
       paymentModel.findOne.mockResolvedValue(payment);
-      cinetpay.verifierPaiement.mockResolvedValue({ status: 'REFUSED', message: 'Refused', data: {} });
+      cinetpay.verifierPaiement.mockResolvedValue({
+        status: 'REFUSED',
+        message: 'Refused',
+        data: {},
+      });
 
       await service.confirmerWebhook(TRANS_ID, {});
 
@@ -177,7 +221,11 @@ describe('SubscriptionsService', () => {
     it("retourne l'abonnement actif courant", async () => {
       const sub = mockSub();
       subscriptionModel.findOne.mockReturnValue({
-        sort: jest.fn().mockReturnValue({ lean: jest.fn().mockReturnValue({ exec: jest.fn().mockResolvedValue(sub) }) }),
+        sort: jest.fn().mockReturnValue({
+          lean: jest
+            .fn()
+            .mockReturnValue({ exec: jest.fn().mockResolvedValue(sub) }),
+        }),
       });
 
       const result = await service.getStatut(ECOLE_ID);
@@ -186,7 +234,11 @@ describe('SubscriptionsService', () => {
 
     it('retourne null si aucun abonnement actif', async () => {
       subscriptionModel.findOne.mockReturnValue({
-        sort: jest.fn().mockReturnValue({ lean: jest.fn().mockReturnValue({ exec: jest.fn().mockResolvedValue(null) }) }),
+        sort: jest.fn().mockReturnValue({
+          lean: jest
+            .fn()
+            .mockReturnValue({ exec: jest.fn().mockResolvedValue(null) }),
+        }),
       });
 
       const result = await service.getStatut(ECOLE_ID);

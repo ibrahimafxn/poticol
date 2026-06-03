@@ -2,7 +2,11 @@ import { Module } from '@nestjs/common';
 import { MongooseModule } from '@nestjs/mongoose';
 import { FamilleService } from './famille.service';
 import { EnseignantsImportService } from './enseignants-import.service';
-import { FamilleController, AllParentsController, UsersListController } from './famille.controller';
+import {
+  FamilleController,
+  AllParentsController,
+  UsersListController,
+} from './famille.controller';
 import { Eleve, EleveSchema } from '../eleves/eleve.schema';
 import { User, UserSchema } from '../auth/user.schema';
 import { CryptoModule } from '../crypto/crypto.module';
@@ -13,7 +17,7 @@ import { UploadModule } from '../upload/upload.module';
   imports: [
     MongooseModule.forFeature([
       { name: Eleve.name, schema: EleveSchema },
-      { name: User.name,  schema: UserSchema },
+      { name: User.name, schema: UserSchema },
     ]),
     CryptoModule,
     LogsModule,

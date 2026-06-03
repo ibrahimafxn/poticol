@@ -11,7 +11,7 @@ import { SectionsModule } from '../sections/sections.module';
   imports: [
     MongooseModule.forFeature([
       { name: Acquis.name, schema: AcquisSchema },
-      { name: Eleve.name,  schema: EleveSchema },
+      { name: Eleve.name, schema: EleveSchema },
     ]),
     NotificationsModule,
     SectionsModule,

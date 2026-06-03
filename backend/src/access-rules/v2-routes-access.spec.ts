@@ -1,5 +1,9 @@
 import 'reflect-metadata';
-import { GUARDS_METADATA, PATH_METADATA, METHOD_METADATA } from '@nestjs/common/constants';
+import {
+  GUARDS_METADATA,
+  PATH_METADATA,
+  METHOD_METADATA,
+} from '@nestjs/common/constants';
 import { ROLES_KEY } from '../auth/decorators/roles.decorator';
 import { Role } from '../common/enums/roles.enum';
 import { PilotageNationalController } from '../pilotage-national/pilotage-national.controller';
@@ -30,12 +34,16 @@ import { ObservationsController } from '../carnet-numerique/observations.control
 type ControllerClass = { prototype: Record<string, unknown> };
 
 function controllerPaths(controller: ControllerClass): string[] {
-  const raw = Reflect.getMetadata(PATH_METADATA, controller) as string | string[] | undefined;
+  const raw = Reflect.getMetadata(PATH_METADATA, controller) as
+    | string
+    | string[]
+    | undefined;
   return Array.isArray(raw) ? raw : raw ? [raw] : [];
 }
 
 function guardNames(controller: ControllerClass): string[] {
-  const guards = (Reflect.getMetadata(GUARDS_METADATA, controller) ?? []) as Array<Function>;
+  const guards = (Reflect.getMetadata(GUARDS_METADATA, controller) ??
+    []) as Array<Function>;
   return guards.map((guard) => guard.name);
 }
 
@@ -44,7 +52,8 @@ function classRoles(controller: ControllerClass): Role[] {
 }
 
 function methodRoles(controller: ControllerClass, methodName: string): Role[] {
-  return (Reflect.getMetadata(ROLES_KEY, controller.prototype[methodName]) ?? []) as Role[];
+  return (Reflect.getMetadata(ROLES_KEY, controller.prototype[methodName]) ??
+    []) as Role[];
 }
 
 function expectRoles(actual: Role[], expected: Role[]) {
@@ -59,8 +68,12 @@ function expectNoRoles(actual: Role[], denied: Role[]) {
 
 describe('V2 route access rules', () => {
   it('expose le pilotage national en API v2 et le réserve aux rôles nationaux', () => {
-    expect(controllerPaths(PilotageNationalController)).toContain('api/v2/pilotage-national');
-    expect(guardNames(PilotageNationalController)).toEqual(expect.arrayContaining(['JwtAuthGuard', 'RolesGuard']));
+    expect(controllerPaths(PilotageNationalController)).toContain(
+      'api/v2/pilotage-national',
+    );
+    expect(guardNames(PilotageNationalController)).toEqual(
+      expect.arrayContaining(['JwtAuthGuard', 'RolesGuard']),
+    );
 
     const roles = classRoles(PilotageNationalController);
     expectRoles(roles, [
@@ -71,16 +84,36 @@ describe('V2 route access rules', () => {
       Role.DPS,
       Role.DISI,
     ]);
-    expectNoRoles(roles, [Role.DREN, Role.DIRECTEUR, Role.ADMIN, Role.ENSEIGNANT, Role.PARENT]);
+    expectNoRoles(roles, [
+      Role.DREN,
+      Role.DIRECTEUR,
+      Role.ADMIN,
+      Role.ENSEIGNANT,
+      Role.PARENT,
+    ]);
   });
 
   it('réserve le pilotage territorial DRENA aux rôles régionaux', () => {
-    expect(controllerPaths(PilotageTerritorialController)).toContain('api/v2/pilotage-territorial');
-    expect(guardNames(PilotageTerritorialController)).toEqual(expect.arrayContaining(['JwtAuthGuard', 'RolesGuard']));
+    expect(controllerPaths(PilotageTerritorialController)).toContain(
+      'api/v2/pilotage-territorial',
+    );
+    expect(guardNames(PilotageTerritorialController)).toEqual(
+      expect.arrayContaining(['JwtAuthGuard', 'RolesGuard']),
+    );
 
     const drenaRoles = methodRoles(PilotageTerritorialController, 'getByDrena');
-    expectRoles(drenaRoles, [Role.SUPER_ADMIN, Role.SUPERVISEUR_DRENA, Role.DREN]);
-    expectNoRoles(drenaRoles, [Role.MINISTRE, Role.DGPE, Role.DPS, Role.DISI, Role.PARENT]);
+    expectRoles(drenaRoles, [
+      Role.SUPER_ADMIN,
+      Role.SUPERVISEUR_DRENA,
+      Role.DREN,
+    ]);
+    expectNoRoles(drenaRoles, [
+      Role.MINISTRE,
+      Role.DGPE,
+      Role.DPS,
+      Role.DISI,
+      Role.PARENT,
+    ]);
 
     const ieppRoles = methodRoles(PilotageTerritorialController, 'getByIepp');
     expectRoles(ieppRoles, [Role.SUPER_ADMIN, Role.SUPERVISEUR_IEPP]);
@@ -88,8 +121,12 @@ describe('V2 route access rules', () => {
   });
 
   it('réserve les exports SIGE aux rôles nationaux DISI/DPS/DGPE/Ministère', () => {
-    expect(controllerPaths(ConnecteurSigeController)).toContain('api/v2/connecteur-sige');
-    expect(guardNames(ConnecteurSigeController)).toEqual(expect.arrayContaining(['JwtAuthGuard', 'RolesGuard']));
+    expect(controllerPaths(ConnecteurSigeController)).toContain(
+      'api/v2/connecteur-sige',
+    );
+    expect(guardNames(ConnecteurSigeController)).toEqual(
+      expect.arrayContaining(['JwtAuthGuard', 'RolesGuard']),
+    );
 
     const roles = classRoles(ConnecteurSigeController);
     expectRoles(roles, [
@@ -104,7 +141,9 @@ describe('V2 route access rules', () => {
   });
 
   it('protège les observations du carnet numérique (V2-22) : saisie enseignant, validation/suppression direction, lecture parent', () => {
-    expect(controllerPaths(ObservationsController)).toContain('api/v2/carnet-numerique');
+    expect(controllerPaths(ObservationsController)).toContain(
+      'api/v2/carnet-numerique',
+    );
     expect(guardNames(ObservationsController)).toEqual(
       expect.arrayContaining(['JwtAuthGuard', 'RolesGuard', 'TenantGuard']),
     );
@@ -120,29 +159,68 @@ describe('V2 route access rules', () => {
     }
 
     const read = methodRoles(ObservationsController, 'findByEleve');
-    expectRoles(read, [Role.PARENT, Role.ENSEIGNANT, Role.DIRECTEUR, Role.ADMIN]);
-    expectNoRoles(read, [Role.MINISTRE, Role.DGPE, Role.DPS, Role.DISI, Role.DREN]);
+    expectRoles(read, [
+      Role.PARENT,
+      Role.ENSEIGNANT,
+      Role.DIRECTEUR,
+      Role.ADMIN,
+    ]);
+    expectNoRoles(read, [
+      Role.MINISTRE,
+      Role.DGPE,
+      Role.DPS,
+      Role.DISI,
+      Role.DREN,
+    ]);
 
     // V2-22-02/03 : dossier longitudinal et son PDF suivent le même verrou.
     for (const method of ['getDossier', 'getDossierPdf']) {
       const roles = methodRoles(ObservationsController, method);
-      expectRoles(roles, [Role.PARENT, Role.ENSEIGNANT, Role.DIRECTEUR, Role.ADMIN]);
-      expectNoRoles(roles, [Role.MINISTRE, Role.DGPE, Role.DPS, Role.DISI, Role.DREN]);
+      expectRoles(roles, [
+        Role.PARENT,
+        Role.ENSEIGNANT,
+        Role.DIRECTEUR,
+        Role.ADMIN,
+      ]);
+      expectNoRoles(roles, [
+        Role.MINISTRE,
+        Role.DGPE,
+        Role.DPS,
+        Role.DISI,
+        Role.DREN,
+      ]);
     }
   });
 
   it('expose la validation de schéma SIGE (V2-S1-06) sous le même verrou national', () => {
-    expect(typeof ConnecteurSigeController.prototype.validateSchema).toBe('function');
+    expect(typeof ConnecteurSigeController.prototype.validateSchema).toBe(
+      'function',
+    );
     // @Roles est posé au niveau classe — la validation hérite du même verrou
     // que les exports : SUPER_ADMIN + tutelle nationale, jamais DREN/école.
     const roles = classRoles(ConnecteurSigeController);
-    expectRoles(roles, [Role.SUPER_ADMIN, Role.SUPERVISEUR_MENA, Role.MINISTRE, Role.DGPE, Role.DPS, Role.DISI]);
-    expectNoRoles(roles, [Role.DREN, Role.DIRECTEUR, Role.ADMIN, Role.PARENT, Role.ENSEIGNANT]);
+    expectRoles(roles, [
+      Role.SUPER_ADMIN,
+      Role.SUPERVISEUR_MENA,
+      Role.MINISTRE,
+      Role.DGPE,
+      Role.DPS,
+      Role.DISI,
+    ]);
+    expectNoRoles(roles, [
+      Role.DREN,
+      Role.DIRECTEUR,
+      Role.ADMIN,
+      Role.PARENT,
+      Role.ENSEIGNANT,
+    ]);
   });
 
   it('réserve l’export audit DISI aux rôles ministériels autorisés', () => {
     expect(controllerPaths(LogsController)).toContain('api/v2/logs');
-    expect(guardNames(LogsController)).toEqual(expect.arrayContaining(['JwtAuthGuard', 'RolesGuard']));
+    expect(guardNames(LogsController)).toEqual(
+      expect.arrayContaining(['JwtAuthGuard', 'RolesGuard']),
+    );
 
     const roles = methodRoles(LogsController, 'exportDisi');
     expectRoles(roles, [
@@ -166,7 +244,13 @@ describe('V2 route access rules', () => {
       Role.DPS,
       Role.DISI,
     ]);
-    expectNoRoles(roles, [Role.DREN, Role.DIRECTEUR, Role.ADMIN, Role.PARENT, Role.ENSEIGNANT]);
+    expectNoRoles(roles, [
+      Role.DREN,
+      Role.DIRECTEUR,
+      Role.ADMIN,
+      Role.PARENT,
+      Role.ENSEIGNANT,
+    ]);
   });
 
   it('protège les présences QR par rôle école et tenant', () => {
@@ -177,7 +261,12 @@ describe('V2 route access rules', () => {
 
     for (const method of ['generateQr', 'scanQr']) {
       const roles = methodRoles(PresencesController, method);
-      expectRoles(roles, [Role.ENSEIGNANT, Role.ATSEM, Role.DIRECTEUR, Role.ADMIN]);
+      expectRoles(roles, [
+        Role.ENSEIGNANT,
+        Role.ATSEM,
+        Role.DIRECTEUR,
+        Role.ADMIN,
+      ]);
       expectNoRoles(roles, [
         Role.PARENT,
         Role.MINISTRE,
@@ -194,7 +283,9 @@ describe('V2 route access rules', () => {
     expect(controllerPaths(FacilityController)).toEqual(
       expect.arrayContaining(['api/v2/infrastructures', 'api/v2/facilities']),
     );
-    expect(guardNames(FacilityController)).toEqual(expect.arrayContaining(['JwtAuthGuard', 'RolesGuard']));
+    expect(guardNames(FacilityController)).toEqual(
+      expect.arrayContaining(['JwtAuthGuard', 'RolesGuard']),
+    );
 
     for (const method of ['getNationalSummary', 'getDrenSummary']) {
       const roles = methodRoles(FacilityController, method);
@@ -208,7 +299,12 @@ describe('V2 route access rules', () => {
         Role.SUPERVISEUR_DRENA,
         Role.DREN,
       ]);
-      expectNoRoles(roles, [Role.PARENT, Role.ENSEIGNANT, Role.ADMIN, Role.DIRECTEUR]);
+      expectNoRoles(roles, [
+        Role.PARENT,
+        Role.ENSEIGNANT,
+        Role.ADMIN,
+        Role.DIRECTEUR,
+      ]);
     }
 
     for (const method of ['create', 'update', 'remove']) {
@@ -218,38 +314,104 @@ describe('V2 route access rules', () => {
   });
 
   it('réserve les pages de configuration école aux directeurs et admins', () => {
-    expectRoles(methodRoles(SchoolsController, 'getMonEcole'), [Role.DIRECTEUR, Role.ADMIN]);
-    expectRoles(methodRoles(SchoolsController, 'updateMonEcole'), [Role.DIRECTEUR, Role.ADMIN]);
-    expectRoles(methodRoles(SchoolsController, 'uploadMonEcoleLogo'), [Role.DIRECTEUR, Role.ADMIN]);
-    expectRoles(methodRoles(SchoolsController, 'uploadMonEcoleLoginVisual'), [Role.DIRECTEUR, Role.ADMIN]);
+    expectRoles(methodRoles(SchoolsController, 'getMonEcole'), [
+      Role.DIRECTEUR,
+      Role.ADMIN,
+    ]);
+    expectRoles(methodRoles(SchoolsController, 'updateMonEcole'), [
+      Role.DIRECTEUR,
+      Role.ADMIN,
+    ]);
+    expectRoles(methodRoles(SchoolsController, 'uploadMonEcoleLogo'), [
+      Role.DIRECTEUR,
+      Role.ADMIN,
+    ]);
+    expectRoles(methodRoles(SchoolsController, 'uploadMonEcoleLoginVisual'), [
+      Role.DIRECTEUR,
+      Role.ADMIN,
+    ]);
 
-    expectRoles(methodRoles(ReferentielCiController, 'upsert'), [Role.DIRECTEUR, Role.ADMIN]);
-    expectRoles(methodRoles(ReferentielCiController, 'bootstrap'), [Role.DIRECTEUR, Role.ADMIN]);
-    expectRoles(methodRoles(ReferentielCiController, 'remove'), [Role.DIRECTEUR, Role.ADMIN]);
+    expectRoles(methodRoles(ReferentielCiController, 'upsert'), [
+      Role.DIRECTEUR,
+      Role.ADMIN,
+    ]);
+    expectRoles(methodRoles(ReferentielCiController, 'bootstrap'), [
+      Role.DIRECTEUR,
+      Role.ADMIN,
+    ]);
+    expectRoles(methodRoles(ReferentielCiController, 'remove'), [
+      Role.DIRECTEUR,
+      Role.ADMIN,
+    ]);
   });
 
   it('réserve les mutations utilisateurs aux administrateurs autorisés', () => {
-    expectRoles(methodRoles(AuthController, 'register'), [Role.ADMIN, Role.DIRECTEUR, Role.SUPER_ADMIN]);
-    expectRoles(methodRoles(UsersListController, 'resetPassword'), [Role.DIRECTEUR, Role.ADMIN, Role.SUPER_ADMIN]);
-    expectRoles(methodRoles(UsersListController, 'updateUser'), [Role.DIRECTEUR, Role.ADMIN, Role.SUPER_ADMIN]);
-    expectRoles(methodRoles(UsersListController, 'deleteUser'), [Role.DIRECTEUR, Role.ADMIN, Role.SUPER_ADMIN]);
+    expectRoles(methodRoles(AuthController, 'register'), [
+      Role.ADMIN,
+      Role.DIRECTEUR,
+      Role.SUPER_ADMIN,
+    ]);
+    expectRoles(methodRoles(UsersListController, 'resetPassword'), [
+      Role.DIRECTEUR,
+      Role.ADMIN,
+      Role.SUPER_ADMIN,
+    ]);
+    expectRoles(methodRoles(UsersListController, 'updateUser'), [
+      Role.DIRECTEUR,
+      Role.ADMIN,
+      Role.SUPER_ADMIN,
+    ]);
+    expectRoles(methodRoles(UsersListController, 'deleteUser'), [
+      Role.DIRECTEUR,
+      Role.ADMIN,
+      Role.SUPER_ADMIN,
+    ]);
 
-    expectNoRoles(methodRoles(UsersListController, 'updateUser'), [Role.ENSEIGNANT, Role.ATSEM, Role.PARENT]);
-    expectNoRoles(methodRoles(UsersListController, 'deleteUser'), [Role.ENSEIGNANT, Role.ATSEM, Role.PARENT]);
+    expectNoRoles(methodRoles(UsersListController, 'updateUser'), [
+      Role.ENSEIGNANT,
+      Role.ATSEM,
+      Role.PARENT,
+    ]);
+    expectNoRoles(methodRoles(UsersListController, 'deleteUser'), [
+      Role.ENSEIGNANT,
+      Role.ATSEM,
+      Role.PARENT,
+    ]);
   });
 
   it('réserve les droits RGPD (registre, effacement) aux ADMIN/DIRECTEUR ; opposition exclusivement parent', () => {
-    expectRoles(methodRoles(RgpdController, 'effacer'), [Role.DIRECTEUR, Role.ADMIN]);
-    expectNoRoles(methodRoles(RgpdController, 'effacer'), [Role.PARENT, Role.ENSEIGNANT, Role.ATSEM]);
+    expectRoles(methodRoles(RgpdController, 'effacer'), [
+      Role.DIRECTEUR,
+      Role.ADMIN,
+    ]);
+    expectNoRoles(methodRoles(RgpdController, 'effacer'), [
+      Role.PARENT,
+      Role.ENSEIGNANT,
+      Role.ATSEM,
+    ]);
     expectRoles(methodRoles(RgpdController, 'opposition'), [Role.PARENT]);
-    expectNoRoles(methodRoles(RgpdController, 'opposition'), [Role.DIRECTEUR, Role.ADMIN]);
+    expectNoRoles(methodRoles(RgpdController, 'opposition'), [
+      Role.DIRECTEUR,
+      Role.ADMIN,
+    ]);
     expectRoles(methodRoles(RgpdController, 'getRegistre'), [Role.ADMIN]);
-    expectNoRoles(methodRoles(RgpdController, 'getRegistre'), [Role.PARENT, Role.ENSEIGNANT, Role.DIRECTEUR]);
+    expectNoRoles(methodRoles(RgpdController, 'getRegistre'), [
+      Role.PARENT,
+      Role.ENSEIGNANT,
+      Role.DIRECTEUR,
+    ]);
   });
 
   it('réserve le retrait de consentement aux DIRECTEUR/ADMIN', () => {
-    expectRoles(methodRoles(ConsentsController, 'revoquerConsentement'), [Role.DIRECTEUR, Role.ADMIN]);
-    expectNoRoles(methodRoles(ConsentsController, 'revoquerConsentement'), [Role.PARENT, Role.ENSEIGNANT, Role.ATSEM]);
+    expectRoles(methodRoles(ConsentsController, 'revoquerConsentement'), [
+      Role.DIRECTEUR,
+      Role.ADMIN,
+    ]);
+    expectNoRoles(methodRoles(ConsentsController, 'revoquerConsentement'), [
+      Role.PARENT,
+      Role.ENSEIGNANT,
+      Role.ATSEM,
+    ]);
   });
 
   it('réserve les mutations carnet numérique (V2-22) aux ENSEIGNANT/DIRECTEUR/ADMIN, lecture parent autorisée', () => {
@@ -261,9 +423,20 @@ describe('V2 route access rules', () => {
       expectRoles(roles, [Role.ENSEIGNANT, Role.DIRECTEUR, Role.ADMIN]);
       expectNoRoles(roles, [Role.PARENT, Role.ATSEM]);
     }
-    expectRoles(methodRoles(EvaluationsController, 'remove'), [Role.DIRECTEUR, Role.ADMIN]);
-    expectNoRoles(methodRoles(EvaluationsController, 'remove'), [Role.PARENT, Role.ENSEIGNANT]);
-    expectRoles(methodRoles(EvaluationsController, 'getBulletinPdf'), [Role.PARENT, Role.ENSEIGNANT, Role.DIRECTEUR, Role.ADMIN]);
+    expectRoles(methodRoles(EvaluationsController, 'remove'), [
+      Role.DIRECTEUR,
+      Role.ADMIN,
+    ]);
+    expectNoRoles(methodRoles(EvaluationsController, 'remove'), [
+      Role.PARENT,
+      Role.ENSEIGNANT,
+    ]);
+    expectRoles(methodRoles(EvaluationsController, 'getBulletinPdf'), [
+      Role.PARENT,
+      Role.ENSEIGNANT,
+      Role.DIRECTEUR,
+      Role.ADMIN,
+    ]);
   });
 
   it('réserve le centre de veille (alerting) au concepteur SaaS et aux rôles de tutelle nationale', () => {
@@ -276,21 +449,49 @@ describe('V2 route access rules', () => {
       Role.DPS,
       Role.DISI,
     ]);
-    expectNoRoles(roles, [Role.PARENT, Role.ENSEIGNANT, Role.ATSEM, Role.DIRECTEUR, Role.ADMIN]);
+    expectNoRoles(roles, [
+      Role.PARENT,
+      Role.ENSEIGNANT,
+      Role.ATSEM,
+      Role.DIRECTEUR,
+      Role.ADMIN,
+    ]);
   });
 
   it('réserve les mutations du référentiel territorial (DRENA/IEPP) au SUPER_ADMIN, lecture aux rôles État', () => {
-    for (const method of ['createDrena', 'updateDrena', 'deleteDrena', 'createIepp', 'updateIepp', 'deleteIepp']) {
+    for (const method of [
+      'createDrena',
+      'updateDrena',
+      'deleteDrena',
+      'createIepp',
+      'updateIepp',
+      'deleteIepp',
+    ]) {
       const roles = methodRoles(ReferentielTerritorialController, method);
       expect(roles).toEqual([Role.SUPER_ADMIN]);
     }
-    const read = methodRoles(ReferentielTerritorialController, 'getArborescence');
-    expectRoles(read, [Role.SUPER_ADMIN, Role.SUPERVISEUR_MENA, Role.MINISTRE, Role.DGPE, Role.DPS, Role.DISI, Role.DREN]);
+    const read = methodRoles(
+      ReferentielTerritorialController,
+      'getArborescence',
+    );
+    expectRoles(read, [
+      Role.SUPER_ADMIN,
+      Role.SUPERVISEUR_MENA,
+      Role.MINISTRE,
+      Role.DGPE,
+      Role.DPS,
+      Role.DISI,
+      Role.DREN,
+    ]);
     expectNoRoles(read, [Role.PARENT, Role.ENSEIGNANT, Role.ATSEM]);
   });
 
-  it('réserve le dashboard école (compteurs / acquis / vue d\'ensemble) aux DIRECTEUR/ADMIN', () => {
-    for (const method of ['getCompteurs', 'getSyntheseAcquis', 'getVueEnsemble']) {
+  it("réserve le dashboard école (compteurs / acquis / vue d'ensemble) aux DIRECTEUR/ADMIN", () => {
+    for (const method of [
+      'getCompteurs',
+      'getSyntheseAcquis',
+      'getVueEnsemble',
+    ]) {
       const roles = methodRoles(DashboardController, method);
       expectRoles(roles, [Role.DIRECTEUR, Role.ADMIN]);
       expectNoRoles(roles, [Role.PARENT, Role.ENSEIGNANT, Role.ATSEM]);
@@ -302,15 +503,26 @@ describe('V2 route access rules', () => {
       expect.arrayContaining(['api/v2/statmen', 'api/v2/rapports']),
     );
     expectRoles(classRoles(StatmenController), [Role.DIRECTEUR, Role.ADMIN]);
-    expectNoRoles(classRoles(StatmenController), [Role.PARENT, Role.ENSEIGNANT, Role.ATSEM]);
+    expectNoRoles(classRoles(StatmenController), [
+      Role.PARENT,
+      Role.ENSEIGNANT,
+      Role.ATSEM,
+    ]);
   });
 
   it('réserve les mutations journal-vie / portfolio (V2-21) aux ENSEIGNANT+, validation aux DIRECTEUR/ADMIN', () => {
     expect(controllerPaths(PortfolioController)).toEqual(
       expect.arrayContaining(['api/v2/portfolio', 'api/v2/journal-vie']),
     );
-    expectRoles(methodRoles(PortfolioController, 'validateItem'), [Role.DIRECTEUR, Role.ADMIN]);
-    expectNoRoles(methodRoles(PortfolioController, 'validateItem'), [Role.PARENT, Role.ENSEIGNANT, Role.ATSEM]);
+    expectRoles(methodRoles(PortfolioController, 'validateItem'), [
+      Role.DIRECTEUR,
+      Role.ADMIN,
+    ]);
+    expectNoRoles(methodRoles(PortfolioController, 'validateItem'), [
+      Role.PARENT,
+      Role.ENSEIGNANT,
+      Role.ATSEM,
+    ]);
   });
 });
 
@@ -321,27 +533,33 @@ describe('V2 route access rules', () => {
  * Empêche l'introduction silencieuse d'un endpoint sans contrôle RBAC.
  */
 const V2_CONTROLLERS: Array<{ name: string; ctrl: ControllerClass }> = [
-  { name: 'AcquisController',                 ctrl: AcquisController },
-  { name: 'AlertingController',               ctrl: AlertingController },
-  { name: 'ConnecteurSigeController',         ctrl: ConnecteurSigeController },
-  { name: 'ConsentsController',          ctrl: ConsentsController },
-  { name: 'DashboardController',              ctrl: DashboardController },
-  { name: 'ElevesController',                 ctrl: ElevesController },
-  { name: 'EvaluationsController',            ctrl: EvaluationsController },
-  { name: 'FacilityController',               ctrl: FacilityController },
-  { name: 'LogsController',                   ctrl: LogsController },
-  { name: 'MessagesController',               ctrl: MessagesController },
-  { name: 'NotificationsController',          ctrl: NotificationsController },
-  { name: 'PilotageNationalController',       ctrl: PilotageNationalController },
-  { name: 'PilotageTerritorialController',    ctrl: PilotageTerritorialController },
-  { name: 'PortfolioController',              ctrl: PortfolioController },
-  { name: 'PresencesController',              ctrl: PresencesController },
-  { name: 'ReferentielTerritorialController', ctrl: ReferentielTerritorialController },
-  { name: 'RgpdController',                   ctrl: RgpdController },
-  { name: 'SchoolsController',                ctrl: SchoolsController },
-  { name: 'SectionsController',               ctrl: SectionsController },
-  { name: 'StatmenController',                ctrl: StatmenController },
-  { name: 'ObservationsController',           ctrl: ObservationsController },
+  { name: 'AcquisController', ctrl: AcquisController },
+  { name: 'AlertingController', ctrl: AlertingController },
+  { name: 'ConnecteurSigeController', ctrl: ConnecteurSigeController },
+  { name: 'ConsentsController', ctrl: ConsentsController },
+  { name: 'DashboardController', ctrl: DashboardController },
+  { name: 'ElevesController', ctrl: ElevesController },
+  { name: 'EvaluationsController', ctrl: EvaluationsController },
+  { name: 'FacilityController', ctrl: FacilityController },
+  { name: 'LogsController', ctrl: LogsController },
+  { name: 'MessagesController', ctrl: MessagesController },
+  { name: 'NotificationsController', ctrl: NotificationsController },
+  { name: 'PilotageNationalController', ctrl: PilotageNationalController },
+  {
+    name: 'PilotageTerritorialController',
+    ctrl: PilotageTerritorialController,
+  },
+  { name: 'PortfolioController', ctrl: PortfolioController },
+  { name: 'PresencesController', ctrl: PresencesController },
+  {
+    name: 'ReferentielTerritorialController',
+    ctrl: ReferentielTerritorialController,
+  },
+  { name: 'RgpdController', ctrl: RgpdController },
+  { name: 'SchoolsController', ctrl: SchoolsController },
+  { name: 'SectionsController', ctrl: SectionsController },
+  { name: 'StatmenController', ctrl: StatmenController },
+  { name: 'ObservationsController', ctrl: ObservationsController },
 ];
 
 function isRouteMethod(ctrl: ControllerClass, methodName: string): boolean {
@@ -375,7 +593,9 @@ describe('V2 RBAC coverage — every route method has @Roles', () => {
       }
 
       it('protège tous les endpoints par JwtAuthGuard + RolesGuard', () => {
-        expect(guardNames(ctrl)).toEqual(expect.arrayContaining(['JwtAuthGuard', 'RolesGuard']));
+        expect(guardNames(ctrl)).toEqual(
+          expect.arrayContaining(['JwtAuthGuard', 'RolesGuard']),
+        );
       });
     });
   }

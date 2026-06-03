@@ -7,7 +7,9 @@ import { UploadModule } from '../upload/upload.module';
 
 @Module({
   imports: [
-    MongooseModule.forFeature([{ name: Animation.name, schema: AnimationSchema }]),
+    MongooseModule.forFeature([
+      { name: Animation.name, schema: AnimationSchema },
+    ]),
     UploadModule,
   ],
   providers: [AnimationsService],

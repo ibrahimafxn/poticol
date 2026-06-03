@@ -1,6 +1,12 @@
 import {
-  Controller, Get, Query, Request, Res,
-  UseGuards, HttpCode, HttpStatus,
+  Controller,
+  Get,
+  Query,
+  Request,
+  Res,
+  UseGuards,
+  HttpCode,
+  HttpStatus,
 } from '@nestjs/common';
 import type { Response } from 'express';
 import { StatmenService } from './statmen.service';
@@ -39,13 +45,17 @@ export class StatmenController {
     @Request() req: { user: { ecoleId: string } },
     @Res() res: Response,
   ) {
-    const buffer = await this.service.exportXlsx(req.user.ecoleId, dto.anneeScol);
+    const buffer = await this.service.exportXlsx(
+      req.user.ecoleId,
+      dto.anneeScol,
+    );
     const filename = `STATMEN_${req.user.ecoleId}_${dto.anneeScol}.xlsx`;
 
     res.set({
-      'Content-Type':        'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+      'Content-Type':
+        'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
       'Content-Disposition': `attachment; filename="${filename}"`,
-      'Content-Length':      buffer.length,
+      'Content-Length': buffer.length,
     });
     res.end(buffer);
   }
@@ -60,13 +70,17 @@ export class StatmenController {
     @Request() req: { user: { ecoleId: string } },
     @Res() res: Response,
   ) {
-    const buffer = await this.service.exportSigeLocauxXlsx(req.user.ecoleId, dto.anneeScol);
+    const buffer = await this.service.exportSigeLocauxXlsx(
+      req.user.ecoleId,
+      dto.anneeScol,
+    );
     const filename = `SIGE_Locaux_Infrastructures_${req.user.ecoleId}_${dto.anneeScol}.xlsx`;
 
     res.set({
-      'Content-Type':        'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+      'Content-Type':
+        'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
       'Content-Disposition': `attachment; filename="${filename}"`,
-      'Content-Length':      buffer.length,
+      'Content-Length': buffer.length,
     });
     res.end(buffer);
   }

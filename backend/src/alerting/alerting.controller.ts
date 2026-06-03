@@ -1,4 +1,12 @@
-import { Controller, Get, Post, Body, Query, Request, UseGuards } from '@nestjs/common';
+import {
+  Controller,
+  Get,
+  Post,
+  Body,
+  Query,
+  Request,
+  UseGuards,
+} from '@nestjs/common';
 import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
 import { RolesGuard } from '../auth/guards/roles.guard';
 import { Roles } from '../auth/decorators/roles.decorator';
@@ -16,7 +24,16 @@ interface AuthReq {
  */
 @Controller(['api/v1/alerting', 'api/v2/alerting'])
 @UseGuards(JwtAuthGuard, RolesGuard)
-@Roles(Role.SUPER_ADMIN, Role.SUPERVISEUR_MENA, Role.MINISTRE, Role.DGPE, Role.DPS, Role.DISI, Role.DREN, Role.SUPERVISEUR_DRENA)
+@Roles(
+  Role.SUPER_ADMIN,
+  Role.SUPERVISEUR_MENA,
+  Role.MINISTRE,
+  Role.DGPE,
+  Role.DPS,
+  Role.DISI,
+  Role.DREN,
+  Role.SUPERVISEUR_DRENA,
+)
 export class AlertingController {
   constructor(private readonly service: AlertingService) {}
 
@@ -28,16 +45,22 @@ export class AlertingController {
   /** POST /traitement — acquitte / résout / ignore une anomalie. */
   @Post('traitement')
   traiter(
-    @Body() body: { anomalieId: string; statut: StatutTraitement; note?: string; description: string },
+    @Body()
+    body: {
+      anomalieId: string;
+      statut: StatutTraitement;
+      note?: string;
+      description: string;
+    },
     @Request() req: AuthReq,
   ) {
     return this.service.traiter({
-      anomalieId:  body.anomalieId,
-      statut:      body.statut,
-      note:        body.note,
+      anomalieId: body.anomalieId,
+      statut: body.statut,
+      note: body.note,
       description: body.description,
       acteurEmail: req.user.email ?? 'inconnu',
-      acteurId:    req.user.sub ?? req.user.userId ?? 'inconnu',
+      acteurId: req.user.sub ?? req.user.userId ?? 'inconnu',
     });
   }
 

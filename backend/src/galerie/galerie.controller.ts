@@ -1,8 +1,18 @@
 import {
-  Controller, Get, Post, Delete,
-  Param, Body, Query, Request,
-  UseGuards, UseInterceptors, UploadedFile,
-  BadRequestException, HttpCode, HttpStatus,
+  Controller,
+  Get,
+  Post,
+  Delete,
+  Param,
+  Body,
+  Query,
+  Request,
+  UseGuards,
+  UseInterceptors,
+  UploadedFile,
+  BadRequestException,
+  HttpCode,
+  HttpStatus,
 } from '@nestjs/common';
 import { FileInterceptor } from '@nestjs/platform-express';
 import { GalerieService } from './galerie.service';
@@ -38,9 +48,16 @@ export class GalerieController {
     @CurrentEcole() ecoleId: string,
     @Request() req: AuthRequest,
     @Query('sectionId') sectionId?: string,
-    @Query('eleveId')   eleveId?: string,
+    @Query('eleveId') eleveId?: string,
   ) {
-    return this.svc.findByEcole(ecoleId, sectionId, undefined, eleveId, req.user.userId, req.user.roles);
+    return this.svc.findByEcole(
+      ecoleId,
+      sectionId,
+      undefined,
+      eleveId,
+      req.user.userId,
+      req.user.roles,
+    );
   }
 
   @Post()
@@ -48,9 +65,16 @@ export class GalerieController {
   @UseInterceptors(
     FileInterceptor('photo', {
       limits: { fileSize: 10 * 1024 * 1024 },
-      fileFilter: (_: unknown, file: { mimetype: string }, cb: (e: Error | null, ok: boolean) => void) => {
+      fileFilter: (
+        _: unknown,
+        file: { mimetype: string },
+        cb: (e: Error | null, ok: boolean) => void,
+      ) => {
         if (!file.mimetype.match(/^image\/(jpeg|png|webp|gif)$/)) {
-          return cb(new BadRequestException('Format accepté : JPEG, PNG, WebP, GIF'), false);
+          return cb(
+            new BadRequestException('Format accepté : JPEG, PNG, WebP, GIF'),
+            false,
+          );
         }
         cb(null, true);
       },
@@ -59,12 +83,19 @@ export class GalerieController {
   @HttpCode(HttpStatus.CREATED)
   addPhoto(
     @UploadedFile() file: Express.Multer.File,
-    @Body() body: { album: string; sectionId?: string; legende?: string; eleveId?: string },
+    @Body()
+    body: {
+      album: string;
+      sectionId?: string;
+      legende?: string;
+      eleveId?: string;
+    },
     @CurrentEcole() ecoleId: string,
     @Request() req: AuthRequest,
   ) {
     if (!file) throw new BadRequestException('Aucun fichier fourni');
-    if (!ecoleId) throw new BadRequestException('Aucune école associée à ce compte');
+    if (!ecoleId)
+      throw new BadRequestException('Aucune école associée à ce compte');
     return this.svc.addPhoto(
       ecoleId,
       body.album,
@@ -83,7 +114,8 @@ export class GalerieController {
     @Body() body: { album: string },
     @CurrentEcole() ecoleId: string,
   ) {
-    if (!ecoleId) throw new BadRequestException('Aucune école associée à ce compte');
+    if (!ecoleId)
+      throw new BadRequestException('Aucune école associée à ce compte');
     if (!body.album) throw new BadRequestException('album requis');
     return this.svc.generatePartageToken(ecoleId, body.album);
   }

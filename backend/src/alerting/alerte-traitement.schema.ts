@@ -41,4 +41,5 @@ export class AlerteTraitement {
   traiteLe: Date;
 }
 
-export const AlerteTraitementSchema = SchemaFactory.createForClass(AlerteTraitement);
+export const AlerteTraitementSchema =
+  SchemaFactory.createForClass(AlerteTraitement);

@@ -5,11 +5,13 @@ import { ConfigService } from '@nestjs/config';
 import { Types } from 'mongoose';
 
 const VALID_KEY = 'a'.repeat(64);
-const ELEVE_ID  = new Types.ObjectId();
-const ECOLE_ID  = new Types.ObjectId();
+const ELEVE_ID = new Types.ObjectId();
+const ECOLE_ID = new Types.ObjectId();
 
 function makeCrypto(): CryptoService {
-  const cfg = { getOrThrow: jest.fn().mockReturnValue(VALID_KEY) } as unknown as ConfigService;
+  const cfg = {
+    getOrThrow: jest.fn().mockReturnValue(VALID_KEY),
+  } as unknown as ConfigService;
   return new CryptoService(cfg);
 }
 
@@ -31,13 +33,18 @@ function makeEleveModel(doc: unknown) {
       lean: jest.fn().mockReturnThis(),
       exec: jest.fn().mockResolvedValue(doc),
     }),
-    findByIdAndUpdate: jest.fn().mockReturnValue({ exec: jest.fn().mockResolvedValue(null) }),
+    findByIdAndUpdate: jest
+      .fn()
+      .mockReturnValue({ exec: jest.fn().mockResolvedValue(null) }),
   };
 }
 
 function makeSimpleModel(docs: unknown[] = []) {
   return {
-    find: jest.fn().mockReturnValue({ lean: jest.fn().mockReturnThis(), exec: jest.fn().mockResolvedValue(docs) }),
+    find: jest.fn().mockReturnValue({
+      lean: jest.fn().mockReturnThis(),
+      exec: jest.fn().mockResolvedValue(docs),
+    }),
     deleteMany: jest.fn().mockResolvedValue({ deletedCount: 0 }),
   };
 }
@@ -54,10 +61,10 @@ function makeService(eleveDoc: unknown = baseEleve) {
   const crypto = makeCrypto();
   return new RgpdService(
     makeEleveModel(eleveDoc) as never,
-    makeSimpleModel() as never,         // presences
-    makeSimpleModel() as never,         // acquis
-    makeSimpleModel() as never,         // portfolio
-    makeSimpleModel() as never,         // messages
+    makeSimpleModel() as never, // presences
+    makeSimpleModel() as never, // acquis
+    makeSimpleModel() as never, // portfolio
+    makeSimpleModel() as never, // messages
     makeJournalModel() as never,
     crypto,
     makeUpload() as never,
@@ -78,10 +85,12 @@ describe('RgpdService', () => {
   describe('exportPortabilite', () => {
     it('lève NotFoundException si élève inexistant', async () => {
       const service = makeService(null);
-      await expect(service.exportPortabilite(ELEVE_ID.toHexString())).rejects.toThrow(NotFoundException);
+      await expect(
+        service.exportPortabilite(ELEVE_ID.toHexString()),
+      ).rejects.toThrow(NotFoundException);
     });
 
-    it('retourne les données de l\'élève', async () => {
+    it("retourne les données de l'élève", async () => {
       const service = makeService();
       const result = await service.exportPortabilite(ELEVE_ID.toHexString());
       expect(result).toHaveProperty('eleve');
@@ -92,16 +101,16 @@ describe('RgpdService', () => {
       expect(result).toHaveProperty('exportDate');
     });
 
-    it('déchiffre les données santé dans l\'export', async () => {
+    it("déchiffre les données santé dans l'export", async () => {
       const crypto = makeCrypto();
       const eleve = {
         ...baseEleve,
         sante: {
-          allergies:      crypto.encrypt('arachides'),
-          pathologies:    null,
-          traitements:    null,
+          allergies: crypto.encrypt('arachides'),
+          pathologies: null,
+          traitements: null,
           medecinContact: null,
-          updatedAt:      new Date(),
+          updatedAt: new Date(),
         },
       };
       const service = new RgpdService(
@@ -115,22 +124,26 @@ describe('RgpdService', () => {
         makeUpload() as never,
       );
       const result = await service.exportPortabilite(ELEVE_ID.toHexString());
-      expect((result.eleve as { sante: { allergies: string } }).sante?.allergies).toBe('arachides');
+      expect(
+        (result.eleve as { sante: { allergies: string } }).sante?.allergies,
+      ).toBe('arachides');
     });
   });
 
   describe('effacer', () => {
     it('lève NotFoundException si élève inexistant', async () => {
       const service = makeService(null);
-      await expect(service.effacer(ELEVE_ID.toHexString())).rejects.toThrow(NotFoundException);
+      await expect(service.effacer(ELEVE_ID.toHexString())).rejects.toThrow(
+        NotFoundException,
+      );
     });
 
     it('anonymise les données et supprime les entrées associées', async () => {
-      const presenceModel  = makeSimpleModel();
-      const acquisModel    = makeSimpleModel();
+      const presenceModel = makeSimpleModel();
+      const acquisModel = makeSimpleModel();
       const portfolioModel = makeSimpleModel();
-      const eleveModel     = makeEleveModel(baseEleve);
-      const journalModel   = makeJournalModel();
+      const eleveModel = makeEleveModel(baseEleve);
+      const journalModel = makeJournalModel();
 
       const service = new RgpdService(
         eleveModel as never,
@@ -160,11 +173,14 @@ describe('RgpdService', () => {
     it('lève NotFoundException si élève inexistant', async () => {
       const service = makeService(null);
       await expect(
-        service.opposition({ eleveId: ELEVE_ID.toHexString(), module: 'sante', motif: 'test' }, 'user-1'),
+        service.opposition(
+          { eleveId: ELEVE_ID.toHexString(), module: 'sante', motif: 'test' },
+          'user-1',
+        ),
       ).rejects.toThrow(NotFoundException);
     });
 
-    it('enregistre l\'opposition et retourne les détails', async () => {
+    it("enregistre l'opposition et retourne les détails", async () => {
       const journalModel = makeJournalModel();
       const service = new RgpdService(
         makeEleveModel(baseEleve) as never,
@@ -177,7 +193,11 @@ describe('RgpdService', () => {
         makeUpload() as never,
       );
       const result = await service.opposition(
-        { eleveId: ELEVE_ID.toHexString(), module: 'presences', motif: 'vie privée' },
+        {
+          eleveId: ELEVE_ID.toHexString(),
+          module: 'presences',
+          motif: 'vie privée',
+        },
         new Types.ObjectId().toHexString(),
       );
       expect(journalModel.create).toHaveBeenCalled();

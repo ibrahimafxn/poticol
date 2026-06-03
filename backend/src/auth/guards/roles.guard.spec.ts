@@ -29,18 +29,26 @@ describe('RolesGuard', () => {
     expect(guard.canActivate(mockContext([]))).toBe(true);
   });
 
-  it('autorise si l\'utilisateur a le bon rôle', () => {
-    jest.spyOn(reflector, 'getAllAndOverride').mockReturnValue([Role.DIRECTEUR]);
+  it("autorise si l'utilisateur a le bon rôle", () => {
+    jest
+      .spyOn(reflector, 'getAllAndOverride')
+      .mockReturnValue([Role.DIRECTEUR]);
     expect(guard.canActivate(mockContext([Role.DIRECTEUR]))).toBe(true);
   });
 
-  it('refuse si l\'utilisateur n\'a pas le rôle requis', () => {
-    jest.spyOn(reflector, 'getAllAndOverride').mockReturnValue([Role.DIRECTEUR]);
-    expect(() => guard.canActivate(mockContext([Role.PARENT]))).toThrow(ForbiddenException);
+  it("refuse si l'utilisateur n'a pas le rôle requis", () => {
+    jest
+      .spyOn(reflector, 'getAllAndOverride')
+      .mockReturnValue([Role.DIRECTEUR]);
+    expect(() => guard.canActivate(mockContext([Role.PARENT]))).toThrow(
+      ForbiddenException,
+    );
   });
 
-  it('autorise si l\'utilisateur a l\'un des rôles requis (liste)', () => {
-    jest.spyOn(reflector, 'getAllAndOverride').mockReturnValue([Role.DIRECTEUR, Role.ADMIN]);
+  it("autorise si l'utilisateur a l'un des rôles requis (liste)", () => {
+    jest
+      .spyOn(reflector, 'getAllAndOverride')
+      .mockReturnValue([Role.DIRECTEUR, Role.ADMIN]);
     expect(guard.canActivate(mockContext([Role.ADMIN]))).toBe(true);
   });
 });

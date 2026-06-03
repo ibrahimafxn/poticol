@@ -13,13 +13,13 @@ import { Pointage, PointageSchema } from '../pointage/pointage.schema';
 @Module({
   imports: [
     MongooseModule.forFeature([
-      { name: Eleve.name,     schema: EleveSchema },
-      { name: Presence.name,  schema: PresenceSchema },
-      { name: Acquis.name,    schema: AcquisSchema },
-      { name: Message.name,   schema: MessageSchema },
-      { name: Section.name,   schema: SectionSchema },
+      { name: Eleve.name, schema: EleveSchema },
+      { name: Presence.name, schema: PresenceSchema },
+      { name: Acquis.name, schema: AcquisSchema },
+      { name: Message.name, schema: MessageSchema },
+      { name: Section.name, schema: SectionSchema },
       { name: Evenement.name, schema: EvenementSchema },
-      { name: Pointage.name,  schema: PointageSchema },
+      { name: Pointage.name, schema: PointageSchema },
     ]),
   ],
   controllers: [DashboardController],

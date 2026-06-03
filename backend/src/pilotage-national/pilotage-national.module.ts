@@ -16,18 +16,18 @@ import { PilotageNationalController } from './pilotage-national.controller';
   imports: [
     AuthModule,
     MongooseModule.forFeature([
-      { name: School.name,     schema: SchoolSchema },
-      { name: Eleve.name,      schema: EleveSchema },
-      { name: Section.name,    schema: SectionSchema },
-      { name: User.name,       schema: UserSchema },
+      { name: School.name, schema: SchoolSchema },
+      { name: Eleve.name, schema: EleveSchema },
+      { name: Section.name, schema: SectionSchema },
+      { name: User.name, schema: UserSchema },
       { name: Evaluation.name, schema: EvaluationSchema },
-      { name: Frais.name,      schema: FraisSchema },
-      { name: Paiement.name,   schema: PaiementSchema },
-      { name: Facility.name,   schema: FacilitySchema },
+      { name: Frais.name, schema: FraisSchema },
+      { name: Paiement.name, schema: PaiementSchema },
+      { name: Facility.name, schema: FacilitySchema },
     ]),
   ],
-  providers:   [PilotageNationalService],
+  providers: [PilotageNationalService],
   controllers: [PilotageNationalController],
-  exports:     [PilotageNationalService],
+  exports: [PilotageNationalService],
 })
 export class PilotageNationalModule {}

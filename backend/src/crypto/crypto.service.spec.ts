@@ -5,7 +5,9 @@ import { CryptoService } from './crypto.service';
 const VALID_KEY = 'a'.repeat(64); // 64 hex chars = 256 bits
 
 function buildService(key = VALID_KEY): CryptoService {
-  const config = { getOrThrow: jest.fn().mockReturnValue(key) } as unknown as ConfigService;
+  const config = {
+    getOrThrow: jest.fn().mockReturnValue(key),
+  } as unknown as ConfigService;
   return new CryptoService(config);
 }
 

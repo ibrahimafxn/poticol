@@ -10,7 +10,11 @@ export class DevicesController {
 
   @Post('push-token')
   async register(@Req() req: any, @Body() dto: RegisterPushTokenDto) {
-    await this.devicesSvc.registerToken(req.user.userId, dto.fcmToken, dto.platform);
+    await this.devicesSvc.registerToken(
+      req.user.userId,
+      dto.fcmToken,
+      dto.platform,
+    );
     return { ok: true };
   }
 

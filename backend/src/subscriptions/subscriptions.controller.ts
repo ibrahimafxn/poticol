@@ -9,13 +9,13 @@ import {
   BadRequestException,
   Logger,
 } from '@nestjs/common';
-import { JwtAuthGuard }        from '../auth/guards/jwt-auth.guard';
-import { RolesGuard }          from '../auth/guards/roles.guard';
-import { Roles }               from '../auth/decorators/roles.decorator';
-import { Role }                from '../common/enums/roles.enum';
-import { CurrentEcole }        from '../auth/decorators/current-ecole.decorator';
+import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
+import { RolesGuard } from '../auth/guards/roles.guard';
+import { Roles } from '../auth/decorators/roles.decorator';
+import { Role } from '../common/enums/roles.enum';
+import { CurrentEcole } from '../auth/decorators/current-ecole.decorator';
 import { SubscriptionsService } from './subscriptions.service';
-import { PLANS }               from './subscription.schema';
+import { PLANS } from './subscription.schema';
 
 class InitierPaiementDto {
   plan: 'standard' | 'premium';
@@ -31,7 +31,9 @@ export class WebhooksController {
   @Post('cinetpay')
   @HttpCode(HttpStatus.OK)
   async cinetpay(@Body() body: Record<string, unknown>) {
-    const transactionId = (body['cpm_trans_id'] ?? body['transaction_id']) as string | undefined;
+    const transactionId = (body['cpm_trans_id'] ?? body['transaction_id']) as
+      | string
+      | undefined;
 
     if (!transactionId) {
       this.logger.warn('Webhook CinetPay sans transaction_id');
@@ -41,7 +43,9 @@ export class WebhooksController {
     try {
       await this.subscriptionsService.confirmerWebhook(transactionId, body);
     } catch (err) {
-      this.logger.error(`Erreur traitement webhook CinetPay: ${(err as Error).message}`);
+      this.logger.error(
+        `Erreur traitement webhook CinetPay: ${(err as Error).message}`,
+      );
     }
 
     return { status: 'ok' };
@@ -61,7 +65,10 @@ export class SubscriptionsController {
     @CurrentEcole() ecoleId: string,
     @Body() dto: InitierPaiementDto,
   ) {
-    if (!PLANS[dto.plan]) throw new BadRequestException('Plan invalide. Valeurs acceptées : standard, premium');
+    if (!PLANS[dto.plan])
+      throw new BadRequestException(
+        'Plan invalide. Valeurs acceptées : standard, premium',
+      );
     return this.subscriptionsService.initierPaiement(ecoleId, dto.plan);
   }
 
@@ -69,7 +76,7 @@ export class SubscriptionsController {
   @Roles(Role.DIRECTEUR)
   async statut(@CurrentEcole() ecoleId: string) {
     const sub = await this.subscriptionsService.getStatut(ecoleId);
-    return sub ?? { statut: 'aucun', message: "Aucun abonnement actif" };
+    return sub ?? { statut: 'aucun', message: 'Aucun abonnement actif' };
   }
 
   @Get('historique')
@@ -81,10 +88,10 @@ export class SubscriptionsController {
   @Get('plans')
   plans() {
     return Object.entries(PLANS).map(([key, val]) => ({
-      id:      key,
-      label:   val.label,
+      id: key,
+      label: val.label,
       montant: val.montant,
-      devise:  'XOF',
+      devise: 'XOF',
     }));
   }
 }

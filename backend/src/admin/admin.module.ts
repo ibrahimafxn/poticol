@@ -13,16 +13,16 @@ import { Frais, FraisSchema } from '../frais/frais.schema';
 @Module({
   imports: [
     MongooseModule.forFeature([
-      { name: School.name,     schema: SchoolSchema },
-      { name: User.name,       schema: UserSchema },
-      { name: Eleve.name,      schema: EleveSchema },
+      { name: School.name, schema: SchoolSchema },
+      { name: User.name, schema: UserSchema },
+      { name: Eleve.name, schema: EleveSchema },
       { name: Evaluation.name, schema: EvaluationSchema },
-      { name: Frais.name,      schema: FraisSchema },
+      { name: Frais.name, schema: FraisSchema },
       { name: AdminAudit.name, schema: AdminAuditSchema },
     ]),
   ],
   controllers: [AdminController],
-  providers:   [AdminService, AdminAuditService],
-  exports:     [AdminService, AdminAuditService],
+  providers: [AdminService, AdminAuditService],
+  exports: [AdminService, AdminAuditService],
 })
 export class AdminModule {}

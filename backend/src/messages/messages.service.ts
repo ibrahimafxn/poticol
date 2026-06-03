@@ -1,4 +1,10 @@
-import { Injectable, NotFoundException, ForbiddenException, Inject, forwardRef } from '@nestjs/common';
+import {
+  Injectable,
+  NotFoundException,
+  ForbiddenException,
+  Inject,
+  forwardRef,
+} from '@nestjs/common';
 import { InjectModel } from '@nestjs/mongoose';
 import { Model, Types } from 'mongoose';
 import { Message, MessageDocument } from './message.schema';
@@ -9,7 +15,10 @@ import { SendMessageDto } from './dto/send-message.dto';
 import { CryptoService } from '../crypto/crypto.service';
 import { MessagesGateway } from './messages.gateway';
 import { NotificationsService } from '../notifications/notifications.service';
-import { PrioriteNotification, TypeNotification } from '../notifications/notification.schema';
+import {
+  PrioriteNotification,
+  TypeNotification,
+} from '../notifications/notification.schema';
 import { Role } from '../common/enums/roles.enum';
 import type { RequestUser } from '../auth/interfaces/auth-request.interface';
 
@@ -19,8 +28,8 @@ const TTL_AN = 365 * 24 * 3600 * 1000; // 1 an en ms
 export class MessagesService {
   constructor(
     @InjectModel(Message.name) private messageModel: Model<MessageDocument>,
-    @InjectModel(User.name)    private userModel:    Model<UserDocument>,
-    @InjectModel(Eleve.name)   private eleveModel:   Model<EleveDocument>,
+    @InjectModel(User.name) private userModel: Model<UserDocument>,
+    @InjectModel(Eleve.name) private eleveModel: Model<EleveDocument>,
     @InjectModel(Section.name) private sectionModel: Model<SectionDocument>,
     private crypto: CryptoService,
     @Inject(forwardRef(() => MessagesGateway)) private gateway: MessagesGateway,
@@ -30,20 +39,28 @@ export class MessagesService {
   async findInbox(ecoleId: string, userId: string, page = 1, limit = 20) {
     const skip = (page - 1) * limit;
     const filter = {
-      ecoleId:         new Types.ObjectId(ecoleId),
-      destinataireId:  new Types.ObjectId(userId),
+      ecoleId: new Types.ObjectId(ecoleId),
+      destinataireId: new Types.ObjectId(userId),
     };
     const [items, total] = await Promise.all([
-      this.messageModel.find(filter).sort({ createdAt: -1 }).skip(skip).limit(limit).lean().exec(),
+      this.messageModel
+        .find(filter)
+        .sort({ createdAt: -1 })
+        .skip(skip)
+        .limit(limit)
+        .lean()
+        .exec(),
       this.messageModel.countDocuments(filter),
     ]);
     const decrypted = items.map((m) => this.decrypt(m));
-    const userMap = await this.resolveUsers([...new Set(decrypted.map((m) => m.expediteurId?.toString()))]);
+    const userMap = await this.resolveUsers([
+      ...new Set(decrypted.map((m) => m.expediteurId?.toString())),
+    ]);
     return {
       items: decrypted.map((m) => ({
         ...m,
         expediteurEmail: userMap.get(m.expediteurId?.toString())?.email,
-        expediteurRole:  userMap.get(m.expediteurId?.toString())?.role,
+        expediteurRole: userMap.get(m.expediteurId?.toString())?.role,
       })),
       total,
       page,
@@ -54,20 +71,28 @@ export class MessagesService {
   async findSent(ecoleId: string, userId: string, page = 1, limit = 20) {
     const skip = (page - 1) * limit;
     const filter = {
-      ecoleId:        new Types.ObjectId(ecoleId),
-      expediteurId:   new Types.ObjectId(userId),
+      ecoleId: new Types.ObjectId(ecoleId),
+      expediteurId: new Types.ObjectId(userId),
     };
     const [items, total] = await Promise.all([
-      this.messageModel.find(filter).sort({ createdAt: -1 }).skip(skip).limit(limit).lean().exec(),
+      this.messageModel
+        .find(filter)
+        .sort({ createdAt: -1 })
+        .skip(skip)
+        .limit(limit)
+        .lean()
+        .exec(),
       this.messageModel.countDocuments(filter),
     ]);
     const decrypted = items.map((m) => this.decrypt(m));
-    const userMap = await this.resolveUsers([...new Set(decrypted.map((m) => m.destinataireId?.toString()))]);
+    const userMap = await this.resolveUsers([
+      ...new Set(decrypted.map((m) => m.destinataireId?.toString())),
+    ]);
     return {
       items: decrypted.map((m) => ({
         ...m,
         destinataireEmail: userMap.get(m.destinataireId?.toString())?.email,
-        destinataireRole:  userMap.get(m.destinataireId?.toString())?.role,
+        destinataireRole: userMap.get(m.destinataireId?.toString())?.role,
       })),
       total,
       page,
@@ -94,51 +119,80 @@ export class MessagesService {
       .find({
         ecoleId,
         _id: { $ne: new Types.ObjectId(requester.userId) },
-        roles: { $in: [Role.PARENT, Role.ENSEIGNANT, Role.ATSEM, Role.DIRECTEUR, Role.ADMIN] },
+        roles: {
+          $in: [
+            Role.PARENT,
+            Role.ENSEIGNANT,
+            Role.ATSEM,
+            Role.DIRECTEUR,
+            Role.ADMIN,
+          ],
+        },
       })
       .select('email nom prenom roles')
       .sort({ nom: 1, prenom: 1, email: 1 })
       .lean()
       .exec();
 
-    return users.map((u) => this.toRecipient(u, 'Utilisateur de l’école', 'general'));
+    return users.map((u) =>
+      this.toRecipient(u, 'Utilisateur de l’école', 'general'),
+    );
   }
 
   async send(dto: SendMessageDto, expediteur: string | RequestUser) {
-    const requester = typeof expediteur === 'string'
-      ? { userId: expediteur, roles: [], email: '', prenom: null, nom: null, ecoleId: dto.ecoleId, mfaVerified: false }
-      : expediteur;
+    const requester =
+      typeof expediteur === 'string'
+        ? {
+            userId: expediteur,
+            roles: [],
+            email: '',
+            prenom: null,
+            nom: null,
+            ecoleId: dto.ecoleId,
+            mfaVerified: false,
+          }
+        : expediteur;
     const destinataireIds = this.resolveDestinataireIds(dto);
     if (this.isParentOnly(requester.roles)) {
-      await this.assertParentCanSendTo(dto.ecoleId, requester.userId, destinataireIds);
+      await this.assertParentCanSendTo(
+        dto.ecoleId,
+        requester.userId,
+        destinataireIds,
+      );
     }
 
     const corpsChiffre = this.crypto.encrypt(dto.corps);
-    const created = await Promise.all(destinataireIds.map(async (destinataireId) => {
-      const msg = await this.messageModel.create({
-        ecoleId:        new Types.ObjectId(dto.ecoleId),
-        expediteurId:   new Types.ObjectId(requester.userId),
-        destinataireId: new Types.ObjectId(destinataireId),
-        sujet:          dto.sujet,
-        corps:          corpsChiffre,
-        lu:             false,
-        expireAt:       new Date(Date.now() + TTL_AN),
-      });
-      const decrypted = this.decrypt(msg.toObject());
-      this.gateway.notifyNewMessage(destinataireId, decrypted);
-      this.notifService.create({
-        ecoleId:        dto.ecoleId,
-        destinataireId,
-        type:           TypeNotification.NOUVEAU_MESSAGE,
-        priorite:       PrioriteNotification.NORMALE,
-        titre:          'Nouveau message',
-        corps:          dto.sujet ?? 'Vous avez reçu un nouveau message.',
-        ressourceId:    msg._id.toString(),
-        dedupeKey:      `message:${msg._id.toString()}`,
-      }).catch(() => {});
-      return decrypted;
-    }));
-    return created.length === 1 ? created[0] : { sent: created.length, items: created };
+    const created = await Promise.all(
+      destinataireIds.map(async (destinataireId) => {
+        const msg = await this.messageModel.create({
+          ecoleId: new Types.ObjectId(dto.ecoleId),
+          expediteurId: new Types.ObjectId(requester.userId),
+          destinataireId: new Types.ObjectId(destinataireId),
+          sujet: dto.sujet,
+          corps: corpsChiffre,
+          lu: false,
+          expireAt: new Date(Date.now() + TTL_AN),
+        });
+        const decrypted = this.decrypt(msg.toObject());
+        this.gateway.notifyNewMessage(destinataireId, decrypted);
+        this.notifService
+          .create({
+            ecoleId: dto.ecoleId,
+            destinataireId,
+            type: TypeNotification.NOUVEAU_MESSAGE,
+            priorite: PrioriteNotification.NORMALE,
+            titre: 'Nouveau message',
+            corps: dto.sujet ?? 'Vous avez reçu un nouveau message.',
+            ressourceId: msg._id.toString(),
+            dedupeKey: `message:${msg._id.toString()}`,
+          })
+          .catch(() => {});
+        return decrypted;
+      }),
+    );
+    return created.length === 1
+      ? created[0]
+      : { sent: created.length, items: created };
   }
 
   async markAsRead(id: string, userId: string) {
@@ -166,49 +220,85 @@ export class MessagesService {
   }
 
   async countUnread(ecoleId: string, userId: string) {
-    const count = await this.messageModel.countDocuments({
-      ecoleId:        new Types.ObjectId(ecoleId),
-      destinataireId: new Types.ObjectId(userId),
-      lu:             false,
-    }).exec();
+    const count = await this.messageModel
+      .countDocuments({
+        ecoleId: new Types.ObjectId(ecoleId),
+        destinataireId: new Types.ObjectId(userId),
+        lu: false,
+      })
+      .exec();
     return { nonLus: count };
   }
 
   private async resolveUsers(ids: (string | undefined)[]) {
     const validIds = ids.filter(Boolean) as string[];
-    if (!validIds.length) return new Map<string, { email: string; role: string }>();
+    if (!validIds.length)
+      return new Map<string, { email: string; role: string }>();
     const users = await this.userModel
       .find({ _id: { $in: validIds.map((id) => new Types.ObjectId(id)) } })
       .select('email roles')
       .lean()
       .exec();
     const roleLabels: Record<string, string> = {
-      ADMIN: 'Administrateur', DIRECTEUR: 'Directeur',
-      ENSEIGNANT: 'Enseignant', PARENT: 'Parent', ATSEM: 'ATSEM',
+      ADMIN: 'Administrateur',
+      DIRECTEUR: 'Directeur',
+      ENSEIGNANT: 'Enseignant',
+      PARENT: 'Parent',
+      ATSEM: 'ATSEM',
     };
     const map = new Map<string, { email: string; role: string }>();
     for (const u of users) {
       const roles = (u.roles ?? []) as string[];
-      const primaryRole = ['ADMIN','DIRECTEUR','ENSEIGNANT','ATSEM','PARENT'].find((r) => roles.includes(r)) ?? roles[0] ?? '';
-      map.set(u._id.toString(), { email: u.email, role: roleLabels[primaryRole] ?? primaryRole });
+      const primaryRole =
+        ['ADMIN', 'DIRECTEUR', 'ENSEIGNANT', 'ATSEM', 'PARENT'].find((r) =>
+          roles.includes(r),
+        ) ??
+        roles[0] ??
+        '';
+      map.set(u._id.toString(), {
+        email: u.email,
+        role: roleLabels[primaryRole] ?? primaryRole,
+      });
     }
     return map;
   }
 
   private isParentOnly(roles: string[] = []): boolean {
-    return roles.includes(Role.PARENT) &&
-      !roles.some((r) => [Role.ADMIN, Role.DIRECTEUR, Role.ENSEIGNANT, Role.ATSEM].includes(r as Role));
+    return (
+      roles.includes(Role.PARENT) &&
+      !roles.some((r) =>
+        [Role.ADMIN, Role.DIRECTEUR, Role.ENSEIGNANT, Role.ATSEM].includes(
+          r as Role,
+        ),
+      )
+    );
   }
 
   private resolveDestinataireIds(dto: SendMessageDto): string[] {
-    const ids = dto.destinataireIds?.length ? dto.destinataireIds : dto.destinataireId ? [dto.destinataireId] : [];
+    const ids = dto.destinataireIds?.length
+      ? dto.destinataireIds
+      : dto.destinataireId
+        ? [dto.destinataireId]
+        : [];
     return [...new Set(ids)];
   }
 
-  private async assertParentCanSendTo(ecoleId: string, parentId: string, destinataireIds: string[]): Promise<void> {
-    const recipients = await this.findParentAllowedRecipients(ecoleId, parentId);
-    if (destinataireIds.length === 0 || destinataireIds.some((id) => !recipients.some((r) => r._id === id))) {
-      throw new ForbiddenException('Destinataire non autorisé pour ce compte parent');
+  private async assertParentCanSendTo(
+    ecoleId: string,
+    parentId: string,
+    destinataireIds: string[],
+  ): Promise<void> {
+    const recipients = await this.findParentAllowedRecipients(
+      ecoleId,
+      parentId,
+    );
+    if (
+      destinataireIds.length === 0 ||
+      destinataireIds.some((id) => !recipients.some((r) => r._id === id))
+    ) {
+      throw new ForbiddenException(
+        'Destinataire non autorisé pour ce compte parent',
+      );
     }
   }
 
@@ -221,28 +311,34 @@ export class MessagesService {
       .lean()
       .exec();
 
-    const sectionIds = [...new Set(
-      enfants
-        .map((e) => e.sectionId?.toString())
-        .filter(Boolean) as string[],
-    )].map((id) => new Types.ObjectId(id));
+    const sectionIds = [
+      ...new Set(
+        enfants.map((e) => e.sectionId?.toString()).filter(Boolean) as string[],
+      ),
+    ].map((id) => new Types.ObjectId(id));
 
-    const sections = sectionIds.length > 0
-      ? await this.sectionModel
-          .find({ ecoleId: ecoleObjectId, _id: { $in: sectionIds } })
-          .select('nom niveau enseignantId')
-          .lean()
-          .exec()
-      : [];
+    const sections =
+      sectionIds.length > 0
+        ? await this.sectionModel
+            .find({ ecoleId: ecoleObjectId, _id: { $in: sectionIds } })
+            .select('nom niveau enseignantId')
+            .lean()
+            .exec()
+        : [];
 
     const teacherSectionById = new Map<string, string[]>();
     for (const section of sections) {
       const teacherId = section.enseignantId?.toString();
       if (!teacherId) continue;
-      teacherSectionById.set(teacherId, [...(teacherSectionById.get(teacherId) ?? []), section.nom]);
+      teacherSectionById.set(teacherId, [
+        ...(teacherSectionById.get(teacherId) ?? []),
+        section.nom,
+      ]);
     }
 
-    const teacherIds = [...teacherSectionById.keys()].map((id) => new Types.ObjectId(id));
+    const teacherIds = [...teacherSectionById.keys()].map(
+      (id) => new Types.ObjectId(id),
+    );
     const staff = await this.userModel
       .find({
         ecoleId,
@@ -250,7 +346,9 @@ export class MessagesService {
         $or: [
           { roles: Role.DIRECTEUR },
           { roles: Role.ATSEM },
-          ...(teacherIds.length > 0 ? [{ _id: { $in: teacherIds }, roles: Role.ENSEIGNANT }] : []),
+          ...(teacherIds.length > 0
+            ? [{ _id: { $in: teacherIds }, roles: Role.ENSEIGNANT }]
+            : []),
         ],
       })
       .select('email nom prenom roles')
@@ -262,17 +360,31 @@ export class MessagesService {
       const roles = (u.roles ?? []) as string[];
       const id = u._id.toString();
       if (roles.includes(Role.ENSEIGNANT) && teacherSectionById.has(id)) {
-        return this.toRecipient(u, `Enseignant de ${teacherSectionById.get(id)!.join(', ')}`, 'enseignant');
+        return this.toRecipient(
+          u,
+          `Enseignant de ${teacherSectionById.get(id)!.join(', ')}`,
+          'enseignant',
+        );
       }
       if (roles.includes(Role.ATSEM)) {
-        return this.toRecipient(u, 'Vie scolaire / suivi quotidien', 'vie_scolaire');
+        return this.toRecipient(
+          u,
+          'Vie scolaire / suivi quotidien',
+          'vie_scolaire',
+        );
       }
       return this.toRecipient(u, 'Direction / administration', 'direction');
     });
   }
 
   private toRecipient(
-    user: { _id: Types.ObjectId | string; email: string; nom?: string | null; prenom?: string | null; roles?: string[] },
+    user: {
+      _id: Types.ObjectId | string;
+      email: string;
+      nom?: string | null;
+      prenom?: string | null;
+      roles?: string[];
+    },
     reason: string,
     channel: string,
   ) {
@@ -288,7 +400,10 @@ export class MessagesService {
   }
 
   private decrypt(msg: unknown) {
-    const m = msg as Record<string, unknown> & { expediteurId: Types.ObjectId; destinataireId: Types.ObjectId };
+    const m = msg as Record<string, unknown> & {
+      expediteurId: Types.ObjectId;
+      destinataireId: Types.ObjectId;
+    };
     return {
       ...m,
       corps: this.crypto.decryptIfPresent(m.corps as string) ?? '',

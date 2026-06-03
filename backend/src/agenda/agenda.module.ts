@@ -8,7 +8,9 @@ import { UploadModule } from '../upload/upload.module';
 
 @Module({
   imports: [
-    MongooseModule.forFeature([{ name: Evenement.name, schema: EvenementSchema }]),
+    MongooseModule.forFeature([
+      { name: Evenement.name, schema: EvenementSchema },
+    ]),
     SectionsModule,
     UploadModule,
   ],

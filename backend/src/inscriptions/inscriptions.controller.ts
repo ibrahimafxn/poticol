@@ -1,6 +1,12 @@
 import {
-  Controller, Post, Put, Body,
-  Param, UseGuards, HttpCode, HttpStatus,
+  Controller,
+  Post,
+  Put,
+  Body,
+  Param,
+  UseGuards,
+  HttpCode,
+  HttpStatus,
 } from '@nestjs/common';
 import { InscriptionsService } from './inscriptions.service';
 import { InscrireEleveDto } from './dto/inscrire-eleve.dto';

@@ -1,4 +1,11 @@
-import { Inject, Injectable, Logger, OnModuleDestroy, OnModuleInit, Optional } from '@nestjs/common';
+import {
+  Inject,
+  Injectable,
+  Logger,
+  OnModuleDestroy,
+  OnModuleInit,
+  Optional,
+} from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import Redis from 'ioredis';
 
@@ -35,7 +42,7 @@ export class TokenBlocklistService implements OnModuleInit, OnModuleDestroy {
   private ownsClient = false;
 
   // Fallback mémoire — chaque entrée stocke une date d'expiration.
-  private memJti  = new Map<string, number>();
+  private memJti = new Map<string, number>();
   private memUser = new Map<string, number>(); // userId → cutoffMs
 
   constructor(
@@ -52,15 +59,22 @@ export class TokenBlocklistService implements OnModuleInit, OnModuleDestroy {
     if (this.redis) return;
     const url = this.config.get<string>('REDIS_URL');
     if (!url) {
-      this.logger.warn('REDIS_URL absent — blocklist en fallback mémoire (les révocations ne survivent pas au redémarrage).');
+      this.logger.warn(
+        'REDIS_URL absent — blocklist en fallback mémoire (les révocations ne survivent pas au redémarrage).',
+      );
       return;
     }
     try {
-      this.redis = new Redis(url, { lazyConnect: true, maxRetriesPerRequest: 1 });
+      this.redis = new Redis(url, {
+        lazyConnect: true,
+        maxRetriesPerRequest: 1,
+      });
       this.ownsClient = true;
       await this.redis.connect();
     } catch (err) {
-      this.logger.warn(`Redis indisponible (${(err as Error).message}) — fallback mémoire activé.`);
+      this.logger.warn(
+        `Redis indisponible (${(err as Error).message}) — fallback mémoire activé.`,
+      );
       this.redis = null;
     }
   }
@@ -90,7 +104,10 @@ export class TokenBlocklistService implements OnModuleInit, OnModuleDestroy {
     }
     const exp = this.memJti.get(jti);
     if (!exp) return false;
-    if (exp < Date.now()) { this.memJti.delete(jti); return false; }
+    if (exp < Date.now()) {
+      this.memJti.delete(jti);
+      return false;
+    }
     return true;
   }
 
@@ -104,7 +121,12 @@ export class TokenBlocklistService implements OnModuleInit, OnModuleDestroy {
     // TTL généreux : 30 jours, largement supérieur à la durée d'un refresh.
     const ttl = 60 * 60 * 24 * 30;
     if (this.redis) {
-      await this.redis.set(`auth:revoked:user:${userId}`, String(cutoffMs), 'EX', ttl);
+      await this.redis.set(
+        `auth:revoked:user:${userId}`,
+        String(cutoffMs),
+        'EX',
+        ttl,
+      );
       return;
     }
     this.memUser.set(userId, cutoffMs);

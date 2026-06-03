@@ -1,4 +1,12 @@
-import { IsMongoId, IsOptional, IsString, IsNotEmpty, IsInt, Min, Max } from 'class-validator';
+import {
+  IsMongoId,
+  IsOptional,
+  IsString,
+  IsNotEmpty,
+  IsInt,
+  Min,
+  Max,
+} from 'class-validator';
 import { Type, Transform } from 'class-transformer';
 
 export class CreatePortfolioItemDto {
@@ -22,7 +30,9 @@ export class CreatePortfolioItemDto {
 
   // Coerce string → string[] (FormData envoie une string si un seul élément)
   @IsOptional()
-  @Transform(({ value }) => (value ? (Array.isArray(value) ? value : [value]) : []))
+  @Transform(({ value }) =>
+    value ? (Array.isArray(value) ? value : [value]) : [],
+  )
   @IsMongoId({ each: true })
   competenceIds?: string[];
 

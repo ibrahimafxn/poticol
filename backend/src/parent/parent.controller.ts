@@ -1,4 +1,12 @@
-import { BadRequestException, Controller, Get, Param, Query, Request, UseGuards } from '@nestjs/common';
+import {
+  BadRequestException,
+  Controller,
+  Get,
+  Param,
+  Query,
+  Request,
+  UseGuards,
+} from '@nestjs/common';
 import { ParentService } from './parent.service';
 import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
 import { RolesGuard } from '../auth/guards/roles.guard';
@@ -27,6 +35,12 @@ export class ParentController {
     if (!Number.isInteger(a) || !Number.isInteger(m) || m < 1 || m > 12) {
       throw new BadRequestException('Période invalide');
     }
-    return this.parentService.getChildSummary(eleveId, req.user.userId, ecoleId, a, m);
+    return this.parentService.getChildSummary(
+      eleveId,
+      req.user.userId,
+      ecoleId,
+      a,
+      m,
+    );
   }
 }

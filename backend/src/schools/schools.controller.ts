@@ -30,9 +30,16 @@ import { Role } from '../common/enums/roles.enum';
 import { AdminAuditService } from '../admin/admin-audit.service';
 import { auditContext } from '../admin/audit-context';
 
-const SCHOOL_BRANDING_FILTER = (_: unknown, file: { mimetype: string }, cb: (e: Error | null, ok: boolean) => void) => {
+const SCHOOL_BRANDING_FILTER = (
+  _: unknown,
+  file: { mimetype: string },
+  cb: (e: Error | null, ok: boolean) => void,
+) => {
   if (!file.mimetype.match(/^image\/(jpeg|png|webp)$/)) {
-    return cb(new BadRequestException('Format accepté : JPEG, PNG, WebP'), false);
+    return cb(
+      new BadRequestException('Format accepté : JPEG, PNG, WebP'),
+      false,
+    );
   }
   cb(null, true);
 };
@@ -108,14 +115,15 @@ export class SchoolsController {
     const ecole = await this.schoolsService.create(dto);
     await this.audit.log({
       ...auditContext(req),
-      action:      'SCHOOL.CREATE',
-      targetId:    (ecole as { _id?: { toString(): string } })?._id?.toString() ?? null,
+      action: 'SCHOOL.CREATE',
+      targetId:
+        (ecole as { _id?: { toString(): string } })?._id?.toString() ?? null,
       targetLabel: dto.nom,
-      metadata:    {
+      metadata: {
         typeEtablissement: dto.typeEtablissement,
-        ville:             dto.ville,
-        regionDrena:       dto.regionDrena ?? null,
-        compteAdminCree:   !!dto.adminPassword,
+        ville: dto.ville,
+        regionDrena: dto.regionDrena ?? null,
+        compteAdminCree: !!dto.adminPassword,
       },
     });
     return ecole;
@@ -158,10 +166,12 @@ export class SchoolsController {
 
   @Post('mon-ecole/logo')
   @Roles(Role.DIRECTEUR, Role.ADMIN)
-  @UseInterceptors(FileInterceptor('photo', {
-    limits: { fileSize: 5 * 1024 * 1024 },
-    fileFilter: SCHOOL_BRANDING_FILTER,
-  }))
+  @UseInterceptors(
+    FileInterceptor('photo', {
+      limits: { fileSize: 5 * 1024 * 1024 },
+      fileFilter: SCHOOL_BRANDING_FILTER,
+    }),
+  )
   @HttpCode(HttpStatus.CREATED)
   uploadMonEcoleLogo(
     @CurrentEcole() ecoleId: string,
@@ -173,25 +183,33 @@ export class SchoolsController {
 
   @Post('mon-ecole/login-visual')
   @Roles(Role.DIRECTEUR, Role.ADMIN)
-  @UseInterceptors(FileInterceptor('photo', {
-    limits: { fileSize: 10 * 1024 * 1024 },
-    fileFilter: SCHOOL_BRANDING_FILTER,
-  }))
+  @UseInterceptors(
+    FileInterceptor('photo', {
+      limits: { fileSize: 10 * 1024 * 1024 },
+      fileFilter: SCHOOL_BRANDING_FILTER,
+    }),
+  )
   @HttpCode(HttpStatus.CREATED)
   uploadMonEcoleLoginVisual(
     @CurrentEcole() ecoleId: string,
     @UploadedFile() file: Express.Multer.File,
   ) {
     if (!file) throw new BadRequestException('Aucune image fournie');
-    return this.schoolsService.uploadBrandingAsset(ecoleId, 'login-marketing', file);
+    return this.schoolsService.uploadBrandingAsset(
+      ecoleId,
+      'login-marketing',
+      file,
+    );
   }
 
   @Post(':id/logo')
   @Roles(Role.SUPER_ADMIN)
-  @UseInterceptors(FileInterceptor('photo', {
-    limits: { fileSize: 5 * 1024 * 1024 },
-    fileFilter: SCHOOL_BRANDING_FILTER,
-  }))
+  @UseInterceptors(
+    FileInterceptor('photo', {
+      limits: { fileSize: 5 * 1024 * 1024 },
+      fileFilter: SCHOOL_BRANDING_FILTER,
+    }),
+  )
   @HttpCode(HttpStatus.CREATED)
   uploadSchoolLogo(
     @Param('id') id: string,
@@ -203,10 +221,12 @@ export class SchoolsController {
 
   @Post(':id/login-visual')
   @Roles(Role.SUPER_ADMIN)
-  @UseInterceptors(FileInterceptor('photo', {
-    limits: { fileSize: 10 * 1024 * 1024 },
-    fileFilter: SCHOOL_BRANDING_FILTER,
-  }))
+  @UseInterceptors(
+    FileInterceptor('photo', {
+      limits: { fileSize: 10 * 1024 * 1024 },
+      fileFilter: SCHOOL_BRANDING_FILTER,
+    }),
+  )
   @HttpCode(HttpStatus.CREATED)
   uploadSchoolLoginVisual(
     @Param('id') id: string,
@@ -241,11 +261,13 @@ export class SchoolsController {
     const ecole = await this.schoolsService.updateById(id, dto);
     await this.audit.log({
       ...auditContext(req),
-      action:      'SCHOOL.UPDATE',
-      targetId:    id,
+      action: 'SCHOOL.UPDATE',
+      targetId: id,
       targetLabel: (ecole as { nom?: string })?.nom ?? null,
-      metadata:    {
-        updatedFields: Object.keys(dto).filter((key) => (dto as Record<string, unknown>)[key] !== undefined),
+      metadata: {
+        updatedFields: Object.keys(dto).filter(
+          (key) => (dto as Record<string, unknown>)[key] !== undefined,
+        ),
       },
     });
     return ecole;
@@ -259,8 +281,8 @@ export class SchoolsController {
     const ecole = await this.schoolsService.activate(id);
     await this.audit.log({
       ...auditContext(req),
-      action:      'SCHOOL.ACTIVATE',
-      targetId:    id,
+      action: 'SCHOOL.ACTIVATE',
+      targetId: id,
       targetLabel: (ecole as { nom?: string })?.nom ?? null,
     });
     return ecole;
@@ -274,8 +296,8 @@ export class SchoolsController {
     const ecole = await this.schoolsService.suspend(id);
     await this.audit.log({
       ...auditContext(req),
-      action:      'SCHOOL.SUSPEND',
-      targetId:    id,
+      action: 'SCHOOL.SUSPEND',
+      targetId: id,
       targetLabel: (ecole as { nom?: string })?.nom ?? null,
     });
     return ecole;

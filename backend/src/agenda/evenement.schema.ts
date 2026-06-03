@@ -4,19 +4,19 @@ import { HydratedDocument, Types } from 'mongoose';
 export type EvenementDocument = HydratedDocument<Evenement>;
 
 export enum TypeEvenement {
-  ACTIVITE    = 'ACTIVITE',    // Activité / projet pédagogique
-  SORTIE      = 'SORTIE',      // Sortie scolaire
-  REUNION     = 'REUNION',     // Réunion parents / staff
-  RAPPEL      = 'RAPPEL',      // Rappel matériel, tenue, médicament
-  CONGE       = 'CONGE',       // Fermeture / pont / vacances
+  ACTIVITE = 'ACTIVITE', // Activité / projet pédagogique
+  SORTIE = 'SORTIE', // Sortie scolaire
+  REUNION = 'REUNION', // Réunion parents / staff
+  RAPPEL = 'RAPPEL', // Rappel matériel, tenue, médicament
+  CONGE = 'CONGE', // Fermeture / pont / vacances
   INTERVENANT = 'INTERVENANT', // Intervenant extérieur
-  RYTHME      = 'RYTHME',      // Emploi du temps, atelier, sieste
-  AUTRE       = 'AUTRE',
+  RYTHME = 'RYTHME', // Emploi du temps, atelier, sieste
+  AUTRE = 'AUTRE',
 }
 
 export enum Destinataires {
-  ECOLE    = 'ecole',
-  SECTION  = 'section',
+  ECOLE = 'ecole',
+  SECTION = 'section',
   FAMILLES = 'familles',
 }
 

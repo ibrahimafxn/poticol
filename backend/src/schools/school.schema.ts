@@ -5,15 +5,19 @@ export type SchoolDocument = HydratedDocument<School>;
 
 // Système éducatif ivoirien : préscolaire → primaire → secondaire (2 cycles).
 export type TypeEtablissement =
-  | 'prescolaire'   // Préscolaire / Maternelle — TPS/PS/MS/GS
-  | 'maternelle'    // conservé pour compatibilité — synonyme de prescolaire
+  | 'prescolaire' // Préscolaire / Maternelle — TPS/PS/MS/GS
+  | 'maternelle' // conservé pour compatibilité — synonyme de prescolaire
   | 'maternelle_primaire' // TPS/PS/MS/GS + CP1→CM2
-  | 'primaire'      // CP1→CM2
-  | 'college'       // Secondaire 1er cycle — 6e→3e
-  | 'lycee'         // Secondaire 2nd cycle — 2nde→Tle (général/technique/professionnel)
-  | 'mixte';        // établissement couvrant plusieurs cycles (très fréquent en CI)
+  | 'primaire' // CP1→CM2
+  | 'college' // Secondaire 1er cycle — 6e→3e
+  | 'lycee' // Secondaire 2nd cycle — 2nde→Tle (général/technique/professionnel)
+  | 'mixte'; // établissement couvrant plusieurs cycles (très fréquent en CI)
 export type StatutEcole = 'trial' | 'active' | 'suspended';
-export type StatutGeolocalisation = 'non_renseignee' | 'a_verifier' | 'a_valider' | 'validee';
+export type StatutGeolocalisation =
+  | 'non_renseignee'
+  | 'a_verifier'
+  | 'a_valider'
+  | 'validee';
 
 @Schema({ timestamps: true, collection: 'schools' })
 export class School {
@@ -28,7 +32,15 @@ export class School {
 
   @Prop({
     required: true,
-    enum: ['prescolaire', 'maternelle', 'maternelle_primaire', 'primaire', 'college', 'lycee', 'mixte'],
+    enum: [
+      'prescolaire',
+      'maternelle',
+      'maternelle_primaire',
+      'primaire',
+      'college',
+      'lycee',
+      'mixte',
+    ],
     default: 'prescolaire',
   })
   typeEtablissement: TypeEtablissement;
@@ -36,7 +48,11 @@ export class School {
   @Prop({ required: true, unique: true, lowercase: true })
   adminEmail: string;
 
-  @Prop({ required: true, enum: ['trial', 'active', 'suspended'], default: 'trial' })
+  @Prop({
+    required: true,
+    enum: ['trial', 'active', 'suspended'],
+    default: 'trial',
+  })
   statut: StatutEcole;
 
   @Prop({ default: () => new Date(Date.now() + 30 * 24 * 60 * 60 * 1000) })
@@ -71,7 +87,14 @@ export class School {
   // Requis STATMEN — fiche signalétique de l'établissement
   @Prop({
     required: false,
-    enum: ['prive_laic', 'prive_catholique', 'prive_protestant', 'prive_musulman', 'public', 'communautaire'],
+    enum: [
+      'prive_laic',
+      'prive_catholique',
+      'prive_protestant',
+      'prive_musulman',
+      'public',
+      'communautaire',
+    ],
     default: 'prive_laic',
   })
   typeGestion: string;

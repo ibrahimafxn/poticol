@@ -6,10 +6,11 @@ export type SubscriptionDocument = Subscription & Document;
 export type PlanAbonnement = 'standard' | 'premium';
 export type StatutAbonnement = 'pending' | 'active' | 'expired' | 'cancelled';
 
-export const PLANS: Record<PlanAbonnement, { montant: number; label: string }> = {
-  standard: { montant: 15_000, label: 'Standard' },
-  premium:  { montant: 25_000, label: 'Premium' },
-};
+export const PLANS: Record<PlanAbonnement, { montant: number; label: string }> =
+  {
+    standard: { montant: 15_000, label: 'Standard' },
+    premium: { montant: 25_000, label: 'Premium' },
+  };
 
 @Schema({ timestamps: true, collection: 'subscriptions' })
 export class Subscription {
@@ -19,7 +20,11 @@ export class Subscription {
   @Prop({ required: true, enum: ['standard', 'premium'] })
   plan: PlanAbonnement;
 
-  @Prop({ required: true, enum: ['pending', 'active', 'expired', 'cancelled'], default: 'pending' })
+  @Prop({
+    required: true,
+    enum: ['pending', 'active', 'expired', 'cancelled'],
+    default: 'pending',
+  })
   statut: StatutAbonnement;
 
   @Prop({ required: true })

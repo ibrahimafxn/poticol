@@ -35,7 +35,12 @@ const INSTITUTIONAL_ROLES = [
   Role.DISI,
   Role.DREN,
 ];
-const SCHOOL_STAFF_ROLES = [Role.DIRECTEUR, Role.ADMIN, Role.ENSEIGNANT, Role.ATSEM];
+const SCHOOL_STAFF_ROLES = [
+  Role.DIRECTEUR,
+  Role.ADMIN,
+  Role.ENSEIGNANT,
+  Role.ATSEM,
+];
 
 @Injectable()
 export class AuthService {
@@ -52,26 +57,35 @@ export class AuthService {
 
   // ── Inscription (ADMIN uniquement, appelée par le contrôleur) ────────────
   async register(dto: RegisterDto) {
-    const exists = await this.userModel.findOne({ email: dto.email.toLowerCase() });
-    if (exists) throw new ConflictException('Un compte existe déjà pour cet email');
+    const exists = await this.userModel.findOne({
+      email: dto.email.toLowerCase(),
+    });
+    if (exists)
+      throw new ConflictException('Un compte existe déjà pour cet email');
 
     const passwordHash = await hash(dto.password, SALT_ROUNDS);
     const user = await this.userModel.create({
-      email:        dto.email.toLowerCase(),
+      email: dto.email.toLowerCase(),
       passwordHash,
-      roles:        dto.roles,
-      ecoleId:      dto.ecoleId,
-      nom:          dto.nom ?? null,
-      prenom:       dto.prenom ?? null,
-      mfaSecret:    null,
+      roles: dto.roles,
+      ecoleId: dto.ecoleId,
+      nom: dto.nom ?? null,
+      prenom: dto.prenom ?? null,
+      mfaSecret: null,
     });
 
-    return { userId: user._id.toString(), email: user.email, roles: user.roles };
+    return {
+      userId: user._id.toString(),
+      email: user.email,
+      roles: user.roles,
+    };
   }
 
   // ── Connexion ────────────────────────────────────────────────────────────
   async login(dto: LoginDto) {
-    const user = await this.userModel.findOne({ email: dto.email.toLowerCase() });
+    const user = await this.userModel.findOne({
+      email: dto.email.toLowerCase(),
+    });
     if (!user) throw new UnauthorizedException('Identifiants invalides');
 
     const valid = await compare(dto.password, user.passwordHash);
@@ -83,7 +97,13 @@ export class AuthService {
 
   // ── Rafraîchissement du token ────────────────────────────────────────────
   async refresh(dto: RefreshTokenDto) {
-    let payload: { sub: string; type?: string; jti?: string; iat?: number; exp?: number };
+    let payload: {
+      sub: string;
+      type?: string;
+      jti?: string;
+      iat?: number;
+      exp?: number;
+    };
     try {
       payload = this.jwtService.verify(dto.refresh_token as string, {
         secret: this.jwtSecret,
@@ -127,9 +147,12 @@ export class AuthService {
   async logout(refreshToken?: string): Promise<void> {
     if (!refreshToken) return;
     try {
-      const payload = this.jwtService.verify<{ jti?: string; exp?: number }>(refreshToken, {
-        secret: this.jwtSecret,
-      });
+      const payload = this.jwtService.verify<{ jti?: string; exp?: number }>(
+        refreshToken,
+        {
+          secret: this.jwtSecret,
+        },
+      );
       if (payload.jti && payload.exp) {
         const ttl = Math.max(0, payload.exp - Math.floor(Date.now() / 1000));
         await this.blocklist.revoke(payload.jti, ttl);
@@ -166,7 +189,9 @@ export class AuthService {
    * sur le user (champ `pendingMfaSecret`) ; il ne devient `mfaSecret`
    * effectif qu'après validation par `activateMfa`.
    */
-  async enrollMfa(userId: string): Promise<{ otpauthUrl: string; manualKey: string }> {
+  async enrollMfa(
+    userId: string,
+  ): Promise<{ otpauthUrl: string; manualKey: string }> {
     const user = await this.userModel.findById(userId);
     if (!user) throw new UnauthorizedException('Utilisateur introuvable');
     const secret = generateSecret();
@@ -174,7 +199,10 @@ export class AuthService {
     const otpauthUrl = `otpauth://totp/Doniso%20ENT:${label}?secret=${secret}&issuer=Doniso%20ENT&algorithm=SHA1&digits=6&period=30`;
 
     // On stocke temporairement dans un champ libre — confirmé par activateMfa.
-    await this.userModel.updateOne({ _id: userId }, { $set: { pendingMfaSecret: secret } });
+    await this.userModel.updateOne(
+      { _id: userId },
+      { $set: { pendingMfaSecret: secret } },
+    );
     return { otpauthUrl, manualKey: secret };
   }
 
@@ -182,12 +210,17 @@ export class AuthService {
    * SEC-08 — Étape 2/2 : l'utilisateur a scanné le QR, fournit un code
    * TOTP. Si valide, on déplace pendingMfaSecret → mfaSecret.
    */
-  async activateMfa(userId: string, code: string): Promise<{ activated: true }> {
-    const user = await this.userModel.findById(userId) as
-      (UserDocument & { pendingMfaSecret?: string }) | null;
+  async activateMfa(
+    userId: string,
+    code: string,
+  ): Promise<{ activated: true }> {
+    const user = (await this.userModel.findById(userId)) as
+      | (UserDocument & { pendingMfaSecret?: string })
+      | null;
     if (!user) throw new UnauthorizedException('Utilisateur introuvable');
     const pending = user.pendingMfaSecret;
-    if (!pending) throw new BadRequestException('Aucun enrôlement MFA en cours');
+    if (!pending)
+      throw new BadRequestException('Aucun enrôlement MFA en cours');
 
     const ok = totpVerify({ token: code, secret: pending });
     if (!ok) throw new BadRequestException('Code TOTP invalide');
@@ -215,27 +248,27 @@ export class AuthService {
     const mfaConfigured = !!user.mfaSecret;
 
     const accessPayload = {
-      sub:                 userId,
-      email:               user.email,
-      prenom:              user.prenom ?? null,
-      nom:                 user.nom ?? null,
-      realm_access:        { roles: rolesArr },
-      mfa_verified:        !mfaConfigured,                    // true si pas encore configuré ou validé par TOTP
-      mfa_setup_required:  requiresMfa && !mfaConfigured,     // flag pour le frontend
-      ecole_id:            user.ecoleId,
+      sub: userId,
+      email: user.email,
+      prenom: user.prenom ?? null,
+      nom: user.nom ?? null,
+      realm_access: { roles: rolesArr },
+      mfa_verified: !mfaConfigured, // true si pas encore configuré ou validé par TOTP
+      mfa_setup_required: requiresMfa && !mfaConfigured, // flag pour le frontend
+      ecole_id: user.ecoleId,
     };
 
     // SEC-09 : un JTI unique par refresh token autorise la révocation ciblée.
     // `randomUUID` est natif Node (Web Crypto) — pas de dépendance ESM.
     const refreshPayload = {
-      sub:  userId,
+      sub: userId,
       type: 'refresh',
-      jti:  randomUUID(),
+      jti: randomUUID(),
     };
 
-    const access_token  = this.jwtService.sign(accessPayload);
+    const access_token = this.jwtService.sign(accessPayload);
     const refresh_token = this.jwtService.sign(refreshPayload, {
-      secret:    this.jwtSecret,
+      secret: this.jwtSecret,
       expiresIn: REFRESH_EXPIRES,
     });
 
@@ -246,21 +279,29 @@ export class AuthService {
     if (!dto.portal) return;
 
     const roles = user.roles ?? [];
-    const isInstitutional = roles.some((role) => INSTITUTIONAL_ROLES.includes(role as Role));
+    const isInstitutional = roles.some((role) =>
+      INSTITUTIONAL_ROLES.includes(role as Role),
+    );
 
     if (dto.portal === 'ministere') {
       if (!isInstitutional) {
-        throw new ForbiddenException('Ce compte appartient à un établissement. Utilisez le portail école dédié.');
+        throw new ForbiddenException(
+          'Ce compte appartient à un établissement. Utilisez le portail école dédié.',
+        );
       }
       return;
     }
 
     if (!dto.schoolId) {
-      throw new BadRequestException('École manquante pour le portail établissement.');
+      throw new BadRequestException(
+        'École manquante pour le portail établissement.',
+      );
     }
 
     if (isInstitutional) {
-      throw new ForbiddenException('Ce compte utilise le portail ministère / supervision.');
+      throw new ForbiddenException(
+        'Ce compte utilise le portail ministère / supervision.',
+      );
     }
 
     if (!user.ecoleId || user.ecoleId.toString() !== dto.schoolId) {
@@ -274,27 +315,37 @@ export class AuthService {
     if (!dto.audience) return;
 
     const isParent = roles.includes(Role.PARENT);
-    const isSchoolStaff = roles.some((role) => SCHOOL_STAFF_ROLES.includes(role as Role));
+    const isSchoolStaff = roles.some((role) =>
+      SCHOOL_STAFF_ROLES.includes(role as Role),
+    );
 
     if (dto.audience === 'family') {
       if (isSchoolStaff || !isParent) {
-        throw new ForbiddenException('Ce compte doit se connecter depuis l’espace équipe école.');
+        throw new ForbiddenException(
+          'Ce compte doit se connecter depuis l’espace équipe école.',
+        );
       }
       return;
     }
 
     if (isParent || !isSchoolStaff) {
-      throw new ForbiddenException('Ce compte doit se connecter depuis l’espace parents et élèves.');
+      throw new ForbiddenException(
+        'Ce compte doit se connecter depuis l’espace parents et élèves.',
+      );
     }
   }
 
   /** Exposé pour les tests : durée de validité d'un refresh en secondes. */
   static readonly REFRESH_TTL_SECONDS = REFRESH_EXPIRES_SECONDS;
 
-  async updateMe(userId: string, patch: { telephone?: string; smsOptIn?: boolean }) {
+  async updateMe(
+    userId: string,
+    patch: { telephone?: string; smsOptIn?: boolean },
+  ) {
     const allowed: Record<string, unknown> = {};
-    if (patch.telephone !== undefined) allowed.telephone = patch.telephone || null;
-    if (patch.smsOptIn  !== undefined) allowed.smsOptIn  = patch.smsOptIn;
+    if (patch.telephone !== undefined)
+      allowed.telephone = patch.telephone || null;
+    if (patch.smsOptIn !== undefined) allowed.smsOptIn = patch.smsOptIn;
     return this.userModel
       .findByIdAndUpdate(userId, { $set: allowed }, { new: true })
       .select('email telephone smsOptIn nom prenom roles')

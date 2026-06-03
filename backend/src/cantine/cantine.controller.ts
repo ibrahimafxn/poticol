@@ -1,6 +1,16 @@
 import {
-  Controller, Get, Post, Patch, Delete, Body, Param, Query, Request,
-  UseGuards, HttpCode, HttpStatus,
+  Controller,
+  Get,
+  Post,
+  Patch,
+  Delete,
+  Body,
+  Param,
+  Query,
+  Request,
+  UseGuards,
+  HttpCode,
+  HttpStatus,
 } from '@nestjs/common';
 import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
 import { RolesGuard } from '../auth/guards/roles.guard';
@@ -52,26 +62,48 @@ export class CantineController {
 
   @Post()
   @HttpCode(HttpStatus.CREATED)
-  create(@CurrentEcole() ecoleId: string, @Body() dto: CreateCantineMenuDto, @Request() req: AuthRequest) {
-    return this.service.create(ecoleId, {
-      userId: req.user.userId,
-      email: req.user.email,
-      roles: req.user.roles,
-    }, dto);
+  create(
+    @CurrentEcole() ecoleId: string,
+    @Body() dto: CreateCantineMenuDto,
+    @Request() req: AuthRequest,
+  ) {
+    return this.service.create(
+      ecoleId,
+      {
+        userId: req.user.userId,
+        email: req.user.email,
+        roles: req.user.roles,
+      },
+      dto,
+    );
   }
 
   @Patch(':id')
-  update(@CurrentEcole() ecoleId: string, @Param('id') id: string, @Body() dto: UpdateCantineMenuDto, @Request() req: AuthRequest) {
-    return this.service.update(ecoleId, id, {
-      userId: req.user.userId,
-      email: req.user.email,
-      roles: req.user.roles,
-    }, dto);
+  update(
+    @CurrentEcole() ecoleId: string,
+    @Param('id') id: string,
+    @Body() dto: UpdateCantineMenuDto,
+    @Request() req: AuthRequest,
+  ) {
+    return this.service.update(
+      ecoleId,
+      id,
+      {
+        userId: req.user.userId,
+        email: req.user.email,
+        roles: req.user.roles,
+      },
+      dto,
+    );
   }
 
   @Delete(':id')
   @HttpCode(HttpStatus.NO_CONTENT)
-  remove(@CurrentEcole() ecoleId: string, @Param('id') id: string, @Request() req: AuthRequest) {
+  remove(
+    @CurrentEcole() ecoleId: string,
+    @Param('id') id: string,
+    @Request() req: AuthRequest,
+  ) {
     return this.service.remove(ecoleId, id, {
       userId: req.user.userId,
       email: req.user.email,

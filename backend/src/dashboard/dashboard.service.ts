@@ -2,8 +2,16 @@ import { Injectable } from '@nestjs/common';
 import { InjectModel } from '@nestjs/mongoose';
 import { Model, Types } from 'mongoose';
 import { Eleve, EleveDocument } from '../eleves/eleve.schema';
-import { Presence, PresenceDocument, StatutPresence } from '../presences/presence.schema';
-import { Acquis, AcquisDocument, NiveauMaitrise } from '../acquis/acquis.schema';
+import {
+  Presence,
+  PresenceDocument,
+  StatutPresence,
+} from '../presences/presence.schema';
+import {
+  Acquis,
+  AcquisDocument,
+  NiveauMaitrise,
+} from '../acquis/acquis.schema';
 import { Message, MessageDocument } from '../messages/message.schema';
 import { Section, SectionDocument } from '../sections/section.schema';
 import { Evenement, EvenementDocument } from '../agenda/evenement.schema';
@@ -12,13 +20,14 @@ import { Pointage, PointageDocument } from '../pointage/pointage.schema';
 @Injectable()
 export class DashboardService {
   constructor(
-    @InjectModel(Eleve.name)     private eleveModel:     Model<EleveDocument>,
-    @InjectModel(Presence.name)  private presenceModel:  Model<PresenceDocument>,
-    @InjectModel(Acquis.name)    private acquisModel:    Model<AcquisDocument>,
-    @InjectModel(Message.name)   private messageModel:   Model<MessageDocument>,
-    @InjectModel(Section.name)   private sectionModel:   Model<SectionDocument>,
-    @InjectModel(Evenement.name) private evenementModel: Model<EvenementDocument>,
-    @InjectModel(Pointage.name)  private pointageModel:  Model<PointageDocument>,
+    @InjectModel(Eleve.name) private eleveModel: Model<EleveDocument>,
+    @InjectModel(Presence.name) private presenceModel: Model<PresenceDocument>,
+    @InjectModel(Acquis.name) private acquisModel: Model<AcquisDocument>,
+    @InjectModel(Message.name) private messageModel: Model<MessageDocument>,
+    @InjectModel(Section.name) private sectionModel: Model<SectionDocument>,
+    @InjectModel(Evenement.name)
+    private evenementModel: Model<EvenementDocument>,
+    @InjectModel(Pointage.name) private pointageModel: Model<PointageDocument>,
   ) {}
 
   /** Compteurs généraux de l'école */
@@ -33,19 +42,30 @@ export class DashboardService {
 
   /** Taux de présence pour une date donnée */
   async getPresencesJour(ecoleId: string, date: string) {
-    const id      = new Types.ObjectId(ecoleId);
+    const id = new Types.ObjectId(ecoleId);
     const dateObj = new Date(date);
 
-    const presences = await this.presenceModel.find({
-      ecoleId: id,
-      date:    dateObj,
-    }).lean().exec();
+    const presences = await this.presenceModel
+      .find({
+        ecoleId: id,
+        date: dateObj,
+      })
+      .lean()
+      .exec();
 
-    const total    = presences.length;
-    const present  = presences.filter((p) => p.statut === StatutPresence.PRESENT).length;
-    const justifie = presences.filter((p) => p.statut === StatutPresence.JUSTIFIE).length;
-    const absent   = presences.filter((p) => p.statut === StatutPresence.ABSENT).length;
-    const cantine  = presences.filter((p) => p.statut === StatutPresence.CANTINE).length;
+    const total = presences.length;
+    const present = presences.filter(
+      (p) => p.statut === StatutPresence.PRESENT,
+    ).length;
+    const justifie = presences.filter(
+      (p) => p.statut === StatutPresence.JUSTIFIE,
+    ).length;
+    const absent = presences.filter(
+      (p) => p.statut === StatutPresence.ABSENT,
+    ).length;
+    const cantine = presences.filter(
+      (p) => p.statut === StatutPresence.CANTINE,
+    ).length;
 
     return {
       date,
@@ -75,16 +95,19 @@ export class DashboardService {
   async getSyntheseAcquis(ecoleId: string, periode: string) {
     const id = new Types.ObjectId(ecoleId);
 
-    const acquis = await this.acquisModel.find({
-      ecoleId: id,
-      periode,
-    }).lean().exec();
+    const acquis = await this.acquisModel
+      .find({
+        ecoleId: id,
+        periode,
+      })
+      .lean()
+      .exec();
 
     const total = acquis.length;
     const parNiveau: Record<string, number> = {
       [NiveauMaitrise.NON_EVALUE]: 0,
-      [NiveauMaitrise.EN_COURS]:   0,
-      [NiveauMaitrise.ACQUIS]:     0,
+      [NiveauMaitrise.EN_COURS]: 0,
+      [NiveauMaitrise.ACQUIS]: 0,
     };
     for (const a of acquis) {
       parNiveau[a.niveau] = (parNiveau[a.niveau] ?? 0) + 1;
@@ -103,40 +126,70 @@ export class DashboardService {
   /** Élèves par section active */
   async getElevesParSection(ecoleId: string, anneeScol: string) {
     const id = new Types.ObjectId(ecoleId);
-    const sections = await this.sectionModel.find({ ecoleId: id, anneeScol, active: true }).lean().exec();
-    return Promise.all(sections.map(async (s) => {
-      const nbEleves = await this.eleveModel.countDocuments({ ecoleId: id, sectionId: s._id, actif: true }).exec();
-      return {
-        sectionId: s._id.toString(),
-        nom: s.nom,
-        niveau: s.niveau,
-        capacite: s.capacite,
-        nbEleves,
-        tauxRemplissage: Math.round((nbEleves / s.capacite) * 100),
-      };
-    }));
+    const sections = await this.sectionModel
+      .find({ ecoleId: id, anneeScol, active: true })
+      .lean()
+      .exec();
+    return Promise.all(
+      sections.map(async (s) => {
+        const nbEleves = await this.eleveModel
+          .countDocuments({ ecoleId: id, sectionId: s._id, actif: true })
+          .exec();
+        return {
+          sectionId: s._id.toString(),
+          nom: s.nom,
+          niveau: s.niveau,
+          capacite: s.capacite,
+          nbEleves,
+          tauxRemplissage: Math.round((nbEleves / s.capacite) * 100),
+        };
+      }),
+    );
   }
 
   /** Statistiques pointage du jour */
   async getPointageJour(ecoleId: string) {
     const today = new Date().toISOString().slice(0, 10);
     const id = new Types.ObjectId(ecoleId);
-    const pointages = await this.pointageModel.find({ ecoleId: id, date: today }).lean().exec();
+    const pointages = await this.pointageModel
+      .find({ ecoleId: id, date: today })
+      .lean()
+      .exec();
     return {
       nbPointes: pointages.length,
-      nbPresents: pointages.filter(p => p.heureArrivee && !p.heureDepart).length,
-      nbPartis:   pointages.filter(p => !!p.heureDepart).length,
+      nbPresents: pointages.filter((p) => p.heureArrivee && !p.heureDepart)
+        .length,
+      nbPartis: pointages.filter((p) => !!p.heureDepart).length,
     };
   }
 
   /** Alertes santé + personnes manquantes */
   async getAlertesSecurite(ecoleId: string) {
     const id = new Types.ObjectId(ecoleId);
-    const [avecAllergie, avecTraitement, sansSortieAutorisee] = await Promise.all([
-      this.eleveModel.countDocuments({ ecoleId: id, actif: true, 'sante.allergies': { $ne: null } }).exec(),
-      this.eleveModel.countDocuments({ ecoleId: id, actif: true, 'sante.traitements': { $ne: null } }).exec(),
-      this.eleveModel.countDocuments({ ecoleId: id, actif: true, personnesAutorisees: { $size: 0 } }).exec(),
-    ]);
+    const [avecAllergie, avecTraitement, sansSortieAutorisee] =
+      await Promise.all([
+        this.eleveModel
+          .countDocuments({
+            ecoleId: id,
+            actif: true,
+            'sante.allergies': { $ne: null },
+          })
+          .exec(),
+        this.eleveModel
+          .countDocuments({
+            ecoleId: id,
+            actif: true,
+            'sante.traitements': { $ne: null },
+          })
+          .exec(),
+        this.eleveModel
+          .countDocuments({
+            ecoleId: id,
+            actif: true,
+            personnesAutorisees: { $size: 0 },
+          })
+          .exec(),
+      ]);
     return { avecAllergie, avecTraitement, sansSortieAutorisee };
   }
 
@@ -145,9 +198,16 @@ export class DashboardService {
     const today = new Date().toISOString().slice(0, 10);
     const id = new Types.ObjectId(ecoleId);
     const [
-      compteurs, presencesAujourdhui, acquis, presences7jours,
-      elevesParSection, elevesArchives, prochainsEvenements, inscriptionsRecentes,
-      pointageJour, alertesSecurite,
+      compteurs,
+      presencesAujourdhui,
+      acquis,
+      presences7jours,
+      elevesParSection,
+      elevesArchives,
+      prochainsEvenements,
+      inscriptionsRecentes,
+      pointageJour,
+      alertesSecurite,
     ] = await Promise.all([
       this.getCompteurs(ecoleId),
       this.getPresencesJour(ecoleId, today),
@@ -155,15 +215,34 @@ export class DashboardService {
       this.getPresences7Jours(ecoleId),
       this.getElevesParSection(ecoleId, periode),
       this.eleveModel.countDocuments({ ecoleId: id, actif: false }).exec(),
-      this.evenementModel.find({ ecoleId: id, dateDebut: { $gte: new Date() } }).sort({ dateDebut: 1 }).limit(5).select('titre type dateDebut dateFin destinataires').lean().exec(),
-      this.eleveModel.find({ ecoleId: id, actif: true }).sort({ createdAt: -1 }).limit(5).select('prenom nom genre createdAt sectionId').lean().exec(),
+      this.evenementModel
+        .find({ ecoleId: id, dateDebut: { $gte: new Date() } })
+        .sort({ dateDebut: 1 })
+        .limit(5)
+        .select('titre type dateDebut dateFin destinataires')
+        .lean()
+        .exec(),
+      this.eleveModel
+        .find({ ecoleId: id, actif: true })
+        .sort({ createdAt: -1 })
+        .limit(5)
+        .select('prenom nom genre createdAt sectionId')
+        .lean()
+        .exec(),
       this.getPointageJour(ecoleId),
       this.getAlertesSecurite(ecoleId),
     ]);
     return {
-      compteurs, presencesAujourdhui, acquis, presences7jours,
-      elevesParSection, elevesArchives, prochainsEvenements, inscriptionsRecentes,
-      pointageJour, alertesSecurite,
+      compteurs,
+      presencesAujourdhui,
+      acquis,
+      presences7jours,
+      elevesParSection,
+      elevesArchives,
+      prochainsEvenements,
+      inscriptionsRecentes,
+      pointageJour,
+      alertesSecurite,
     };
   }
 }

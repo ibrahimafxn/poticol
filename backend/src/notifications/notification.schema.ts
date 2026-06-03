@@ -4,22 +4,22 @@ import { HydratedDocument, Types } from 'mongoose';
 export type NotificationDocument = HydratedDocument<Notification>;
 
 export enum TypeNotification {
-  NOUVEAU_MESSAGE        = 'NOUVEAU_MESSAGE',
-  PRESENCE_ENREGISTREE   = 'PRESENCE_ENREGISTREE',
-  ABSENCE_ENREGISTREE    = 'ABSENCE_ENREGISTREE',
-  PHOTO_AJOUTEE          = 'PHOTO_AJOUTEE',
-  EVENEMENT_AJOUTE       = 'EVENEMENT_AJOUTE',
-  DEVOIR_AJOUTE          = 'DEVOIR_AJOUTE',
-  NOUVEAU_ACQUIS         = 'NOUVEAU_ACQUIS',
-  CONSENTEMENT_EXPIRE    = 'CONSENTEMENT_EXPIRE',
-  EXPORT_DISPONIBLE      = 'EXPORT_DISPONIBLE',
-  ALERTE_ACCES           = 'ALERTE_ACCES',
+  NOUVEAU_MESSAGE = 'NOUVEAU_MESSAGE',
+  PRESENCE_ENREGISTREE = 'PRESENCE_ENREGISTREE',
+  ABSENCE_ENREGISTREE = 'ABSENCE_ENREGISTREE',
+  PHOTO_AJOUTEE = 'PHOTO_AJOUTEE',
+  EVENEMENT_AJOUTE = 'EVENEMENT_AJOUTE',
+  DEVOIR_AJOUTE = 'DEVOIR_AJOUTE',
+  NOUVEAU_ACQUIS = 'NOUVEAU_ACQUIS',
+  CONSENTEMENT_EXPIRE = 'CONSENTEMENT_EXPIRE',
+  EXPORT_DISPONIBLE = 'EXPORT_DISPONIBLE',
+  ALERTE_ACCES = 'ALERTE_ACCES',
 }
 
 export enum PrioriteNotification {
-  NORMALE   = 'NORMALE',
+  NORMALE = 'NORMALE',
   IMPORTANTE = 'IMPORTANTE',
-  URGENTE   = 'URGENTE',
+  URGENTE = 'URGENTE',
 }
 
 @Schema({ timestamps: { createdAt: 'createdAt', updatedAt: false } })
@@ -33,7 +33,11 @@ export class Notification {
   @Prop({ required: true, enum: TypeNotification })
   type: TypeNotification;
 
-  @Prop({ required: true, enum: PrioriteNotification, default: PrioriteNotification.NORMALE })
+  @Prop({
+    required: true,
+    enum: PrioriteNotification,
+    default: PrioriteNotification.NORMALE,
+  })
   priorite: PrioriteNotification;
 
   @Prop({ required: true })

@@ -1,4 +1,8 @@
-import { Injectable, NotFoundException, ForbiddenException } from '@nestjs/common';
+import {
+  Injectable,
+  NotFoundException,
+  ForbiddenException,
+} from '@nestjs/common';
 import { InjectModel } from '@nestjs/mongoose';
 import { Model, Types } from 'mongoose';
 import { Appreciation, AppreciationDocument } from './appreciation.schema';
@@ -42,16 +46,22 @@ export class AppreciationsService {
       throw new ForbiddenException('Accès refusé : école non autorisée');
     }
     if (user.roles.includes(Role.PARENT)) {
-      const owned = (eleve.parentIds ?? []).some((p) => p.toString() === user.userId);
+      const owned = (eleve.parentIds ?? []).some(
+        (p) => p.toString() === user.userId,
+      );
       if (!owned) throw new ForbiddenException('Accès refusé');
     }
     const sectionIds = await this.sectionAccess.getSectionIdsForUser(
-      user.userId, user.roles, ecoleId,
+      user.userId,
+      user.roles,
+      ecoleId,
     );
     if (sectionIds !== null) {
       const sid = eleve.sectionId?.toString();
       if (!sid || !sectionIds.includes(sid)) {
-        throw new ForbiddenException('Accès refusé : élève hors de votre périmètre de section');
+        throw new ForbiddenException(
+          'Accès refusé : élève hors de votre périmètre de section',
+        );
       }
     }
   }
@@ -67,11 +77,18 @@ export class AppreciationsService {
     return eleve as EleveScope;
   }
 
-  async findByEleve(eleveId: string, ecoleId: string, user: RequestUser, periode?: string) {
+  async findByEleve(
+    eleveId: string,
+    ecoleId: string,
+    user: RequestUser,
+    periode?: string,
+  ) {
     const eleve = await this.loadEleveScope(eleveId);
     await this.assertAccesEleve(eleve, ecoleId, user);
 
-    const filter: Record<string, unknown> = { eleveId: new Types.ObjectId(eleveId) };
+    const filter: Record<string, unknown> = {
+      eleveId: new Types.ObjectId(eleveId),
+    };
     if (periode) filter.periode = periode;
     return this.model.find(filter).sort({ createdAt: -1 }).lean().exec();
   }
@@ -86,19 +103,22 @@ export class AppreciationsService {
     const eleve = await this.loadEleveScope(eleveId);
     await this.assertAccesEleve(eleve, ecoleId, user);
 
-    return this.model.findOneAndUpdate(
-      { eleveId: new Types.ObjectId(eleveId), periode },
-      {
-        $set: {
-          eleveId:  new Types.ObjectId(eleveId),
-          ecoleId:  new Types.ObjectId(ecoleId),
-          periode,
-          texte,
-          auteurId: user.userId,
+    return this.model
+      .findOneAndUpdate(
+        { eleveId: new Types.ObjectId(eleveId), periode },
+        {
+          $set: {
+            eleveId: new Types.ObjectId(eleveId),
+            ecoleId: new Types.ObjectId(ecoleId),
+            periode,
+            texte,
+            auteurId: user.userId,
+          },
         },
-      },
-      { upsert: true, returnDocument: 'after' },
-    ).lean().exec();
+        { upsert: true, returnDocument: 'after' },
+      )
+      .lean()
+      .exec();
   }
 
   async remove(id: string, ecoleId: string, user: RequestUser) {

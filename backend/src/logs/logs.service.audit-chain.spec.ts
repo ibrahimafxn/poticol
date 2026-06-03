@@ -20,32 +20,56 @@ type Entry = {
 
 function mockJournalModelWith(entries: Entry[]) {
   return {
-    create: jest.fn().mockImplementation((doc: unknown) => Promise.resolve(doc)),
-    findOne: jest.fn().mockImplementation((filter: { ecoleId?: Types.ObjectId }) => ({
-      sort: () => ({
-        lean: () => ({
-          exec: () => Promise.resolve(
-            entries
-              .filter((e) => !filter.ecoleId || e.ecoleId.equals(filter.ecoleId))
-              .sort((a, b) => b.timestamp.getTime() - a.timestamp.getTime())[0] ?? null,
-          ),
+    create: jest
+      .fn()
+      .mockImplementation((doc: unknown) => Promise.resolve(doc)),
+    findOne: jest
+      .fn()
+      .mockImplementation((filter: { ecoleId?: Types.ObjectId }) => ({
+        sort: () => ({
+          lean: () => ({
+            exec: () =>
+              Promise.resolve(
+                entries
+                  .filter(
+                    (e) => !filter.ecoleId || e.ecoleId.equals(filter.ecoleId),
+                  )
+                  .sort(
+                    (a, b) => b.timestamp.getTime() - a.timestamp.getTime(),
+                  )[0] ?? null,
+              ),
+          }),
         }),
-      }),
-    })),
-    find: jest.fn().mockImplementation((filter: { ecoleId?: Types.ObjectId; timestamp?: { $gte?: Date; $lte?: Date } }) => ({
-      sort: () => ({
-        lean: () => ({
-          exec: () => Promise.resolve(
-            entries
-              .filter((e) => !filter.ecoleId || e.ecoleId.equals(filter.ecoleId))
-              .sort((a, b) => {
-                const cmp = a.ecoleId.toString().localeCompare(b.ecoleId.toString());
-                return cmp !== 0 ? cmp : a.timestamp.getTime() - b.timestamp.getTime();
-              }),
-          ),
+      })),
+    find: jest
+      .fn()
+      .mockImplementation(
+        (filter: {
+          ecoleId?: Types.ObjectId;
+          timestamp?: { $gte?: Date; $lte?: Date };
+        }) => ({
+          sort: () => ({
+            lean: () => ({
+              exec: () =>
+                Promise.resolve(
+                  entries
+                    .filter(
+                      (e) =>
+                        !filter.ecoleId || e.ecoleId.equals(filter.ecoleId),
+                    )
+                    .sort((a, b) => {
+                      const cmp = a.ecoleId
+                        .toString()
+                        .localeCompare(b.ecoleId.toString());
+                      return cmp !== 0
+                        ? cmp
+                        : a.timestamp.getTime() - b.timestamp.getTime();
+                    }),
+                ),
+            }),
+          }),
         }),
-      }),
-    })),
+      ),
   };
 }
 
@@ -100,15 +124,22 @@ describe('LogsService.computeHash', () => {
   });
 
   it('est déterministe pour le même payload + prevHash', () => {
-    expect(LogsService.computeHash(GENESIS_HASH, base))
-      .toBe(LogsService.computeHash(GENESIS_HASH, base));
+    expect(LogsService.computeHash(GENESIS_HASH, base)).toBe(
+      LogsService.computeHash(GENESIS_HASH, base),
+    );
   });
 
   it('change si un seul champ signifiant change', () => {
     const h1 = LogsService.computeHash(GENESIS_HASH, base);
-    const h2 = LogsService.computeHash(GENESIS_HASH, { ...base, action: 'UPDATE_SANTE' });
+    const h2 = LogsService.computeHash(GENESIS_HASH, {
+      ...base,
+      action: 'UPDATE_SANTE',
+    });
     const h3 = LogsService.computeHash(GENESIS_HASH, { ...base, userId: 'u2' });
-    const h4 = LogsService.computeHash(GENESIS_HASH, { ...base, timestamp: new Date('2026-05-30T10:00:00.001Z') });
+    const h4 = LogsService.computeHash(GENESIS_HASH, {
+      ...base,
+      timestamp: new Date('2026-05-30T10:00:00.001Z'),
+    });
     expect(new Set([h1, h2, h3, h4]).size).toBe(4);
   });
 
@@ -122,9 +153,21 @@ describe('LogsService.computeHash', () => {
 describe('LogsService.verifyChain', () => {
   it('retourne ok=true sur une chaîne saine mono-tenant', async () => {
     const t0 = new Date('2026-05-30T10:00:00.000Z');
-    const e1 = buildEntry({ ecoleId: ECOLE_A, prevHash: GENESIS_HASH, timestamp: t0 });
-    const e2 = buildEntry({ ecoleId: ECOLE_A, prevHash: e1.currentHash!, timestamp: new Date(t0.getTime() + 1000) });
-    const e3 = buildEntry({ ecoleId: ECOLE_A, prevHash: e2.currentHash!, timestamp: new Date(t0.getTime() + 2000) });
+    const e1 = buildEntry({
+      ecoleId: ECOLE_A,
+      prevHash: GENESIS_HASH,
+      timestamp: t0,
+    });
+    const e2 = buildEntry({
+      ecoleId: ECOLE_A,
+      prevHash: e1.currentHash!,
+      timestamp: new Date(t0.getTime() + 1000),
+    });
+    const e3 = buildEntry({
+      ecoleId: ECOLE_A,
+      prevHash: e2.currentHash!,
+      timestamp: new Date(t0.getTime() + 2000),
+    });
     const model = mockJournalModelWith([e1, e2, e3]);
     const service = new LogsService(model as never, {} as never);
 
@@ -136,11 +179,19 @@ describe('LogsService.verifyChain', () => {
     expect(result.format).toBe('DONISO-AUDIT-CHAIN-v1');
   });
 
-  it('isole les chaînes par tenant (pas d\'interférence A↔B)', async () => {
+  it("isole les chaînes par tenant (pas d'interférence A↔B)", async () => {
     const a1 = buildEntry({ ecoleId: ECOLE_A, prevHash: GENESIS_HASH });
-    const a2 = buildEntry({ ecoleId: ECOLE_A, prevHash: a1.currentHash!, timestamp: new Date(a1.timestamp.getTime() + 1000) });
+    const a2 = buildEntry({
+      ecoleId: ECOLE_A,
+      prevHash: a1.currentHash!,
+      timestamp: new Date(a1.timestamp.getTime() + 1000),
+    });
     const b1 = buildEntry({ ecoleId: ECOLE_B, prevHash: GENESIS_HASH });
-    const b2 = buildEntry({ ecoleId: ECOLE_B, prevHash: b1.currentHash!, timestamp: new Date(b1.timestamp.getTime() + 1000) });
+    const b2 = buildEntry({
+      ecoleId: ECOLE_B,
+      prevHash: b1.currentHash!,
+      timestamp: new Date(b1.timestamp.getTime() + 1000),
+    });
 
     const model = mockJournalModelWith([a1, a2, b1, b2]);
     const service = new LogsService(model as never, {} as never);
@@ -153,8 +204,16 @@ describe('LogsService.verifyChain', () => {
 
   it('détecte une mutation a posteriori (currentHash recalculé diverge)', async () => {
     const t0 = new Date('2026-05-30T10:00:00.000Z');
-    const e1 = buildEntry({ ecoleId: ECOLE_A, prevHash: GENESIS_HASH, timestamp: t0 });
-    const e2 = buildEntry({ ecoleId: ECOLE_A, prevHash: e1.currentHash!, timestamp: new Date(t0.getTime() + 1000) });
+    const e1 = buildEntry({
+      ecoleId: ECOLE_A,
+      prevHash: GENESIS_HASH,
+      timestamp: t0,
+    });
+    const e2 = buildEntry({
+      ecoleId: ECOLE_A,
+      prevHash: e1.currentHash!,
+      timestamp: new Date(t0.getTime() + 1000),
+    });
     // L'attaquant modifie l'action après coup mais ne recalcule pas currentHash.
     const tampered: Entry = { ...e2, action: 'CREATE_SANTE' };
 
@@ -171,7 +230,11 @@ describe('LogsService.verifyChain', () => {
 
   it('détecte un prevHash falsifié (rupture de chaîne)', async () => {
     const t0 = new Date('2026-05-30T10:00:00.000Z');
-    const e1 = buildEntry({ ecoleId: ECOLE_A, prevHash: GENESIS_HASH, timestamp: t0 });
+    const e1 = buildEntry({
+      ecoleId: ECOLE_A,
+      prevHash: GENESIS_HASH,
+      timestamp: t0,
+    });
     // e2 prétend chaîner depuis un hash qui n'est pas celui de e1
     const e2 = buildEntry({
       ecoleId: ECOLE_A,
@@ -185,7 +248,9 @@ describe('LogsService.verifyChain', () => {
     const result = await service.verifyChain({ ecoleId: ECOLE_A.toString() });
 
     expect(result.ok).toBe(false);
-    expect(result.brokenEntries.some((b) => /prevHash divergent/.test(b.reason))).toBe(true);
+    expect(
+      result.brokenEntries.some((b) => /prevHash divergent/.test(b.reason)),
+    ).toBe(true);
   });
 
   it('compte les entrées legacy (currentHash null) sans casser la chaîne', async () => {
@@ -228,10 +293,12 @@ describe('LogsService.log chaînage', () => {
       ecoleId: ECOLE_A.toString(),
     });
 
-    expect(model.create).toHaveBeenCalledWith(expect.objectContaining({
-      prevHash: GENESIS_HASH,
-      categorie: 'disi',
-    }));
+    expect(model.create).toHaveBeenCalledWith(
+      expect.objectContaining({
+        prevHash: GENESIS_HASH,
+        categorie: 'disi',
+      }),
+    );
     const created = model.create.mock.calls[0][0];
     expect(created.currentHash).toMatch(/^[0-9a-f]{64}$/);
   });
@@ -246,9 +313,11 @@ describe('LogsService.log chaînage', () => {
       ecoleId: ECOLE_A.toString(),
     });
 
-    expect(model.create).toHaveBeenCalledWith(expect.objectContaining({
-      prevHash: prev.currentHash,
-    }));
+    expect(model.create).toHaveBeenCalledWith(
+      expect.objectContaining({
+        prevHash: prev.currentHash,
+      }),
+    );
   });
 
   it('catégorise standard les actions non sensibles (CREATE_ELEVE)', async () => {
@@ -260,8 +329,10 @@ describe('LogsService.log chaînage', () => {
       ecoleId: ECOLE_A.toString(),
     });
 
-    expect(model.create).toHaveBeenCalledWith(expect.objectContaining({
-      categorie: 'standard',
-    }));
+    expect(model.create).toHaveBeenCalledWith(
+      expect.objectContaining({
+        categorie: 'standard',
+      }),
+    );
   });
 });

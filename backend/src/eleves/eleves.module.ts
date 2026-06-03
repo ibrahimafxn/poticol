@@ -11,7 +11,7 @@ import { SectionsModule } from '../sections/sections.module';
 @Module({
   imports: [
     MongooseModule.forFeature([
-      { name: Eleve.name,   schema: EleveSchema   },
+      { name: Eleve.name, schema: EleveSchema },
       { name: Section.name, schema: SectionSchema },
     ]),
     UploadModule,
