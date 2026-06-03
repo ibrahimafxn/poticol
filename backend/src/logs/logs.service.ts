@@ -6,7 +6,6 @@ import {
   JournalAcces,
   JournalAccesDocument,
   ActionLog,
-  AuditCategorie,
   categorieOf,
   GENESIS_HASH,
 } from './journal-acces.schema';

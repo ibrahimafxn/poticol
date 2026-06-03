@@ -305,8 +305,7 @@ export class RgpdService {
         // En-têtes de colonnes
         const x0 = 50,
           x1 = 150,
-          x2 = 380,
-          x3 = 480;
+          x2 = 380;
         doc
           .font('Helvetica-Bold')
           .fillColor('#555')

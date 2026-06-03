@@ -9,7 +9,6 @@ const USER_B = new Types.ObjectId(); // autre utilisateur
 const EV_ID = new Types.ObjectId();
 
 const STAFF = { userId: USER_A.toHexString(), roles: ['DIRECTEUR'] };
-const STAFF_B = { userId: USER_B.toHexString(), roles: ['DIRECTEUR'] };
 const PARENT_USER = { userId: USER_B.toHexString(), roles: ['PARENT'] };
 
 const baseEv = {
