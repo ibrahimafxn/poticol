@@ -14,10 +14,17 @@
 import 'dotenv/config';
 import mongoose, { Types } from 'mongoose';
 import { hash } from 'bcryptjs';
+import { DRENA_OFFICIELLES } from './data/drena-officielles';
 import { PRENOMS_F, PRENOMS_M, NOMS } from './lib/noms-ivoiriens';
 
 const MONGO_URI = process.env.MONGO_URI ?? 'mongodb://localhost:27017/doniso';
 const CLEAN     = !process.argv.includes('--no-clean');
+
+function mongoUriPourLogs(uri: string): string {
+  return uri
+    .replace(/\/\/([^@/]+)@/, '//***@')
+    .replace(/\?.*$/, '?…');
+}
 
 if (process.env.NODE_ENV === 'production') {
   console.error('⛔  Refus d\'exécution : NODE_ENV=production. Ce script écrit des données fictives.');
@@ -29,24 +36,26 @@ if (process.env.NODE_ENV === 'production') {
 // ═════════════════════════════════════════════════════════════════════════════
 
 interface DrenaRef {
+  code:    string;
   region:  string;
   iepps:   string[];
   villes:  string[];
 }
 
-const DRENAS: DrenaRef[] = [
-  { region: 'Abidjan 1',     iepps: ['IEPP-ABJ-01-A', 'IEPP-ABJ-01-B'], villes: ['Plateau', 'Treichville', 'Marcory'] },
-  { region: 'Abidjan 2',     iepps: ['IEPP-ABJ-02-A', 'IEPP-ABJ-02-B'], villes: ['Yopougon', 'Songon', 'Anyama'] },
-  { region: 'Abidjan 3',     iepps: ['IEPP-ABJ-03-A'],                  villes: ['Cocody', 'Abobo'] },
-  { region: 'Abidjan 4',     iepps: ['IEPP-ABJ-04-A'],                  villes: ['Port-Bouët', 'Koumassi', 'Bingerville'] },
-  { region: 'Bouaké',        iepps: ['IEPP-BKE-01', 'IEPP-BKE-02'],     villes: ['Bouaké', 'Sakassou'] },
-  { region: 'Korhogo',       iepps: ['IEPP-KOR-01'],                    villes: ['Korhogo', 'Ferkessédougou'] },
-  { region: 'San-Pédro',     iepps: ['IEPP-SP-01'],                     villes: ['San-Pédro', 'Tabou'] },
-  { region: 'Yamoussoukro',  iepps: ['IEPP-YKR-01'],                    villes: ['Yamoussoukro', 'Toumodi'] },
-  { region: 'Daloa',         iepps: ['IEPP-DLA-01'],                    villes: ['Daloa', 'Vavoua'] },
-  { region: 'Gagnoa',        iepps: ['IEPP-GGN-01'],                    villes: ['Gagnoa', 'Oumé'] },
-  { region: 'Man',           iepps: ['IEPP-MAN-01'],                    villes: ['Man', 'Danané'] },
-  { region: 'Bondoukou',     iepps: ['IEPP-BDK-01'],                    villes: ['Bondoukou', 'Tanda'] },
+const DEMO_DRENAS: DrenaRef[] = [
+  { code: 'DRENA-ABJ-1', region: 'Abidjan 1',    iepps: ['IEPP-ABJ-01-A', 'IEPP-ABJ-01-B'], villes: ['Plateau', 'Treichville', 'Marcory'] },
+  { code: 'DRENA-ABJ-2', region: 'Abidjan 2',    iepps: ['IEPP-ABJ-02-A', 'IEPP-ABJ-02-B'], villes: ['Yopougon', 'Songon', 'Anyama'] },
+  { code: 'DRENA-ABJ-3', region: 'Abidjan 3',    iepps: ['IEPP-ABJ-03-A'],                  villes: ['Cocody', 'Abobo'] },
+  { code: 'DRENA-ABJ-4', region: 'Abidjan 4',    iepps: ['IEPP-ABJ-04-A'],                  villes: ['Port-Bouët', 'Koumassi', 'Bingerville'] },
+  { code: 'DRENA-BKE-1', region: 'Bouaké 1',     iepps: ['IEPP-BKE-01'],                    villes: ['Bouaké', 'Sakassou'] },
+  { code: 'DRENA-BKE-2', region: 'Bouaké 2',     iepps: ['IEPP-BKE-02'],                    villes: ['Bouaké', 'Sakassou'] },
+  { code: 'DRENA-KOR',   region: 'Korhogo',      iepps: ['IEPP-KOR-01'],                    villes: ['Korhogo'] },
+  { code: 'DRENA-SP',    region: 'San-Pédro',    iepps: ['IEPP-SP-01'],                     villes: ['San-Pédro', 'Tabou'] },
+  { code: 'DRENA-YKR',   region: 'Yamoussoukro', iepps: ['IEPP-YKR-01'],                    villes: ['Yamoussoukro', 'Toumodi'] },
+  { code: 'DRENA-DLA',   region: 'Daloa',        iepps: ['IEPP-DLA-01'],                    villes: ['Daloa', 'Vavoua'] },
+  { code: 'DRENA-GGN',   region: 'Gagnoa',       iepps: ['IEPP-GGN-01'],                    villes: ['Gagnoa', 'Oumé'] },
+  { code: 'DRENA-MAN',   region: 'Man',          iepps: ['IEPP-MAN-01'],                    villes: ['Man'] },
+  { code: 'DRENA-BDK',   region: 'Bondoukou',    iepps: ['IEPP-BDK-01'],                    villes: ['Bondoukou', 'Tanda'] },
 ];
 
 const MATIERES_PRIMAIRE = [
@@ -86,20 +95,12 @@ const TYPES_ETAB = [
   { type: 'maternelle', poids: 1 },
 ];
 
-const DRENA_COORDS: Record<string, { lat: number; lng: number }> = {
-  'Abidjan 1':    { lat: 5.32, lng: -4.01 },
-  'Abidjan 2':    { lat: 5.34, lng: -4.09 },
-  'Abidjan 3':    { lat: 5.36, lng: -3.98 },
-  'Abidjan 4':    { lat: 5.29, lng: -3.96 },
-  'Bouaké':       { lat: 7.69, lng: -5.03 },
-  'Korhogo':      { lat: 9.46, lng: -5.63 },
-  'San-Pédro':    { lat: 4.75, lng: -6.64 },
-  'Yamoussoukro': { lat: 6.82, lng: -5.28 },
-  'Daloa':        { lat: 6.88, lng: -6.45 },
-  'Gagnoa':       { lat: 6.13, lng: -5.95 },
-  'Man':          { lat: 7.41, lng: -7.55 },
-  'Bondoukou':    { lat: 8.04, lng: -2.80 },
-};
+const DRENA_COORDS: Record<string, { lat: number; lng: number }> = Object.fromEntries(
+  DRENA_OFFICIELLES.map((drena) => [
+    drena.nom,
+    { lat: drena.latitude, lng: drena.longitude },
+  ]),
+);
 
 // ═════════════════════════════════════════════════════════════════════════════
 //  Schemas mongoose (lite, alignés sur la prod)
@@ -164,6 +165,7 @@ const PaiementSchema = new mongoose.Schema({
 
 const DrenaSchema = new mongoose.Schema({
   code: { type: String, unique: true }, nom: String, villeSiege: String,
+  territoireAdministratif: String,
   actif: { type: Boolean, default: true },
 }, { timestamps: true, collection: 'drena' });
 
@@ -233,14 +235,6 @@ const Acquis         = mongoose.model('SeedAcquis',         AcquisSchema);
 function pick<T>(arr: T[]): T { return arr[Math.floor(Math.random() * arr.length)]; }
 function range(min: number, max: number): number {
   return Math.floor(Math.random() * (max - min + 1)) + min;
-}
-function codeSafe(input: string): string {
-  return input
-    .normalize('NFD')
-    .replace(/[\u0300-\u036f]/g, '')
-    .toUpperCase()
-    .replace(/[^A-Z0-9]+/g, '-')
-    .replace(/^-|-$/g, '');
 }
 function pickWeighted<T extends { poids: number }>(arr: T[]): T {
   const total = arr.reduce((s, x) => s + x.poids, 0);
@@ -422,7 +416,7 @@ interface Progress {
 
 async function seed(): Promise<void> {
   await mongoose.connect(MONGO_URI);
-  console.log(`Connecté à ${MONGO_URI}`);
+  console.log(`Connecté à ${mongoUriPourLogs(MONGO_URI)}`);
 
   if (CLEAN) {
     console.log('🧹  Nettoyage des collections…');
@@ -458,18 +452,25 @@ async function seed(): Promise<void> {
   const comptesDirection: string[] = [];
 
   // Référentiel territorial DRENA → IEPP, utilisé par la console institutionnelle.
-  const ieppCodeToId = new Map<string, Types.ObjectId>();
-  for (const ref of DRENAS) {
+  const drenaCodeToId = new Map<string, Types.ObjectId>();
+  for (const ref of DRENA_OFFICIELLES) {
     const drenaId = new Types.ObjectId();
     await Drena.create({
       _id: drenaId,
-      code: `DRENA-${codeSafe(ref.region)}`,
-      nom: ref.region,
-      villeSiege: ref.villes[0],
+      code: ref.code,
+      nom: ref.nom,
+      villeSiege: ref.villeSiege,
+      territoireAdministratif: ref.territoireAdministratif,
       actif: true,
     });
+    drenaCodeToId.set(ref.code, drenaId);
     progress.drenas++;
+  }
 
+  const ieppCodeToId = new Map<string, Types.ObjectId>();
+  for (const ref of DEMO_DRENAS) {
+    const drenaId = drenaCodeToId.get(ref.code);
+    if (!drenaId) throw new Error(`DRENA absente du référentiel officiel : ${ref.code}`);
     for (const code of ref.iepps) {
       const ieppId = new Types.ObjectId();
       await Iepp.create({
@@ -484,14 +485,14 @@ async function seed(): Promise<void> {
     }
   }
 
-  // 30 écoles réparties sur les DRENAS — distribution biaisée vers Abidjan (réaliste)
-  const nbEcolesParDrena = [4, 4, 3, 3, 3, 2, 2, 2, 2, 2, 2, 1]; // total 30
+  // 30 écoles réparties sur un sous-ensemble de DRENA — distribution biaisée vers Abidjan (réaliste)
+  const nbEcolesParDrena = [4, 4, 3, 3, 2, 1, 2, 2, 2, 2, 2, 1, 2]; // total 30
   let ecoleGlobalIdx = 0;
 
   // Pour les top écoles, on veut une variance des moyennes — chaque école
   // se voit assigner un coefficient de "performance" entre 8 et 16.
-  for (let d = 0; d < DRENAS.length; d++) {
-    const drena = DRENAS[d];
+  for (let d = 0; d < DEMO_DRENAS.length; d++) {
+    const drena = DEMO_DRENAS[d];
     const nbEcoles = nbEcolesParDrena[d];
 
     for (let e = 0; e < nbEcoles; e++) {
@@ -802,7 +803,7 @@ async function seed(): Promise<void> {
 
   // ── Compte démo ministre ────────────────────────────────────────────────
   const pwdAdmin = await hash('MENA-CI-2026!', 10);
-  await User.deleteMany({ email: { $in: ['ministre@mena.ci', 'inspecteur@iepp.ci', 'dren@drena.ci'] } });
+  await User.deleteMany({ email: { $in: ['ministre@mena.ci', 'dren-bouake@drena.ci', 'iepp-abidjan@iepp.ci'] } });
   await User.insertMany([
     {
       email: 'ministre@mena.ci', passwordHash: pwdAdmin,
@@ -813,9 +814,9 @@ async function seed(): Promise<void> {
     },
     {
       email: 'dren-bouake@drena.ci', passwordHash: pwdAdmin,
-      roles: ['SUPERVISEUR_DRENA'], ecoleId: 'drena-bouake',
+      roles: ['SUPERVISEUR_DRENA'], ecoleId: 'drena-bouake-1',
       prenom: 'Direction', nom: 'Régionale',
-      smsOptIn: false, mfaSecret: null, scopeRegion: 'Bouaké',
+      smsOptIn: false, mfaSecret: null, scopeRegion: 'Bouaké 1',
     },
     {
       email: 'iepp-abidjan@iepp.ci', passwordHash: pwdAdmin,
@@ -845,7 +846,7 @@ async function seed(): Promise<void> {
   console.log(`   Paiements    : ${progress.paiements.toLocaleString('fr-FR')}`);
   console.log('\n🔐  Comptes institutionnels (mot de passe : MENA-CI-2026!) :');
   console.log('   ▸ ministre@mena.ci         — vue Pilotage National');
-  console.log('   ▸ dren-bouake@drena.ci     — vue Pilotage DRENA Bouaké');
+  console.log('   ▸ dren-bouake@drena.ci     — vue Pilotage DRENA Bouaké 1');
   console.log('   ▸ iepp-abidjan@iepp.ci     — vue Pilotage IEPP-ABJ-01-A');
   console.log('\n🔐  Comptes direction école (mot de passe : Doniso2026!) :');
   for (const email of comptesDirection) console.log(`   ▸ ${email}`);

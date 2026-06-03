@@ -22,6 +22,10 @@ export class Drena {
   @Prop({ type: String, default: null })
   villeSiege: string | null;
 
+  /** Région ou district administratif auquel la DRENA est rattachée. */
+  @Prop({ type: String, default: null })
+  territoireAdministratif: string | null;
+
   @Prop({ default: true })
   actif: boolean;
 }

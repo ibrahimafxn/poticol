@@ -12,6 +12,7 @@
  */
 import 'dotenv/config';
 import mongoose from 'mongoose';
+import { DRENA_OFFICIELLES } from './data/drena-officielles';
 
 if (process.env.NODE_ENV === 'production') {
   console.error('Refus d’exécution : NODE_ENV=production.');
@@ -29,32 +30,12 @@ interface Centre {
 }
 
 const DRENA_COORDS: Record<string, Centre> = {
-  'Abidjan 1':       { lat: 5.3204, lng: -4.0161 },
-  'Abidjan 2':       { lat: 5.3400, lng: -4.0900 },
-  'Abidjan 3':       { lat: 5.3600, lng: -3.9800 },
-  'Abidjan 4':       { lat: 5.2900, lng: -3.9600 },
-  'Bouaké':          { lat: 7.6905, lng: -5.0300 },
-  'Korhogo':         { lat: 9.4580, lng: -5.6296 },
-  'San-Pédro':       { lat: 4.7485, lng: -6.6363 },
-  'Yamoussoukro':    { lat: 6.8276, lng: -5.2893 },
-  'Daloa':           { lat: 6.8774, lng: -6.4502 },
-  'Gagnoa':          { lat: 6.1319, lng: -5.9506 },
-  'Man':             { lat: 7.4125, lng: -7.5538 },
-  'Bondoukou':       { lat: 8.0402, lng: -2.8000 },
-  'Abengourou':      { lat: 6.7297, lng: -3.4964 },
-  'Aboisso':         { lat: 5.4678, lng: -3.2071 },
-  'Divo':            { lat: 5.8374, lng: -5.3572 },
-  'Odienné':         { lat: 9.5051, lng: -7.5643 },
-  'Agboville':       { lat: 5.9280, lng: -4.2132 },
-  'Dimbokro':        { lat: 6.6468, lng: -4.7052 },
-  'Adzopé':          { lat: 6.1069, lng: -3.8619 },
-  'Soubré':          { lat: 5.7856, lng: -6.6083 },
-  'Boundiali':       { lat: 9.5217, lng: -6.4865 },
-  'Ferkessédougou':  { lat: 9.5928, lng: -5.1945 },
-  'Séguéla':         { lat: 7.9611, lng: -6.6731 },
-  'Touba':           { lat: 8.2848, lng: -7.6819 },
-  'Bouna':           { lat: 9.2693, lng: -3.0012 },
-  'Bondoukou Est':   { lat: 8.1800, lng: -2.6800 },
+  ...Object.fromEntries(DRENA_OFFICIELLES.map((drena) => [
+    drena.nom,
+    { lat: drena.latitude, lng: drena.longitude },
+  ])),
+  // Compatibilité avec les écoles créées avant la séparation Bouaké 1 / 2.
+  'Bouaké': { lat: 7.6905, lng: -5.0300 },
 };
 
 const VILLE_COORDS: Record<string, Centre> = {

@@ -315,6 +315,18 @@
               </g>
 
               @if (vue() === 'regions') {
+                <g class="drena-reference-points" aria-label="Sièges des 41 DRENA officielles">
+                  @for (drena of drenaReferencePoints(); track drena.code) {
+                    <g [class.drena-reference-point--connected]="drena.raccordee">
+                      <circle [attr.cx]="drena.cx" [attr.cy]="drena.cy" r="4" />
+                      <title>
+                        DRENA {{ drena.nom }} · {{ drena.territoireAdministratif }} ·
+                        {{ drena.raccordee ? 'données Donisô raccordées' : 'référentiel national' }}
+                      </title>
+                    </g>
+                  }
+                </g>
+
                 @for (b of bulles(); track b.region.region) {
                   <g class="bulle"
                      role="button"
@@ -389,7 +401,15 @@
 
           <footer class="map-legend">
             <span class="legend-note">Survolez une région administrative, puis cliquez pour ouvrir sa synthèse.</span>
+            @if (administrativeRegions().length > 0) {
+              <span class="legend-note">Couverture scolaire :</span>
+              <span><i style="--dot:rgba(255,252,229,.5)"></i> Désert</span>
+              <span><i style="--dot:#fde047"></i> Faible</span>
+              <span><i style="--dot:#fb923c"></i> Moyenne</span>
+              <span><i style="--dot:#c2410c"></i> Forte</span>
+            }
             @if (vue() === 'regions') {
+              <span><i style="--dot:#f4b94c"></i> 41 sièges DRENA officiels</span>
               @switch (indicateur()) {
                 @case ('effectifs') {
                   <span class="legend-note">La taille des cercles représente le nombre d'élèves.</span>
@@ -493,6 +513,7 @@
             </header>
 
             <div class="territorial-status">
+              <span>{{ region.stats.drenas.length }} DRENA officiellement rattachée(s)</span>
               <span>{{ region.stats.nbEcoles }} école(s) GPS analysée(s)</span>
               <span>{{ region.stats.gpsValides }} position(s) validée(s)</span>
             </div>
@@ -510,9 +531,20 @@
 
             @if (region.stats.drenas.length > 0) {
               <section class="tags-card">
-                <h4>DRENA représentées dans le périmètre</h4>
+                <h4>DRENA officiellement rattachées au périmètre</h4>
                 <div>
                   @for (drena of region.stats.drenas; track drena) {
+                    <span>{{ drena }}</span>
+                  }
+                </div>
+              </section>
+            }
+
+            @if (region.stats.drenasRaccordees.length > 0) {
+              <section class="tags-card tags-card--connected">
+                <h4>DRENA déjà raccordées aux écoles Donisô</h4>
+                <div>
+                  @for (drena of region.stats.drenasRaccordees; track drena) {
                     <span>{{ drena }}</span>
                   }
                 </div>
@@ -593,7 +625,7 @@
 
           <ol>
             @if (vue() === 'regions') {
-              @for (region of c.regions; track region.region) {
+              @for (region of regionsExplorer(); track region.region) {
                 <li [class.active]="selection()?.region === region.region">
                   <button (click)="selectionner(region)">
                     <span class="list-dot list-dot--region"></span>
@@ -607,8 +639,11 @@
                   </button>
                 </li>
               }
+              @if (regionsExplorerRestantes() > 0) {
+                <li class="list-summary">+ {{ regionsExplorerRestantes() }} territoire(s) à consulter via la carte ou la recherche.</li>
+              }
             } @else {
-              @for (ecole of ecolesAffichees(); track ecole.ecoleId) {
+              @for (ecole of ecolesExplorer(); track ecole.ecoleId) {
                 <li [class.active]="selectionEcole()?.ecoleId === ecole.ecoleId">
                   <button (click)="selectionnerEcole(ecole)">
                     <span class="list-dot" [ngClass]="localisationClass(ecole)"></span>
@@ -623,6 +658,9 @@
                 </li>
               } @empty {
                 <li class="no-result">Aucun établissement ne correspond à votre recherche.</li>
+              }
+              @if (ecolesExplorerRestantes() > 0) {
+                <li class="list-summary">+ {{ ecolesExplorerRestantes() }} établissement(s) visibles sur la carte. Affinez la recherche pour les isoler.</li>
               }
             }
           </ol>
