@@ -34,6 +34,10 @@ function makeSectionModel() {
   };
 }
 
+function makeRapportFormatter() {
+  return { format: jest.fn().mockResolvedValue(Buffer.from('')) };
+}
+
 function makeUserModel(
   user: {
     _id: Types.ObjectId;
@@ -62,6 +66,7 @@ describe('PilotageTerritorialService', () => {
       makeEleveModel() as never,
       makeSectionModel() as never,
       makeUserModel({ _id: userId, roles: [Role.PARENT] }) as never,
+      makeRapportFormatter() as never,
     );
     await expect(
       service.consolidationParIepp('IEPP-22', userId.toString()),
@@ -79,6 +84,7 @@ describe('PilotageTerritorialService', () => {
         roles: [Role.SUPERVISEUR_IEPP],
         scopeIepp: 'IEPP-99',
       }) as never,
+      makeRapportFormatter() as never,
     );
     await expect(
       service.consolidationParIepp('IEPP-22', userId.toString()),
@@ -102,6 +108,7 @@ describe('PilotageTerritorialService', () => {
       makeEleveModel() as never,
       makeSectionModel() as never,
       makeUserModel({ _id: userId, roles: [Role.ADMIN] }) as never,
+      makeRapportFormatter() as never,
     );
     const result = await service.consolidationParIepp(
       'IEPP-22',
@@ -118,6 +125,7 @@ describe('PilotageTerritorialService', () => {
       makeEleveModel() as never,
       makeSectionModel() as never,
       makeUserModel({ _id: userId, roles: [Role.ADMIN] }) as never,
+      makeRapportFormatter() as never,
     );
     await expect(
       service.consolidationParIepp('IEPP-NOPE', userId.toString()),
@@ -190,6 +198,7 @@ describe('PilotageTerritorialService', () => {
       eleveModel as never,
       makeSectionModel() as never,
       makeUserModel({ _id: userId, roles: [Role.ADMIN] }) as never,
+      makeRapportFormatter() as never,
     );
 
     const result = await service.consolidationParDrena(
@@ -213,5 +222,39 @@ describe('PilotageTerritorialService', () => {
       source: 'gps_navigateur_supervision',
     });
     expect(result.ecoles[0].alertes).not.toContain('GEOLOCALISATION_A_VALIDER');
+  });
+
+  it('restreint la consolidation DRENA à une IEPP (drill-down)', async () => {
+    const userId = new Types.ObjectId();
+    const schoolModel = makeSchoolModel([
+      {
+        _id: ECOLE_1,
+        nom: 'École A',
+        ville: 'Bouaké',
+        codeIepp: 'IEPP-10',
+        regionDrena: 'Bouaké',
+        typeEtablissement: 'primaire',
+        statut: 'active',
+      },
+    ]);
+    const service = new PilotageTerritorialService(
+      schoolModel as never,
+      makeEleveModel() as never,
+      makeSectionModel() as never,
+      makeUserModel({ _id: userId, roles: [Role.ADMIN] }) as never,
+      makeRapportFormatter() as never,
+    );
+
+    const result = await service.consolidationParDrena(
+      'Bouaké',
+      userId.toString(),
+      'IEPP-10',
+    );
+
+    // Le code IEPP doit être injecté dans la requête Mongo.
+    expect(schoolModel.find).toHaveBeenCalledWith(
+      expect.objectContaining({ regionDrena: 'Bouaké', codeIepp: 'IEPP-10' }),
+    );
+    expect(result.filtreIepp).toBe('IEPP-10');
   });
 });

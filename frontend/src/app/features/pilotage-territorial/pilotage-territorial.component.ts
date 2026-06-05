@@ -79,6 +79,27 @@ interface PointEcoleCarte {
   color: string;
 }
 
+interface ActionDren {
+  icon: string;
+  label: string;
+  hint: string;
+  badge?: string;
+  ton?: 'neutre' | 'alerte' | 'info';
+  bientot?: boolean;
+  run?: () => void;
+}
+
+interface GroupeActions {
+  eyebrow: string;
+  titre: string;
+  actions: ActionDren[];
+}
+
+interface Recommandation {
+  niveau: 'critique' | 'attention' | 'info';
+  texte: string;
+}
+
 @Component({
   selector: 'app-pilotage-territorial',
   standalone: true,
@@ -136,6 +157,17 @@ export class PilotageTerritorialComponent implements OnInit {
   saisie = signal('');
   rechercheEcole = signal('');
 
+  /** Vue active : console de pilotage ou rapport régional structuré. */
+  vue = signal<'console' | 'rapport'>('console');
+  /** Filtre rapide de la liste des établissements (déclenché par le menu d'actions). */
+  filtreEcole = signal<'tous' | 'alertes' | 'sans_gps'>('tous');
+  /** Drill-down DRENA : IEPP sur laquelle le rapport est restreint ('' = toutes). */
+  filtreIepp = signal('');
+  /** Liste des IEPP de la région (mémorisée sur le chargement non filtré). */
+  ieppsRegion = signal<string[]>([]);
+  exportEnCours = signal(false);
+  rapportGenereLe = signal<Date>(new Date());
+
   iepps = signal<string[]>([]);
   regions = signal<string[]>([]);
 
@@ -176,10 +208,19 @@ export class PilotageTerritorialComponent implements OnInit {
   readonly ecolesFiltrees = computed(() => {
     const c = this.consolidation();
     if (!c) return [];
-    const q = this.rechercheEcole().trim().toLowerCase();
-    if (!q) return c.ecoles;
 
-    return c.ecoles.filter((ecole) =>
+    const filtre = this.filtreEcole();
+    const base =
+      filtre === 'alertes'
+        ? c.ecoles.filter((ecole) => ecole.alertes.length > 0)
+        : filtre === 'sans_gps'
+          ? c.ecoles.filter((ecole) => !this.hasCoords(ecole))
+          : c.ecoles;
+
+    const q = this.rechercheEcole().trim().toLowerCase();
+    if (!q) return base;
+
+    return base.filter((ecole) =>
       [
         ecole.nom,
         ecole.ville,
@@ -315,6 +356,244 @@ export class PilotageTerritorialComponent implements OnInit {
     return priorites.sort((a, b) => this.scorePriorite(b) - this.scorePriorite(a)).slice(0, 5);
   });
 
+  /** Établissements en sous-effectif d'encadrement (aucun enseignant). */
+  readonly ecolesSansEnseignant = computed(
+    () => this.consolidation()?.ecoles.filter((e) => e.alertes.includes('ENSEIGNANT_MANQUANT')).length ?? 0,
+  );
+
+  /**
+   * Menu d'actions du DREN, structuré selon les services réels d'une DRENA
+   * (carte scolaire, suivi établissements, statistiques, équité/encadrement).
+   * Les badges sont alimentés en direct par la consolidation.
+   */
+  readonly groupesActions = computed<GroupeActions[]>(() => {
+    const stats = this.carteStats();
+    const prio = this.priorites().length;
+    return [
+      {
+        eyebrow: 'CARTE SCOLAIRE & RÉSEAU',
+        titre: 'Carte scolaire',
+        actions: [
+          {
+            icon: '🗺️',
+            label: 'Carte régionale',
+            hint: 'Zoom sur les zones couvertes',
+            run: () => this.allerVers('console', 'carte'),
+          },
+          {
+            icon: '📍',
+            label: 'Établissements sans GPS',
+            hint: 'Compléter la géolocalisation',
+            badge: stats.sansGps > 0 ? `${stats.sansGps}` : undefined,
+            ton: stats.sansGps > 0 ? 'alerte' : 'neutre',
+            run: () => this.filtrerEtablissements('sans_gps'),
+          },
+          {
+            icon: '🏫',
+            label: 'Créations / extensions',
+            hint: 'Demandes de carte scolaire',
+            bientot: true,
+          },
+        ],
+      },
+      {
+        eyebrow: 'SUIVI DES ÉTABLISSEMENTS',
+        titre: 'Fonctionnement',
+        actions: [
+          {
+            icon: '📋',
+            label: 'Tous les établissements',
+            hint: 'Liste consolidée du périmètre',
+            run: () => this.filtrerEtablissements('tous'),
+          },
+          {
+            icon: '⚠️',
+            label: 'Points d’attention',
+            hint: 'Dysfonctionnements à corriger',
+            badge: prio > 0 ? `${prio}` : undefined,
+            ton: prio > 0 ? 'alerte' : 'neutre',
+            run: () => this.allerVers('console', 'priorites'),
+          },
+          {
+            icon: '👥',
+            label: 'Établissements à risque',
+            hint: 'Filtre sur les alertes actives',
+            run: () => this.filtrerEtablissements('alertes'),
+          },
+        ],
+      },
+      {
+        eyebrow: 'ÉQUITÉ & ENCADREMENT',
+        titre: 'Genre & personnel',
+        actions: [
+          {
+            icon: '👧',
+            label: 'Parité filles / garçons',
+            hint: `${this.pctFilles()} % de filles`,
+            ton: 'info',
+            run: () => this.allerVers('console', 'cycles'),
+          },
+          {
+            icon: '🎓',
+            label: 'Encadrement (RH)',
+            hint:
+              this.ratioElevesParEnseignant() !== null
+                ? `${this.ratioElevesParEnseignant()} élèves / enseignant`
+                : 'Ratio indisponible',
+            badge: this.ecolesSansEnseignant() > 0 ? `${this.ecolesSansEnseignant()}` : undefined,
+            ton: this.ecolesSansEnseignant() > 0 ? 'alerte' : 'neutre',
+            run: () => this.allerVers('console', 'priorites'),
+          },
+          {
+            icon: '🍽️',
+            label: 'Cantines & vie scolaire',
+            hint: 'Suivi DMOSS',
+            bientot: true,
+          },
+        ],
+      },
+      {
+        eyebrow: 'STATISTIQUES & RAPPORT',
+        titre: 'Synthèse régionale',
+        actions: [
+          {
+            icon: '📄',
+            label: 'Rapport régional',
+            hint: 'Document de synthèse structuré',
+            ton: 'info',
+            run: () => this.ouvrirRapport(),
+          },
+          {
+            icon: '⬇️',
+            label: 'Exporter (Excel)',
+            hint: 'Classeur STATMEN régional',
+            run: () => this.exporterXlsx(),
+          },
+          {
+            icon: '🖨️',
+            label: 'Imprimer / PDF',
+            hint: 'Version imprimable du rapport',
+            run: () => this.imprimerRapport(),
+          },
+        ],
+      },
+    ];
+  });
+
+  /** Recommandations générées automatiquement à partir des alertes du périmètre. */
+  readonly recommandations = computed<Recommandation[]>(() => {
+    const c = this.consolidation();
+    if (!c) return [];
+    const recos: Recommandation[] = [];
+    const stats = this.carteStats();
+    const sansEns = this.ecolesSansEnseignant();
+    const surcharge = c.ecoles.filter((e) => e.alertes.includes('SUREFFECTIF')).length;
+
+    if (sansEns > 0) {
+      recos.push({
+        niveau: 'critique',
+        texte: `Affecter du personnel enseignant à ${sansEns} établissement(s) sans encadrant (priorité RH).`,
+      });
+    }
+    if (surcharge > 0) {
+      recos.push({
+        niveau: 'attention',
+        texte: `Rééquilibrer l'encadrement de ${surcharge} établissement(s) en sureffectif (ratio ≥ 55).`,
+      });
+    }
+    if (stats.sansGps > 0) {
+      recos.push({
+        niveau: 'attention',
+        texte: `Relever les coordonnées GPS de ${stats.sansGps} établissement(s) sans localisation pour fiabiliser la carte scolaire.`,
+      });
+    }
+    if (stats.aValider > 0) {
+      recos.push({
+        niveau: 'attention',
+        texte: `Faire valider la géolocalisation de ${stats.aValider} établissement(s) (statut à vérifier) avant transmission de la carte scolaire.`,
+      });
+    }
+    if (this.pctFilles() > 0 && this.pctFilles() < 45) {
+      recos.push({
+        niveau: 'info',
+        texte: `Renforcer la scolarisation des filles : parité régionale à ${this.pctFilles()} % (objectif équité SEEG).`,
+      });
+    }
+    if (recos.length === 0) {
+      recos.push({
+        niveau: 'info',
+        texte: 'Aucun dysfonctionnement majeur détecté : maintenir le suivi de routine du périmètre.',
+      });
+    }
+    return recos;
+  });
+
+  /** Le drill-down IEPP n'a de sens qu'en mode DRENA couvrant plusieurs IEPP. */
+  readonly peutFiltrerIepp = computed(
+    () => this.modeScope() === 'drena' && this.ieppsRegion().length > 1,
+  );
+
+  // ── Actions du menu DREN ───────────────────────────────────────────────
+
+  /** Restreint (ou réinitialise) la consolidation et le rapport à une IEPP. */
+  changerFiltreIepp(codeIepp: string): void {
+    if (this.filtreIepp() === codeIepp) return;
+    this.filtreIepp.set(codeIepp);
+    this.filtreEcole.set('tous');
+    this.charger();
+  }
+
+  allerVers(vue: 'console' | 'rapport', ancre?: string): void {
+    this.vue.set(vue);
+    if (ancre) {
+      setTimeout(() => {
+        document.getElementById(ancre)?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      });
+    }
+  }
+
+  filtrerEtablissements(filtre: 'tous' | 'alertes' | 'sans_gps'): void {
+    this.filtreEcole.set(filtre);
+    this.allerVers('console', 'etablissements');
+  }
+
+  ouvrirRapport(): void {
+    this.rapportGenereLe.set(new Date());
+    this.vue.set('rapport');
+    setTimeout(() => window.scrollTo({ top: 0, behavior: 'smooth' }));
+  }
+
+  imprimerRapport(): void {
+    this.rapportGenereLe.set(new Date());
+    this.vue.set('rapport');
+    setTimeout(() => window.print(), 200);
+  }
+
+  exporterXlsx(): void {
+    const value = this.saisie().trim();
+    if (!value || this.exportEnCours()) return;
+    this.exportEnCours.set(true);
+    const filtreIepp = this.modeScope() === 'drena' ? this.filtreIepp().trim() : '';
+    const suffixe = filtreIepp ? `_${filtreIepp}` : '';
+    this.api
+      .rapportXlsx(this.modeScope(), value, filtreIepp || undefined)
+      .pipe(finalize(() => this.exportEnCours.set(false)))
+      .subscribe({
+        next: (blob) =>
+          this.telechargerBlob(blob, `Rapport_${this.modeScope()}_${value}${suffixe}.xlsx`),
+        error: () => this.error.set('Export du rapport impossible. Réessayez plus tard.'),
+      });
+  }
+
+  private telechargerBlob(blob: Blob, nomFichier: string): void {
+    const url = URL.createObjectURL(blob);
+    const lien = document.createElement('a');
+    lien.href = url;
+    lien.download = nomFichier.replace(/[^A-Za-z0-9_.-]+/g, '_');
+    lien.click();
+    URL.revokeObjectURL(url);
+  }
+
   ngOnInit(): void {
     this.chargerFondCartographique();
 
@@ -336,6 +615,10 @@ export class PilotageTerritorialComponent implements OnInit {
     this.modeScope.set(mode);
     this.saisie.set('');
     this.rechercheEcole.set('');
+    this.filtreEcole.set('tous');
+    this.filtreIepp.set('');
+    this.ieppsRegion.set([]);
+    this.vue.set('console');
     this.consolidation.set(null);
     this.selectionEcoleCarte.set(null);
     this.survolRegionAdministrativeId.set(null);
@@ -354,10 +637,20 @@ export class PilotageTerritorialComponent implements OnInit {
     }
     this.loading.set(true);
     this.error.set(null);
-    const obs = this.modeScope() === 'iepp' ? this.api.getByIepp(val) : this.api.getByDrena(val);
+    const filtreIepp = this.modeScope() === 'drena' ? this.filtreIepp().trim() : '';
+    const obs =
+      this.modeScope() === 'iepp'
+        ? this.api.getByIepp(val)
+        : this.api.getByDrena(val, filtreIepp || undefined);
     obs.pipe(finalize(() => this.loading.set(false))).subscribe({
       next: (data) => {
         this.consolidation.set(data);
+        // Mémorise la liste des IEPP de la région sur le chargement non filtré.
+        if (this.modeScope() === 'drena' && !filtreIepp) {
+          this.ieppsRegion.set(
+            [...new Set(data.ecoles.map((e) => e.codeIepp).filter((c): c is string => !!c))].sort(),
+          );
+        }
         this.selectionEcoleCarte.set(
           data.ecoles.find((ecole) => ecole.alertes.length > 0 && this.hasCoords(ecole)) ??
             data.ecoles.find((ecole) => this.hasCoords(ecole)) ??

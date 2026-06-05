@@ -1,5 +1,5 @@
 import { Injectable, inject } from '@angular/core';
-import { HttpClient } from '@angular/common/http';
+import { HttpClient, HttpParams } from '@angular/common/http';
 import { environment } from '../../../environments/environment';
 import type { CycleScolaire } from './sections-api.service';
 
@@ -31,6 +31,7 @@ export interface EcoleAggregee {
 
 export interface ConsolidationTerritoriale {
   scope: { type: 'iepp' | 'drena'; value: string };
+  filtreIepp?: string | null;
   nbEcoles: number;
   totalEleves: number;
   totalGarcons: number;
@@ -51,9 +52,13 @@ export class PilotageTerritorialApiService {
     );
   }
 
-  getByDrena(region: string) {
+  getByDrena(region: string, filtreIepp?: string) {
+    const options = filtreIepp
+      ? { params: new HttpParams().set('iepp', filtreIepp) }
+      : {};
     return this.http.get<ConsolidationTerritoriale>(
       `${this.base}/drena/${encodeURIComponent(region)}`,
+      options,
     );
   }
 
@@ -63,5 +68,16 @@ export class PilotageTerritorialApiService {
 
   listRegions() {
     return this.http.get<string[]>(`${this.base}/referentiel/regions`);
+  }
+
+  /** Rapport régional structuré au format Excel (binaire). */
+  rapportXlsx(scope: 'iepp' | 'drena', value: string, filtreIepp?: string) {
+    const segment = scope === 'drena' ? 'drena' : 'iepp';
+    let params = new HttpParams();
+    if (scope === 'drena' && filtreIepp) params = params.set('iepp', filtreIepp);
+    return this.http.get(
+      `${this.base}/${segment}/${encodeURIComponent(value)}/rapport.xlsx`,
+      { responseType: 'blob', params },
+    );
   }
 }
