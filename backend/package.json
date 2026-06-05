@@ -44,7 +44,8 @@
     "auth:reset-password": "ts-node -r tsconfig-paths/register scripts/auth-tool.ts reset-password",
     "auth:attach-orphans":      "ts-node -r tsconfig-paths/register scripts/auth-tool.ts attach-orphans",
     "auth:promote-super-admin": "ts-node -r tsconfig-paths/register scripts/auth-tool.ts promote-super-admin",
-    "auth:create-super-admin":  "ts-node -r tsconfig-paths/register scripts/auth-tool.ts create-super-admin"
+    "auth:create-super-admin":  "ts-node -r tsconfig-paths/register scripts/auth-tool.ts create-super-admin",
+    "seed:institutional-users": "ts-node -r tsconfig-paths/register scripts/seed-institutional-users.ts"
   },
   "dependencies": {
     "@nestjs/bull": "^11.0.4",

@@ -26,4 +26,16 @@ export enum Role {
   DPS = 'DPS',
   DISI = 'DISI',
   DREN = 'DREN',
+
+  // Directions centrales MENET-FP — profils fonctionnels institutionnels.
+  DRH = 'DRH',
+  DAFP = 'DAFP',
+  DESPS = 'DESPS',
+  DPFC = 'DPFC',
+  DECO = 'DECO',
+  DELC = 'DELC',
+  DOB = 'DOB',
+  DMOSS = 'DMOSS',
+  DVS = 'DVS',
+  DTSI = 'DTSI',
 }

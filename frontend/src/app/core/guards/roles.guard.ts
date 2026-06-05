@@ -39,6 +39,19 @@ function landingRouteForCurrentUser(auth: AuthService): string {
     auth.hasRole('DISI')
   )
     return '/pilotage-national';
+  if (
+    auth.hasRole('DRH') ||
+    auth.hasRole('DAFP') ||
+    auth.hasRole('DESPS') ||
+    auth.hasRole('DPFC') ||
+    auth.hasRole('DECO') ||
+    auth.hasRole('DELC') ||
+    auth.hasRole('DOB') ||
+    auth.hasRole('DMOSS') ||
+    auth.hasRole('DVS') ||
+    auth.hasRole('DTSI')
+  )
+    return '/institutionnel';
   if (auth.hasRole('DREN')) return '/pilotage-territorial';
   if (auth.hasRole('SUPERVISEUR_MENA')) return '/pilotage-national';
   if (auth.hasRole('SUPERVISEUR_IEPP')) return '/pilotage-territorial';

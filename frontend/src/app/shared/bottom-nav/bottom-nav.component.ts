@@ -5,13 +5,14 @@ import { AuthService } from '../../core/auth/auth.service';
 import { UnreadMessagesService } from '../../core/services/unread-messages.service';
 import { NotificationsApiService } from '../../core/services/notifications-api.service';
 import { TranslationService } from '../../core/services/translation.service';
+import { RoleUiService } from '../../core/services/role-ui.service';
 
 @Component({
   selector: 'app-bottom-nav',
   standalone: true,
   imports: [CommonModule, RouterLink, RouterLinkActive],
   template: `
-    <nav class="bottom-nav">
+    <nav class="bottom-nav" [attr.data-role-ui]="roleUi.audience()">
       @if (isParent()) {
         <a routerLink="/parent/dashboard" routerLinkActive="bn-active" class="bn-item">
           <span class="bn-icon">🏡</span
@@ -20,16 +21,15 @@ import { TranslationService } from '../../core/services/translation.service';
         <a routerLink="/bulletins" routerLinkActive="bn-active" class="bn-item">
           <span class="bn-icon">📄</span><span class="bn-label">{{ ts.t('nav.bulletin') }}</span>
         </a>
+        <a routerLink="/parent/aide-maison" routerLinkActive="bn-active" class="bn-item">
+          <span class="bn-icon">🎯</span><span class="bn-label">Aide</span>
+        </a>
         <a routerLink="/messages" routerLinkActive="bn-active" class="bn-item bn-item--badge">
           <span class="bn-icon">✉️</span>
           @if (unreadCount() > 0) {
             <span class="bn-badge">{{ unreadCount() }}</span>
           }
           <span class="bn-label">{{ ts.t('bottomNav.messages') }}</span>
-        </a>
-        <a routerLink="/journal-de-vie" routerLinkActive="bn-active" class="bn-item">
-          <span class="bn-icon">📖</span
-          ><span class="bn-label">{{ ts.t('bottomNav.journal') }}</span>
         </a>
         <a routerLink="/notifications" routerLinkActive="bn-active" class="bn-item bn-item--badge">
           <span class="bn-icon">🔔</span>
@@ -92,18 +92,15 @@ import { TranslationService } from '../../core/services/translation.service';
 })
 export class BottomNavComponent {
   private auth = inject(AuthService);
+  readonly roleUi = inject(RoleUiService);
   readonly ts = inject(TranslationService);
   readonly unreadCount = inject(UnreadMessagesService).count;
   readonly notifCount = inject(NotificationsApiService).unreadCount;
 
   isParent(): boolean {
-    return this.auth.hasRole('PARENT');
+    return this.roleUi.isParent();
   }
   isEnseignant(): boolean {
-    return (
-      this.auth.hasRole('ENSEIGNANT') &&
-      !this.auth.hasRole('DIRECTEUR') &&
-      !this.auth.hasRole('ADMIN')
-    );
+    return this.roleUi.isTeacher();
   }
 }

@@ -7,6 +7,7 @@ import { User, UserSchema } from '../auth/user.schema';
 import { AuthModule } from '../auth/auth.module';
 import { PilotageTerritorialService } from './pilotage-territorial.service';
 import { PilotageTerritorialController } from './pilotage-territorial.controller';
+import { RapportTerritorialXlsxFormatter } from './rapport-territorial-xlsx.formatter';
 
 @Module({
   imports: [
@@ -18,7 +19,7 @@ import { PilotageTerritorialController } from './pilotage-territorial.controller
     ]),
     AuthModule,
   ],
-  providers: [PilotageTerritorialService],
+  providers: [PilotageTerritorialService, RapportTerritorialXlsxFormatter],
   controllers: [PilotageTerritorialController],
   exports: [PilotageTerritorialService],
 })

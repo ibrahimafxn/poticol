@@ -33,7 +33,10 @@ describe('LoginComponent', () => {
     await TestBed.configureTestingModule({
       imports: [LoginComponent],
       providers: [
-        provideRouter([{ path: 'eleves', component: LoginComponent }]),
+        provideRouter([
+          { path: 'eleves', component: LoginComponent },
+          { path: 'institutionnel', component: LoginComponent },
+        ]),
         { provide: AuthService, useValue: authService },
         { provide: ActivatedRoute, useValue: activatedRoute },
         {
@@ -97,6 +100,22 @@ describe('LoginComponent', () => {
     });
     await fixture.whenStable();
     expect(navigateSpy).toHaveBeenCalledWith(['/eleves']);
+  });
+
+  it('redirige une direction centrale vers le portail institutionnel', async () => {
+    authService.login.mockReturnValue(of({}));
+    authService.hasRole.mockImplementation((role: string) => role === 'DESPS');
+    const navigateSpy = jest.spyOn(router, 'navigate').mockResolvedValue(true);
+
+    const fixture = TestBed.createComponent(LoginComponent);
+    const comp = fixture.componentInstance;
+
+    comp.email.set('desps@doniso.demo');
+    comp.password.set('pass');
+    comp.onSubmit();
+
+    await fixture.whenStable();
+    expect(navigateSpy).toHaveBeenCalledWith(['/institutionnel']);
   });
 
   it('onSubmit envoie le contexte équipe école sur le portail école', () => {

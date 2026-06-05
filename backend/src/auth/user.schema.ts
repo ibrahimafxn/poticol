@@ -61,6 +61,14 @@ export class User {
    */
   @Prop({ type: String, default: null, index: true })
   scopeRegion: string | null;
+
+  /** Code du profil institutionnel fonctionnel : DRH, DESPS, DREN, etc. */
+  @Prop({ type: String, default: null, index: true })
+  institutionalProfileCode: string | null;
+
+  /** Compte seedé pour démonstration ou recette, jamais compte officiel nominatif. */
+  @Prop({ type: Boolean, default: false, index: true })
+  isDemo: boolean;
 }
 
 export const UserSchema = SchemaFactory.createForClass(User);

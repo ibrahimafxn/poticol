@@ -20,6 +20,8 @@ interface JwtPayload {
   ecole_id?: string;
   scope_iepp?: string | null;
   scope_region?: string | null;
+  institutional_profile?: string | null;
+  is_demo?: boolean;
 }
 
 @Injectable({ providedIn: 'root' })
@@ -107,6 +109,8 @@ export class AuthService {
         ecoleId: payload.ecole_id ?? '',
         scopeIepp: payload.scope_iepp ?? null,
         scopeRegion: payload.scope_region ?? null,
+        institutionalProfileCode: payload.institutional_profile ?? null,
+        isDemo: payload.is_demo ?? false,
       };
     } catch {
       return null;

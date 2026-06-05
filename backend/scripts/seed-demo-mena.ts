@@ -503,8 +503,10 @@ async function seed(): Promise<void> {
   const ieppAbidjanPilotage = ieppCodesParDrena.get('DRENA-ABJ-1')?.[0];
   if (!ieppAbidjanPilotage) throw new Error('Aucune IEPP DELC disponible pour le compte pilote Abidjan 1.');
 
-  // 30 écoles réparties sur un sous-ensemble de DRENA — distribution biaisée vers Abidjan (réaliste)
-  const nbEcolesParDrena = [4, 4, 3, 3, 2, 1, 2, 2, 2, 2, 2, 1, 2]; // total 30
+  // Écoles réparties sur un sous-ensemble de DRENA — distribution biaisée vers Abidjan (réaliste).
+  // Bouaké 1 (index 4) densifié à 8 : porte le compte DREN démo (dren-bouake@drena.ci)
+  // et héberge des anomalies de démonstration ciblées (alertes / priorités / drill-down IEPP).
+  const nbEcolesParDrena = [4, 4, 3, 3, 8, 1, 2, 2, 2, 2, 2, 1, 2]; // total 36
   let ecoleGlobalIdx = 0;
 
   // Pour les top écoles, on veut une variance des moyennes — chaque école
@@ -517,11 +519,19 @@ async function seed(): Promise<void> {
       throw new Error(`Aucune IEPP DELC disponible pour ${drena.code}.`);
     }
 
+    const estDrenaDemo = drena.code === 'DRENA-BKE-1';
+
     for (let e = 0; e < nbEcoles; e++) {
-      const type = pickWeighted(TYPES_ETAB).type;
+      // Anomalies de démonstration sur la DRENA du compte DREN démo (Bouaké 1) :
+      //   0 → aucun enseignant · 1 → géoloc absente · 2 → suréffectif · 3 → aucun élève actif
+      const anomalie = estDrenaDemo && e < 4 ? e : null;
+      const type = anomalie === 2 ? 'primaire' : pickWeighted(TYPES_ETAB).type;
       const ville = pick(drena.villes);
       const nom = nomEcole(type, ville, ecoleGlobalIdx);
-      const codeIepp = pick(codesIeppDrena);
+      // Bouaké 1 : IEPP en round-robin → ≥3 IEPP distinctes, drill-down pleinement démontrable.
+      const codeIepp = estDrenaDemo
+        ? codesIeppDrena[e % codesIeppDrena.length]
+        : pick(codesIeppDrena);
       ecoleGlobalIdx++;
 
       const ecoleId = new Types.ObjectId();
@@ -529,12 +539,21 @@ async function seed(): Promise<void> {
         _id: ecoleId, nom, ville, pays: 'CI',
         typeEtablissement: type,
         adminEmail: `admin${ecoleGlobalIdx}@${nom.toLowerCase().replace(/[^a-z]/g, '').slice(0, 12)}.ci`,
-        statut: Math.random() < 0.85 ? 'active' : (Math.random() < 0.7 ? 'trial' : 'suspended'),
+        statut: anomalie !== null
+          ? 'active'
+          : (Math.random() < 0.85 ? 'active' : (Math.random() < 0.7 ? 'trial' : 'suspended')),
         trialEndsAt: new Date(Date.now() + 90 * 24 * 60 * 60 * 1000),
         devise: 'XOF',
         telephone: `+225 ${range(1, 9)}${range(10, 99)} ${range(100, 999)} ${range(100, 999)}`,
         adresse: `Quartier ${pick(['Centre','Plateau','Belleville','Yopougon-Selmer','Akéikoi'])}, ${ville}`,
-        ...geolocalisationPour(drena.region),
+        ...(anomalie === 1
+          ? {
+              latitude: null,
+              longitude: null,
+              statutGeolocalisation: 'non_renseignee',
+              sourceGeolocalisation: null,
+            }
+          : geolocalisationPour(drena.region)),
         typeGestion: pick(['prive_laic', 'prive_catholique', 'prive_protestant', 'prive_musulman', 'public']),
         numeroAgrement: `AG-${range(2010, 2024)}-${String(range(1, 9999)).padStart(4, '0')}`,
         codeIepp, regionDrena: drena.region,
@@ -609,7 +628,8 @@ async function seed(): Promise<void> {
 
       // Enseignants — 1 par section + 1-2 polyvalents
       const enseignantIds: Types.ObjectId[] = [];
-      const nbEns = sectionDocs.length + range(1, 3);
+      const nbEns =
+        anomalie === 0 ? 0 : anomalie === 2 ? 1 : sectionDocs.length + range(1, 3);
       const ensDocs: Array<Record<string, unknown>> = [];
       for (let i = 0; i < nbEns; i++) {
         const ensId = new Types.ObjectId();
@@ -649,17 +669,19 @@ async function seed(): Promise<void> {
       if (profileBatch.length > 0) await TeacherProfile.insertMany(profileBatch);
       progress.teacherProfiles += profileBatch.length;
 
-      // Affecte un enseignant à chaque section
-      for (let i = 0; i < sectionDocs.length; i++) {
-        await Section.updateOne(
-          { _id: sectionDocs[i]._id },
-          { $set: { enseignantId: enseignantIds[i % enseignantIds.length] } },
-        );
+      // Affecte un enseignant à chaque section (sauf école sans enseignant — anomalie 0)
+      if (enseignantIds.length > 0) {
+        for (let i = 0; i < sectionDocs.length; i++) {
+          await Section.updateOne(
+            { _id: sectionDocs[i]._id },
+            { $set: { enseignantId: enseignantIds[i % enseignantIds.length] } },
+          );
+        }
       }
 
-      // Élèves — répartition par section + parité ~50/50
+      // Élèves — répartition par section + parité ~50/50 (aucun élève si anomalie 3)
       const eleveDocs: Array<{ _id: Types.ObjectId; sectionId: Types.ObjectId; niveau: string }> = [];
-      for (const section of sectionDocs) {
+      for (const section of anomalie === 3 ? [] : sectionDocs) {
         const effectif = range(20, 38);
         const batch: Array<Record<string, unknown>> = [];
         for (let s = 0; s < effectif; s++) {
@@ -682,6 +704,7 @@ async function seed(): Promise<void> {
 
       // Présences récentes — alimente dashboards, STATMEN et indicateurs d'assiduité.
       const presenceDates = recentSchoolDates(7);
+      const saisiParId = enseignantIds[0]?.toString() ?? ecoleId.toString();
       const presenceBatch: Array<Record<string, unknown>> = [];
       for (const eleve of eleveDocs) {
         for (const date of presenceDates) {
@@ -694,7 +717,7 @@ async function seed(): Promise<void> {
             session: 'matin',
             statut: statutMatin,
             note: statutMatin === 'absent' ? 'Absence à vérifier par la direction' : null,
-            saisiPar: enseignantIds[0].toString(),
+            saisiPar: saisiParId,
           });
           if (Math.random() < 0.55) {
             const statutApresMidi = statutPresence();
@@ -706,7 +729,7 @@ async function seed(): Promise<void> {
               session: 'apres_midi',
               statut: statutApresMidi,
               note: statutApresMidi === 'justifie' ? 'Justificatif reçu' : null,
-              saisiPar: enseignantIds[0].toString(),
+              saisiPar: saisiParId,
             });
           }
         }
@@ -733,7 +756,7 @@ async function seed(): Promise<void> {
             domaine: c.domaine,
             niveau: niveauAcquis(),
             commentaire: null,
-            saisiPar: enseignantIds[0].toString(),
+            saisiPar: saisiParId,
             periode: '2025-S1',
           });
         }
@@ -761,7 +784,7 @@ async function seed(): Promise<void> {
               note: Math.round(note * 100) / 100, bareme: 20, coefficient: m.coef,
               trimestre, anneeScol,
               dateEval: new Date(2025, trimestre === 'T1' ? 10 : 1, range(1, 28)),
-              saisiPar: enseignantIds[0], commentaire: null,
+              saisiPar: enseignantIds[0] ?? ecoleId, commentaire: null,
             });
           }
         }
@@ -808,7 +831,7 @@ async function seed(): Promise<void> {
               ecoleId, fraisId, eleveId: eleve._id, montant: montantPaye,
               modePaiement: isMobileMoney ? 'MOBILE_MONEY' : pick(['ESPECES', 'ESPECES', 'CHEQUE']),
               reference: isMobileMoney ? `DON-${Date.now()}-${recuCounter}` : null,
-              saisiPar: enseignantIds[0].toString(),
+              saisiPar: saisiParId,
               numeroRecu: `REC-2025-${String(recuCounter).padStart(6, '0')}`,
               date: new Date(2025, range(8, 11), range(1, 28)),
             });

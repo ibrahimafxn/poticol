@@ -1,0 +1,69 @@
+---
+id: BACKLOG-INDEX
+titre: Index du backlog produit Doniso
+version: 1.0
+date: 2026-05-27
+total_epics: 10
+total_stories: 38
+total_points: 296
+---
+
+# 📋 Backlog produit — Doniso
+
+> Backlog organisé en **Épics → User Stories**. Format INVEST, critères d'acceptation Gherkin, story points en Fibonacci.
+
+## 📊 Vue d'ensemble
+
+| Épic | Code | Stories | Points | Priorité globale | Statut |
+|------|------|---------|--------|------------------|--------|
+| 🟦 Tableau de bord national (Ministère) | [EPIC-TB](epics/EPIC-TB-tableau-bord-national.md) | 3 | 26 | 🔴 Haute | À démarrer |
+| 🟩 Interopérabilité SIGE | [EPIC-SIGE](epics/EPIC-SIGE-interoperabilite.md) | 7 | 42 | 🔴 Critique | À démarrer |
+| 🟧 Présences numériques | [EPIC-PR](epics/EPIC-PR-presences-numeriques.md) | 3 | 26 | 🔴 Critique | En cours (US-PR-02 fait) |
+| 🟨 Journal de vie pédagogique | [EPIC-JV](epics/EPIC-JV-journal-vie.md) | 3 | 11 | 🟠 Moyenne | À démarrer |
+| 🟫 Carnet numérique | [EPIC-CN](epics/EPIC-CN-carnet-numerique.md) | 3 | 16 | 🟠 Moyenne | À démarrer |
+| 🟥 IA & Analyses avancées | [EPIC-IA](epics/EPIC-IA-analyses-avancees.md) | 6 | 52 | 🔴 Haute | À démarrer |
+| 🏛️ Profils institutionnels MENANET | [EPIC-GOV](epics/EPIC-GOV-profils-institutionnels-menanet.md) | 4 | 31 | 🔴 Haute | À démarrer |
+| 🗺️ Cartographie & infrastructures | [EPIC-CART](epics/EPIC-CART-cartographie-infrastructures.md) | 3 | 29 | 🔴 Haute | À démarrer |
+| 🟪 Sécurité & ARTCI | [EPIC-SEC](epics/EPIC-SEC-securite-artci.md) | 3 | 29 | 🔴 Critique | En cours (US-SEC-03 fait) |
+| 🟦 Mobile | [EPIC-MOB](epics/EPIC-MOB-mobile.md) | 3 | 34 | 🔴 Haute | À démarrer |
+| **Total** | — | **38** | **296** | — | — |
+
+## 🎯 Priorités principales (priorité × valeur business)
+
+| Rang | Story | Épic | Priorité | Points |
+|------|-------|------|----------|--------|
+| 1 | [US-SEC-03 Chiffrement données](user-stories/US-SEC-03-chiffrement-donnees.md) | SEC | 🔴 Critique | 13 |
+| 2 | [US-SEC-01 Consentement image](user-stories/US-SEC-01-consentement-image.md) | SEC | 🔴 Critique | 8 |
+| 3 | [US-PR-03 Alertes parents](user-stories/US-PR-03-alertes-parents.md) | PR | 🔴 Critique | 13 |
+| 4 | [US-SIGE-01 Export normalisé](user-stories/US-SIGE-01-export-normalise.md) | SIGE | 🔴 Critique | 13 |
+| 5 | [US-MOB-03 Mode hors-ligne](user-stories/US-MOB-03-mode-hors-ligne.md) | MOB | 🔴 Critique | 13 |
+| 6 | [US-SIGE-02 Authentification API SIGE](user-stories/US-SIGE-02-api-sige.md) | SIGE | 🔴 Critique | 5 |
+| 7 | [US-SIGE-04 Endpoints lecture SIGE](user-stories/US-SIGE-04-endpoints-lecture.md) | SIGE | 🔴 Critique | 5 |
+| 8 | [US-SIGE-05 Commandes SIGE établissements](user-stories/US-SIGE-05-commandes-sync-etablissements.md) | SIGE | 🔴 Critique | 5 |
+| 9 | [US-TB-01 Tableau de bord national](user-stories/US-TB-01-tableau-bord-national.md) | TB | 🔴 Haute | 13 |
+| 10 | [US-IA-01 Absences anormales](user-stories/US-IA-01-absences-anormales.md) | IA | 🔴 Haute | 13 |
+| 11 | [US-MOB-01 App parent](user-stories/US-MOB-01-app-parent.md) | MOB | 🔴 Haute | 13 |
+| 12 | [US-GOV-04 Vues métier par direction](user-stories/US-GOV-04-vues-metier-directions.md) | GOV | 🔴 Haute | 13 |
+| 13 | [US-IA-03 Diagnostic pédagogique personnalisé](user-stories/US-IA-03-diagnostic-pedagogique.md) | IA | 🔴 Haute | 8 |
+| 14 | [US-IA-05 Espace parent Aide maison](user-stories/US-IA-05-espace-parent-aide-maison.md) | IA | 🔴 Haute | 8 |
+| 15 | [US-GOV-02 RBAC institutionnel par mission](user-stories/US-GOV-02-rbac-institutionnel.md) | GOV | 🔴 Haute | 8 |
+| 16 | [US-TB-02 Vue DREN](user-stories/US-TB-02-vue-dren.md) | TB | 🔴 Haute | 8 |
+
+## 📐 Conventions
+
+- **Priorité** : Critique (bloquant légal/sécurité) > Haute (valeur business forte) > Moyenne > Basse.
+- **Estimation** : Fibonacci — 1, 2, 3, 5, 8, 13, 21.
+- **Découpe** : toute story > 13 pts doit être découpée.
+- **Statut** : À démarrer / En cours / En recette / Fait / Bloqué.
+- **DoR / DoD** : voir [DOR_DOD.md](DOR_DOD.md).
+
+## 🔗 Sous-dossiers
+
+Plan d'exécution lié : [PLAN_SPRINTS_V2_MINISTERIEL](../05-roadmap/PLAN_SPRINTS_V2_MINISTERIEL.md).
+
+- [epics/](epics/) — 10 fiches épic détaillées
+- [features/](features/) — découpages intermédiaires (à venir si besoin)
+- [user-stories/](user-stories/) — 38 user stories
+- [bugs/](bugs/) — défauts détectés
+- [techniques/](techniques/) — dette technique, refactoring
+- [_TEMPLATE_epic.md](_TEMPLATE_epic.md) / [_TEMPLATE_story.md](_TEMPLATE_story.md) — templates

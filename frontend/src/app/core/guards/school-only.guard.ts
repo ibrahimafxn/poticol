@@ -28,6 +28,19 @@ export const schoolOnlyGuard: CanActivateFn = () => {
     auth.hasRole('DISI')
   )
     return router.createUrlTree(['/pilotage-national']);
+  if (
+    auth.hasRole('DRH') ||
+    auth.hasRole('DAFP') ||
+    auth.hasRole('DESPS') ||
+    auth.hasRole('DPFC') ||
+    auth.hasRole('DECO') ||
+    auth.hasRole('DELC') ||
+    auth.hasRole('DOB') ||
+    auth.hasRole('DMOSS') ||
+    auth.hasRole('DVS') ||
+    auth.hasRole('DTSI')
+  )
+    return router.createUrlTree(['/institutionnel']);
   if (auth.hasRole('DREN')) return router.createUrlTree(['/pilotage-territorial']);
   if (auth.hasRole('SUPERVISEUR_MENA')) return router.createUrlTree(['/pilotage-national']);
   if (auth.hasRole('SUPERVISEUR_IEPP')) return router.createUrlTree(['/pilotage-territorial']);

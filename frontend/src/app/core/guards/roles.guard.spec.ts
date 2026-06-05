@@ -62,6 +62,17 @@ describe('rolesGuard', () => {
     },
   );
 
+  it.each(['DRH', 'DAFP', 'DESPS', 'DPFC', 'DECO', 'DELC', 'DOB', 'DMOSS', 'DVS', 'DTSI'])(
+    'redirige %s vers /institutionnel si la route est interdite',
+    (role) => {
+      mockRoles(authService, [role]);
+      const result = TestBed.runInInjectionContext(() =>
+        rolesGuard(makeRoute(['DIRECTEUR']), {} as never),
+      );
+      expect(result).toEqual(router.createUrlTree(['/institutionnel']));
+    },
+  );
+
   it.each(['DREN', 'SUPERVISEUR_DRENA', 'SUPERVISEUR_IEPP'])(
     'redirige %s vers /pilotage-territorial si la route est interdite',
     (role) => {

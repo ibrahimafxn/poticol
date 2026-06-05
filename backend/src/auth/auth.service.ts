@@ -34,6 +34,16 @@ const INSTITUTIONAL_ROLES = [
   Role.DPS,
   Role.DISI,
   Role.DREN,
+  Role.DRH,
+  Role.DAFP,
+  Role.DESPS,
+  Role.DPFC,
+  Role.DECO,
+  Role.DELC,
+  Role.DOB,
+  Role.DMOSS,
+  Role.DVS,
+  Role.DTSI,
 ];
 const SCHOOL_STAFF_ROLES = [
   Role.DIRECTEUR,
@@ -258,6 +268,8 @@ export class AuthService {
       ecole_id: user.ecoleId,
       scope_iepp: user.scopeIepp ?? null,
       scope_region: user.scopeRegion ?? null,
+      institutional_profile: user.institutionalProfileCode ?? null,
+      is_demo: user.isDemo ?? false,
     };
 
     // SEC-09 : un JTI unique par refresh token autorise la révocation ciblée.

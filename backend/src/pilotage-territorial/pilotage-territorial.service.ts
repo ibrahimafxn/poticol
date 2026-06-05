@@ -20,6 +20,7 @@ import {
   SectionDocument,
 } from '../sections/section.schema';
 import { Role } from '../common/enums/roles.enum';
+import { RapportTerritorialXlsxFormatter } from './rapport-territorial-xlsx.formatter';
 
 interface CycleStats {
   cycle: CycleScolaire;
@@ -49,6 +50,8 @@ interface EcoleAggregee {
 
 export interface ConsolidationTerritoriale {
   scope: { type: 'iepp' | 'drena'; value: string };
+  /** IEPP sur laquelle la vue DRENA est filtrée (drill-down), le cas échéant. */
+  filtreIepp?: string | null;
   nbEcoles: number;
   totalEleves: number;
   totalGarcons: number;
@@ -65,6 +68,7 @@ export class PilotageTerritorialService {
     @InjectModel(Eleve.name) private eleveModel: Model<EleveDocument>,
     @InjectModel(Section.name) private sectionModel: Model<SectionDocument>,
     @InjectModel(User.name) private userModel: Model<UserDocument>,
+    private readonly rapportXlsxFormatter: RapportTerritorialXlsxFormatter,
   ) {}
 
   /**
@@ -92,13 +96,39 @@ export class PilotageTerritorialService {
   async consolidationParDrena(
     region: string,
     userId: string,
+    filtreIepp?: string,
   ): Promise<ConsolidationTerritoriale> {
     await this.assertScopeDrena(region, userId);
-    const ecoles = await this.schoolModel
-      .find({ regionDrena: region, statut: { $ne: 'suspended' } })
-      .lean()
-      .exec();
-    return this.consolider({ type: 'drena', value: region }, ecoles);
+    const filtre = filtreIepp?.trim() || null;
+    const query: Record<string, unknown> = {
+      regionDrena: region,
+      statut: { $ne: 'suspended' },
+    };
+    if (filtre) query.codeIepp = filtre;
+    const ecoles = await this.schoolModel.find(query).lean().exec();
+    return this.consolider({ type: 'drena', value: region }, ecoles, filtre);
+  }
+
+  /**
+   * Rapport régional structuré au format Excel (document de synthèse DREN).
+   * Réutilise la consolidation et la vérification de périmètre.
+   */
+  async rapportXlsxParIepp(codeIepp: string, userId: string): Promise<Buffer> {
+    const consolidation = await this.consolidationParIepp(codeIepp, userId);
+    return this.rapportXlsxFormatter.format(consolidation);
+  }
+
+  async rapportXlsxParDrena(
+    region: string,
+    userId: string,
+    filtreIepp?: string,
+  ): Promise<Buffer> {
+    const consolidation = await this.consolidationParDrena(
+      region,
+      userId,
+      filtreIepp,
+    );
+    return this.rapportXlsxFormatter.format(consolidation);
   }
 
   /** Liste des régions DRENA présentes en base (pour menus admin). */
@@ -158,10 +188,13 @@ export class PilotageTerritorialService {
   private async consolider(
     scope: { type: 'iepp' | 'drena'; value: string },
     ecoles: Array<School & { _id: Types.ObjectId }>,
+    filtreIepp: string | null = null,
   ): Promise<ConsolidationTerritoriale> {
     if (ecoles.length === 0) {
       throw new NotFoundException(
-        `Aucune école rattachée à ${scope.type.toUpperCase()} ${scope.value}.`,
+        filtreIepp
+          ? `Aucune école rattachée à l'IEPP ${filtreIepp} dans ${scope.value}.`
+          : `Aucune école rattachée à ${scope.type.toUpperCase()} ${scope.value}.`,
       );
     }
 
@@ -247,6 +280,7 @@ export class PilotageTerritorialService {
 
     return {
       scope,
+      filtreIepp,
       nbEcoles: ecoles.length,
       totalEleves,
       totalGarcons,

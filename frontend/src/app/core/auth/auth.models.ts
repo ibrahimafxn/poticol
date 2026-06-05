@@ -12,7 +12,17 @@ export type Role =
   | 'DGPE'
   | 'DPS'
   | 'DISI'
-  | 'DREN';
+  | 'DREN'
+  | 'DRH'
+  | 'DAFP'
+  | 'DESPS'
+  | 'DPFC'
+  | 'DECO'
+  | 'DELC'
+  | 'DOB'
+  | 'DMOSS'
+  | 'DVS'
+  | 'DTSI';
 
 export interface User {
   userId: string;
@@ -28,6 +38,8 @@ export interface User {
   smsOptIn?: boolean;
   scopeIepp?: string | null;
   scopeRegion?: string | null;
+  institutionalProfileCode?: string | null;
+  isDemo?: boolean;
 }
 
 export interface TokenResponse {
