@@ -71,6 +71,21 @@ export class PilotageNationalComponent implements OnInit {
   loading = signal(false);
   error = signal<string | null>(null);
 
+  /** Vue active : tableau de bord ou bilan sectoriel structuré (DESPS). */
+  vue = signal<'dashboard' | 'bilan'>('dashboard');
+  /** Période du bilan (intitulé documentaire PND/PIP). */
+  periode = signal<'annuel' | 'semestre_1' | 'semestre_2'>('annuel');
+  exportEnCours = signal(false);
+  bilanGenereLe = signal<Date>(new Date());
+
+  readonly periodeLabel = computed(() =>
+    this.periode() === 'annuel'
+      ? 'Bilan annuel'
+      : this.periode() === 'semestre_1'
+        ? 'Bilan semestriel — 1er semestre'
+        : 'Bilan semestriel — 2nd semestre',
+  );
+
   /** Effectif maximum pour normaliser les barres de répartition. */
   maxParRegion = computed(() => {
     const s = this.synthese();
@@ -115,6 +130,45 @@ export class PilotageNationalComponent implements OnInit {
       behavior: 'smooth',
       block: 'start',
     });
+  }
+
+  ouvrirBilan(): void {
+    this.bilanGenereLe.set(new Date());
+    this.vue.set('bilan');
+    setTimeout(() => window.scrollTo({ top: 0, behavior: 'smooth' }));
+  }
+
+  imprimerBilan(): void {
+    this.bilanGenereLe.set(new Date());
+    this.vue.set('bilan');
+    setTimeout(() => window.print(), 200);
+  }
+
+  exporterBilan(): void {
+    if (this.exportEnCours()) return;
+    this.exportEnCours.set(true);
+    this.api
+      .bilanXlsx(this.anneeScol(), this.periode())
+      .pipe(finalize(() => this.exportEnCours.set(false)))
+      .subscribe({
+        next: (blob) =>
+          this.telechargerBlob(blob, `Bilan_national_${this.periode()}_${this.anneeScol()}.xlsx`),
+        error: () => this.error.set('Export du bilan impossible. Réessayez plus tard.'),
+      });
+  }
+
+  private telechargerBlob(blob: Blob, nomFichier: string): void {
+    const url = URL.createObjectURL(blob);
+    const lien = document.createElement('a');
+    lien.href = url;
+    lien.download = nomFichier.replace(/[^A-Za-z0-9_.-]+/g, '_');
+    lien.click();
+    URL.revokeObjectURL(url);
+  }
+
+  /** Total des élèves (normalisation des parts par cycle dans le bilan). */
+  totalElevesBilan(): number {
+    return this.synthese()?.demographie.totalEleves ?? 0;
   }
 
   charger(): void {

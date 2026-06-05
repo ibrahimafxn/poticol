@@ -19,6 +19,10 @@ import {
 import { Frais, FraisDocument } from '../frais/frais.schema';
 import { Paiement, PaiementDocument } from '../frais/paiement.schema';
 import { Facility, FacilityDocument } from '../facility/facility.schema';
+import {
+  BilanNationalData,
+  BilanNationalXlsxFormatter,
+} from './bilan-national-xlsx.formatter';
 
 /**
  * Service d'agrégation NATIONALE (toutes les écoles Doniso, sans filtre).
@@ -39,6 +43,7 @@ export class PilotageNationalService {
     @InjectModel(Frais.name) private fraisModel: Model<FraisDocument>,
     @InjectModel(Paiement.name) private paiementModel: Model<PaiementDocument>,
     @InjectModel(Facility.name) private facilityModel: Model<FacilityDocument>,
+    private readonly bilanXlsxFormatter: BilanNationalXlsxFormatter,
   ) {}
 
   // ── 1. COUVERTURE & ADOPTION ───────────────────────────────────────────────
@@ -883,6 +888,22 @@ export class PilotageNationalService {
       this.getFinancier(anneeScol),
     ]);
     return { couverture, demographie, resultats, financier };
+  }
+
+  /**
+   * Bilan national sectoriel (DESPS) — synthèse + métadonnée de période.
+   * `periode` ∈ {annuel, semestre_1, semestre_2} : sert d'intitulé documentaire ;
+   * les agrégats reflètent l'état consolidé de l'année scolaire à l'édition.
+   */
+  async getBilan(anneeScol: string, periode = 'annuel'): Promise<BilanNationalData> {
+    const synthese = await this.getSynthese(anneeScol);
+    return { anneeScol, periode, ...synthese };
+  }
+
+  /** Bilan national au format Excel (document de synthèse DESPS). */
+  async exportBilanXlsx(anneeScol: string, periode = 'annuel'): Promise<Buffer> {
+    const bilan = await this.getBilan(anneeScol, periode);
+    return this.bilanXlsxFormatter.format(bilan);
   }
 
   // ── Helpers ────────────────────────────────────────────────────────────────

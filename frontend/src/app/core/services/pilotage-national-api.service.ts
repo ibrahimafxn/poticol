@@ -210,4 +210,10 @@ export class PilotageNationalApiService {
   getInclusion() {
     return this.http.get<InclusionNationale>(`${this.base}/inclusion`);
   }
+
+  /** Bilan national sectoriel (DESPS) au format Excel — binaire. */
+  bilanXlsx(anneeScol: string, periode: string) {
+    const params = new HttpParams().set('anneeScol', anneeScol).set('periode', periode);
+    return this.http.get(`${this.base}/bilan.xlsx`, { params, responseType: 'blob' });
+  }
 }

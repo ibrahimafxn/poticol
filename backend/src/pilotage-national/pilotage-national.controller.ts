@@ -1,4 +1,5 @@
-import { Controller, Get, Query, UseGuards } from '@nestjs/common';
+import { Controller, Get, Query, Res, UseGuards } from '@nestjs/common';
+import type { Response } from 'express';
 import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
 import { RolesGuard } from '../auth/guards/roles.guard';
 import { Roles } from '../auth/decorators/roles.decorator';
@@ -70,5 +71,36 @@ export class PilotageNationalController {
   @Get('inclusion')
   getInclusion() {
     return this.service.getInclusion();
+  }
+
+  /** Bilan national sectoriel (DESPS) — JSON pour l'affichage. */
+  @Get('bilan')
+  getBilan(
+    @Query('anneeScol') anneeScol: string,
+    @Query('periode') periode?: string,
+  ) {
+    return this.service.getBilan(anneeScol, periode ?? 'annuel');
+  }
+
+  /** Bilan national sectoriel (DESPS) — export Excel (PND/PIP). */
+  @Get('bilan.xlsx')
+  async exportBilan(
+    @Query('anneeScol') anneeScol: string,
+    @Res() res: Response,
+    @Query('periode') periode?: string,
+  ) {
+    const per = periode ?? 'annuel';
+    const buffer = await this.service.exportBilanXlsx(anneeScol, per);
+    const filename = `Bilan_national_${per}_${anneeScol}`.replace(
+      /[^A-Za-z0-9_-]+/g,
+      '_',
+    );
+    res.set({
+      'Content-Type':
+        'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+      'Content-Disposition': `attachment; filename="${filename}.xlsx"`,
+      'Content-Length': buffer.length,
+    });
+    res.end(buffer);
   }
 }

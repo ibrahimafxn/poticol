@@ -50,6 +50,7 @@ describe('PilotageNationalService', () => {
         makeModel() as never,
         makeModel() as never,
         makeModel() as never,
+        { format: jest.fn().mockResolvedValue(Buffer.from('')) } as never,
       );
       const out = await svc.getCouverture();
       expect(out.totalEcoles).toBe(42);
@@ -88,6 +89,7 @@ describe('PilotageNationalService', () => {
         makeModel() as never,
         makeModel() as never,
         makeModel() as never,
+        { format: jest.fn().mockResolvedValue(Buffer.from('')) } as never,
       );
       const out = await svc.getDemographie();
       expect(out.totalEleves).toBe(180);
@@ -123,6 +125,7 @@ describe('PilotageNationalService', () => {
         makeModel() as never,
         makeModel() as never,
         makeModel() as never,
+        { format: jest.fn().mockResolvedValue(Buffer.from('')) } as never,
       );
       const out = await svc.getDemographie();
       expect(out.ratioGlobal).toBeNull();
@@ -175,6 +178,7 @@ describe('PilotageNationalService', () => {
         makeModel() as never,
         makeModel() as never,
         makeModel() as never,
+        { format: jest.fn().mockResolvedValue(Buffer.from('')) } as never,
       );
       const out = await svc.getResultats('2025-2026');
       expect(out.anneeScol).toBe('2025-2026');
@@ -233,6 +237,7 @@ describe('PilotageNationalService', () => {
         fraisModel as never,
         paiementModel as never,
         makeModel() as never,
+        { format: jest.fn().mockResolvedValue(Buffer.from('')) } as never,
       );
       const out = await svc.getFinancier('2025-2026');
       expect(out.totalDu).toBe(10_000_000);
@@ -277,6 +282,7 @@ describe('PilotageNationalService', () => {
         makeModel() as never,
         makeModel() as never,
         makeModel() as never,
+        { format: jest.fn().mockResolvedValue(Buffer.from('')) } as never,
       );
       const out = await svc.getFinancier('2025-2026');
       expect(out.tauxRecouvrement).toBe(0);
@@ -320,6 +326,7 @@ describe('PilotageNationalService', () => {
         fraisModel as never,
         makeModel() as never,
         makeModel() as never,
+        { format: jest.fn().mockResolvedValue(Buffer.from('')) } as never,
       );
 
       const out = await svc.getCarteScolaire('2025-2026');
@@ -447,6 +454,29 @@ describe('PilotageNationalService', () => {
           }),
         ]),
       );
+    });
+  });
+
+  describe('getBilan', () => {
+    it('enrobe la synthèse avec année scolaire et période', async () => {
+      const svc = new PilotageNationalService(
+        makeModel() as never,
+        makeModel() as never,
+        makeModel() as never,
+        makeModel() as never,
+        makeModel() as never,
+        makeModel() as never,
+        makeModel() as never,
+        makeModel() as never,
+        { format: jest.fn().mockResolvedValue(Buffer.from('')) } as never,
+      );
+      const bilan = await svc.getBilan('2025-2026', 'semestre_1');
+      expect(bilan.anneeScol).toBe('2025-2026');
+      expect(bilan.periode).toBe('semestre_1');
+      expect(bilan.couverture).toBeDefined();
+      expect(bilan.demographie).toBeDefined();
+      expect(bilan.resultats).toBeDefined();
+      expect(bilan.financier).toBeDefined();
     });
   });
 });

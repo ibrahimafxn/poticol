@@ -11,6 +11,7 @@ import { Facility, FacilitySchema } from '../facility/facility.schema';
 import { AuthModule } from '../auth/auth.module';
 import { PilotageNationalService } from './pilotage-national.service';
 import { PilotageNationalController } from './pilotage-national.controller';
+import { BilanNationalXlsxFormatter } from './bilan-national-xlsx.formatter';
 
 @Module({
   imports: [
@@ -26,7 +27,7 @@ import { PilotageNationalController } from './pilotage-national.controller';
       { name: Facility.name, schema: FacilitySchema },
     ]),
   ],
-  providers: [PilotageNationalService],
+  providers: [PilotageNationalService, BilanNationalXlsxFormatter],
   controllers: [PilotageNationalController],
   exports: [PilotageNationalService],
 })
