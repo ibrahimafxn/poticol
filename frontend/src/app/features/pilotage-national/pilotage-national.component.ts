@@ -1,11 +1,14 @@
-import { Component, OnInit, computed, inject, signal } from '@angular/core';
+import { Component, OnDestroy, OnInit, computed, inject, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
-import { finalize } from 'rxjs';
+import { finalize, forkJoin } from 'rxjs';
 import { AuthService } from '../../core/auth/auth.service';
 import {
   PilotageNationalApiService,
   SyntheseNationale,
+  CarteScolaire,
+  RegionCarte,
+  AlerteCarte,
 } from '../../core/services/pilotage-national-api.service';
 import { currentSchoolYear } from '../../shared/utils/school-year';
 import { CarteScolaireComponent } from './carte-scolaire/carte-scolaire.component';
@@ -45,10 +48,56 @@ const TYPE_LABEL: Record<string, string | undefined> = {
   mixte: 'Mixte',
 };
 
+/** Libellé + sévérité (1 = info, 3 = critique) des alertes territoriales. */
+const ALERTE_META: Record<AlerteCarte, { label: string; severite: 1 | 2 | 3 }> = {
+  DESERT_SCOLAIRE: { label: 'Désert scolaire', severite: 3 },
+  SUREFFECTIF: { label: 'Sureffectif (> 50 élèves/maître)', severite: 3 },
+  RECOUVREMENT_FAIBLE: { label: 'Recouvrement < 50 %', severite: 2 },
+  PERFORMANCE_FAIBLE: { label: 'Performance académique faible', severite: 2 },
+  PARITE_FAIBLE: { label: 'Parité filles < 40 %', severite: 1 },
+};
+
+const ALERTE_ORDER: AlerteCarte[] = [
+  'DESERT_SCOLAIRE',
+  'SUREFFECTIF',
+  'RECOUVREMENT_FAIBLE',
+  'PERFORMANCE_FAIBLE',
+  'PARITE_FAIBLE',
+];
+
+/** Indicateurs prioritaires, re-scopables au national ou à une DRENA. */
+interface ScopedKpi {
+  nbEcoles: number;
+  nbEleves: number;
+  nbEnseignants: number;
+  ratio: number | null;
+  tauxFilles: number | null;
+  tauxRecouvrement: number | null;
+  moyenne: number | null;
+}
+
+interface AlerteItem {
+  region: string;
+  type: AlerteCarte;
+  label: string;
+  severite: 1 | 2 | 3;
+}
+
+const SECTIONS = [
+  'situation',
+  'alertes',
+  'carte',
+  'inclusion',
+  'couverture',
+  'demographie',
+  'resultats',
+  'finances',
+] as const;
+
 /**
- * Pilotage National (MENA-CI) — vue d'ensemble du système éducatif
- * pour le cabinet ministériel et le ministère.
- * Lecture seule, accessible aux rôles SUPERVISEUR_MENA et ADMIN.
+ * Pilotage National (MENA-CI) — tableau de bord ministériel data-dense.
+ * Vue d'ensemble + drill-down régional (filtre DRENA), panneau d'alertes
+ * actionnables et exports. Lecture seule (SUPERVISEUR_MENA, ADMIN, rôles État).
  */
 @Component({
   selector: 'app-pilotage-national',
@@ -57,17 +106,22 @@ const TYPE_LABEL: Record<string, string | undefined> = {
   templateUrl: './pilotage-national.component.html',
   styleUrls: ['./pilotage-national.component.scss'],
 })
-export class PilotageNationalComponent implements OnInit {
+export class PilotageNationalComponent implements OnInit, OnDestroy {
   private api = inject(PilotageNationalApiService);
   readonly auth = inject(AuthService);
+
+  /** Scroll-spy : surligne la section visible dans la nav collante. */
+  private scrollSpy?: IntersectionObserver;
 
   readonly cycleLabel = CYCLE_LABEL;
   readonly statutLabel = STATUT_LABEL;
   readonly modeLabel = MODE_LABEL;
   readonly typeLabel = TYPE_LABEL;
+  readonly sections = SECTIONS;
 
   anneeScol = signal(currentSchoolYear());
   synthese = signal<SyntheseNationale | null>(null);
+  carte = signal<CarteScolaire | null>(null);
   loading = signal(false);
   error = signal<string | null>(null);
 
@@ -99,12 +153,6 @@ export class PilotageNationalComponent implements OnInit {
     return Math.max(1, ...s.couverture.adoption.map((a) => a.count));
   });
 
-  maxMatiere = computed(() => {
-    const s = this.synthese();
-    if (!s) return 20;
-    return Math.max(20, ...s.resultats.parMatiere.map((m) => m.moyenne));
-  });
-
   /** Total des mentions pour calculer les pourcentages. */
   totalMentions = computed(() => {
     const s = this.synthese();
@@ -125,7 +173,36 @@ export class PilotageNationalComponent implements OnInit {
     this.charger();
   }
 
+  ngOnDestroy(): void {
+    this.scrollSpy?.disconnect();
+  }
+
+  /**
+   * Active le scroll-spy : la section dont le centre traverse le milieu du
+   * viewport devient la section active de la nav. Recréé à chaque chargement
+   * (les sections n'existent dans le DOM qu'après réception des données).
+   */
+  private activerScrollSpy(): void {
+    if (typeof IntersectionObserver === 'undefined') return;
+    this.scrollSpy?.disconnect();
+    setTimeout(() => {
+      this.scrollSpy = new IntersectionObserver(
+        (entries) => {
+          for (const e of entries) {
+            if (e.isIntersecting) this.activeSection.set(e.target.id);
+          }
+        },
+        { rootMargin: '-45% 0px -50% 0px', threshold: 0 },
+      );
+      for (const id of SECTIONS) {
+        const el = document.getElementById(id);
+        if (el) this.scrollSpy.observe(el);
+      }
+    }, 0);
+  }
+
   scrollToSection(sectionId: string): void {
+    this.activeSection.set(sectionId);
     document.getElementById(sectionId)?.scrollIntoView({
       behavior: 'smooth',
       block: 'start',
@@ -174,17 +251,71 @@ export class PilotageNationalComponent implements OnInit {
   charger(): void {
     this.loading.set(true);
     this.error.set(null);
-    this.api
-      .getSynthese(this.anneeScol())
+    forkJoin({
+      synthese: this.api.getSynthese(this.anneeScol()),
+      carte: this.api.getCarteScolaire(this.anneeScol()),
+    })
       .pipe(finalize(() => this.loading.set(false)))
       .subscribe({
-        next: (data) => this.synthese.set(data),
-        error: (err) => {
+        next: ({ synthese, carte }) => {
+          this.synthese.set(synthese);
+          this.carte.set(carte);
+          this.activerScrollSpy();
+        },
+        error: (err: { error?: { message?: string } }) => {
           this.error.set(err?.error?.message ?? 'Impossible de charger les indicateurs nationaux.');
           this.synthese.set(null);
+          this.carte.set(null);
         },
       });
   }
+
+  // ── Exports ────────────────────────────────────────────────────────────────
+
+  /** Export PDF via l'impression navigateur (feuille print dédiée). */
+  exporterPdf(): void {
+    window.print();
+  }
+
+  /** Export Excel-compatible (CSV) des indicateurs régionaux consolidés. */
+  exporterCsv(): void {
+    const regions = this.regions();
+    if (regions.length === 0) return;
+    const entete = [
+      'Région DRENA',
+      'Écoles',
+      'Élèves',
+      'Filles (%)',
+      'Enseignants',
+      'Ratio élèves/maître',
+      'Moyenne /20',
+      'Recouvrement (%)',
+      'Alertes',
+    ];
+    const lignes = regions.map((r) =>
+      [
+        r.region,
+        r.nbEcoles,
+        r.nbEleves,
+        r.tauxFilles ?? '',
+        r.nbEnseignants,
+        r.ratioElevesEnseignant ?? '',
+        r.moyenneAcademique ?? '',
+        r.tauxRecouvrement ?? '',
+        r.alertes.length,
+      ].join(';'),
+    );
+    const csv = [entete.join(';'), ...lignes].join('\n');
+    const blob = new Blob(['﻿' + csv], { type: 'text/csv;charset=utf-8;' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `pilotage-national-${this.anneeScol()}.csv`;
+    a.click();
+    URL.revokeObjectURL(url);
+  }
+
+  // ── Formatage ────────────────────────────────────────────────────────────
 
   /** Format compact d'un nombre (1 234 567 → "1,2 M"). */
   formatCompact(n: number): string {

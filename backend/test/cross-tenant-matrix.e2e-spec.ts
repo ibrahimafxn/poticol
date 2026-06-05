@@ -69,6 +69,15 @@ describe('SEC-07 — Isolation cross-tenant (matrice E2E)', () => {
   const fraisA = new Types.ObjectId();
   const fraisB = new Types.ObjectId();
 
+  // Pilotage territorial : superviseurs cloisonnés par circonscription.
+  const supIeppA = new Types.ObjectId();
+  const supDrenaA = new Types.ObjectId();
+  const ecoleIeppA = new Types.ObjectId();
+  const IEPP_A = 'IEPP-ABJ-1';
+  const IEPP_B = 'IEPP-ABJ-2';
+  const REGION_A = 'Abidjan';
+  const REGION_B = 'Bélier';
+
   function tokenFor(
     roles: string[],
     opts: { userId?: string; ecoleId?: string } = {},
@@ -98,6 +107,9 @@ describe('SEC-07 — Isolation cross-tenant (matrice E2E)', () => {
       Observation,
     } = require('./../src/carnet-numerique/observation.schema');
     const { CryptoService } = require('./../src/crypto/crypto.service');
+    const { School } = require('./../src/schools/school.schema');
+    const { User } = require('./../src/auth/user.schema');
+    const { Role } = require('./../src/common/enums/roles.enum');
 
     const moduleFixture: TestingModule = await Test.createTestingModule({
       imports: [AppModule],
@@ -132,6 +144,12 @@ describe('SEC-07 — Isolation cross-tenant (matrice E2E)', () => {
       getModelToken(Observation.name),
     );
     const crypto = moduleFixture.get(CryptoService);
+    const schoolModel = moduleFixture.get<Model<unknown>>(
+      getModelToken(School.name),
+    );
+    const userModel = moduleFixture.get<Model<unknown>>(
+      getModelToken(User.name),
+    );
 
     // ── Seed deux écoles ─────────────────────────────────────────────────
     await sectionModel.create([
@@ -230,6 +248,36 @@ describe('SEC-07 — Isolation cross-tenant (matrice E2E)', () => {
         visibleParent: false,
         valideePar: null,
         valideeAt: null,
+      },
+    ]);
+
+    // ── Pilotage territorial : 1 école IEPP-A + superviseurs cloisonnés ──
+    await schoolModel.create([
+      {
+        _id: ecoleIeppA,
+        nom: 'EPP Cocody Centre',
+        ville: 'Abidjan',
+        typeEtablissement: 'primaire',
+        adminEmail: 'epp-cocody@doniso.ci',
+        statut: 'active',
+        codeIepp: IEPP_A,
+        regionDrena: REGION_A,
+      },
+    ]);
+    await userModel.create([
+      {
+        _id: supIeppA,
+        email: 'sup-iepp-a@doniso.ci',
+        passwordHash: 'x',
+        roles: [Role.SUPERVISEUR_IEPP],
+        scopeIepp: IEPP_A,
+      },
+      {
+        _id: supDrenaA,
+        email: 'sup-drena-a@doniso.ci',
+        passwordHash: 'x',
+        roles: [Role.SUPERVISEUR_DRENA],
+        scopeRegion: REGION_A,
       },
     ]);
   }, 60_000);
@@ -543,6 +591,70 @@ describe('SEC-07 — Isolation cross-tenant (matrice E2E)', () => {
         .patch(
           `${base}/observations/${new Types.ObjectId().toHexString()}/validation`,
         )
+        .set('Authorization', `Bearer ${t}`)
+        .expect((res) => {
+          expect([403, 404]).toContain(res.status);
+        });
+    });
+  });
+
+  // ─────────────────────────────────────────────────────────────────────────
+  //  PILOTAGE TERRITORIAL (V2-S6) — cloisonnement IEPP / DRENA par circonscription
+  //
+  //  Un superviseur IEPP/DRENA ne consolide QUE sa propre circonscription. Le
+  //  périmètre est dérivé du `scope` stocké en base (pas du param de chemin) :
+  //  passer le code d'une autre circonscription est rejeté (403). Préalable à
+  //  l'ouverture de la « vue DREN » (cf. docs/CADRAGE_CARTOGRAPHIE_*).
+  // ─────────────────────────────────────────────────────────────────────────
+  describe('Module Pilotage territorial', () => {
+    const base = '/api/v2/pilotage-territorial';
+
+    it('SUPERVISEUR_IEPP consolide SA circonscription (200)', async () => {
+      const t = tokenFor(['SUPERVISEUR_IEPP'], {
+        userId: supIeppA.toHexString(),
+      });
+      await request(app.getHttpServer())
+        .get(`${base}/iepp/${IEPP_A}`)
+        .set('Authorization', `Bearer ${t}`)
+        .expect(200)
+        .expect((res) => {
+          expect(res.body.scope).toEqual({ type: 'iepp', value: IEPP_A });
+        });
+    });
+
+    it('SUPERVISEUR_IEPP(A) ne peut PAS consolider un AUTRE IEPP via le param (403)', async () => {
+      const t = tokenFor(['SUPERVISEUR_IEPP'], {
+        userId: supIeppA.toHexString(),
+      });
+      await request(app.getHttpServer())
+        .get(`${base}/iepp/${IEPP_B}`)
+        .set('Authorization', `Bearer ${t}`)
+        .expect((res) => {
+          expect([403, 404]).toContain(res.status);
+          expect(res.status).not.toBe(200);
+        });
+    });
+
+    it('SUPERVISEUR_DRENA(A) ne peut PAS consolider une AUTRE région via le param (403)', async () => {
+      const t = tokenFor(['SUPERVISEUR_DRENA'], {
+        userId: supDrenaA.toHexString(),
+      });
+      await request(app.getHttpServer())
+        .get(`${base}/drena/${encodeURIComponent(REGION_B)}`)
+        .set('Authorization', `Bearer ${t}`)
+        .expect((res) => {
+          expect([403, 404]).toContain(res.status);
+          expect(res.status).not.toBe(200);
+        });
+    });
+
+    it('un PARENT ne peut PAS accéder à la consolidation territoriale (403)', async () => {
+      const t = tokenFor(['PARENT'], {
+        userId: parentA.toHexString(),
+        ecoleId: ecoleA.toHexString(),
+      });
+      await request(app.getHttpServer())
+        .get(`${base}/iepp/${IEPP_A}`)
         .set('Authorization', `Bearer ${t}`)
         .expect((res) => {
           expect([403, 404]).toContain(res.status);
