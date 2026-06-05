@@ -120,6 +120,18 @@ export class LoginComponent {
    * administratif /eleves (qui renvoie 403 à l'API pour ce rôle).
    */
   private landingRouteForUser(): string {
+    const centralDirectionRoles = [
+      'DRH',
+      'DAFP',
+      'DESPS',
+      'DPFC',
+      'DECO',
+      'DELC',
+      'DOB',
+      'DMOSS',
+      'DVS',
+      'DTSI',
+    ];
     if (this.auth.hasRole('SUPER_ADMIN')) return '/supervision';
     if (
       this.auth.hasRole('MINISTRE') ||
@@ -128,6 +140,7 @@ export class LoginComponent {
       this.auth.hasRole('DISI')
     )
       return '/pilotage-national';
+    if (centralDirectionRoles.some((role) => this.auth.hasRole(role))) return '/institutionnel';
     if (this.auth.hasRole('DREN')) return '/pilotage-territorial';
     if (this.auth.hasRole('SUPERVISEUR_MENA')) return '/pilotage-national';
     if (this.auth.hasRole('SUPERVISEUR_IEPP')) return '/pilotage-territorial';

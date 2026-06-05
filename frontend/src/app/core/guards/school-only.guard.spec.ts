@@ -42,6 +42,15 @@ describe('schoolOnlyGuard', () => {
     },
   );
 
+  it.each(['DRH', 'DAFP', 'DESPS', 'DPFC', 'DECO', 'DELC', 'DOB', 'DMOSS', 'DVS', 'DTSI'])(
+    'redirige %s vers le portail institutionnel',
+    (role) => {
+      mockRoles(authService, [role]);
+      const result = TestBed.runInInjectionContext(() => schoolOnlyGuard({} as never, {} as never));
+      expect(result).toEqual(router.createUrlTree(['/institutionnel']));
+    },
+  );
+
   it.each(['SUPERVISEUR_IEPP', 'SUPERVISEUR_DRENA', 'DREN'])(
     'redirige %s vers le pilotage territorial',
     (role) => {

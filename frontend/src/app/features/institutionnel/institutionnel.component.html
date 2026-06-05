@@ -1,0 +1,97 @@
+<main class="inst-page">
+  <header class="inst-hero">
+    <span class="inst-kicker">Portail institutionnel</span>
+    <h1>{{ home()?.profile?.nom || 'Direction MENET-FP' }}</h1>
+    <p>{{ home()?.profile?.missionSynthese || 'Chargement du profil institutionnel...' }}</p>
+    @if (auth.currentUser()?.isDemo) {
+      <strong class="inst-demo">Compte de démonstration</strong>
+    }
+  </header>
+
+  <section class="inst-content">
+    @if (loading()) {
+      <div class="inst-empty">Chargement des indicateurs...</div>
+    } @else if (error()) {
+      <div class="inst-error">{{ error() }}</div>
+    } @else if (home(); as data) {
+      <section class="inst-workspace">
+        <div>
+          <span class="inst-kicker-dark">{{ roleLabel() }}</span>
+          <h2>{{ data.workspace.titre }}</h2>
+          <p>{{ data.workspace.sousTitre }}</p>
+        </div>
+        <div class="inst-scope">
+          <span>Périmètre</span>
+          <strong>{{
+            data.scope.region ||
+              (data.scope.type === 'central' ? 'National agrégé' : data.scope.type)
+          }}</strong>
+        </div>
+      </section>
+
+      <section class="inst-kpis" aria-label="Indicateurs métier">
+        @for (kpi of data.kpis; track kpi.key) {
+          <article [class]="'tone-' + kpi.tone">
+            <span>{{ kpi.label }}</span>
+            <strong>{{ kpi.value }}{{ kpi.unit ? ' ' + kpi.unit : '' }}</strong>
+            <p>{{ kpi.description }}</p>
+          </article>
+        }
+      </section>
+
+      <section class="inst-director-grid">
+        <article>
+          <h2>Priorités</h2>
+          <ul>
+            @for (item of data.workspace.priorites; track item) {
+              <li>{{ item }}</li>
+            }
+          </ul>
+        </article>
+        <article>
+          <h2>Décisions</h2>
+          <ul>
+            @for (item of data.workspace.decisions; track item) {
+              <li>{{ item }}</li>
+            }
+          </ul>
+        </article>
+        <article>
+          <h2>Rapports</h2>
+          <ul>
+            @for (item of data.workspace.rapports; track item) {
+              <li>{{ item }}</li>
+            }
+          </ul>
+        </article>
+      </section>
+
+      <section class="inst-widgets">
+        @for (widget of data.widgets; track widget.key) {
+          <article>
+            <span>{{ widget.key }}</span>
+            <h2>{{ widget.titre }}</h2>
+            <p>{{ widget.description }}</p>
+          </article>
+        }
+      </section>
+
+      <section class="inst-links">
+        @for (action of data.workspace.actions; track action.label) {
+          @if (canOpenAction(data, action.permission)) {
+            <a [routerLink]="action.route">{{ action.label }}</a>
+          }
+        }
+      </section>
+
+      <section class="inst-guardrails">
+        <h2>Garde-fous</h2>
+        <ul>
+          @for (item of data.gardeFous; track item) {
+            <li>{{ item }}</li>
+          }
+        </ul>
+      </section>
+    }
+  </section>
+</main>

@@ -50,6 +50,15 @@ export const routes: Routes = [
       ),
   },
   {
+    path: 'parent/aide-maison',
+    canActivate: [authGuard, schoolOnlyGuard, rolesGuard],
+    data: { roles: ['PARENT'] },
+    loadComponent: () =>
+      import('./features/parent-aide-maison/parent-aide-maison.component').then(
+        (m) => m.ParentAideMaisonComponent,
+      ),
+  },
+  {
     path: 'parent/carnet',
     canActivate: [authGuard, schoolOnlyGuard, rolesGuard],
     data: { roles: ['PARENT'] },
@@ -116,9 +125,58 @@ export const routes: Routes = [
   {
     path: 'alertes',
     canActivate: [authGuard, rolesGuard],
-    data: { roles: ['SUPER_ADMIN', 'SUPERVISEUR_MENA', 'MINISTRE', 'DGPE', 'DPS', 'DISI', 'DREN'] },
+    data: {
+      roles: [
+        'SUPER_ADMIN',
+        'SUPERVISEUR_MENA',
+        'MINISTRE',
+        'DGPE',
+        'DPS',
+        'DISI',
+        'DREN',
+        'DRH',
+        'DAFP',
+        'DESPS',
+        'DPFC',
+        'DECO',
+        'DELC',
+        'DOB',
+        'DMOSS',
+        'DVS',
+        'DTSI',
+      ],
+    },
     loadComponent: () =>
       import('./features/alertes/alertes.component').then((m) => m.AlertesComponent),
+  },
+  {
+    path: 'institutionnel',
+    canActivate: [authGuard, rolesGuard],
+    data: {
+      roles: [
+        'SUPER_ADMIN',
+        'SUPERVISEUR_MENA',
+        'MINISTRE',
+        'DGPE',
+        'DPS',
+        'DISI',
+        'DREN',
+        'DRH',
+        'DAFP',
+        'DESPS',
+        'DPFC',
+        'DECO',
+        'DELC',
+        'DOB',
+        'DMOSS',
+        'DVS',
+        'DTSI',
+      ],
+    },
+    loadComponent: () =>
+      import('./features/institutionnel/institutionnel.component').then(
+        (m) => m.InstitutionnelComponent,
+      ),
   },
   {
     path: 'tableau-de-bord-enseignant',
@@ -280,7 +338,9 @@ export const routes: Routes = [
   {
     path: 'pilotage-national',
     canActivate: [authGuard, rolesGuard],
-    data: { roles: ['SUPER_ADMIN', 'SUPERVISEUR_MENA', 'MINISTRE', 'DGPE', 'DPS', 'DISI'] },
+    data: {
+      roles: ['SUPER_ADMIN', 'SUPERVISEUR_MENA', 'MINISTRE', 'DGPE', 'DPS', 'DISI', 'DESPS'],
+    },
     loadComponent: () =>
       import('./features/pilotage-national/pilotage-national.component').then(
         (m) => m.PilotageNationalComponent,
@@ -289,7 +349,9 @@ export const routes: Routes = [
   {
     path: 'connecteur-sige',
     canActivate: [authGuard, rolesGuard],
-    data: { roles: ['SUPER_ADMIN', 'SUPERVISEUR_MENA', 'MINISTRE', 'DGPE', 'DPS', 'DISI'] },
+    data: {
+      roles: ['SUPER_ADMIN', 'SUPERVISEUR_MENA', 'MINISTRE', 'DGPE', 'DPS', 'DISI', 'DTSI'],
+    },
     loadComponent: () =>
       import('./features/connecteur-sige/connecteur-sige.component').then(
         (m) => m.ConnecteurSigeComponent,

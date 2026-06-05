@@ -19,6 +19,7 @@ import { AgendaBadgeService } from '../../core/services/agenda-badge.service';
 import { TranslationService } from '../../core/services/translation.service';
 import { NotificationsApiService } from '../../core/services/notifications-api.service';
 import { PreferencesService } from '../../core/services/preferences.service';
+import { RoleUiService } from '../../core/services/role-ui.service';
 import {
   NIVEAU_TO_CYCLE,
   SectionsApiService,
@@ -42,8 +43,31 @@ const ROLE_TUTELLE_LABELS: Record<string, string> = {
   DPS: 'DPS / STATMEN',
   DISI: 'DISI',
   DREN: 'Direction Régionale (DREN)',
+  DRH: 'DRH',
+  DAFP: 'DAFP',
+  DESPS: 'DESPS',
+  DPFC: 'DPFC',
+  DECO: 'DECO',
+  DELC: 'DELC',
+  DOB: 'DOB',
+  DMOSS: 'DMOSS',
+  DVS: 'DVS',
+  DTSI: 'DTSI',
   SUPER_ADMIN: 'Administration plateforme Doniso',
 };
+
+const DIRECTION_CENTRALE_ROLES = [
+  'DRH',
+  'DAFP',
+  'DESPS',
+  'DPFC',
+  'DECO',
+  'DELC',
+  'DOB',
+  'DMOSS',
+  'DVS',
+  'DTSI',
+];
 
 /** Type de compteur affiché en pastille sur un lien. */
 type BadgeKind = 'messages' | 'agenda' | 'notifications';
@@ -81,6 +105,7 @@ export class NavComponent implements OnInit, OnDestroy {
   private notifApi = inject(NotificationsApiService);
   private router = inject(Router);
   readonly preferences = inject(PreferencesService);
+  readonly roleUi = inject(RoleUiService);
   readonly ts = inject(TranslationService);
 
   readonly agendaBadgeCount = this.agendaBadge.count;
@@ -148,6 +173,7 @@ export class NavComponent implements OnInit, OnDestroy {
       'DPS',
       'DISI',
       'DREN',
+      ...DIRECTION_CENTRALE_ROLES,
     ]) {
       if (roles.includes(r as never)) return ROLE_TUTELLE_LABELS[r];
     }
@@ -170,37 +196,27 @@ export class NavComponent implements OnInit, OnDestroy {
     return this.auth.hasRole('ADMIN');
   }
   isParent(): boolean {
-    return this.auth.hasRole('PARENT');
+    return this.roleUi.isParent();
   }
   isEnseignant(): boolean {
-    return this.auth.hasRole('ENSEIGNANT') && !this.isDirecteurOrAdmin();
+    return this.roleUi.isTeacher();
   }
   isStaff(): boolean {
     return !this.isParent();
   }
   isSuperviseur(): boolean {
-    return (
-      this.auth.hasRole('SUPERVISEUR_IEPP') ||
-      this.auth.hasRole('SUPERVISEUR_DRENA') ||
-      this.auth.hasRole('DREN')
-    );
+    return this.roleUi.isTerritory();
   }
   isMena(): boolean {
-    return (
-      this.auth.hasRole('SUPERVISEUR_MENA') ||
-      this.auth.hasRole('MINISTRE') ||
-      this.auth.hasRole('DGPE') ||
-      this.auth.hasRole('DPS') ||
-      this.auth.hasRole('DISI')
-    );
+    return this.roleUi.isMinistry();
   }
   /** Administration plateforme Doniso — accès console multi-tenant. */
   isSuperAdmin(): boolean {
-    return this.auth.hasRole('SUPER_ADMIN');
+    return this.roleUi.isPlatform();
   }
   /** Autorité de tutelle ou éditeur — pas attaché à une école. */
   isTutelle(): boolean {
-    return this.isMena() || this.isSuperviseur() || this.isSuperAdmin();
+    return this.roleUi.isInstitution();
   }
 
   // ── Modèle de menu ─────────────────────────────────────────────────────
@@ -221,14 +237,29 @@ export class NavComponent implements OnInit, OnDestroy {
       has('DGPE') ||
       has('DPS') ||
       has('DISI') ||
+      DIRECTION_CENTRALE_ROLES.some(has) ||
       has('DREN') ||
       has('SUPERVISEUR_DRENA') ||
       has('SUPERVISEUR_IEPP');
 
     if (isTutelle) {
       const links: NavLink[] = [];
-      if (has('SUPERVISEUR_MENA') || has('MINISTRE') || has('DGPE') || has('DPS') || has('DISI')) {
-        links.push({ route: '/pilotage-national', icon: '🇨🇮', label: 'Pilotage National MENA-CI' });
+      if (
+        has('SUPERVISEUR_MENA') ||
+        has('MINISTRE') ||
+        has('DGPE') ||
+        has('DPS') ||
+        has('DISI') ||
+        has('DESPS')
+      ) {
+        links.push({
+          route: '/pilotage-national',
+          icon: '🇨🇮',
+          label: 'Pilotage National MENA-CI',
+        });
+      }
+      if (DIRECTION_CENTRALE_ROLES.some(has) || has('DREN')) {
+        links.push({ route: '/institutionnel', icon: '🏛️', label: 'Portail institutionnel' });
       }
       if (has('DREN') || has('SUPERVISEUR_DRENA') || has('SUPERVISEUR_IEPP')) {
         links.push({ route: '/pilotage-territorial', icon: '🗺️', label: 'Pilotage IEPP / DRENA' });
@@ -253,9 +284,21 @@ export class NavComponent implements OnInit, OnDestroy {
         has('MINISTRE') ||
         has('DGPE') ||
         has('DPS') ||
-        has('DISI')
+        has('DISI') ||
+        has('DREN') ||
+        DIRECTION_CENTRALE_ROLES.some(has)
       ) {
         links.push({ route: '/alertes', icon: '🚨', label: 'Centre de veille' });
+      }
+      if (
+        has('SUPER_ADMIN') ||
+        has('SUPERVISEUR_MENA') ||
+        has('MINISTRE') ||
+        has('DGPE') ||
+        has('DPS') ||
+        has('DISI') ||
+        has('DTSI')
+      ) {
         links.push({ route: '/connecteur-sige', icon: '🔄', label: 'Connecteur SIGE' });
       }
       return links;
@@ -294,6 +337,7 @@ export class NavComponent implements OnInit, OnDestroy {
       has('DGPE') ||
       has('DPS') ||
       has('DISI') ||
+      DIRECTION_CENTRALE_ROLES.some(has) ||
       has('DREN') ||
       has('SUPERVISEUR_DRENA') ||
       has('SUPERVISEUR_IEPP');

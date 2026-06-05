@@ -12,6 +12,18 @@ function flattenRoutes(items: Routes): Route[] {
 }
 
 const allRoutes = flattenRoutes(routes);
+const centralDirectionRoles = [
+  'DRH',
+  'DAFP',
+  'DESPS',
+  'DPFC',
+  'DECO',
+  'DELC',
+  'DOB',
+  'DMOSS',
+  'DVS',
+  'DTSI',
+];
 
 function findRoute(path: string): Route {
   const found = allRoutes.find((route) => route.path === path);
@@ -122,9 +134,26 @@ describe('app routes access rules', () => {
     for (const path of ['pilotage-national', 'connecteur-sige']) {
       expectGuards(path, [authGuard, rolesGuard]);
       expect(guardList(path)).not.toContain(schoolOnlyGuard);
-      expect(roles(path)).toEqual(nationalRoles);
       expect(roles(path)).not.toEqual(expect.arrayContaining(['DREN', 'PARENT', 'ENSEIGNANT']));
     }
+    expect(roles('pilotage-national')).toEqual([...nationalRoles, 'DESPS']);
+    expect(roles('connecteur-sige')).toEqual([...nationalRoles, 'DTSI']);
+  });
+
+  it('réserve le portail institutionnel aux profils tutelle et directions centrales', () => {
+    expectGuards('institutionnel', [authGuard, rolesGuard]);
+    expect(guardList('institutionnel')).not.toContain(schoolOnlyGuard);
+    expect(roles('institutionnel')).toEqual([
+      'SUPER_ADMIN',
+      'SUPERVISEUR_MENA',
+      'MINISTRE',
+      'DGPE',
+      'DPS',
+      'DISI',
+      'DREN',
+      ...centralDirectionRoles,
+    ]);
+    expect(roles('institutionnel')).not.toEqual(expect.arrayContaining(['PARENT', 'ENSEIGNANT']));
   });
 
   it('aligne le pilotage territorial sur les rôles DREN/DRENA/IEPP', () => {

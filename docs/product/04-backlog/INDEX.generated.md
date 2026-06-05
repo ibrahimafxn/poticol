@@ -1,0 +1,127 @@
+---
+id: BACKLOG-INDEX-GENERATED
+titre: Index automatique du backlog Donisô
+date_génération: 2026-06-05
+généré_par: scripts/docs/sync-backlog.ts
+note: NE PAS ÉDITER À LA MAIN — régénéré à chaque CI
+---
+
+# 📚 Index du backlog (généré)
+
+> Cet index est **généré automatiquement** depuis les frontmatters des fichiers de `epics/` et `user-stories/`. Ne pas éditer à la main.
+> Pour la version éditoriale, voir [INDEX.md](INDEX.md).
+
+## Synthèse
+
+| Indicateur | Valeur |
+|------------|--------|
+| Épics totaux | **10** |
+| User stories | **38** |
+| Points totaux | **296 pts** |
+| Points livrés | **5 pts** (2%) |
+| Issues détectées | 0 (0 erreurs / 0 warnings) |
+
+## Épics
+
+| ID | Titre | Priorité | Statut | Stories | Points |
+|----|-------|----------|--------|---------|--------|
+| [EPIC-CART](epics/EPIC-CART-cartographie-infrastructures.md) | Cartographie nationale & infrastructures | · ? | ⚪ À démarrer | 3 | 29 |
+| [EPIC-CN](epics/EPIC-CN-carnet-numerique.md) | Carnet numérique de l'élève | · ? | ⚪ À démarrer | 3 | 16 |
+| [EPIC-GOV](epics/EPIC-GOV-profils-institutionnels-menanet.md) | Profils institutionnels MENANET | · ? | ⚪ À démarrer | 4 | 31 |
+| [EPIC-IA](epics/EPIC-IA-analyses-avancees.md) | IA & Analyses avancées | · ? | ⚪ À démarrer | 6 | 52 |
+| [EPIC-JV](epics/EPIC-JV-journal-vie.md) | Journal de vie pédagogique | · ? | ⚪ À démarrer | 3 | 11 |
+| [EPIC-MOB](epics/EPIC-MOB-mobile.md) | Mobile | · ? | ⚪ À démarrer | 3 | 34 |
+| [EPIC-PR](epics/EPIC-PR-presences-numeriques.md) | Présences numériques | · ? | 🟡 En cours | 3 | 26 |
+| [EPIC-SEC](epics/EPIC-SEC-securite-artci.md) | Sécurité & ARTCI | · ? | 🟡 En cours | 3 | 29 |
+| [EPIC-SIGE](epics/EPIC-SIGE-interoperabilite.md) | Interopérabilité SIGE | · ? | ⚪ À démarrer | 7 | 42 |
+| [EPIC-TB](epics/EPIC-TB-tableau-bord-national.md) | Tableau de bord national (Ministère) | · ? | ⚪ À démarrer | 3 | 26 |
+
+## User stories (groupées par épic)
+
+### EPIC-CART — Cartographie nationale & infrastructures
+
+| ID | Titre | Priorité | Pts | Statut | Persona |
+|----|-------|----------|----:|--------|---------|
+| [US-CART-01](user-stories/US-CART-01-geolocalisation-ecoles.md) | Géolocalisation des écoles | · ? | 8 | ⚪ À démarrer | PERSONA-06 |
+| [US-CART-02](user-stories/US-CART-02-inventaire-infrastructures.md) | Inventaire infrastructures | · ? | 8 | ⚪ À démarrer | PERSONA-03 |
+| [US-CART-03](user-stories/US-CART-03-alertes-cartographiques.md) | Alertes cartographiques DREN/Ministère | · ? | 13 | ⚪ À démarrer | PERSONA-07 |
+
+### EPIC-CN — Carnet numérique de l'élève
+
+| ID | Titre | Priorité | Pts | Statut | Persona |
+|----|-------|----------|----:|--------|---------|
+| [US-CN-01](user-stories/US-CN-01-saisie-competences.md) | Saisie des compétences | · ? | 8 | ⚪ À démarrer | PERSONA-02 |
+| [US-CN-02](user-stories/US-CN-02-vue-parent.md) | Vue parent du carnet | · ? | 5 | ⚪ À démarrer | PERSONA-01 |
+| [US-CN-03](user-stories/US-CN-03-export-pdf.md) | Export PDF du carnet | · ? | 3 | ⚪ À démarrer | PERSONA-03 |
+
+### EPIC-GOV — Profils institutionnels MENANET
+
+| ID | Titre | Priorité | Pts | Statut | Persona |
+|----|-------|----------|----:|--------|---------|
+| [US-GOV-01](user-stories/US-GOV-01-referentiel-directions-menanet.md) | Référentiel des directions MENANET | · ? | 5 | ⚪ À démarrer | PERSONA-07 |
+| [US-GOV-02](user-stories/US-GOV-02-rbac-institutionnel.md) | RBAC institutionnel par mission | · ? | 8 | ⚪ À démarrer | PERSONA-08 |
+| [US-GOV-03](user-stories/US-GOV-03-comptes-demo-institutionnels.md) | Comptes de démonstration institutionnels | · ? | 5 | ⚪ À démarrer | PERSONA-07 |
+| [US-GOV-04](user-stories/US-GOV-04-vues-metier-directions.md) | Vues métier par direction | · ? | 13 | ⚪ À démarrer | PERSONA-07 |
+
+### EPIC-IA — IA & Analyses avancées
+
+| ID | Titre | Priorité | Pts | Statut | Persona |
+|----|-------|----------|----:|--------|---------|
+| [US-IA-01](user-stories/US-IA-01-absences-anormales.md) | Détection d'absences anormales | · ? | 13 | ⚪ À démarrer | PERSONA-03 |
+| [US-IA-02](user-stories/US-IA-02-analyse-predictive.md) | Analyse prédictive | · ? | 13 | ⚪ À démarrer | PERSONA-07 |
+| [US-IA-03](user-stories/US-IA-03-diagnostic-pedagogique.md) | Diagnostic pédagogique personnalisé | · ? | 8 | ⚪ À démarrer | PERSONA-02 |
+| [US-IA-04](user-stories/US-IA-04-guides-valides-direction.md) | Guides maison validés par la direction | · ? | 5 | ⚪ À démarrer | PERSONA-03 |
+| [US-IA-05](user-stories/US-IA-05-espace-parent-aide-maison.md) | Espace parent Aide maison | · ? | 8 | ⚪ À démarrer | PERSONA-01 |
+| [US-IA-06](user-stories/US-IA-06-impact-partenaires-education.md) | Mesure d'impact partenaires éducation | · ? | 5 | ⚪ À démarrer | PERSONA-07 |
+
+### EPIC-JV — Journal de vie pédagogique
+
+| ID | Titre | Priorité | Pts | Statut | Persona |
+|----|-------|----------|----:|--------|---------|
+| [US-JV-01](user-stories/US-JV-01-publication-activites.md) | Publication d'activités | · ? | 5 | ⚪ À démarrer | PERSONA-02 |
+| [US-JV-02](user-stories/US-JV-02-validation-direction.md) | Validation direction | · ? | 3 | ⚪ À démarrer | PERSONA-03 |
+| [US-JV-03](user-stories/US-JV-03-historique-classe.md) | Historique classe (vue parent) | · ? | 3 | ⚪ À démarrer | PERSONA-01 |
+
+### EPIC-MOB — Mobile
+
+| ID | Titre | Priorité | Pts | Statut | Persona |
+|----|-------|----------|----:|--------|---------|
+| [US-MOB-01](user-stories/US-MOB-01-app-parent.md) | App parent native | · ? | 13 | ⚪ À démarrer | PERSONA-01 |
+| [US-MOB-02](user-stories/US-MOB-02-app-enseignant.md) | App enseignant native | · ? | 8 | ⚪ À démarrer | PERSONA-02 |
+| [US-MOB-03](user-stories/US-MOB-03-mode-hors-ligne.md) | Mode hors-ligne | · ? | 13 | ⚪ À démarrer | PERSONA-02 |
+
+### EPIC-PR — Présences numériques
+
+| ID | Titre | Priorité | Pts | Statut | Persona |
+|----|-------|----------|----:|--------|---------|
+| [US-PR-01](user-stories/US-PR-01-appel-qr-code.md) | Appel par QR Code | · ? | 8 | ⚪ À démarrer | PERSONA-02 |
+| [US-PR-02](user-stories/US-PR-02-appel-manuel.md) | Appel manuel | · ? | 5 | ✅ Fait | PERSONA-02 |
+| [US-PR-03](user-stories/US-PR-03-alertes-parents.md) | Alertes parents (absences) | · ? | 13 | ⚪ À démarrer | PERSONA-01 |
+
+### EPIC-SEC — Sécurité & ARTCI
+
+| ID | Titre | Priorité | Pts | Statut | Persona |
+|----|-------|----------|----:|--------|---------|
+| [US-SEC-01](user-stories/US-SEC-01-consentement-image.md) | Consentement image dynamique | · ? | 8 | ⚪ À démarrer | PERSONA-01 |
+| [US-SEC-02](user-stories/US-SEC-02-gestion-roles.md) | Gestion fine des rôles | · ? | 8 | 🟡 En cours | ADMIN |
+| [US-SEC-03](user-stories/US-SEC-03-chiffrement-donnees.md) | Chiffrement des données sensibles | · ? | 13 | · Fait partiel | PERSONA-08 |
+
+### EPIC-SIGE — Interopérabilité SIGE
+
+| ID | Titre | Priorité | Pts | Statut | Persona |
+|----|-------|----------|----:|--------|---------|
+| [US-SIGE-01](user-stories/US-SIGE-01-export-normalise.md) | Export normalisé SIGE | · ? | 13 | ⚪ À démarrer | PERSONA-07 |
+| [US-SIGE-02](user-stories/US-SIGE-02-api-sige.md) | Authentification API SIGE | · ? | 5 | ⚪ À démarrer | PERSONA-08 |
+| [US-SIGE-03](user-stories/US-SIGE-03-synchronisation-ecoles.md) | Synchronisation écoles | · ? | 8 | ⚪ À démarrer | PERSONA-07 |
+| [US-SIGE-04](user-stories/US-SIGE-04-endpoints-lecture.md) | Endpoints lecture SIGE | · ? | 5 | ⚪ À démarrer | PERSONA-08 |
+| [US-SIGE-05](user-stories/US-SIGE-05-commandes-sync-etablissements.md) | Commandes SIGE établissements | · ? | 5 | ⚪ À démarrer | PERSONA-08 |
+| [US-SIGE-06](user-stories/US-SIGE-06-webhooks-evenements.md) | Webhooks événements SIGE | · ? | 3 | ⚪ À démarrer | PERSONA-08 |
+| [US-SIGE-07](user-stories/US-SIGE-07-documentation-openapi.md) | Documentation OpenAPI SIGE | · ? | 3 | ⚪ À démarrer | PERSONA-08 |
+
+### EPIC-TB — Tableau de bord national (Ministère)
+
+| ID | Titre | Priorité | Pts | Statut | Persona |
+|----|-------|----------|----:|--------|---------|
+| [US-TB-01](user-stories/US-TB-01-tableau-bord-national.md) | Tableau de bord national | · ? | 13 | ⚪ À démarrer | PERSONA-07 |
+| [US-TB-02](user-stories/US-TB-02-vue-dren.md) | Vue DREN | · ? | 8 | ⚪ À démarrer | PERSONA-06 |
+| [US-TB-03](user-stories/US-TB-03-vue-ecole.md) | Vue École | · ? | 5 | ⚪ À démarrer | PERSONA-03 |

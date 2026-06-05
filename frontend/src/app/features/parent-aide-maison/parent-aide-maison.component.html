@@ -1,0 +1,123 @@
+<main class="pam-page">
+  <header class="pam-hero">
+    <button type="button" class="pam-back" (click)="goBack()" aria-label="Retour">‹</button>
+    <div>
+      <span class="pam-kicker">Aide maison</span>
+      <h1>Accompagner {{ selectedChild()?.prenom || 'mon enfant' }}</h1>
+      <p>Des activités courtes validées par l’école pour pratiquer à la maison.</p>
+    </div>
+  </header>
+
+  <section class="pam-content">
+    @if (error()) {
+      <div class="pam-alert pam-alert--error">{{ error() }}</div>
+    }
+    @if (success()) {
+      <div class="pam-alert pam-alert--success">{{ success() }}</div>
+    }
+
+    @if (enfants().length > 1) {
+      <label class="pam-child-select">
+        <span>Enfant</span>
+        <select [ngModel]="selectedChildId()" (ngModelChange)="onChildChange($event)">
+          @for (enfant of enfants(); track enfant._id) {
+            <option [value]="enfant._id">{{ enfant.prenom }} {{ enfant.nom }}</option>
+          }
+        </select>
+      </label>
+    }
+
+    <div class="pam-stats" aria-label="Résumé aide maison">
+      <article>
+        <strong>{{ stats().total }}</strong>
+        <span>Guide(s)</span>
+      </article>
+      <article>
+        <strong>{{ stats().done }}</strong>
+        <span>Activité(s) faite(s)</span>
+      </article>
+      <article>
+        <strong>{{ stats().minutes }}</strong>
+        <span>Minutes proposées</span>
+      </article>
+    </div>
+
+    @if (loading()) {
+      <div class="pam-empty">Chargement des guides...</div>
+    } @else if (recommandations().length === 0) {
+      <div class="pam-empty">
+        <strong>Aucun guide publié pour le moment</strong>
+        <span>L’école publiera ici les activités adaptées aux besoins de votre enfant.</span>
+        <a routerLink="/parent/dashboard">Retour à l’accueil</a>
+      </div>
+    } @else {
+      @if (syncLoading()) {
+        <div class="pam-sync">Mise à jour en arrière-plan...</div>
+      }
+      <div class="pam-list">
+        @for (reco of recommandations(); track reco._id) {
+          <article class="pam-guide" [class.pam-guide--done]="reco.feedback?.statut === 'termine'">
+            <button type="button" class="pam-guide__head" (click)="toggle(reco._id)">
+              <span>
+                <small>{{ reco.matiere || reco.domaine }}</small>
+                <strong>{{ reco.guide.titre }}</strong>
+              </span>
+              <em>{{ feedbackLabel(reco.feedback?.statut) }}</em>
+            </button>
+
+            @if (expandedId() === reco._id) {
+              <div class="pam-guide__body">
+                <p class="pam-motif">{{ reco.motifParent }}</p>
+                <dl class="pam-meta">
+                  <div>
+                    <dt>Durée</dt>
+                    <dd>{{ reco.guide.dureeMinutes }} min</dd>
+                  </div>
+                  <div>
+                    <dt>Publié</dt>
+                    <dd>{{ formatDate(reco.publieLe) }}</dd>
+                  </div>
+                </dl>
+
+                @if (reco.guide.materiel.length > 0) {
+                  <section class="pam-material">
+                    <h2>Matériel</h2>
+                    <p>{{ reco.guide.materiel.join(', ') }}</p>
+                  </section>
+                }
+
+                <section class="pam-activities">
+                  <h2>Activités</h2>
+                  @for (activite of reco.guide.activites; track activite.titre) {
+                    <div class="pam-activity">
+                      <strong>{{ activite.titre }}</strong>
+                      <p>{{ activite.consigne }}</p>
+                      <span>{{ activite.dureeMinutes }} min</span>
+                    </div>
+                  }
+                </section>
+
+                <div class="pam-actions">
+                  <button
+                    type="button"
+                    class="pam-primary"
+                    (click)="mark(reco, 'termine')"
+                    [disabled]="pendingFeedbackId() === reco._id"
+                  >
+                    Activité faite
+                  </button>
+                  <button type="button" (click)="mark(reco, 'utile')" [disabled]="pendingFeedbackId() === reco._id">
+                    Utile
+                  </button>
+                  <button type="button" (click)="mark(reco, 'difficile')" [disabled]="pendingFeedbackId() === reco._id">
+                    Difficile
+                  </button>
+                </div>
+              </div>
+            }
+          </article>
+        }
+      </div>
+    }
+  </section>
+</main>
