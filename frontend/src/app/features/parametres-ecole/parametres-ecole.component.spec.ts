@@ -3,39 +3,73 @@ import { of } from 'rxjs';
 import { ParametresEcoleComponent } from './parametres-ecole.component';
 import { SchoolsApiService } from '../../core/services/schools-api.service';
 import { AuthService } from '../../core/auth/auth.service';
+import { ConfirmService } from '../../core/services/confirm.service';
+import { ToastService } from '../../core/services/toast.service';
 
 describe('ParametresEcoleComponent', () => {
   let fixture: ComponentFixture<ParametresEcoleComponent>;
   let component: ParametresEcoleComponent;
+  let schoolsApi: {
+    getMonEcole: jest.Mock;
+    updateMonEcole: jest.Mock;
+    uploadMonEcoleLogo: jest.Mock;
+    uploadMonEcoleLoginVisual: jest.Mock;
+  };
+  let confirmService: { confirm: jest.Mock };
+  let toastService: {
+    success: jest.Mock;
+    error: jest.Mock;
+    info: jest.Mock;
+  };
 
   beforeEach(async () => {
+    schoolsApi = {
+      getMonEcole: jest.fn().mockReturnValue(
+        of({
+          _id: 'school-1',
+          nom: 'École Test',
+          ville: 'Abidjan',
+          pays: 'CI',
+          typeEtablissement: 'college',
+          adminEmail: 'admin@test.ci',
+          statut: 'active',
+          devise: 'XOF',
+          telephone: null,
+          adresse: null,
+          typeGestion: 'public',
+        }),
+      ),
+      updateMonEcole: jest.fn(),
+      uploadMonEcoleLogo: jest.fn(),
+      uploadMonEcoleLoginVisual: jest.fn(),
+    };
+    confirmService = {
+      confirm: jest.fn().mockResolvedValue(true),
+    };
+    toastService = {
+      success: jest.fn(),
+      error: jest.fn(),
+      info: jest.fn(),
+    };
+
     await TestBed.configureTestingModule({
       imports: [ParametresEcoleComponent],
       providers: [
         {
           provide: SchoolsApiService,
-          useValue: {
-            getMonEcole: jest.fn().mockReturnValue(
-              of({
-                _id: 'school-1',
-                nom: 'École Test',
-                ville: 'Abidjan',
-                pays: 'CI',
-                typeEtablissement: 'college',
-                adminEmail: 'admin@test.ci',
-                statut: 'active',
-                devise: 'XOF',
-                telephone: null,
-                adresse: null,
-                typeGestion: 'public',
-              }),
-            ),
-            updateMonEcole: jest.fn(),
-          },
+          useValue: schoolsApi,
         },
         {
           provide: AuthService,
           useValue: {},
+        },
+        {
+          provide: ConfirmService,
+          useValue: confirmService,
+        },
+        {
+          provide: ToastService,
+          useValue: toastService,
         },
       ],
     }).compileComponents();
@@ -48,5 +82,206 @@ describe('ParametresEcoleComponent', () => {
   it('pré-remplit le formulaire avec typeEtablissement et typeGestion', () => {
     expect(component.form().typeEtablissement).toBe('college');
     expect(component.form().typeGestion).toBe('public');
+    expect(component.complianceStatus()).toBe('Non conforme');
+    expect(component.missingMenaFields()).toContain('Code IEPP');
+    expect(component.status()).toBe('Valeurs enregistrées chargées depuis la fiche établissement.');
+  });
+
+  it('normalise les valeurs enregistrées du régime et de la zone pour synchroniser les selects', async () => {
+    schoolsApi.getMonEcole.mockReturnValue(
+      of({
+        ...component.ecole(),
+        regime: 'Demi-pension',
+        zoneImplantation: 'Péri-urbaine',
+      }),
+    );
+
+    component.charger();
+    fixture.detectChanges();
+    await fixture.whenStable();
+    fixture.detectChanges();
+
+    expect(component.form().regime).toBe('demi_pension');
+    expect(component.form().zoneImplantation).toBe('periurbaine');
+    expect(component.menaRequirementValid('regime')).toBe(true);
+    expect(component.menaRequirementValid('zoneImplantation')).toBe(true);
+    const regimeSelect: HTMLSelectElement =
+      fixture.nativeElement.querySelector('select[name="regime"]');
+    const zoneSelect: HTMLSelectElement = fixture.nativeElement.querySelector(
+      'select[name="zoneImplantation"]',
+    );
+    expect(regimeSelect.value).toBe('demi_pension');
+    expect(zoneSelect.value).toBe('periurbaine');
+  });
+
+  it("calcule la conformité MENA sur les champs obligatoires et exige l'agrément pour le privé", () => {
+    component.form.set({
+      nom: 'École privée conforme',
+      ville: 'Abidjan',
+      typeEtablissement: 'primaire',
+      typeGestion: 'prive_laic',
+      codeEtablissementMinisteriel: 'ETAB-CI-001',
+      regionDrena: 'Abidjan 1',
+      codeIepp: 'IEPP-ABJ-01',
+      commune: 'Cocody',
+      zoneImplantation: 'urbaine',
+      regime: 'externat',
+      dateOuverture: '2020-09-01',
+      latitude: 5.34,
+      longitude: -4.02,
+      telephone: '+225 27 20 00 00 00',
+      directeurNom: 'Awa Coulibaly',
+      directeurTelephone: '+225 07 00 00 00 00',
+    });
+
+    expect(component.completion()).toBeLessThan(100);
+    expect(component.missingMenaFields()).toContain("Numéro d'agrément pour établissement privé");
+
+    component.setField('numeroAgrement', 'AG-2020-001');
+
+    expect(component.completion()).toBe(100);
+    expect(component.complianceStatus()).toBe('Conforme MENA');
+    expect(component.missingMenaFields()).toEqual([]);
+  });
+
+  it('signale les badges MENA comme valides dès que les données obligatoires sont saisies', () => {
+    component.form.update((form) => ({
+      ...form,
+      typeGestion: 'prive_laic',
+      telephone: '',
+      emailEtablissement: '',
+      latitude: 5.34,
+      longitude: undefined,
+      commune: '',
+      sousPrefecture: 'Cocody',
+      numeroAgrement: '',
+    }));
+
+    expect(component.menaRequirementValid('officialContact')).toBe(false);
+    expect(component.menaRequirementValid('gps')).toBe(false);
+    expect(component.menaRequirementValid('territory')).toBe(true);
+    expect(component.menaRequirementValid('numeroAgrement')).toBe(false);
+    expect(component.numeroAgrementBadgeLabel()).toBe('Obligatoire si privé');
+
+    component.form.update((form) => ({
+      ...form,
+      emailEtablissement: 'contact@ecole.ci',
+      longitude: -4.02,
+      numeroAgrement: 'AG-2020-001',
+    }));
+
+    expect(component.menaRequirementValid('officialContact')).toBe(true);
+    expect(component.menaRequirementValid('gps')).toBe(true);
+    expect(component.menaRequirementValid('numeroAgrement')).toBe(true);
+    expect(component.numeroAgrementBadgeLabel()).toBe('Obligatoire MENA');
+  });
+
+  it("considère l'agrément comme non requis pour un établissement public", () => {
+    component.form.update((form) => ({
+      ...form,
+      typeGestion: 'public',
+      numeroAgrement: '',
+    }));
+
+    expect(component.menaRequirementValid('numeroAgrement')).toBe(true);
+    expect(component.numeroAgrementBadgeLabel()).toBe('Non requis public');
+  });
+
+  it('enregistre les champs ministère et la géolocalisation après confirmation', async () => {
+    schoolsApi.updateMonEcole.mockReturnValue(
+      of({
+        ...component.ecole(),
+        nom: 'École Test',
+        ville: 'Abidjan',
+        latitude: 5.348404,
+        longitude: -4.017107,
+        statutGeolocalisation: 'a_valider',
+        sourceGeolocalisation: 'saisie_ecole',
+      }),
+    );
+    schoolsApi.getMonEcole.mockReturnValue(
+      of({
+        ...component.ecole(),
+        nom: 'École Test',
+        ville: 'Abidjan',
+        pays: 'CI',
+        typeEtablissement: 'college',
+        adminEmail: 'admin@test.ci',
+        statut: 'active',
+        devise: 'XOF',
+        typeGestion: 'prive_catholique',
+        regime: null,
+        codeEtablissementMinisteriel: 'ETAB-CI-0001-SAVED',
+        commune: 'Cocody sauvegardé',
+        zoneImplantation: 'rurale',
+        latitude: 5.348404,
+        longitude: -4.017107,
+        statutGeolocalisation: 'a_valider',
+        sourceGeolocalisation: 'saisie_ecole',
+      }),
+    );
+
+    component.form.update((form) => ({
+      ...form,
+      codeEtablissementMinisteriel: ' ETAB-CI-0001 ',
+      codeStatmen: 'STATMEN-0001',
+      numeroAgrement: '',
+      regionDrena: 'Abidjan 1',
+      codeIepp: 'IEPP-ABJ-01',
+      commune: 'Cocody',
+      typeGestion: 'public',
+      regime: 'internat',
+      zoneImplantation: 'urbaine',
+      directeurNom: 'Awa Coulibaly',
+      directeurEmail: 'direction@ecole.ci',
+      latitude: 5.348404,
+      longitude: -4.017107,
+    }));
+
+    await component.sauvegarder();
+
+    expect(confirmService.confirm).toHaveBeenCalledWith(
+      expect.objectContaining({
+        title: 'Enregistrer les paramètres',
+        confirmLabel: 'Enregistrer',
+        type: 'primary',
+      }),
+    );
+    expect(schoolsApi.updateMonEcole).toHaveBeenCalledWith(
+      expect.objectContaining({
+        codeEtablissementMinisteriel: 'ETAB-CI-0001',
+        codeStatmen: 'STATMEN-0001',
+        regionDrena: 'Abidjan 1',
+        codeIepp: 'IEPP-ABJ-01',
+        commune: 'Cocody',
+        typeGestion: 'public',
+        regime: 'internat',
+        zoneImplantation: 'urbaine',
+        directeurNom: 'Awa Coulibaly',
+        directeurEmail: 'direction@ecole.ci',
+        latitude: 5.348404,
+        longitude: -4.017107,
+      }),
+    );
+    expect(schoolsApi.updateMonEcole.mock.calls[0][0]).not.toHaveProperty('numeroAgrement');
+    expect(schoolsApi.getMonEcole).toHaveBeenCalledTimes(2);
+    expect(component.form().codeEtablissementMinisteriel).toBe('ETAB-CI-0001-SAVED');
+    expect(component.form().commune).toBe('Cocody sauvegardé');
+    expect(component.form().typeGestion).toBe('prive_catholique');
+    expect(component.form().regime).toBeNull();
+    expect(component.form().zoneImplantation).toBe('rurale');
+    expect(component.status()).toBe('Paramètres enregistrés et valeurs relues depuis la base.');
+    expect(toastService.info).toHaveBeenCalledWith('Enregistrement des paramètres en cours...');
+    expect(toastService.success).toHaveBeenCalledWith('Paramètres établissement enregistrés.');
+  });
+
+  it("n'appelle pas l'API si l'utilisateur annule la confirmation", async () => {
+    confirmService.confirm.mockResolvedValue(false);
+
+    await component.sauvegarder();
+
+    expect(schoolsApi.updateMonEcole).not.toHaveBeenCalled();
+    expect(component.status()).toBe('Enregistrement annulé.');
+    expect(toastService.info).toHaveBeenCalledWith('Enregistrement annulé.');
   });
 });

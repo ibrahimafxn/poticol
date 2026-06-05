@@ -5,7 +5,6 @@ import { Eleve, EleveDocument } from '../eleves/eleve.schema';
 import {
   CycleScolaire,
   NIVEAU_TO_CYCLE,
-  type NiveauSection,
   Section,
   SectionDocument,
 } from '../sections/section.schema';
@@ -65,7 +64,7 @@ export class CarnetService {
           .lean()
           .exec()
       : null;
-    const niveauActuel = section?.niveau as NiveauSection | undefined;
+    const niveauActuel = section?.niveau;
     const cycleActuel: CycleScolaire | null = niveauActuel
       ? (NIVEAU_TO_CYCLE[niveauActuel] ?? null)
       : null;

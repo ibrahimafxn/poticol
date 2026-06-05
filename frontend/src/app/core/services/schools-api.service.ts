@@ -17,6 +17,8 @@ export type TypeEtablissement =
 
 export type StatutEcole = 'trial' | 'active' | 'suspended';
 export type StatutGeolocalisation = 'non_renseignee' | 'a_verifier' | 'a_valider' | 'validee';
+export type ZoneImplantation = 'urbaine' | 'periurbaine' | 'rurale';
+export type RegimeEtablissement = 'externat' | 'demi_pension' | 'internat' | 'mixte';
 
 export interface SchoolProfile {
   _id: string;
@@ -29,14 +31,28 @@ export interface SchoolProfile {
   devise: string;
   telephone: string | null;
   adresse: string | null;
+  emailEtablissement?: string | null;
+  siteWeb?: string | null;
   latitude?: number | null;
   longitude?: number | null;
   statutGeolocalisation?: StatutGeolocalisation;
   sourceGeolocalisation?: string | null;
-  typeGestion?: string;
+  codeEtablissementMinisteriel?: string | null;
+  codeStatmen?: string | null;
+  typeGestion?: string | null;
   numeroAgrement?: string | null;
+  dateOuverture?: string | null;
+  regime?: RegimeEtablissement | null;
   codeIepp?: string | null;
   regionDrena?: string | null;
+  departement?: string | null;
+  sousPrefecture?: string | null;
+  commune?: string | null;
+  quartier?: string | null;
+  zoneImplantation?: ZoneImplantation | null;
+  directeurNom?: string | null;
+  directeurTelephone?: string | null;
+  directeurEmail?: string | null;
   logoMinioPath?: string | null;
   loginMarketingMinioPath?: string | null;
   logoUrl?: string | null;
@@ -69,15 +85,29 @@ export interface UpdateMonEcoleDto {
   ville?: string;
   telephone?: string;
   adresse?: string;
+  emailEtablissement?: string;
+  siteWeb?: string;
   latitude?: number;
   longitude?: number;
   statutGeolocalisation?: StatutGeolocalisation;
   sourceGeolocalisation?: string;
   typeEtablissement?: TypeEtablissement;
-  typeGestion?: string;
+  typeGestion?: string | null;
+  codeEtablissementMinisteriel?: string;
+  codeStatmen?: string;
   numeroAgrement?: string;
+  dateOuverture?: string;
+  regime?: RegimeEtablissement | null;
   codeIepp?: string;
   regionDrena?: string;
+  departement?: string;
+  sousPrefecture?: string;
+  commune?: string;
+  quartier?: string;
+  zoneImplantation?: ZoneImplantation | null;
+  directeurNom?: string;
+  directeurTelephone?: string;
+  directeurEmail?: string;
   logoMinioPath?: string;
   loginMarketingMinioPath?: string;
 }

@@ -98,12 +98,17 @@ export class StatmenService {
 
     if (!fiche.numeroAgrement) manquants.push('N° agrément école');
     if (!fiche.codeIepp) manquants.push('Code IEPP');
+    if (!fiche.regionDrena) manquants.push('DRENA');
+    if (!fiche.commune && !fiche.sousPrefecture)
+      manquants.push('Commune ou sous-préfecture');
+    if (fiche.latitude === null || fiche.longitude === null)
+      manquants.push('Coordonnées GPS');
     if (effectifs.totalEleves === 0) manquants.push('Effectifs élèves');
     if (personnel.sansProfil > 0)
       manquants.push(`${personnel.sansProfil} enseignant(s) sans profil`);
     if (locaux.totalLocaux === 0) manquants.push('Inventaire des locaux');
 
-    const total = 5;
+    const total = 8;
     const score = Math.round(((total - manquants.length) / total) * 100);
     return { score, manquants };
   }

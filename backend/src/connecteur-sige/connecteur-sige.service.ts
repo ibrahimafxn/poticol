@@ -25,9 +25,14 @@ import { Frais, FraisDocument } from '../frais/frais.schema';
  * d'interopérabilité officielle avec la DSPS) :
  *
  *   CODE_ETAB          ← School._id
+ *   CODE_ETAB_MIN      ← School.codeEtablissementMinisteriel
+ *   CODE_STATMEN       ← School.codeStatmen
  *   NOM_ETAB           ← School.nom
  *   VILLE              ← School.ville
  *   REGION_DRENA       ← School.regionDrena
+ *   DEPARTEMENT        ← School.departement
+ *   SOUS_PREFECTURE    ← School.sousPrefecture
+ *   COMMUNE            ← School.commune
  *   TYPE_GESTION       ← School.typeGestion
  *   CODE_IEPP          ← School.codeIepp
  *   NUMERO_AGREMENT    ← School.numeroAgrement
@@ -87,12 +92,25 @@ export class ConnecteurSigeService {
       objets: {
         etablissement: [
           'CODE_ETAB',
+          'CODE_ETAB_MIN',
+          'CODE_STATMEN',
           'NOM_ETAB',
           'VILLE',
           'REGION_DRENA',
+          'DEPARTEMENT',
+          'SOUS_PREFECTURE',
+          'COMMUNE',
+          'QUARTIER',
+          'ZONE_IMPLANTATION',
           'CODE_IEPP',
           'TYPE_GESTION',
           'TYPE_ETAB',
+          'REGIME',
+          'NUMERO_AGREMENT',
+          'DATE_OUVERTURE',
+          'LATITUDE',
+          'LONGITUDE',
+          'STATUT_GEOLOCALISATION',
           'STATUT',
         ],
         indicateurs: [
@@ -126,12 +144,25 @@ export class ConnecteurSigeService {
     objets: {
       etablissement: [
         'CODE_ETAB',
+        'CODE_ETAB_MIN',
+        'CODE_STATMEN',
         'NOM_ETAB',
         'VILLE',
         'REGION_DRENA',
+        'DEPARTEMENT',
+        'SOUS_PREFECTURE',
+        'COMMUNE',
+        'QUARTIER',
+        'ZONE_IMPLANTATION',
         'CODE_IEPP',
         'TYPE_GESTION',
         'TYPE_ETAB',
+        'REGIME',
+        'NUMERO_AGREMENT',
+        'DATE_OUVERTURE',
+        'LATITUDE',
+        'LONGITUDE',
+        'STATUT_GEOLOCALISATION',
         'STATUT',
       ],
       indicateurs: [
@@ -209,7 +240,7 @@ export class ConnecteurSigeService {
     const schools = await this.schoolModel
       .find(schoolFilter)
       .select(
-        'nom ville regionDrena codeIepp typeGestion typeEtablissement statut updatedAt',
+        'nom ville regionDrena departement sousPrefecture commune quartier zoneImplantation codeIepp typeGestion typeEtablissement regime statut latitude longitude statutGeolocalisation codeEtablissementMinisteriel codeStatmen updatedAt',
       )
       .lean<Array<Record<string, unknown>>>()
       .exec();
@@ -250,9 +281,21 @@ export class ConnecteurSigeService {
         nom: school.nom ?? '',
         ville: school.ville ?? '',
         regionDrena: school.regionDrena ?? null,
+        departement: school.departement ?? null,
+        sousPrefecture: school.sousPrefecture ?? null,
+        commune: school.commune ?? null,
+        quartier: school.quartier ?? null,
+        zoneImplantation: school.zoneImplantation ?? null,
         codeIepp: school.codeIepp ?? null,
+        codeEtablissementMinisteriel:
+          school.codeEtablissementMinisteriel ?? null,
+        codeStatmen: school.codeStatmen ?? null,
         typeGestion: school.typeGestion ?? null,
         typeEtablissement: school.typeEtablissement ?? null,
+        regime: school.regime ?? null,
+        latitude: school.latitude ?? null,
+        longitude: school.longitude ?? null,
+        statutGeolocalisation: school.statutGeolocalisation ?? null,
         statut: school.statut ?? null,
         updatedAt: school.updatedAt ?? null,
       })),
@@ -362,13 +405,25 @@ export class ConnecteurSigeService {
 
     return {
       CODE_ETAB: ecoleId.toString(),
+      CODE_ETAB_MIN: (ecole.codeEtablissementMinisteriel as string) ?? '',
+      CODE_STATMEN: (ecole.codeStatmen as string) ?? '',
       NOM_ETAB: (ecole.nom as string) ?? '',
       VILLE: (ecole.ville as string) ?? '',
       REGION_DRENA: (ecole.regionDrena as string) ?? '',
+      DEPARTEMENT: (ecole.departement as string) ?? '',
+      SOUS_PREFECTURE: (ecole.sousPrefecture as string) ?? '',
+      COMMUNE: (ecole.commune as string) ?? '',
+      QUARTIER: (ecole.quartier as string) ?? '',
+      ZONE_IMPLANTATION: (ecole.zoneImplantation as string) ?? '',
       TYPE_GESTION: (ecole.typeGestion as string) ?? '',
       TYPE_ETAB: (ecole.typeEtablissement as string) ?? '',
+      REGIME: (ecole.regime as string) ?? '',
       CODE_IEPP: (ecole.codeIepp as string) ?? '',
       NUMERO_AGREMENT: (ecole.numeroAgrement as string) ?? '',
+      DATE_OUVERTURE: (ecole.dateOuverture as string) ?? '',
+      LATITUDE: ecole.latitude ?? null,
+      LONGITUDE: ecole.longitude ?? null,
+      STATUT_GEOLOCALISATION: (ecole.statutGeolocalisation as string) ?? '',
       STATUT: (ecole.statut as string) ?? '',
       CYCLES_COUVERTS: Array.from(cyclesSet).join('|'),
       NB_ELEVES_TOTAL: total,

@@ -77,6 +77,17 @@
   --ui-table-cell-y: 0.75rem;
   --ui-table-cell-x: 0.95rem;
   --app-main-padding: 1.5rem 1.75rem 3.25rem 1rem;
+  --ui-primary: var(--color-primary);
+  --ui-primary-hover: var(--color-primary-dark);
+  --ui-primary-soft: var(--color-primary-light);
+  --ui-secondary: var(--color-secondary);
+  --ui-accent: var(--color-accent);
+  --ui-panel-bg: var(--color-surface);
+  --ui-panel-muted: var(--color-surface-alt);
+  --ui-panel-border: var(--color-border);
+  --ui-tab-active-bg: var(--color-primary-light);
+  --ui-tab-active-text: var(--color-primary-dark);
+  --ui-focus-ring: color-mix(in srgb, var(--ui-primary) 18%, transparent);
 }
 
 /* Dark mode overrides */
@@ -98,6 +109,43 @@ html[data-accent='family'] {
   --color-secondary: #0ea5e9;
   --color-nav-bg: #21143d;
   --color-nav-bg-strong: #6d28d9;
+  --ui-primary: #6d28d9;
+  --ui-primary-hover: #4c1d95;
+  --ui-primary-soft: #f3ecff;
+  --ui-secondary: #0ea5e9;
+  --ui-accent: #db2777;
+}
+
+html[data-accent='teacher'] {
+  --color-primary: #0f766e;
+  --color-primary-dark: #115e59;
+  --color-primary-light: #e6fffb;
+  --color-accent: #0ea5e9;
+  --color-accent-light: #e0f2fe;
+  --color-secondary: #14b8a6;
+  --color-nav-bg: #0d2d2b;
+  --color-nav-bg-strong: #0f766e;
+  --ui-primary: #0f766e;
+  --ui-primary-hover: #115e59;
+  --ui-primary-soft: #ccfbf1;
+  --ui-secondary: #0ea5e9;
+  --ui-accent: #14b8a6;
+}
+
+html[data-accent='student'] {
+  --color-primary: #2563eb;
+  --color-primary-dark: #1e40af;
+  --color-primary-light: #eff6ff;
+  --color-accent: #7c3aed;
+  --color-accent-light: #f3e8ff;
+  --color-secondary: #0891b2;
+  --color-nav-bg: #172554;
+  --color-nav-bg-strong: #1d4ed8;
+  --ui-primary: #2563eb;
+  --ui-primary-hover: #1e40af;
+  --ui-primary-soft: #dbeafe;
+  --ui-secondary: #0891b2;
+  --ui-accent: #7c3aed;
 }
 
 html[data-accent='ministere'] {
@@ -109,6 +157,43 @@ html[data-accent='ministere'] {
   --color-secondary: #0c4f7d;
   --color-nav-bg: #092d22;
   --color-nav-bg-strong: #0b5d3b;
+  --ui-primary: #0b5d3b;
+  --ui-primary-hover: #073f2a;
+  --ui-primary-soft: #e7f4ed;
+  --ui-secondary: #0c4f7d;
+  --ui-accent: #c46a18;
+}
+
+html[data-accent='territory'] {
+  --color-primary: #0c4a6e;
+  --color-primary-dark: #082f49;
+  --color-primary-light: #e0f2fe;
+  --color-accent: #ca8a04;
+  --color-accent-light: #fef9c3;
+  --color-secondary: #0369a1;
+  --color-nav-bg: #082f49;
+  --color-nav-bg-strong: #0c4a6e;
+  --ui-primary: #0c4a6e;
+  --ui-primary-hover: #082f49;
+  --ui-primary-soft: #e0f2fe;
+  --ui-secondary: #0369a1;
+  --ui-accent: #ca8a04;
+}
+
+html[data-accent='platform'] {
+  --color-primary: #334155;
+  --color-primary-dark: #0f172a;
+  --color-primary-light: #f1f5f9;
+  --color-accent: #7c3aed;
+  --color-accent-light: #f3e8ff;
+  --color-secondary: #475569;
+  --color-nav-bg: #0f172a;
+  --color-nav-bg-strong: #334155;
+  --ui-primary: #334155;
+  --ui-primary-hover: #0f172a;
+  --ui-primary-soft: #f1f5f9;
+  --ui-secondary: #475569;
+  --ui-accent: #7c3aed;
 }
 
 html.dark,
@@ -486,6 +571,54 @@ main.app-main--login {
   }
   .nav-group-header.is-active {
     color: #f9a8d4;
+  }
+}
+
+.main-nav.nav--school {
+  background: linear-gradient(185deg, #0f3d2e 0%, #16603f 58%, #0f4b33 100%);
+}
+
+.main-nav.nav--teacher {
+  background: linear-gradient(185deg, #0d2d2b 0%, #0f766e 58%, #134e4a 100%);
+  box-shadow: 4px 0 32px rgba(13, 148, 136, 0.24);
+}
+
+.main-nav.nav--ministry {
+  background: linear-gradient(185deg, #061f18 0%, #0b5d3b 58%, #0c4f7d 100%);
+  box-shadow: 4px 0 32px rgba(12, 79, 125, 0.22);
+
+  .nav-list a.active {
+    background: rgba(255, 255, 255, 0.14);
+    color: #ecfdf5;
+    &::before {
+      background: #f59e0b;
+    }
+  }
+}
+
+.main-nav.nav--territory {
+  background: linear-gradient(185deg, #082f49 0%, #0c4a6e 58%, #0369a1 100%);
+  box-shadow: 4px 0 32px rgba(3, 105, 161, 0.22);
+
+  .nav-list a.active {
+    background: rgba(186, 230, 253, 0.16);
+    color: #e0f2fe;
+    &::before {
+      background: #7dd3fc;
+    }
+  }
+}
+
+.main-nav.nav--platform {
+  background: linear-gradient(185deg, #020617 0%, #0f172a 58%, #334155 100%);
+  box-shadow: 4px 0 32px rgba(15, 23, 42, 0.3);
+
+  .nav-list a.active {
+    background: rgba(226, 232, 240, 0.14);
+    color: #f8fafc;
+    &::before {
+      background: #a78bfa;
+    }
   }
 }
 
@@ -954,12 +1087,12 @@ button,
 .btn-primary,
 form button[type='submit'],
 .login-card button[type='submit'] {
-  background: linear-gradient(135deg, var(--color-primary), var(--color-secondary));
+  background: linear-gradient(135deg, var(--ui-primary), var(--ui-secondary));
   color: #fff;
   box-shadow: 0 12px 28px rgba(23, 59, 46, 0.14);
 
   &:hover:not(:disabled) {
-    background: linear-gradient(135deg, var(--color-primary-dark), var(--color-secondary-dark));
+    background: linear-gradient(135deg, var(--ui-primary-hover), var(--ui-secondary));
   }
 }
 
@@ -970,7 +1103,7 @@ form button[type='submit'],
 
   &:hover:not(:disabled) {
     background: var(--color-surface-alt);
-    border-color: var(--color-primary-light);
+    border-color: var(--ui-primary-soft);
   }
 }
 
@@ -1129,6 +1262,108 @@ form button[type='submit'],
   color: var(--color-text-light);
   font-size: 0.95rem;
   line-height: 1.65;
+}
+
+/* ---------- UX/UI role layer ---------- */
+.app-shell--parent main.app-main--chrome,
+.app-shell--teacher main.app-main--chrome {
+  --app-main-padding: 1rem 1rem calc(var(--mobile-bottom-nav-height) + 1.6rem) 1rem;
+}
+
+.app-shell--ministry main.app-main--chrome,
+.app-shell--territory main.app-main--chrome,
+.app-shell--platform main.app-main--chrome {
+  --app-main-padding: 1.15rem 1.35rem 2.6rem 1rem;
+}
+
+main[data-role-ui='parent'],
+main[data-role-ui='teacher'] {
+  .page-header {
+    gap: 0.7rem;
+    margin-bottom: 1rem;
+  }
+
+  .page-header h1,
+  .page-header__title {
+    font-size: clamp(1.3rem, 6vw, 1.75rem);
+    line-height: 1.12;
+  }
+}
+
+main[data-role-ui='ministry'],
+main[data-role-ui='territory'],
+main[data-role-ui='platform'] {
+  .page-header h1,
+  .page-header__title {
+    font-size: clamp(1.55rem, 2vw, 2.2rem);
+  }
+}
+
+.ui-panel,
+.card,
+.form-card,
+.page-container,
+.section-panel,
+.kpi-card,
+.synth-kpi-card,
+.user-card,
+.eleve-card,
+.section-card,
+.message-item {
+  background: var(--ui-panel-bg);
+  border: 1px solid var(--ui-panel-border);
+}
+
+.ui-panel,
+.section-panel,
+.form-card,
+.page-container {
+  box-shadow: var(--shadow);
+}
+
+.ui-panel--alert {
+  border-left: 4px solid var(--color-danger);
+}
+
+.ui-panel--success {
+  border-left: 4px solid var(--color-success);
+}
+
+.ui-panel--info {
+  border-left: 4px solid var(--color-info);
+}
+
+.ui-tabs,
+.filter-tabs,
+.tabs,
+.dest-mode-tabs,
+.ann-tabs {
+  background: var(--ui-panel-muted);
+  border: 1px solid var(--ui-panel-border);
+}
+
+.ui-tabs button,
+.ui-tabs a,
+.filter-tabs button,
+.filter-tabs a,
+.tabs button,
+.tabs a,
+.dest-mode-tabs button,
+.ann-tabs button {
+  min-height: 44px;
+  border-radius: calc(var(--radius) - 4px);
+}
+
+.ui-tabs .active,
+.ui-tabs [aria-selected='true'],
+.filter-tabs .active,
+.filter-tabs [aria-selected='true'],
+.tabs .active,
+.tabs [aria-selected='true'],
+.dest-mode-tabs .active,
+.ann-tabs .active {
+  background: var(--ui-tab-active-bg);
+  color: var(--ui-tab-active-text);
 }
 
 /* ---------- Forms ---------- */
@@ -11105,7 +11340,7 @@ html[dir='rtl'] {
   }
 
   &.bn-active {
-    color: var(--color-primary);
+    color: var(--ui-primary);
     .bn-icon {
       transform: translateY(-1px) scale(1.1);
     }
@@ -11117,7 +11352,7 @@ html[dir='rtl'] {
       width: 28px;
       height: 3px;
       border-radius: 0 0 3px 3px;
-      background: var(--color-primary);
+      background: var(--ui-primary);
     }
   }
 }

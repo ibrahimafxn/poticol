@@ -18,6 +18,12 @@ export type StatutGeolocalisation =
   | 'a_verifier'
   | 'a_valider'
   | 'validee';
+export type ZoneImplantation = 'urbaine' | 'periurbaine' | 'rurale';
+export type RegimeEtablissement =
+  | 'externat'
+  | 'demi_pension'
+  | 'internat'
+  | 'mixte';
 
 @Schema({ timestamps: true, collection: 'schools' })
 export class School {
@@ -67,6 +73,12 @@ export class School {
   @Prop({ type: String, default: null })
   adresse: string | null;
 
+  @Prop({ type: String, default: null })
+  emailEtablissement: string | null;
+
+  @Prop({ type: String, default: null })
+  siteWeb: string | null;
+
   @Prop({ type: Number, default: null, index: true })
   latitude: number | null;
 
@@ -85,6 +97,12 @@ export class School {
   sourceGeolocalisation: string | null;
 
   // Requis STATMEN — fiche signalétique de l'établissement
+  @Prop({ type: String, default: null, index: true })
+  codeEtablissementMinisteriel: string | null;
+
+  @Prop({ type: String, default: null, index: true })
+  codeStatmen: string | null;
+
   @Prop({
     required: false,
     enum: [
@@ -102,6 +120,16 @@ export class School {
   @Prop({ type: String, default: null })
   numeroAgrement: string | null;
 
+  @Prop({ type: String, default: null })
+  dateOuverture: string | null;
+
+  @Prop({
+    type: String,
+    enum: ['externat', 'demi_pension', 'internat', 'mixte'],
+    default: null,
+  })
+  regime: RegimeEtablissement | null;
+
   @Prop({ type: String, default: null, index: true })
   codeIepp: string | null;
 
@@ -112,6 +140,35 @@ export class School {
    */
   @Prop({ type: String, default: null, index: true })
   regionDrena: string | null;
+
+  @Prop({ type: String, default: null, index: true })
+  departement: string | null;
+
+  @Prop({ type: String, default: null, index: true })
+  sousPrefecture: string | null;
+
+  @Prop({ type: String, default: null, index: true })
+  commune: string | null;
+
+  @Prop({ type: String, default: null })
+  quartier: string | null;
+
+  @Prop({
+    type: String,
+    enum: ['urbaine', 'periurbaine', 'rurale'],
+    default: null,
+    index: true,
+  })
+  zoneImplantation: ZoneImplantation | null;
+
+  @Prop({ type: String, default: null })
+  directeurNom: string | null;
+
+  @Prop({ type: String, default: null })
+  directeurTelephone: string | null;
+
+  @Prop({ type: String, default: null })
+  directeurEmail: string | null;
 
   @Prop({ type: String, default: null, index: true })
   setupToken: string | null;

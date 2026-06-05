@@ -110,16 +110,33 @@ export class StatmenXlsxFormatter {
     ws.mergeCells(`A1:B1`);
     titleRow.height = 25;
 
-    const rows: [string, string | null][] = [
+    const rows: [string, string | number | null][] = [
       ["Nom de l'établissement", fiche.nomEtablissement],
       ['Année scolaire', fiche.anneeScol],
       ["Type d'établissement", fiche.typeEtablissement],
       ['Type de gestion', fiche.typeGestion],
+      ['Régime', fiche.regime],
       ['Ville', fiche.ville],
+      ['DRENA', fiche.regionDrena],
+      ['Département', fiche.departement],
+      ['Sous-préfecture', fiche.sousPrefecture],
+      ['Commune', fiche.commune],
+      ['Quartier / village', fiche.quartier],
+      ["Zone d'implantation", fiche.zoneImplantation],
       ['Adresse', fiche.adresse],
       ['Téléphone', fiche.telephone],
+      ['Email officiel', fiche.emailEtablissement],
+      ['Site web', fiche.siteWeb],
+      ['Code établissement ministère', fiche.codeEtablissementMinisteriel],
+      ['Code STATMEN', fiche.codeStatmen],
       ["N° d'agrément", fiche.numeroAgrement],
+      ["Date d'ouverture", fiche.dateOuverture],
       ['Code IEPP', fiche.codeIepp],
+      ['Latitude', fiche.latitude],
+      ['Longitude', fiche.longitude],
+      ['Directeur / responsable', fiche.directeurNom],
+      ['Téléphone direction', fiche.directeurTelephone],
+      ['Email direction', fiche.directeurEmail],
     ];
 
     for (const [champ, valeur] of rows) {

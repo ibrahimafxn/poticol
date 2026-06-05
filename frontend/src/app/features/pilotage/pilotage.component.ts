@@ -169,7 +169,7 @@ export class PilotageComponent implements OnInit {
     return type ? (labels[type] ?? type) : 'Non renseigné';
   }
 
-  managementTypeLabel(type?: string): string {
+  managementTypeLabel(type?: string | null): string {
     const labels: Record<string, string> = {
       prive_laic: 'Privé laïc',
       prive_catholique: 'Privé catholique',

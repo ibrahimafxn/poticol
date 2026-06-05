@@ -332,7 +332,7 @@ export class SchoolDetailComponent implements OnInit {
     return labels[type] ?? type;
   }
 
-  managementLabel(type?: string): string {
+  managementLabel(type?: string | null): string {
     const labels: Record<string, string> = {
       prive_laic: 'Privé laïc',
       prive_catholique: 'Privé catholique',
