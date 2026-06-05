@@ -133,6 +133,32 @@
   font-weight: 700;
 }
 
+.filter-panel {
+  background: #fff;
+  border: 1px solid var(--el-slate-200);
+  border-radius: var(--el-radius);
+  padding: 1rem;
+  margin-bottom: 1.25rem;
+}
+.filter-panel-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  margin-bottom: 0.85rem;
+}
+.filter-panel-header h3 {
+  margin: 0;
+  font-size: 0.95rem;
+  font-weight: 800;
+  color: var(--el-slate-900);
+}
+.filter-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+  gap: 0.95rem;
+}
+
 // ── Barre de recherche ────────────────────────────────────────────────────────
 
 .search-row {

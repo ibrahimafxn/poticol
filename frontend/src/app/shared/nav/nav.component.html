@@ -20,6 +20,8 @@
   [class.nav-collapsed]="!navOpen()"
   [class.nav--enseignant]="isEnseignant()"
   [class.nav--parent]="isParent()"
+  [ngClass]="roleUi.profile().navClass"
+  [attr.data-role-ui]="roleUi.audience()"
 >
   <!-- ═══════════ En-tête (épinglé) ═══════════ -->
   <div class="nav-head">

@@ -126,6 +126,16 @@
         <span class="ed-tile-val">{{ eleve()!.dateNaissance | date: 'dd/MM/yyyy' }}</span>
       </div>
       <div class="ed-tile">
+        <span class="ed-tile-icon">🌍</span>
+        <span class="ed-tile-label">{{ ts.t('eleves.nationalite') }}</span>
+        <span class="ed-tile-val">{{ eleve()!.nationalite }}</span>
+      </div>
+      <div class="ed-tile">
+        <span class="ed-tile-icon">🏫</span>
+        <span class="ed-tile-label">{{ ts.t('eleves.section') }}</span>
+        <span class="ed-tile-val">{{ sectionNom(eleve()!.sectionId) }}</span>
+      </div>
+      <div class="ed-tile">
         <span class="ed-tile-icon">{{ eleve()!.genre === 'Fille' ? '👧' : '👦' }}</span>
         <span class="ed-tile-label">{{ ts.t('eleves.genre') }}</span>
         <span class="ed-tile-val">{{ eleve()!.genre }}</span>

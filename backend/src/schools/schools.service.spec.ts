@@ -439,11 +439,25 @@ describe('SchoolsService', () => {
         ville: 'Bouaké',
         telephone: '+225 27 00 00 00',
         adresse: 'Quartier Belleville',
+        emailEtablissement: 'contact@lycee.ci',
+        siteWeb: 'https://lycee.ci',
         typeEtablissement: 'lycee',
         typeGestion: 'prive_catholique',
+        codeEtablissementMinisteriel: 'ETAB-CI-BKE-0001',
+        codeStatmen: 'STATMEN-BKE-0001',
         numeroAgrement: 'AG-2018-0042',
+        dateOuverture: '2018-09-01',
+        regime: 'demi_pension',
         codeIepp: 'IEPP-BKE-01',
         regionDrena: 'Bouaké',
+        departement: 'Bouaké',
+        sousPrefecture: 'Bouaké-SP',
+        commune: 'Bouaké',
+        quartier: 'Belleville',
+        zoneImplantation: 'urbaine',
+        directeurNom: 'Awa Coulibaly',
+        directeurTelephone: '+225 07 00 00 00 00',
+        directeurEmail: 'direction@lycee.ci',
       });
 
       const $set = (
@@ -451,9 +465,12 @@ describe('SchoolsService', () => {
           $set: Record<string, unknown>;
         }
       ).$set;
-      expect(Object.keys($set).length).toBe(9);
+      expect(Object.keys($set).length).toBe(23);
       expect($set.typeEtablissement).toBe('lycee');
       expect($set.regionDrena).toBe('Bouaké');
+      expect($set.codeEtablissementMinisteriel).toBe('ETAB-CI-BKE-0001');
+      expect($set.commune).toBe('Bouaké');
+      expect($set.directeurNom).toBe('Awa Coulibaly');
     });
 
     it('soumet la position du directeur à validation même si le DTO demande validée', async () => {

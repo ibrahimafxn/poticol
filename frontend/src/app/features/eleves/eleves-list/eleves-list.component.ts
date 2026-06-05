@@ -80,6 +80,10 @@ export class ElevesListComponent implements OnInit {
   ];
 
   searchQuery = signal('');
+  filterNationalite = signal('');
+  filterGenre = signal<Genre | ''>('');
+  filterDateNaissanceFrom = signal('');
+  filterDateNaissanceTo = signal('');
   page = signal(1);
   readonly PAGE_SIZE = 12;
 
@@ -95,12 +99,18 @@ export class ElevesListComponent implements OnInit {
     return actifs.filter((e) => e.sectionId && mesSectionIds.has(e.sectionId));
   });
 
+  elevesFiltres = computed(() =>
+    this.elevesActifs().filter(
+      (eleve) => this.matchesAdvancedFilters(eleve) && this.matchesSearch(eleve),
+    ),
+  );
+
   // Groupement par section (utilisé quand pas de recherche active)
   elevesParSection = computed(() => {
     const sectionMap = new Map(this.sections().map((s) => [s._id, s]));
     const groups = new Map<string, ElevesSectionGroup>();
 
-    for (const eleve of this.elevesActifs()) {
+    for (const eleve of this.elevesFiltres()) {
       const key = eleve.sectionId ?? '__sans_section__';
       const section = eleve.sectionId ? (sectionMap.get(eleve.sectionId) ?? null) : null;
       if (!groups.has(key)) groups.set(key, { section, eleves: [] });
@@ -158,10 +168,38 @@ export class ElevesListComponent implements OnInit {
     }),
   );
 
-  filtered = computed(() =>
-    smartFilter(this.elevesActifs(), this.searchQuery(), ['prenom', 'nom']),
-  );
+  filtered = computed(() => this.elevesFiltres());
   paged = computed(() => paginate(this.filtered(), this.page(), this.PAGE_SIZE));
+
+  private matchesSearch(eleve: Eleve): boolean {
+    return smartFilter([eleve], this.searchQuery(), ['prenom', 'nom']).length > 0;
+  }
+
+  private matchesAdvancedFilters(eleve: Eleve): boolean {
+    if (this.filterGenre() && eleve.genre !== this.filterGenre()) {
+      return false;
+    }
+    if (this.filterNationalite() && eleve.nationalite !== this.filterNationalite()) {
+      return false;
+    }
+    if (this.filterDateNaissanceFrom() || this.filterDateNaissanceTo()) {
+      if (!eleve.dateNaissance) return false;
+      const birth = new Date(eleve.dateNaissance);
+      const from = this.filterDateNaissanceFrom() ? new Date(this.filterDateNaissanceFrom()) : null;
+      const to = this.filterDateNaissanceTo() ? new Date(this.filterDateNaissanceTo()) : null;
+      if (from && birth < from) return false;
+      if (to && birth > to) return false;
+    }
+    return true;
+  }
+
+  resetAdvancedFilters(): void {
+    this.filterNationalite.set('');
+    this.filterGenre.set('');
+    this.filterDateNaissanceFrom.set('');
+    this.filterDateNaissanceTo.set('');
+    this.page.set(1);
+  }
 
   onSearch(q: string): void {
     this.searchQuery.set(q);
@@ -197,11 +235,12 @@ export class ElevesListComponent implements OnInit {
 
   exportEleves(): void {
     const sectionMap = new Map(this.sections().map((s) => [s._id, s.nom]));
-    const rows = this.elevesActifs().map((e) => ({
+    const rows = this.filtered().map((e) => ({
       Prénom: e.prenom,
       Nom: e.nom,
       'Date naissance': e.dateNaissance ?? '',
       Genre: e.genre ?? '',
+      Nationalité: e.nationalite ?? '',
       Section: e.sectionId ? (sectionMap.get(e.sectionId) ?? '') : '',
     }));
     exportCsv('eleves.csv', rows);

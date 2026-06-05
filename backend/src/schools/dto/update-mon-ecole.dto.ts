@@ -1,5 +1,7 @@
 import {
   IsEnum,
+  IsEmail,
+  IsISO8601,
   IsNumber,
   IsOptional,
   IsString,
@@ -9,7 +11,11 @@ import {
   Min,
 } from 'class-validator';
 import { Type } from 'class-transformer';
-import type { TypeEtablissement } from '../school.schema';
+import type {
+  RegimeEtablissement,
+  TypeEtablissement,
+  ZoneImplantation,
+} from '../school.schema';
 
 /**
  * Champs modifiables par le DIRECTEUR sur sa propre école.
@@ -39,6 +45,16 @@ export class UpdateMonEcoleDto {
   @IsString()
   @MaxLength(300)
   adresse?: string;
+
+  @IsOptional()
+  @IsEmail()
+  @MaxLength(120)
+  emailEtablissement?: string;
+
+  @IsOptional()
+  @IsString()
+  @MaxLength(180)
+  siteWeb?: string;
 
   @IsOptional()
   @Type(() => Number)
@@ -89,7 +105,25 @@ export class UpdateMonEcoleDto {
   @IsOptional()
   @IsString()
   @MaxLength(60)
+  codeEtablissementMinisteriel?: string;
+
+  @IsOptional()
+  @IsString()
+  @MaxLength(60)
+  codeStatmen?: string;
+
+  @IsOptional()
+  @IsString()
+  @MaxLength(60)
   numeroAgrement?: string;
+
+  @IsOptional()
+  @IsISO8601()
+  dateOuverture?: string;
+
+  @IsOptional()
+  @IsEnum(['externat', 'demi_pension', 'internat', 'mixte'])
+  regime?: RegimeEtablissement | null;
 
   @IsOptional()
   @IsString()
@@ -100,6 +134,45 @@ export class UpdateMonEcoleDto {
   @IsString()
   @MaxLength(80)
   regionDrena?: string;
+
+  @IsOptional()
+  @IsString()
+  @MaxLength(80)
+  departement?: string;
+
+  @IsOptional()
+  @IsString()
+  @MaxLength(80)
+  sousPrefecture?: string;
+
+  @IsOptional()
+  @IsString()
+  @MaxLength(80)
+  commune?: string;
+
+  @IsOptional()
+  @IsString()
+  @MaxLength(120)
+  quartier?: string;
+
+  @IsOptional()
+  @IsEnum(['urbaine', 'periurbaine', 'rurale'])
+  zoneImplantation?: ZoneImplantation | null;
+
+  @IsOptional()
+  @IsString()
+  @MaxLength(120)
+  directeurNom?: string;
+
+  @IsOptional()
+  @IsString()
+  @MaxLength(40)
+  directeurTelephone?: string;
+
+  @IsOptional()
+  @IsEmail()
+  @MaxLength(120)
+  directeurEmail?: string;
 
   @IsOptional()
   @IsString()

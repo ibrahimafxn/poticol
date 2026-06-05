@@ -1,6 +1,12 @@
-<div class="app-body" [attr.data-viewport]="viewport.mode()">
+<div
+  class="app-body"
+  [ngClass]="roleUi.profile().shellClass"
+  [attr.data-viewport]="viewport.mode()"
+  [attr.data-role-ui]="roleUi.audience()"
+>
   <main
     [attr.data-viewport]="viewport.mode()"
+    [attr.data-role-ui]="roleUi.audience()"
     [class.app-main--login]="isLoginRoute()"
     [class.app-main--chrome]="showAuthenticatedChrome()"
   >

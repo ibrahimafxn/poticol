@@ -1,11 +1,12 @@
 .parametres-ecole {
   max-width: 900px;
   margin: 0 auto;
-  padding: 1.5rem;
+  padding: 1rem;
 
   .page-header h1 {
     margin: 0 0 0.25rem;
-    font-size: 1.75rem;
+    font-size: 1.45rem;
+    line-height: 1.15;
   }
   .hint {
     color: #666;
@@ -28,6 +29,11 @@
       color: #2e7d32;
       border-left: 4px solid #2e7d32;
     }
+    &-info {
+      background: #eff6ff;
+      color: #0d47a1;
+      border-left: 4px solid #1565c0;
+    }
   }
 
   .muted {
@@ -43,8 +49,8 @@
 
   .card {
     background: #fff;
-    border-radius: 12px;
-    padding: 1.5rem;
+    border-radius: 8px;
+    padding: 1rem;
     margin-bottom: 1rem;
     box-shadow: 0 1px 3px rgba(0, 0, 0, 0.08);
 
@@ -64,6 +70,93 @@
     &.readonly {
       background: #fafafa;
       border-left: 4px solid #0d47a1;
+    }
+  }
+
+  .settings-form {
+    display: grid;
+    gap: 0.75rem;
+  }
+
+  .completion-card {
+    display: grid;
+    gap: 0.85rem;
+  }
+
+  .completion-meter {
+    display: grid;
+    gap: 0.4rem;
+
+    small {
+      color: #64748b;
+      font-size: 0.78rem;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+    }
+
+    span {
+      color: #0d47a1;
+      font-size: 1.35rem;
+      font-weight: 800;
+    }
+
+    div {
+      height: 0.6rem;
+      border-radius: 999px;
+      overflow: hidden;
+      background: #e5e7eb;
+    }
+
+    i {
+      display: block;
+      height: 100%;
+      border-radius: inherit;
+      background: #2e7d32;
+    }
+  }
+
+  .required-legend {
+    margin: -0.25rem 0 1rem;
+    color: #475569;
+    font-size: 0.86rem;
+    line-height: 1.4;
+
+    span {
+      display: inline-flex;
+      padding: 0.12rem 0.4rem;
+      border-radius: 999px;
+      background: #fee2e2;
+      color: #991b1b;
+      font-size: 0.72rem;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.03em;
+    }
+  }
+
+  .missing-fields {
+    grid-column: 1 / -1;
+    padding: 0.85rem;
+    border: 1px solid #fed7aa;
+    border-radius: 8px;
+    background: #fff7ed;
+
+    strong {
+      display: block;
+      color: #9a3412;
+      font-size: 0.86rem;
+      margin-bottom: 0.5rem;
+    }
+
+    ul {
+      display: grid;
+      gap: 0.35rem;
+      margin: 0;
+      padding-left: 1.1rem;
+      color: #7c2d12;
+      font-size: 0.86rem;
+      line-height: 1.35;
     }
   }
 
@@ -102,12 +195,8 @@
   // Formulaire
   .form-grid {
     display: grid;
-    grid-template-columns: 1fr 1fr;
+    grid-template-columns: 1fr;
     gap: 1rem;
-
-    @media (max-width: 700px) {
-      grid-template-columns: 1fr;
-    }
 
     label {
       display: flex;
@@ -115,6 +204,32 @@
       font-size: 0.85rem;
       color: #555;
       gap: 0.3rem;
+
+      .field-title {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 0.35rem;
+        line-height: 1.25;
+
+        em {
+          display: inline-flex;
+          padding: 0.12rem 0.4rem;
+          border-radius: 999px;
+          background: #fee2e2;
+          color: #991b1b;
+          font-size: 0.68rem;
+          font-style: normal;
+          font-weight: 800;
+          text-transform: uppercase;
+          letter-spacing: 0.03em;
+
+          &.is-valid {
+            background: #dcfce7;
+            color: #166534;
+          }
+        }
+      }
 
       &.full {
         grid-column: 1 / -1;
@@ -128,6 +243,7 @@
         border-radius: 6px;
         font-size: 0.95rem;
         font-family: inherit;
+        min-height: 44px;
 
         &:focus {
           outline: none;
@@ -143,7 +259,7 @@
 
   .form-actions {
     display: flex;
-    justify-content: flex-end;
+    flex-direction: column-reverse;
     gap: 0.5rem;
     margin-top: 1.5rem;
     padding-top: 1.25rem;
@@ -155,12 +271,13 @@
     gap: 1rem;
     padding: 1rem;
     border: 1px solid #bfdbfe;
-    border-radius: 12px;
+    border-radius: 8px;
     background: #f8fbff;
   }
 
   .geo-panel__intro {
     display: flex;
+    flex-direction: column;
     align-items: flex-start;
     justify-content: space-between;
     gap: 1rem;
@@ -201,6 +318,8 @@
     cursor: pointer;
     font-size: 0.95rem;
     font-weight: 500;
+    min-height: 44px;
+    width: 100%;
 
     &.btn-primary {
       background: linear-gradient(135deg, #1565c0 0%, #1e88e5 100%);
@@ -237,7 +356,7 @@
 
   .branding-card {
     border: 1px solid #e5e7eb;
-    border-radius: 16px;
+    border-radius: 8px;
     padding: 1rem;
     background: linear-gradient(180deg, #fff, #f8fafc);
     display: grid;
@@ -256,7 +375,7 @@
   .branding-logo-placeholder {
     width: 6rem;
     height: 6rem;
-    border-radius: 18px;
+    border-radius: 8px;
     border: 1px solid #dbeafe;
     object-fit: cover;
     background: #fff;
@@ -271,7 +390,7 @@
   .branding-hero-preview {
     width: 100%;
     height: 12rem;
-    border-radius: 18px;
+    border-radius: 8px;
     overflow: hidden;
     border: 1px solid #dbeafe;
     background: #eff6ff;
@@ -289,7 +408,7 @@
     align-items: center;
     justify-content: center;
     min-height: 44px;
-    border-radius: 12px;
+    border-radius: 8px;
     border: 1px dashed #93c5fd;
     color: #1565c0;
     background: #f8fbff;
@@ -303,25 +422,46 @@
     }
   }
 
-  @media (max-width: 700px) {
-    padding: 1rem;
+  @media (min-width: 701px) {
+    padding: 1.5rem;
+
+    .page-header h1 {
+      font-size: 1.75rem;
+    }
 
     .card {
-      padding: 1rem;
+      padding: 1.5rem;
     }
+
+    .completion-card {
+      grid-template-columns: 1fr minmax(11rem, 14rem);
+      align-items: center;
+    }
+
+    .missing-fields ul {
+      grid-template-columns: 1fr 1fr;
+      column-gap: 1.5rem;
+    }
+
+    .form-grid {
+      grid-template-columns: 1fr 1fr;
+    }
+
     .geo-panel__intro {
-      flex-direction: column;
+      flex-direction: row;
     }
+
     .btn-geo {
-      justify-self: stretch;
-      width: 100%;
+      justify-self: start;
+      width: auto;
     }
+
     .form-actions {
-      flex-direction: column-reverse;
+      flex-direction: row;
+      justify-content: flex-end;
 
       .btn {
-        width: 100%;
-        min-height: 44px;
+        width: auto;
       }
     }
   }

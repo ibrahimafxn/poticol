@@ -1,9 +1,9 @@
 <div class="page parametres-ecole">
   <header class="page-header">
-    <h1>🏫 Paramètres de l'établissement</h1>
+    <h1>Paramètres de l'établissement</h1>
     <p class="hint">
-      Mettez à jour le nom, l'adresse, le téléphone et les références administratives de votre
-      établissement.
+      Complétez la fiche signalétique qui alimente les exports STATMEN, SIGE et la cartographie
+      nationale.
     </p>
   </header>
 
@@ -11,6 +11,9 @@
     <p class="muted">Chargement…</p>
   }
 
+  @if (status()) {
+    <div class="alert alert-info">{{ status() }}</div>
+  }
   @if (error()) {
     <div class="alert alert-error">{{ error() }}</div>
   }
@@ -56,173 +59,455 @@
       <p class="muted-small">Pour modifier ces informations, contactez le support Doniso.</p>
     </section>
 
-    <!-- Formulaire édition -->
-    <section class="card">
-      <h2>Informations descriptives</h2>
-
-      <div class="form-grid">
-        <label class="full">
-          Nom de l'établissement *
-          <input
-            type="text"
-            [value]="form().nom ?? ''"
-            (input)="setField('nom', $any($event.target).value)"
-            placeholder="ex: Groupe Scolaire Pilote d'Abidjan"
-          />
-        </label>
-
-        <label>
-          Ville *
-          <input
-            type="text"
-            [value]="form().ville ?? ''"
-            (input)="setField('ville', $any($event.target).value)"
-            placeholder="ex: Abidjan"
-          />
-        </label>
-
-        <label>
-          Téléphone
-          <input
-            type="tel"
-            [value]="form().telephone ?? ''"
-            (input)="setField('telephone', $any($event.target).value)"
-            placeholder="+225 27 20 00 00 00"
-          />
-        </label>
-
-        <label class="full">
-          Adresse postale
-          <textarea
-            rows="2"
-            [value]="form().adresse ?? ''"
-            (input)="setField('adresse', $any($event.target).value)"
-            placeholder="ex: Quartier Cocody, Rue des Jardins, BP 1234"
-          ></textarea>
-        </label>
-
-        <label>
-          Type d'établissement
-          <select
-            [value]="form().typeEtablissement ?? ''"
-            (change)="setField('typeEtablissement', $any($event.target).value)"
-          >
-            @for (t of types; track t.value) {
-              <option [value]="t.value">{{ t.label }}</option>
-            }
-          </select>
-        </label>
-
-        <label>
-          Type de gestion
-          <select
-            [value]="form().typeGestion ?? ''"
-            (change)="setField('typeGestion', $any($event.target).value)"
-          >
-            <option value="">— Non précisé —</option>
-            @for (g of gestions; track g.value) {
-              <option [value]="g.value">{{ g.label }}</option>
-            }
-          </select>
-        </label>
-      </div>
-
-      <h3 class="sub-section">Références MENA-CI</h3>
-      <div class="form-grid">
-        <label>
-          Numéro d'agrément
-          <input
-            type="text"
-            [value]="form().numeroAgrement ?? ''"
-            (input)="setField('numeroAgrement', $any($event.target).value)"
-            placeholder="ex: AG-2018-0042"
-          />
-        </label>
-
-        <label>
-          Code IEPP
-          <input
-            type="text"
-            [value]="form().codeIepp ?? ''"
-            (input)="setField('codeIepp', $any($event.target).value)"
-            placeholder="ex: IEPP-ABJ-1-ADJAME-220-LOGEMENTS"
-          />
-        </label>
-
-        <label>
-          Région DRENA
-          <input
-            type="text"
-            [value]="form().regionDrena ?? ''"
-            (input)="setField('regionDrena', $any($event.target).value)"
-            placeholder="ex: Abidjan 1, Bouaké, Korhogo…"
-          />
-        </label>
-      </div>
-
-      <h3 class="sub-section">Géolocalisation de l'établissement</h3>
-      <div class="geo-panel">
-        <div class="geo-panel__intro">
-          <div>
-            <strong>Position GPS du site principal</strong>
-            <p>
-              Capturez la position depuis l'établissement. Elle apparaîtra sur la carte nationale
-              après validation par la supervision.
-            </p>
-          </div>
-          <span class="geo-status">{{ geolocationLabel() }}</span>
+    <form class="settings-form" (ngSubmit)="sauvegarder()">
+      <section class="card completion-card">
+        <div>
+          <h2>Conformité MENA</h2>
+          <p class="hint">
+            Score calculé uniquement sur les renseignements obligatoires pour la fiche
+            établissement, STATMEN, SIGE et la cartographie nationale.
+          </p>
         </div>
+        <div class="completion-meter" aria-label="Complétude de la fiche établissement">
+          <small>{{ complianceStatus() }}</small>
+          <span>{{ completion() }}%</span>
+          <div><i [style.width.%]="completion()"></i></div>
+        </div>
+        @if (missingMenaFields().length > 0) {
+          <div class="missing-fields">
+            <strong>Champs obligatoires manquants</strong>
+            <ul>
+              @for (field of missingMenaFields(); track field) {
+                <li>{{ field }}</li>
+              }
+            </ul>
+          </div>
+        }
+      </section>
 
+      <!-- Formulaire édition -->
+      <section class="card">
+        <h2>Identité et contacts</h2>
+        <p class="required-legend">
+          Les champs marqués <span>Obligatoire MENA</span> entrent dans le score de conformité.
+        </p>
+        <div class="form-grid">
+          <label class="full">
+            <span class="field-title">
+              Nom de l'établissement
+              <em [class.is-valid]="menaRequirementValid('nom')">Obligatoire MENA</em>
+            </span>
+            <input
+              type="text"
+              required
+              [value]="form().nom ?? ''"
+              (input)="setField('nom', $any($event.target).value)"
+              placeholder="ex: Groupe Scolaire Pilote d'Abidjan"
+            />
+          </label>
+
+          <label>
+            <span class="field-title">
+              Ville / localité
+              <em [class.is-valid]="menaRequirementValid('ville')">Obligatoire MENA</em>
+            </span>
+            <input
+              type="text"
+              required
+              [value]="form().ville ?? ''"
+              (input)="setField('ville', $any($event.target).value)"
+              placeholder="ex: Abidjan"
+            />
+          </label>
+
+          <label>
+            <span class="field-title">
+              Téléphone officiel
+              <em [class.is-valid]="menaRequirementValid('officialContact')"
+                >Tel ou email obligatoire</em
+              >
+            </span>
+            <input
+              type="tel"
+              [value]="form().telephone ?? ''"
+              (input)="setField('telephone', $any($event.target).value)"
+              placeholder="+225 27 20 00 00 00"
+            />
+          </label>
+
+          <label>
+            <span class="field-title">
+              Email officiel
+              <em [class.is-valid]="menaRequirementValid('officialContact')"
+                >Tel ou email obligatoire</em
+              >
+            </span>
+            <input
+              type="email"
+              [value]="form().emailEtablissement ?? ''"
+              (input)="setField('emailEtablissement', $any($event.target).value)"
+              placeholder="contact@ecole.ci"
+            />
+          </label>
+
+          <label>
+            Site web
+            <input
+              type="url"
+              [value]="form().siteWeb ?? ''"
+              (input)="setField('siteWeb', $any($event.target).value)"
+              placeholder="https://..."
+            />
+          </label>
+
+          <label class="full">
+            Adresse postale / indications d'accès
+            <textarea
+              rows="2"
+              [value]="form().adresse ?? ''"
+              (input)="setField('adresse', $any($event.target).value)"
+              placeholder="ex: Quartier Cocody, Rue des Jardins, BP 1234"
+            ></textarea>
+          </label>
+
+          <label>
+            <span class="field-title">
+              Type d'établissement
+              <em [class.is-valid]="menaRequirementValid('typeEtablissement')">Obligatoire MENA</em>
+            </span>
+            <select
+              required
+              [value]="form().typeEtablissement ?? ''"
+              (change)="setField('typeEtablissement', $any($event.target).value)"
+            >
+              @for (t of types; track t.value) {
+                <option [value]="t.value">{{ t.label }}</option>
+              }
+            </select>
+          </label>
+
+          <label>
+            <span class="field-title">
+              Type de gestion
+              <em [class.is-valid]="menaRequirementValid('typeGestion')">Obligatoire MENA</em>
+            </span>
+            <select
+              required
+              [value]="form().typeGestion || 'prive_laic'"
+              (change)="setField('typeGestion', $any($event.target).value)"
+            >
+              @for (g of gestions; track g.value) {
+                <option [value]="g.value">{{ g.label }}</option>
+              }
+            </select>
+          </label>
+
+          <label>
+            <span class="field-title">
+              Régime
+              <em [class.is-valid]="menaRequirementValid('regime')">Obligatoire MENA</em>
+            </span>
+            <select
+              name="regime"
+              required
+              [ngModel]="form().regime ?? ''"
+              (ngModelChange)="setNullableSelectField('regime', $event)"
+            >
+              <option value="">— Non précisé —</option>
+              @for (regime of regimes; track regime.value) {
+                <option [value]="regime.value">{{ regime.label }}</option>
+              }
+            </select>
+          </label>
+        </div>
+      </section>
+
+      <section class="card">
+        <h2>Références MENA-CI</h2>
         <div class="form-grid">
           <label>
-            Latitude
+            <span class="field-title">
+              Code établissement ministère
+              <em [class.is-valid]="menaRequirementValid('officialCode')"
+                >Code ministère ou STATMEN obligatoire</em
+              >
+            </span>
             <input
-              type="number"
-              min="-90"
-              max="90"
-              step="0.000001"
-              [value]="form().latitude ?? ''"
-              (input)="setField('latitude', coordinateValue($any($event.target).value))"
-              placeholder="ex: 5.348404"
+              type="text"
+              [value]="form().codeEtablissementMinisteriel ?? ''"
+              (input)="setField('codeEtablissementMinisteriel', $any($event.target).value)"
+              placeholder="ex: ETAB-CI-ABJ-000123"
             />
           </label>
+
           <label>
-            Longitude
+            <span class="field-title">
+              Code STATMEN
+              <em [class.is-valid]="menaRequirementValid('officialCode')"
+                >Code ministère ou STATMEN obligatoire</em
+              >
+            </span>
             <input
-              type="number"
-              min="-180"
-              max="180"
-              step="0.000001"
-              [value]="form().longitude ?? ''"
-              (input)="setField('longitude', coordinateValue($any($event.target).value))"
-              placeholder="ex: -4.017107"
+              type="text"
+              [value]="form().codeStatmen ?? ''"
+              (input)="setField('codeStatmen', $any($event.target).value)"
+              placeholder="ex: STATMEN-000123"
+            />
+          </label>
+
+          <label>
+            <span class="field-title">
+              Numéro d'agrément
+              <em [class.is-valid]="menaRequirementValid('numeroAgrement')">
+                {{ numeroAgrementBadgeLabel() }}
+              </em>
+            </span>
+            <input
+              type="text"
+              [value]="form().numeroAgrement ?? ''"
+              (input)="setField('numeroAgrement', $any($event.target).value)"
+              placeholder="ex: AG-2018-0042"
+            />
+          </label>
+
+          <label>
+            <span class="field-title">
+              Date d'ouverture
+              <em [class.is-valid]="menaRequirementValid('dateOuverture')">Obligatoire MENA</em>
+            </span>
+            <input
+              type="date"
+              required
+              [value]="form().dateOuverture ?? ''"
+              (input)="setField('dateOuverture', $any($event.target).value)"
+            />
+          </label>
+
+          <label>
+            <span class="field-title">
+              Code IEPP
+              <em [class.is-valid]="menaRequirementValid('codeIepp')">Obligatoire MENA</em>
+            </span>
+            <input
+              type="text"
+              required
+              [value]="form().codeIepp ?? ''"
+              (input)="setField('codeIepp', $any($event.target).value)"
+              placeholder="ex: IEPP-ABJ-1-ADJAME-220-LOGEMENTS"
+            />
+          </label>
+
+          <label>
+            <span class="field-title">
+              DRENA
+              <em [class.is-valid]="menaRequirementValid('regionDrena')">Obligatoire MENA</em>
+            </span>
+            <input
+              type="text"
+              required
+              [value]="form().regionDrena ?? ''"
+              (input)="setField('regionDrena', $any($event.target).value)"
+              placeholder="ex: Abidjan 1, Bouaké, Korhogo…"
             />
           </label>
         </div>
+      </section>
 
-        <button
-          type="button"
-          class="btn btn-geo"
-          (click)="localiserEcole()"
-          [disabled]="geoLocating() || saving()"
-        >
-          {{ geoLocating() ? 'Recherche GPS…' : 'Utiliser ma position actuelle' }}
-        </button>
+      <section class="card">
+        <h2>Rattachement territorial</h2>
+        <div class="form-grid">
+          <label>
+            Département
+            <input
+              type="text"
+              [value]="form().departement ?? ''"
+              (input)="setField('departement', $any($event.target).value)"
+              placeholder="ex: Abidjan"
+            />
+          </label>
 
-        @if (geoMessage()) {
-          <p class="geo-message">{{ geoMessage() }}</p>
-        }
-      </div>
+          <label>
+            <span class="field-title">
+              Sous-préfecture
+              <em [class.is-valid]="menaRequirementValid('territory')"
+                >Commune ou sous-préfecture obligatoire</em
+              >
+            </span>
+            <input
+              type="text"
+              [value]="form().sousPrefecture ?? ''"
+              (input)="setField('sousPrefecture', $any($event.target).value)"
+              placeholder="ex: Cocody"
+            />
+          </label>
+
+          <label>
+            <span class="field-title">
+              Commune
+              <em [class.is-valid]="menaRequirementValid('territory')"
+                >Commune ou sous-préfecture obligatoire</em
+              >
+            </span>
+            <input
+              type="text"
+              [value]="form().commune ?? ''"
+              (input)="setField('commune', $any($event.target).value)"
+              placeholder="ex: Cocody"
+            />
+          </label>
+
+          <label>
+            Quartier / village
+            <input
+              type="text"
+              [value]="form().quartier ?? ''"
+              (input)="setField('quartier', $any($event.target).value)"
+              placeholder="ex: Angré 8e tranche"
+            />
+          </label>
+
+          <label>
+            <span class="field-title">
+              Zone d'implantation
+              <em [class.is-valid]="menaRequirementValid('zoneImplantation')">Obligatoire MENA</em>
+            </span>
+            <select
+              name="zoneImplantation"
+              required
+              [ngModel]="form().zoneImplantation ?? ''"
+              (ngModelChange)="setNullableSelectField('zoneImplantation', $event)"
+            >
+              <option value="">— Non précisée —</option>
+              @for (zone of zones; track zone.value) {
+                <option [value]="zone.value">{{ zone.label }}</option>
+              }
+            </select>
+          </label>
+        </div>
+      </section>
+
+      <section class="card">
+        <h2>Direction</h2>
+        <div class="form-grid">
+          <label>
+            <span class="field-title">
+              Nom du directeur / responsable
+              <em [class.is-valid]="menaRequirementValid('directeurNom')">Obligatoire MENA</em>
+            </span>
+            <input
+              type="text"
+              required
+              [value]="form().directeurNom ?? ''"
+              (input)="setField('directeurNom', $any($event.target).value)"
+              placeholder="Nom et prénoms"
+            />
+          </label>
+
+          <label>
+            <span class="field-title">
+              Téléphone direction
+              <em [class.is-valid]="menaRequirementValid('directionContact')"
+                >Tel ou email direction obligatoire</em
+              >
+            </span>
+            <input
+              type="tel"
+              [value]="form().directeurTelephone ?? ''"
+              (input)="setField('directeurTelephone', $any($event.target).value)"
+              placeholder="+225 ..."
+            />
+          </label>
+
+          <label>
+            <span class="field-title">
+              Email direction
+              <em [class.is-valid]="menaRequirementValid('directionContact')"
+                >Tel ou email direction obligatoire</em
+              >
+            </span>
+            <input
+              type="email"
+              [value]="form().directeurEmail ?? ''"
+              (input)="setField('directeurEmail', $any($event.target).value)"
+              placeholder="direction@ecole.ci"
+            />
+          </label>
+        </div>
+      </section>
+
+      <section class="card">
+        <h2>Géolocalisation de l'établissement</h2>
+        <div class="geo-panel">
+          <div class="geo-panel__intro">
+            <div>
+              <strong>Position GPS du site principal</strong>
+              <p>
+                Capturez la position depuis l'établissement. Elle apparaîtra sur la carte nationale
+                après validation par la supervision.
+              </p>
+            </div>
+            <span class="geo-status">{{ geolocationLabel() }}</span>
+          </div>
+
+          <div class="form-grid">
+            <label>
+              <span class="field-title">
+                Latitude
+                <em [class.is-valid]="menaRequirementValid('gps')">GPS complet obligatoire</em>
+              </span>
+              <input
+                type="number"
+                required
+                min="-90"
+                max="90"
+                step="0.000001"
+                [value]="form().latitude ?? ''"
+                (input)="setField('latitude', coordinateValue($any($event.target).value))"
+                placeholder="ex: 5.348404"
+              />
+            </label>
+            <label>
+              <span class="field-title">
+                Longitude
+                <em [class.is-valid]="menaRequirementValid('gps')">GPS complet obligatoire</em>
+              </span>
+              <input
+                type="number"
+                required
+                min="-180"
+                max="180"
+                step="0.000001"
+                [value]="form().longitude ?? ''"
+                (input)="setField('longitude', coordinateValue($any($event.target).value))"
+                placeholder="ex: -4.017107"
+              />
+            </label>
+          </div>
+
+          <button
+            type="button"
+            class="btn btn-geo"
+            (click)="localiserEcole()"
+            [disabled]="geoLocating() || saving()"
+          >
+            {{ geoLocating() ? 'Recherche GPS…' : 'Utiliser ma position actuelle' }}
+          </button>
+
+          @if (geoMessage()) {
+            <p class="geo-message">{{ geoMessage() }}</p>
+          }
+        </div>
+      </section>
 
       <div class="form-actions">
-        <button class="btn btn-secondary" (click)="charger()" [disabled]="saving()">
+        <button type="button" class="btn btn-secondary" (click)="charger()" [disabled]="saving()">
           Annuler les modifications
         </button>
-        <button class="btn btn-primary" (click)="sauvegarder()" [disabled]="saving()">
-          {{ saving() ? 'Enregistrement…' : '💾 Enregistrer' }}
+        <button type="submit" class="btn btn-primary" [disabled]="saving() || loading()">
+          {{ saving() ? 'Enregistrement…' : 'Enregistrer' }}
         </button>
       </div>
-    </section>
+    </form>
 
     <section class="card">
       <h2>Branding du portail école</h2>

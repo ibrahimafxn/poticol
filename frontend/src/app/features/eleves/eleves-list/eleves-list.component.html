@@ -104,6 +104,52 @@
     </div>
   }
 
+  <div class="filter-panel">
+    <div class="filter-panel-header">
+      <h3>Filtre professionnel</h3>
+      <button class="btn-tertiary btn-sm" (click)="resetAdvancedFilters()">Effacer</button>
+    </div>
+    <div class="filter-grid">
+      <div class="form-group">
+        <label>Nationalité</label>
+        <select [value]="filterNationalite()" (change)="filterNationalite.set($any($event.target).value); page.set(1)">
+          <option value="">Toutes</option>
+          @for (n of nationaliteOptions; track n.code) {
+            <option [value]="n.code">{{ n.label }}</option>
+          }
+        </select>
+      </div>
+
+      <div class="form-group">
+        <label>Genre</label>
+        <select [value]="filterGenre()" (change)="filterGenre.set($any($event.target).value); page.set(1)">
+          <option value="">Tous</option>
+          @for (g of genreOptions; track g) {
+            <option [value]="g">{{ g }}</option>
+          }
+        </select>
+      </div>
+
+      <div class="form-group">
+        <label>Date de naissance (de)</label>
+        <input
+          type="date"
+          [value]="filterDateNaissanceFrom()"
+          (input)="filterDateNaissanceFrom.set($any($event.target).value); page.set(1)"
+        />
+      </div>
+
+      <div class="form-group">
+        <label>Date de naissance (à)</label>
+        <input
+          type="date"
+          [value]="filterDateNaissanceTo()"
+          (input)="filterDateNaissanceTo.set($any($event.target).value); page.set(1)"
+        />
+      </div>
+    </div>
+  </div>
+
   <!-- Barre de recherche -->
   <div class="search-row">
     <div class="search-bar">
@@ -114,10 +160,11 @@
         [placeholder]="ts.t('eleves.rechercherEleve')"
       />
     </div>
-    <span class="result-count">{{ elevesActifs().length }} {{ ts.t('eleves.eleveCount') }}</span>
+    <span class="result-count">{{ filtered().length }} {{ ts.t('eleves.eleveCount') }}</span>
   </div>
 
   @if (!loading()) {
+
     <!-- ── Vue RECHERCHE : liste plate paginée ── -->
     @if (searchQuery()) {
       @if (paged().length === 0) {
@@ -157,9 +204,7 @@
                     <span class="ec-niveau-badge">{{ sectionLabel(eleve) }}</span>
                   }
                   @if (eleve.inscritCantine) {
-                    <span class="ec-cantine-badge" title="{{ ts.t('eleves.inscritCantine') }}"
-                      >🍽</span
-                    >
+                    <span class="ec-cantine-badge" title="{{ ts.t('eleves.inscritCantine') }}">🍽</span>
                   }
                 </div>
                 <div class="ec-body">
@@ -181,8 +226,9 @@
         />
       }
     } @else {
+
       <!-- ── Vue PAR SECTION ── -->
-      @if (elevesActifs().length === 0) {
+      @if (filtered().length === 0) {
         <p class="empty">{{ ts.t('eleves.aucunEleve') }}</p>
       }
 
@@ -228,9 +274,7 @@
                     <span class="ec-niveau-badge">{{ sectionLabel(eleve) }}</span>
                   }
                   @if (eleve.inscritCantine) {
-                    <span class="ec-cantine-badge" title="{{ ts.t('eleves.inscritCantine') }}"
-                      >🍽</span
-                    >
+                    <span class="ec-cantine-badge" title="{{ ts.t('eleves.inscritCantine') }}">🍽</span>
                   }
                 </div>
                 <div class="ec-body">

@@ -8,6 +8,7 @@ import {
   OnInit,
   signal,
 } from '@angular/core';
+import { CommonModule } from '@angular/common';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { NavigationEnd, Router, RouterOutlet } from '@angular/router';
 import { AuthService } from './core/auth/auth.service';
@@ -25,11 +26,13 @@ import { environment } from '../environments/environment';
 import { SchoolsApiService } from './core/services/schools-api.service';
 import { PwaBrandingService } from './core/services/pwa-branding.service';
 import { ViewportService } from './core/services/viewport.service';
+import { RoleUiService } from './core/services/role-ui.service';
 
 @Component({
   selector: 'app-root',
   standalone: true,
   imports: [
+    CommonModule,
     RouterOutlet,
     NavComponent,
     ConfirmModalComponent,
@@ -52,6 +55,7 @@ export class App implements OnInit {
   private schoolsApi = inject(SchoolsApiService);
   private pwaBranding = inject(PwaBrandingService);
   readonly viewport = inject(ViewportService);
+  readonly roleUi = inject(RoleUiService);
   private manifestSchoolId = '';
   // Capturé à l'injection pour pouvoir être passé à takeUntilDestroyed()
   // depuis ngOnInit (qui n'est pas un contexte d'injection — cf. NG0203).

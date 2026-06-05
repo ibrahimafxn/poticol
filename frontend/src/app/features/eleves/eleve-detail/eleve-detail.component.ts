@@ -10,6 +10,7 @@ import {
   AddPersonneDto,
   Vulnerabilite,
 } from '../../../core/services/eleves-api.service';
+import { SectionsApiService, Section } from '../../../core/services/sections-api.service';
 import {
   FamilleApiService,
   ParentCompte,
@@ -39,6 +40,7 @@ export class EleveDetailComponent implements OnInit {
   private elevesApi = inject(ElevesApiService);
   private familleApi = inject(FamilleApiService);
   private consentsApi = inject(ConsentsApiService);
+  private sectionsApi = inject(SectionsApiService);
   private router = inject(Router);
   readonly auth = inject(AuthService);
   private confirmSvc = inject(ConfirmService);
@@ -46,6 +48,7 @@ export class EleveDetailComponent implements OnInit {
   readonly ts = inject(TranslationService);
 
   eleve = signal<Eleve | null>(null);
+  sections = signal<Section[]>([]);
   loading = signal(false);
   saving = signal(false);
   deleting = signal(false);
@@ -490,6 +493,7 @@ export class EleveDetailComponent implements OnInit {
       next: (data) => {
         this.eleve.set(data);
         this.loading.set(false);
+        this.loadSections(data.ecoleId);
         this.loadParents();
         this.loadResponsables();
         this.loadAppreciations();
@@ -508,6 +512,18 @@ export class EleveDetailComponent implements OnInit {
       next: (data) => this.responsables.set(data),
       error: () => {},
     });
+  }
+
+  loadSections(ecoleId: string): void {
+    this.sectionsApi.getByEcole(ecoleId).subscribe({
+      next: (list) => this.sections.set(list),
+      error: () => {},
+    });
+  }
+
+  sectionNom(sectionId: string | null | undefined): string {
+    if (!sectionId) return '—';
+    return this.sections().find((s) => s._id === sectionId)?.nom ?? '—';
   }
 
   typeLabel(type: TypeResponsable): string {
