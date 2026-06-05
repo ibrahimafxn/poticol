@@ -125,88 +125,20 @@ export class PilotageNationalComponent implements OnInit, OnDestroy {
   loading = signal(false);
   error = signal<string | null>(null);
 
-  /** Filtre DRENA actif (null = vue nationale consolidée). */
-  regionFilter = signal<string | null>(null);
-  /** Section visible (scroll-spy) pour la nav collante. */
-  activeSection = signal<string>('situation');
+  /** Vue active : tableau de bord ou bilan sectoriel structuré (DESPS). */
+  vue = signal<'dashboard' | 'bilan'>('dashboard');
+  /** Période du bilan (intitulé documentaire PND/PIP). */
+  periode = signal<'annuel' | 'semestre_1' | 'semestre_2'>('annuel');
+  exportEnCours = signal(false);
+  bilanGenereLe = signal<Date>(new Date());
 
-  /** Liste des régions DRENA disponibles, triée par nombre d'écoles. */
-  regions = computed<RegionCarte[]>(() => {
-    const c = this.carte();
-    if (!c) return [];
-    return [...c.regions].sort((a, b) => b.nbEcoles - a.nbEcoles);
-  });
-
-  /** Région sélectionnée (objet complet) ou null si vue nationale. */
-  regionSelectionnee = computed<RegionCarte | null>(() => {
-    const f = this.regionFilter();
-    if (!f) return null;
-    return this.regions().find((r) => r.region === f) ?? null;
-  });
-
-  /** KPI prioritaires, re-scopés selon le filtre régional. */
-  kpis = computed<ScopedKpi | null>(() => {
-    const region = this.regionSelectionnee();
-    if (region) {
-      return {
-        nbEcoles: region.nbEcoles,
-        nbEleves: region.nbEleves,
-        nbEnseignants: region.nbEnseignants,
-        ratio: region.ratioElevesEnseignant,
-        tauxFilles: region.tauxFilles,
-        tauxRecouvrement: region.tauxRecouvrement,
-        moyenne: region.moyenneAcademique,
-      };
-    }
-    const s = this.synthese();
-    if (!s) return null;
-    return {
-      nbEcoles: s.couverture.totalEcoles,
-      nbEleves: s.demographie.totalEleves,
-      nbEnseignants: s.demographie.totalEnseignants,
-      ratio: s.demographie.ratioGlobal,
-      tauxFilles: s.demographie.tauxFilles,
-      tauxRecouvrement: s.financier.tauxRecouvrement,
-      moyenne: null,
-    };
-  });
-
-  /** Liste d'alertes actionnables (filtrée par région si filtre actif). */
-  alertes = computed<AlerteItem[]>(() => {
-    const c = this.carte();
-    if (!c) return [];
-    const f = this.regionFilter();
-    const items: AlerteItem[] = [];
-    for (const r of c.regions) {
-      if (f && r.region !== f) continue;
-      for (const type of r.alertes) {
-        const meta = ALERTE_META[type];
-        if (!meta) continue;
-        items.push({ region: r.region, type, label: meta.label, severite: meta.severite });
-      }
-    }
-    return items.sort((a, b) => b.severite - a.severite || a.region.localeCompare(b.region, 'fr'));
-  });
-
-  /** Synthèse des alertes par type (pour le bandeau de tuiles). */
-  alerteStats = computed(() => {
-    const items = this.alertes();
-    return ALERTE_ORDER.map((type) => ({
-      type,
-      label: ALERTE_META[type].label,
-      severite: ALERTE_META[type].severite,
-      count: items.filter((i) => i.type === type).length,
-    })).filter((x) => x.count > 0);
-  });
-
-  /** Top écoles filtré sur la région active. */
-  topEcolesScopees = computed(() => {
-    const s = this.synthese();
-    if (!s) return [];
-    const f = this.regionFilter();
-    if (!f) return s.resultats.topEcoles;
-    return s.resultats.topEcoles.filter((e) => e.region === f);
-  });
+  readonly periodeLabel = computed(() =>
+    this.periode() === 'annuel'
+      ? 'Bilan annuel'
+      : this.periode() === 'semestre_1'
+        ? 'Bilan semestriel — 1er semestre'
+        : 'Bilan semestriel — 2nd semestre',
+  );
 
   /** Effectif maximum pour normaliser les barres de répartition. */
   maxParRegion = computed(() => {
@@ -277,15 +209,43 @@ export class PilotageNationalComponent implements OnInit, OnDestroy {
     });
   }
 
-  /** Sélectionne une DRENA (ou réinitialise au national) et remonte aux KPI. */
-  filtrerRegion(region: string | null): void {
-    this.regionFilter.set(region);
+  ouvrirBilan(): void {
+    this.bilanGenereLe.set(new Date());
+    this.vue.set('bilan');
+    setTimeout(() => window.scrollTo({ top: 0, behavior: 'smooth' }));
   }
 
-  /** Drill-down : focalise une région et descend à la carte. */
-  explorerRegion(region: string): void {
-    this.regionFilter.set(region);
-    this.scrollToSection('carte');
+  imprimerBilan(): void {
+    this.bilanGenereLe.set(new Date());
+    this.vue.set('bilan');
+    setTimeout(() => window.print(), 200);
+  }
+
+  exporterBilan(): void {
+    if (this.exportEnCours()) return;
+    this.exportEnCours.set(true);
+    this.api
+      .bilanXlsx(this.anneeScol(), this.periode())
+      .pipe(finalize(() => this.exportEnCours.set(false)))
+      .subscribe({
+        next: (blob) =>
+          this.telechargerBlob(blob, `Bilan_national_${this.periode()}_${this.anneeScol()}.xlsx`),
+        error: () => this.error.set('Export du bilan impossible. Réessayez plus tard.'),
+      });
+  }
+
+  private telechargerBlob(blob: Blob, nomFichier: string): void {
+    const url = URL.createObjectURL(blob);
+    const lien = document.createElement('a');
+    lien.href = url;
+    lien.download = nomFichier.replace(/[^A-Za-z0-9_.-]+/g, '_');
+    lien.click();
+    URL.revokeObjectURL(url);
+  }
+
+  /** Total des élèves (normalisation des parts par cycle dans le bilan). */
+  totalElevesBilan(): number {
+    return this.synthese()?.demographie.totalEleves ?? 0;
   }
 
   charger(): void {

@@ -109,34 +109,133 @@
     }
   </nav>
 
+  <nav class="bilan-toolbar no-print" aria-label="Bilan sectoriel">
+    <div class="bilan-switch">
+      <button type="button" [class.is-active]="vue() === 'dashboard'" (click)="vue.set('dashboard')">
+        🛰️ Tableau de bord
+      </button>
+      <button type="button" [class.is-active]="vue() === 'bilan'" (click)="ouvrirBilan()">
+        📄 Bilan sectoriel
+      </button>
+    </div>
+    <div class="bilan-actions">
+      <label>
+        Période
+        <select [value]="periode()" (change)="periode.set($any($event.target).value)">
+          <option value="annuel">Annuel</option>
+          <option value="semestre_1">Semestre 1</option>
+          <option value="semestre_2">Semestre 2</option>
+        </select>
+      </label>
+      <button type="button" class="btn-ghost" [disabled]="exportEnCours()" (click)="exporterBilan()">
+        {{ exportEnCours() ? 'Export…' : '⬇️ Excel' }}
+      </button>
+      <button type="button" class="btn-print" (click)="imprimerBilan()">🖨️ Imprimer / PDF</button>
+    </div>
+  </nav>
+
   <main class="dashboard-main">
     @if (error()) {
       <div class="alert-error" role="alert">{{ error() }}</div>
     }
 
     @if (synthese(); as s) {
-      <!-- ══ SITUATION + KPI re-scopés ══ -->
-      <section id="situation" class="block">
-        <div class="executive-intro">
-          <div>
-            <p class="section-eyebrow">Situation consolidée · {{ anneeScol() }}</p>
-            <h2>
-              @if (regionSelectionnee(); as r) {
-                DRENA {{ r.region }}
-              } @else {
-                Vue exécutive du réseau éducatif national
-              }
-            </h2>
-            <p>
-              @if (regionFilter()) {
-                Indicateurs filtrés sur la circonscription sélectionnée. Sélectionnez
-                «&nbsp;National&nbsp;» pour revenir à la vue d'ensemble.
-              } @else {
-                Suivi territorial, pédagogique et financier consolidé des établissements connectés.
-              }
+      @if (vue() === 'bilan') {
+        <article class="bilan-sheet">
+          <header class="bilan-entete">
+            <p class="bilan-republique">
+              République de Côte d’Ivoire — Ministère de l’Éducation Nationale et de l’Alphabétisation
             </p>
-          </div>
-          <span class="data-badge"><i></i> Temps réel</span>
+            <h1>{{ periodeLabel() }} — Année scolaire {{ anneeScol() }}</h1>
+            <p class="bilan-meta">
+              Volets sectoriels PND / PIP — synthèse DESPS · Édité le
+              {{ bilanGenereLe() | date: 'longDate' }}
+            </p>
+          </header>
+
+          <section class="bilan-bloc">
+            <h2>1. Synthèse sectorielle</h2>
+            <div class="bilan-kpis">
+              <div><span>Établissements</span><strong>{{ s.couverture.totalEcoles | number: '1.0-0' }}</strong></div>
+              <div><span>Régions couvertes</span><strong>{{ s.couverture.parRegion.length }}</strong></div>
+              <div><span>Élèves</span><strong>{{ s.demographie.totalEleves | number: '1.0-0' }}</strong></div>
+              <div><span>Filles</span><strong>{{ s.demographie.tauxFilles }} %</strong></div>
+              <div><span>Enseignants</span><strong>{{ s.demographie.totalEnseignants | number: '1.0-0' }}</strong></div>
+              <div><span>Ratio élèves / ens.</span><strong>{{ s.demographie.ratioGlobal ?? '—' }}</strong></div>
+              <div><span>Recouvrement</span><strong>{{ s.financier.tauxRecouvrement }} %</strong></div>
+            </div>
+          </section>
+
+          <section class="bilan-bloc">
+            <h2>2. Démographie &amp; équité par cycle</h2>
+            <table class="bilan-table">
+              <thead><tr><th>Cycle</th><th>Élèves</th><th>Part</th></tr></thead>
+              <tbody>
+                @for (c of s.demographie.parCycle; track c.cycle) {
+                  <tr>
+                    <td>{{ cycleLabel[c.cycle] ?? c.cycle }}</td>
+                    <td>{{ c.nbEleves | number: '1.0-0' }}</td>
+                    <td>{{ totalElevesBilan() > 0 ? ((c.nbEleves / totalElevesBilan()) * 100 | number: '1.0-1') : 0 }} %</td>
+                  </tr>
+                }
+              </tbody>
+              <tfoot>
+                <tr><td>Total — parité filles</td><td>{{ s.demographie.totalEleves | number: '1.0-0' }}</td><td>{{ s.demographie.tauxFilles }} % F</td></tr>
+              </tfoot>
+            </table>
+          </section>
+
+          <section class="bilan-bloc">
+            <h2>3. Couverture du réseau (par type)</h2>
+            <table class="bilan-table">
+              <thead><tr><th>Type d’établissement</th><th>Nombre</th></tr></thead>
+              <tbody>
+                @for (t of s.couverture.parType; track t.type) {
+                  <tr><td>{{ typeLabel[t.type] ?? t.type }}</td><td>{{ t.count | number: '1.0-0' }}</td></tr>
+                }
+              </tbody>
+            </table>
+          </section>
+
+          <section class="bilan-bloc">
+            <h2>4. Résultats académiques</h2>
+            @if (s.resultats.parMatiere.length > 0) {
+              <table class="bilan-table">
+                <thead><tr><th>Matière</th><th>Moyenne /20</th><th>Notes</th></tr></thead>
+                <tbody>
+                  @for (m of s.resultats.parMatiere; track m.matiere) {
+                    <tr><td>{{ m.matiere }}</td><td>{{ m.moyenne }}</td><td>{{ m.nbNotes | number: '1.0-0' }}</td></tr>
+                  }
+                </tbody>
+              </table>
+            } @else {
+              <p>Aucune donnée de résultats disponible pour {{ anneeScol() }}.</p>
+            }
+          </section>
+
+          <section class="bilan-bloc">
+            <h2>5. Flux financiers (recouvrement)</h2>
+            <ul class="bilan-liste">
+              <li>Total dû : <strong>{{ formatFcfa(s.financier.totalDu) }}</strong></li>
+              <li>Total encaissé : <strong>{{ formatFcfa(s.financier.totalEncaisse) }}</strong></li>
+              <li>Taux de recouvrement : <strong>{{ s.financier.tauxRecouvrement }} %</strong></li>
+            </ul>
+          </section>
+
+          <footer class="bilan-signature">
+            <div><span>Pour la DESPS</span><em>Directeur des Stratégies, de la Planification et des Statistiques</em></div>
+            <div class="bilan-cachet">Signature &amp; cachet</div>
+          </footer>
+        </article>
+      } @else {
+      <section id="situation" class="executive-intro">
+        <div>
+          <p class="section-eyebrow">Situation nationale consolidée</p>
+          <h2>Vue exécutive du réseau éducatif</h2>
+          <p>
+            Les indicateurs présentés ci-dessous facilitent le suivi territorial, pédagogique et
+            financier pour l'année scolaire {{ anneeScol() }}.
+          </p>
         </div>
 
         @if (kpis(); as k) {
@@ -659,6 +758,7 @@
           </article>
         </div>
       </section>
+      }
     } @else if (loading()) {
       <div class="loading-state">
         <span class="loading-state__spinner"></span>
