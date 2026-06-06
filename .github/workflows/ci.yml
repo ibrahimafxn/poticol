@@ -135,6 +135,12 @@ jobs:
       - name: Lint
         run: npm run lint
 
+      # Build BLOQUANT : compile l'app + valide le typage des templates Angular.
+      # Indispensable car prettier + jest ne détectent pas les erreurs de
+      # template (ex. propriété inexistante) — une page peut casser sans alerte.
+      - name: Build (compile + templates)
+        run: npm run build -- --configuration development
+
       - name: Unit Tests + Coverage
         run: npm run test:cov
         env:
