@@ -901,16 +901,7 @@ export class AideMaisonService {
           : []),
         ...(tauxRetard >= 10 ? [`Ponctualité: taux de retard ${tauxRetard}%.`] : []),
       ],
-      conseilsParent: cibles.map((matiere) => ({
-        titre: `Renforcer ${matiere}`,
-        action:
-          matiere === 'lecture'
-            ? "Lire ensemble un texte court puis demander à l'enfant de raconter avec ses mots."
-            : `Reprendre une notion simple de ${matiere}, faire 3 exercices courts, puis corriger calmement.`,
-        dureeMinutes: 15,
-        frequence: '4 fois par semaine',
-        materiel: ['cahier', 'crayon', 'ancien exercice ou manuel'],
-      })),
+      conseilsParent: this.buildFallbackActions(objectif, cibles),
       planEtude7Jours: this.buildFallbackPlanEtude(cibles),
       alertes: alertes.map((alerte) => ({
         niveau: alerte.niveau ?? 'info',
@@ -946,6 +937,49 @@ export class AideMaisonService {
       return `Priorités direction: valider les aides liées à ${cibles.join(', ')} et suivre les signaux sensibles.${moyenne}`;
     }
     return `Aide parent personnalisée: travailler ${cibles.join(', ')} par petites séances régulières.${moyenne}`;
+  }
+
+  private buildFallbackActions(objectif: ObjectifAssistantIa, cibles: string[]) {
+    if (objectif === ObjectifAssistantIa.RESUME_ENSEIGNANT) {
+      return cibles.map((matiere) => ({
+        titre: `Remédiation ciblée en ${matiere}`,
+        action: `Prévoir une mini-séance: rappeler la notion, faire un exemple guidé, puis demander à l'élève d'expliquer sa démarche.`,
+        dureeMinutes: 12,
+        frequence: '2 fois cette semaine',
+        materiel: ['cahier élève', 'exercice récent', 'grille d’observation'],
+      }));
+    }
+    if (objectif === ObjectifAssistantIa.PRIORITES_DIRECTION) {
+      return cibles.map((matiere) => ({
+        titre: `Décision sur l’aide ${matiere}`,
+        action: `Faire vérifier le guide par l’enseignant, valider si le libellé est simple et publier au parent avec suivi dans 7 jours.`,
+        dureeMinutes: 10,
+        frequence: 'revue hebdomadaire',
+        materiel: ['recommandation Donisô', 'guide maison', 'retour enseignant'],
+      }));
+    }
+    if (objectif === ObjectifAssistantIa.ANALYSE_BULLETIN) {
+      return cibles.map((matiere) => ({
+        titre: `Comprendre ${matiere}`,
+        action: `Repérer avec l’enfant un exercice réussi et un exercice difficile, puis refaire seulement une consigne proche.`,
+        dureeMinutes: 15,
+        frequence: '3 fois par semaine',
+        materiel: ['bulletin', 'ancien devoir', 'cahier'],
+      }));
+    }
+    return cibles.map((matiere) => ({
+      titre: `Renforcer ${matiere}`,
+      action:
+        matiere === 'lecture'
+          ? "Lire ensemble un texte court puis demander à l'enfant de raconter avec ses mots."
+          : `Reprendre une notion simple de ${matiere}, faire 3 exercices courts, puis corriger calmement.`,
+      dureeMinutes: 15,
+      frequence:
+        objectif === ObjectifAssistantIa.PLAN_ETUDE
+          ? '1 séance dans le plan 7 jours'
+          : '4 fois par semaine',
+      materiel: ['cahier', 'crayon', 'ancien exercice ou manuel'],
+    }));
   }
 
   private buildFallbackPlanEtude(cibles: string[]) {

@@ -30,4 +30,32 @@ describe('AiPromptService', () => {
     });
     expect(prompt.responseSchema).toHaveProperty('conseilsParent');
   });
+
+  it('adapte les consignes IA aux objectifs staff', () => {
+    const service = new AiPromptService();
+
+    const prompt = service.buildParentSupportPrompt(
+      {
+        version: 'profil-eleve-ia.v1',
+        identite: { prenom: 'Koffi' },
+        notes: { moyenneGenerale: 9.5 },
+        diagnostic: { matieresFragiles: ['Lecture'] },
+      },
+      {
+        objectif: ObjectifAssistantIa.PRIORITES_DIRECTION,
+        question: 'Recommandations Doniso existantes: candidate: Lecture (80/100).',
+      },
+    );
+
+    const user = JSON.parse(prompt.user) as {
+      cible: string;
+      consignesObjectif: { recommandationsAttendues: string[] };
+      contraintes: { maximumActions: number };
+    };
+
+    expect(prompt.system).toContain('direction scolaire');
+    expect(user.cible).toBe('direction');
+    expect(user.consignesObjectif.recommandationsAttendues.join(' ')).toContain('valider');
+    expect(user.contraintes.maximumActions).toBe(3);
+  });
 });

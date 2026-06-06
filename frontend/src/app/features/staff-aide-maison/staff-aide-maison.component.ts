@@ -154,7 +154,7 @@ export class StaffAideMaisonComponent implements OnInit {
     const eleveId = this.selectedEleveId();
     if (!eleveId) return;
 
-    const question = this.aiQuestion().trim();
+    const question = this.buildAssistantQuestion(eleveId);
     this.actionLoading.set('assistant');
     this.error.set(null);
     this.aideMaisonApi
@@ -318,6 +318,24 @@ export class StaffAideMaisonComponent implements OnInit {
     const byId = new Map(current.map((r) => [r._id, r]));
     for (const reco of incoming) byId.set(reco._id, reco);
     return [...byId.values()];
+  }
+
+  private buildAssistantQuestion(eleveId: string): string | undefined {
+    const manualQuestion = this.aiQuestion().trim();
+    const recoContext = this.recommandations()
+      .filter((r) => r.eleveId === eleveId && r.statut !== 'refusee')
+      .slice(0, 3)
+      .map((r) => {
+        const cible = [r.matiere ?? r.domaine, r.competence].filter(Boolean).join(' / ');
+        return `${r.statut}: ${cible || r.domaine} (${r.scorePriorite}/100)`;
+      })
+      .join('; ');
+    const parts = [
+      manualQuestion,
+      recoContext ? `Recommandations Donisô existantes: ${recoContext}.` : '',
+    ].filter(Boolean);
+    const merged = parts.join(' ');
+    return merged ? merged.slice(0, 500) : undefined;
   }
 
   private normalizeAi(response: AssistantIaResponse): AssistantIaResponse {

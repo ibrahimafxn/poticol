@@ -155,6 +155,7 @@
             }
 
             @if (ai.reponse.conseilsParent.length > 0) {
+              <strong class="sam-ai-section-title">Actions proposées</strong>
               <div class="sam-ai-actions">
                 @for (conseil of ai.reponse.conseilsParent.slice(0, 3); track conseil.titre) {
                   <section>
