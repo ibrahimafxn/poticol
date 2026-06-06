@@ -51,9 +51,9 @@ Apport d'intelligence sur les données collectées : détection automatique d'an
 |----|-------|----------|--------|--------|
 | [US-IA-01](../user-stories/US-IA-01-absences-anormales.md) | Absences anormales | 🔴 Haute | 13 | À démarrer (à découper) |
 | [US-IA-02](../user-stories/US-IA-02-analyse-predictive.md) | Analyse prédictive | 🟠 Moyenne | 13 | À démarrer (à découper) |
-| [US-IA-03](../user-stories/US-IA-03-diagnostic-pedagogique.md) | Diagnostic pédagogique personnalisé | 🔴 Haute | 8 | À démarrer |
+| [US-IA-03](../user-stories/US-IA-03-diagnostic-pedagogique.md) | Diagnostic pédagogique personnalisé | 🔴 Haute | 8 | En cours |
 | [US-IA-04](../user-stories/US-IA-04-guides-valides-direction.md) | Guides maison validés par la direction | 🔴 Haute | 5 | À démarrer |
-| [US-IA-05](../user-stories/US-IA-05-espace-parent-aide-maison.md) | Espace parent Aide maison | 🔴 Haute | 8 | À démarrer |
+| [US-IA-05](../user-stories/US-IA-05-espace-parent-aide-maison.md) | Espace parent Aide maison | 🔴 Haute | 8 | En cours |
 | [US-IA-06](../user-stories/US-IA-06-impact-partenaires-education.md) | Mesure d'impact partenaires éducation | 🟠 Moyenne | 5 | À démarrer |
 
 ## Découpage agile proposé

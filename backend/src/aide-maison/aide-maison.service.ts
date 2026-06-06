@@ -11,9 +11,17 @@ import { Eleve, EleveDocument } from '../eleves/eleve.schema';
 import {
   Evaluation,
   EvaluationDocument,
+  Trimestre,
 } from '../evaluations/evaluation.schema';
+import {
+  Presence,
+  PresenceDocument,
+  StatutPresence,
+} from '../presences/presence.schema';
 import { Role } from '../common/enums/roles.enum';
+import { Section, SectionDocument } from '../sections/section.schema';
 import { SectionAccessService } from '../sections/section-access.service';
+import { AiPromptService } from './ai-prompt.service';
 import {
   FeedbackAideMaison,
   FeedbackAideMaisonDocument,
@@ -26,12 +34,19 @@ import {
   StatutGuidePedagogique,
   StatutRecommandationParentale,
 } from './aide-maison.schema';
+import { ObjectifAssistantIa } from './dto/assistant-ia.dto';
 import { CreateGuideDto } from './dto/create-guide.dto';
 import { FeedbackAideMaisonDto } from './dto/feedback-aide-maison.dto';
+import { IaGatewayService } from './ia-gateway.service';
 
 interface RequestUser {
   userId: string;
   roles: string[];
+}
+
+interface AssistantIaUserInput extends RequestUser {
+  objectif?: ObjectifAssistantIa;
+  question?: string | null;
 }
 
 interface EleveScopeFields {
@@ -52,6 +67,20 @@ interface CandidateInput {
   scorePriorite: number;
 }
 
+interface EvaluationLean {
+  _id: Types.ObjectId;
+  ecoleId: Types.ObjectId;
+  eleveId: Types.ObjectId;
+  sectionId: Types.ObjectId;
+  matiere: string;
+  note: number;
+  bareme: number;
+  coefficient: number;
+  trimestre: Trimestre;
+  anneeScol: string;
+  dateEval: Date;
+}
+
 type RecommandationWithGuide = RecommandationParentale & {
   _id: Types.ObjectId;
   guideId?: (GuidePedagogique & { _id: Types.ObjectId }) | Types.ObjectId | null;
@@ -69,7 +98,11 @@ export class AideMaisonService {
     @InjectModel(Acquis.name) private acquisModel: Model<AcquisDocument>,
     @InjectModel(Evaluation.name) private evalModel: Model<EvaluationDocument>,
     @InjectModel(Eleve.name) private eleveModel: Model<EleveDocument>,
+    @InjectModel(Presence.name) private presenceModel: Model<PresenceDocument>,
+    @InjectModel(Section.name) private sectionModel: Model<SectionDocument>,
     private sectionAccess: SectionAccessService,
+    private aiPrompt: AiPromptService,
+    private iaGateway: IaGatewayService,
   ) {}
 
   async createGuide(ecoleId: string, userId: string, dto: CreateGuideDto) {
@@ -160,6 +193,156 @@ export class AideMaisonService {
       candidates: saved,
       total: saved.length,
       generatedAt: new Date().toISOString(),
+    };
+  }
+
+  async buildProfilEleveIa(eleveId: string, ecoleId: string, user: RequestUser) {
+    await this.assertAccesEleve(eleveId, ecoleId, user);
+    const eleve = await this.eleveModel
+      .findOne({
+        _id: new Types.ObjectId(eleveId),
+        ecoleId: new Types.ObjectId(ecoleId),
+      })
+      .select('_id prenom nom genre dateNaissance sectionId')
+      .lean()
+      .exec();
+    if (!eleve) throw new NotFoundException('Élève introuvable');
+
+    const sectionId = eleve.sectionId?.toString();
+    const [section, evaluations, acquis, presences] = await Promise.all([
+      sectionId
+        ? this.sectionModel
+            .findById(sectionId)
+            .select('_id nom niveau anneeScol')
+            .lean()
+            .exec()
+        : Promise.resolve(null),
+      this.evalModel
+        .find({
+          ecoleId: new Types.ObjectId(ecoleId),
+          eleveId: new Types.ObjectId(eleveId),
+        })
+        .sort({ dateEval: 1 })
+        .lean()
+        .exec(),
+      this.acquisModel
+        .find({
+          ecoleId: new Types.ObjectId(ecoleId),
+          eleveId: new Types.ObjectId(eleveId),
+        })
+        .sort({ updatedAt: -1 })
+        .lean()
+        .exec(),
+      this.presenceModel
+        .find({
+          ecoleId: new Types.ObjectId(ecoleId),
+          eleveId: new Types.ObjectId(eleveId),
+        })
+        .sort({ date: 1 })
+        .lean()
+        .exec(),
+    ]);
+
+    const evaluationRows = evaluations as EvaluationLean[];
+    const notesParMatiere = this.buildNotesParMatiere(evaluationRows);
+    const evolution = this.buildEvolutionTroisPeriodes(evaluationRows);
+    const assiduite = this.buildAssiduite(presences);
+    const classement = await this.buildClassementClasse(
+      ecoleId,
+      eleveId,
+      sectionId,
+      evaluationRows,
+    );
+    const acquisSynthese = this.buildAcquisSynthese(acquis);
+    const tendances = this.buildTendances(notesParMatiere, assiduite, evolution);
+    const alertes = this.buildAlertesProfil(notesParMatiere, assiduite, evolution);
+    const chutesBrutales = this.buildChutesBrutales(notesParMatiere, evolution);
+
+    return {
+      version: 'profil-eleve-ia.v1',
+      generatedAt: new Date().toISOString(),
+      dataPolicy: {
+        minimisation: true,
+        santeIncluse: false,
+        financesIncluses: false,
+        donneesDirectesIa: false,
+        usage: 'Préparation backend contrôlée avant génération de conseils parentaux.',
+      },
+      identite: {
+        eleveId,
+        prenom: eleve.prenom,
+        initiales: `${eleve.prenom?.[0] ?? ''}${eleve.nom?.[0] ?? ''}`.toUpperCase(),
+        genre: eleve.genre,
+        section: section
+          ? {
+              id: section._id.toString(),
+              nom: section.nom,
+              niveau: section.niveau,
+              anneeScol: section.anneeScol,
+            }
+          : null,
+      },
+      notes: {
+        moyenneGenerale: this.round(
+          this.weightedAverage(
+            evaluationRows.map((row) => ({
+              value: this.noteSur20(row),
+              weight: row.coefficient || 1,
+            })),
+          ),
+        ),
+        nbEvaluations: evaluationRows.length,
+        parMatiere: notesParMatiere,
+        evolutionTroisPeriodes: evolution,
+        classementClasse: classement,
+      },
+      assiduite,
+      acquis: acquisSynthese,
+      diagnostic: {
+        matieresFortes: notesParMatiere
+          .filter((m) => m.moyenne >= 14 && m.nbNotes >= 2)
+          .map((m) => m.matiere),
+        matieresFragiles: notesParMatiere
+          .filter((m) => m.moyenne < 10 || m.notesFaibles >= 2)
+          .map((m) => m.matiere),
+        tendances,
+        indiceCorrelationNotesAbsences: this.buildIndiceCorrelationNotesAbsences(
+          notesParMatiere,
+          assiduite,
+        ),
+        chutesBrutales,
+        alertes,
+      },
+    };
+  }
+
+  async genererConseilIaParent(
+    eleveId: string,
+    ecoleId: string,
+    input: AssistantIaUserInput,
+  ) {
+    const objectif = input.objectif ?? ObjectifAssistantIa.AIDE_PARENT;
+    const profil = await this.buildProfilEleveIa(eleveId, ecoleId, input);
+    const prompt = this.aiPrompt.buildParentSupportPrompt(profil, {
+      objectif,
+      question: input.question,
+    });
+    const fallback = this.buildFallbackConseilParent(profil, objectif);
+    const result = await this.iaGateway.generateStructuredJson(prompt, fallback);
+    return {
+      eleveId,
+      objectif,
+      generatedAt: new Date().toISOString(),
+      provider: result.provider,
+      externalCall: result.externalCall,
+      configured: result.configured,
+      dataPolicy: {
+        minimisation: true,
+        profilBackendControle: true,
+        appelExterneAutorise: this.iaGateway.isExternalEnabled(),
+        donneesDirectesIa: false,
+      },
+      reponse: result.content,
     };
   }
 
@@ -372,6 +555,467 @@ export class AideMaisonService {
       guidesDifficiles: byStatus[StatutFeedbackAideMaison.DIFFICILE] ?? 0,
       generatedAt: new Date().toISOString(),
     };
+  }
+
+  private buildNotesParMatiere(evaluations: EvaluationLean[]) {
+    const grouped = new Map<string, EvaluationLean[]>();
+    for (const evaluation of evaluations) {
+      grouped.set(evaluation.matiere, [
+        ...(grouped.get(evaluation.matiere) ?? []),
+        evaluation,
+      ]);
+    }
+    return [...grouped.entries()]
+      .map(([matiere, rows]) => {
+        const values = rows.map((row) => ({
+          value: this.noteSur20(row),
+          weight: row.coefficient || 1,
+        }));
+        const notesSur20 = rows.map((row) => this.noteSur20(row));
+        return {
+          matiere,
+          moyenne: this.round(this.weightedAverage(values)),
+          nbNotes: rows.length,
+          derniereNote: this.round(notesSur20[notesSur20.length - 1] ?? 0),
+          notesFaibles: notesSur20.filter((note) => note < 10).length,
+          tendance: this.computeTrend(notesSur20),
+        };
+      })
+      .sort((a, b) => a.moyenne - b.moyenne);
+  }
+
+  private buildEvolutionTroisPeriodes(evaluations: EvaluationLean[]) {
+    const grouped = new Map<string, EvaluationLean[]>();
+    for (const evaluation of evaluations) {
+      const key = `${evaluation.anneeScol}:${evaluation.trimestre}`;
+      grouped.set(key, [...(grouped.get(key) ?? []), evaluation]);
+    }
+    return [...grouped.entries()]
+      .map(([key, rows]) => {
+        const [anneeScol, trimestre] = key.split(':') as [string, Trimestre];
+        return {
+          anneeScol,
+          trimestre,
+          moyenne: this.round(
+            this.weightedAverage(
+              rows.map((row) => ({
+                value: this.noteSur20(row),
+                weight: row.coefficient || 1,
+              })),
+            ),
+          ),
+          nbNotes: rows.length,
+        };
+      })
+      .sort(
+        (a, b) =>
+          this.periodRank(a.anneeScol, a.trimestre) -
+          this.periodRank(b.anneeScol, b.trimestre),
+      )
+      .slice(-3);
+  }
+
+  private buildAssiduite(presences: Array<Presence & { _id: Types.ObjectId }>) {
+    const total = presences.length;
+    const absent = presences.filter(
+      (p) => p.statut === StatutPresence.ABSENT,
+    ).length;
+    const retard = 0;
+    const justifie = presences.filter(
+      (p) => p.statut === StatutPresence.JUSTIFIE,
+    ).length;
+    const cantine = presences.filter(
+      (p) => p.statut === StatutPresence.CANTINE,
+    ).length;
+    const present = presences.filter(
+      (p) => p.statut === StatutPresence.PRESENT,
+    ).length;
+    const absencesTotales = absent + justifie;
+    return {
+      totalSessions: total,
+      presents: present,
+      absences: absencesTotales,
+      absencesNonJustifiees: absent,
+      retards: retard,
+      absencesJustifiees: justifie,
+      cantine,
+      tauxAbsence: total > 0 ? this.round((absencesTotales / total) * 100) : 0,
+      tauxRetard: total > 0 ? this.round((retard / total) * 100) : 0,
+      tauxPresence:
+        total > 0
+          ? this.round(((present + retard + cantine) / total) * 100)
+          : 0,
+    };
+  }
+
+  private async buildClassementClasse(
+    ecoleId: string,
+    eleveId: string,
+    sectionId: string | undefined,
+    evaluations: EvaluationLean[],
+  ) {
+    const latest = evaluations[evaluations.length - 1];
+    if (!sectionId || !latest) return null;
+    const rows = (await this.evalModel
+      .find({
+        ecoleId: new Types.ObjectId(ecoleId),
+        sectionId: new Types.ObjectId(sectionId),
+        anneeScol: latest.anneeScol,
+        trimestre: latest.trimestre,
+      })
+      .select('eleveId note bareme coefficient')
+      .lean()
+      .exec()) as Array<EvaluationLean>;
+    const grouped = new Map<string, EvaluationLean[]>();
+    for (const row of rows) {
+      grouped.set(row.eleveId.toString(), [
+        ...(grouped.get(row.eleveId.toString()) ?? []),
+        row,
+      ]);
+    }
+    const rankings = [...grouped.entries()]
+      .map(([id, notes]) => ({
+        eleveId: id,
+        moyenne: this.round(
+          this.weightedAverage(
+            notes.map((note) => ({
+              value: this.noteSur20(note),
+              weight: note.coefficient || 1,
+            })),
+          ),
+        ),
+        nbNotes: notes.length,
+      }))
+      .filter((row) => row.nbNotes > 0)
+      .sort((a, b) => b.moyenne - a.moyenne);
+    const index = rankings.findIndex((row) => row.eleveId === eleveId);
+    if (index === -1) return null;
+    return {
+      rang: index + 1,
+      effectifClasse: rankings.length,
+      trimestre: latest.trimestre,
+      anneeScol: latest.anneeScol,
+    };
+  }
+
+  private buildAcquisSynthese(acquis: Array<Acquis & { _id: Types.ObjectId }>) {
+    const byLevel = {
+      acquis: acquis.filter((item) => item.niveau === NiveauMaitrise.ACQUIS)
+        .length,
+      enCours: acquis.filter((item) => item.niveau === NiveauMaitrise.EN_COURS)
+        .length,
+      nonEvalue: acquis.filter(
+        (item) => item.niveau === NiveauMaitrise.NON_EVALUE,
+      ).length,
+    };
+    const domaines = new Map<
+      string,
+      { acquis: number; enCours: number; nonEvalue: number }
+    >();
+    for (const item of acquis) {
+      const domaine = item.domaine ?? 'Compétences';
+      const current = domaines.get(domaine) ?? {
+        acquis: 0,
+        enCours: 0,
+        nonEvalue: 0,
+      };
+      if (item.niveau === NiveauMaitrise.ACQUIS) current.acquis += 1;
+      if (item.niveau === NiveauMaitrise.EN_COURS) current.enCours += 1;
+      if (item.niveau === NiveauMaitrise.NON_EVALUE) current.nonEvalue += 1;
+      domaines.set(domaine, current);
+    }
+    return {
+      total: acquis.length,
+      parNiveau: byLevel,
+      domaines: [...domaines.entries()].map(([domaine, values]) => ({
+        domaine,
+        ...values,
+      })),
+    };
+  }
+
+  private buildTendances(
+    notesParMatiere: ReturnType<AideMaisonService['buildNotesParMatiere']>,
+    assiduite: ReturnType<AideMaisonService['buildAssiduite']>,
+    evolution: ReturnType<AideMaisonService['buildEvolutionTroisPeriodes']>,
+  ) {
+    return {
+      generale:
+        evolution.length >= 2
+          ? this.computeTrend(evolution.map((item) => item.moyenne))
+          : 'insuffisant',
+      parMatiere: notesParMatiere.map((item) => ({
+        matiere: item.matiere,
+        tendance: item.tendance,
+      })),
+      assiduite:
+        assiduite.tauxAbsence >= 15 || assiduite.tauxRetard >= 15
+          ? 'a_surveiller'
+          : 'stable',
+    };
+  }
+
+  private buildAlertesProfil(
+    notesParMatiere: ReturnType<AideMaisonService['buildNotesParMatiere']>,
+    assiduite: ReturnType<AideMaisonService['buildAssiduite']>,
+    evolution: ReturnType<AideMaisonService['buildEvolutionTroisPeriodes']>,
+  ) {
+    const alertes: Array<{ code: string; niveau: 'info' | 'attention'; message: string }> = [];
+    for (const matiere of notesParMatiere) {
+      if (matiere.moyenne < 10 || matiere.notesFaibles >= 2) {
+        alertes.push({
+          code: 'MATIERE_A_RENFORCER',
+          niveau: 'attention',
+          message: `${matiere.matiere}: moyenne ${matiere.moyenne}/20 avec ${matiere.notesFaibles} note(s) faible(s).`,
+        });
+      }
+    }
+    if (assiduite.tauxAbsence >= 15) {
+      alertes.push({
+        code: 'ABSENCES_REPETEES',
+        niveau: 'attention',
+        message: `Taux d'absence ${assiduite.tauxAbsence}%.`,
+      });
+    }
+    if (assiduite.tauxRetard >= 15) {
+      alertes.push({
+        code: 'RETARDS_REPETES',
+        niveau: 'attention',
+        message: `Taux de retard ${assiduite.tauxRetard}%.`,
+      });
+    }
+    if (evolution.length >= 2) {
+      const first = evolution[0].moyenne;
+      const last = evolution[evolution.length - 1].moyenne;
+      if (first - last >= 3) {
+        alertes.push({
+          code: 'CHUTE_MOYENNE',
+          niveau: 'attention',
+          message: `Baisse de ${this.round(first - last)} point(s) sur les périodes observées.`,
+        });
+      }
+    }
+    if (alertes.length === 0) {
+      alertes.push({
+        code: 'AUCUNE_ALERTE_FORTE',
+        niveau: 'info',
+        message: 'Aucune alerte forte détectée sur les données disponibles.',
+      });
+    }
+    return alertes;
+  }
+
+  private buildIndiceCorrelationNotesAbsences(
+    notesParMatiere: ReturnType<AideMaisonService['buildNotesParMatiere']>,
+    assiduite: ReturnType<AideMaisonService['buildAssiduite']>,
+  ) {
+    const matieresFragiles = notesParMatiere.filter(
+      (matiere) => matiere.moyenne < 10 || matiere.notesFaibles >= 2,
+    );
+    if (notesParMatiere.length === 0 || assiduite.totalSessions === 0) {
+      return {
+        niveau: 'insuffisant',
+        message:
+          "Données insuffisantes pour rapprocher les notes et l'assiduité.",
+      };
+    }
+    const assiduiteDegradee =
+      assiduite.tauxAbsence >= 10 || assiduite.tauxRetard >= 10;
+    if (assiduiteDegradee && matieresFragiles.length > 0) {
+      return {
+        niveau: 'possible',
+        message:
+          'Des difficultés scolaires et des absences/retards élevés apparaissent ensemble; une revue humaine est nécessaire.',
+      };
+    }
+    if (assiduiteDegradee) {
+      return {
+        niveau: 'assiduite_a_surveiller',
+        message:
+          "L'assiduité est à surveiller, sans baisse nette détectée dans les notes disponibles.",
+      };
+    }
+    return {
+      niveau: 'non_detecte',
+      message:
+        "Aucun rapprochement préoccupant entre notes faibles et assiduité n'est détecté.",
+    };
+  }
+
+  private buildChutesBrutales(
+    notesParMatiere: ReturnType<AideMaisonService['buildNotesParMatiere']>,
+    evolution: ReturnType<AideMaisonService['buildEvolutionTroisPeriodes']>,
+  ) {
+    const chutes = notesParMatiere
+      .filter((matiere) => matiere.tendance === 'baisse' && matiere.moyenne < 10)
+      .map((matiere) => ({
+        niveau: 'matiere',
+        cible: matiere.matiere,
+        message: `${matiere.matiere}: tendance en baisse avec moyenne ${matiere.moyenne}/20.`,
+      }));
+    if (evolution.length >= 2) {
+      const first = evolution[0].moyenne;
+      const last = evolution[evolution.length - 1].moyenne;
+      if (first - last >= 3) {
+        chutes.push({
+          niveau: 'generale',
+          cible: 'moyenne_generale',
+          message: `Baisse globale de ${this.round(first - last)} point(s) sur les périodes observées.`,
+        });
+      }
+    }
+    return chutes;
+  }
+
+  private buildFallbackConseilParent(
+    profil: Record<string, unknown>,
+    objectif: ObjectifAssistantIa,
+  ): Record<string, unknown> {
+    const diagnostic = this.asRecord(profil.diagnostic);
+    const notes = this.asRecord(profil.notes);
+    const assiduite = this.asRecord(profil.assiduite);
+    const matieresFragiles = this.asStringArray(diagnostic.matieresFragiles);
+    const matieresFortes = this.asStringArray(diagnostic.matieresFortes);
+    const alertes = this.asRecordArray(diagnostic.alertes);
+    const moyenneGenerale =
+      typeof notes.moyenneGenerale === 'number' ? notes.moyenneGenerale : null;
+    const tauxAbsence =
+      typeof assiduite.tauxAbsence === 'number' ? assiduite.tauxAbsence : 0;
+    const tauxRetard =
+      typeof assiduite.tauxRetard === 'number' ? assiduite.tauxRetard : 0;
+    const cibles =
+      matieresFragiles.length > 0 ? matieresFragiles.slice(0, 3) : ['lecture'];
+
+    return {
+      resume: this.buildFallbackResume(objectif, moyenneGenerale, cibles),
+      forces:
+        matieresFortes.length > 0
+          ? matieresFortes.map((matiere) => `${matiere}: point d'appui.`)
+          : ['Encourager les efforts réguliers et valoriser chaque progrès.'],
+      pointsAttention: [
+        ...matieresFragiles.map(
+          (matiere) => `${matiere}: prévoir un entraînement court et régulier.`,
+        ),
+        ...(tauxAbsence >= 10
+          ? [`Assiduité: taux d'absence ${tauxAbsence}%.`]
+          : []),
+        ...(tauxRetard >= 10 ? [`Ponctualité: taux de retard ${tauxRetard}%.`] : []),
+      ],
+      conseilsParent: cibles.map((matiere) => ({
+        titre: `Renforcer ${matiere}`,
+        action:
+          matiere === 'lecture'
+            ? "Lire ensemble un texte court puis demander à l'enfant de raconter avec ses mots."
+            : `Reprendre une notion simple de ${matiere}, faire 3 exercices courts, puis corriger calmement.`,
+        dureeMinutes: 15,
+        frequence: '4 fois par semaine',
+        materiel: ['cahier', 'crayon', 'ancien exercice ou manuel'],
+      })),
+      planEtude7Jours: this.buildFallbackPlanEtude(cibles),
+      alertes: alertes.map((alerte) => ({
+        niveau: alerte.niveau ?? 'info',
+        message: alerte.message ?? 'Point à revoir avec l’école.',
+        actionRecommandee:
+          alerte.code === 'AUCUNE_ALERTE_FORTE'
+            ? 'Continuer le suivi régulier.'
+            : "Échanger avec l'enseignant avant de conclure.",
+      })),
+      limites: [
+        'Réponse générée par le moteur Doniso sans appel IA externe.',
+        "Les conseils ne remplacent pas la validation de l'enseignant ou de la direction.",
+      ],
+    };
+  }
+
+  private buildFallbackResume(
+    objectif: ObjectifAssistantIa,
+    moyenneGenerale: number | null,
+    cibles: string[],
+  ): string {
+    const moyenne = moyenneGenerale === null ? '' : ` Moyenne: ${moyenneGenerale}/20.`;
+    if (objectif === ObjectifAssistantIa.ANALYSE_BULLETIN) {
+      return `Analyse courte du bulletin: concentrer l'accompagnement sur ${cibles.join(', ')}.${moyenne}`;
+    }
+    if (objectif === ObjectifAssistantIa.PLAN_ETUDE) {
+      return `Plan d'étude simple sur 7 jours, centré sur ${cibles.join(', ')}.${moyenne}`;
+    }
+    return `Aide parent personnalisée: travailler ${cibles.join(', ')} par petites séances régulières.${moyenne}`;
+  }
+
+  private buildFallbackPlanEtude(cibles: string[]) {
+    return Array.from({ length: 7 }, (_, index) => {
+      const matiere = cibles[index % cibles.length];
+      return {
+        jour: `Jour ${index + 1}`,
+        activite:
+          index === 6
+            ? 'Relire les exercices de la semaine et féliciter les progrès observés.'
+            : `Séance courte en ${matiere}: revoir une notion, faire un exemple, puis laisser l'enfant expliquer.`,
+        dureeMinutes: index === 6 ? 10 : 15,
+      };
+    });
+  }
+
+  private asRecord(value: unknown): Record<string, unknown> {
+    return value && typeof value === 'object' && !Array.isArray(value)
+      ? (value as Record<string, unknown>)
+      : {};
+  }
+
+  private asRecordArray(value: unknown): Array<Record<string, unknown>> {
+    return Array.isArray(value)
+      ? value
+          .filter((item) => item && typeof item === 'object' && !Array.isArray(item))
+          .map((item) => item as Record<string, unknown>)
+      : [];
+  }
+
+  private asStringArray(value: unknown): string[] {
+    return Array.isArray(value)
+      ? value.filter((item): item is string => typeof item === 'string')
+      : [];
+  }
+
+  private noteSur20(row: Pick<EvaluationLean, 'note' | 'bareme'>): number {
+    return row.bareme > 0 ? (row.note / row.bareme) * 20 : 0;
+  }
+
+  private weightedAverage(items: Array<{ value: number; weight: number }>): number {
+    const totalWeight = items.reduce((sum, item) => sum + item.weight, 0);
+    if (items.length === 0 || totalWeight <= 0) return 0;
+    return (
+      items.reduce((sum, item) => sum + item.value * item.weight, 0) /
+      totalWeight
+    );
+  }
+
+  private computeTrend(
+    values: number[],
+  ): 'hausse' | 'baisse' | 'stagnation' | 'insuffisant' {
+    if (values.length < 2) return 'insuffisant';
+    const midpoint = Math.floor(values.length / 2);
+    const start = values.slice(0, midpoint);
+    const end = values.slice(midpoint);
+    const startAvg = start.reduce((sum, value) => sum + value, 0) / start.length;
+    const endAvg = end.reduce((sum, value) => sum + value, 0) / end.length;
+    const diff = endAvg - startAvg;
+    if (diff >= 1) return 'hausse';
+    if (diff <= -1) return 'baisse';
+    return 'stagnation';
+  }
+
+  private periodRank(anneeScol: string, trimestre: Trimestre): number {
+    const order: Record<Trimestre, number> = {
+      [Trimestre.T1]: 1,
+      [Trimestre.T2]: 2,
+      [Trimestre.T3]: 3,
+    };
+    const year = Number(anneeScol.split('-')[0]) || 0;
+    return year * 10 + order[trimestre];
+  }
+
+  private round(value: number): number {
+    return Math.round(value * 100) / 100;
   }
 
   private buildAcquisCandidates(

@@ -4,11 +4,11 @@ titre: Espace parent Aide maison
 epic: EPIC-IA
 priorité: Haute
 points: 8
-statut: À démarrer
+statut: En cours
 sprint: V2-S7
 persona: PERSONA-01
 created: 2026-06-05
-updated: 2026-06-05
+updated: 2026-06-06
 ---
 
 # [US-IA-05] Espace parent Aide maison
@@ -65,8 +65,17 @@ Then je vois les activités groupées par semaine
 And je peux suivre la progression sans recevoir trop de notifications
 ```
 
+### Scénario 6 : Assistant IA parent depuis le dashboard
+```gherkin
+Given je suis parent et un enfant est sélectionné
+When je choisis Maison, Bulletin ou 7 jours puis je demande un conseil
+Then Doniso affiche un résumé, les points à surveiller, des conseils parent et un plan 7 jours
+And l'interface reste utilisable sur smartphone sans navigation supplémentaire
+```
+
 ## 🖼️ Maquettes / Wireframes
 
+- [x] Bloc assistant IA mobile-first dans le dashboard parent.
 - [ ] Onglet parent "Aide maison" dans l'espace enfant.
 - [ ] Carte guide : objectif, durée, bouton écouter, bouton activité faite.
 - [ ] Pack vacances : liste hebdomadaire repliable.
@@ -80,8 +89,8 @@ And je peux suivre la progression sans recevoir trop de notifications
 
 ## 🛠️ Notes techniques
 
-- Endpoints concernés : `GET /api/v1/aide-maison/parent/:eleveId`, `POST /api/v1/aide-maison/feedback`
-- Composants Angular : `parent-aide-maison`, `guide-card`, `pack-vacances`
+- Endpoints concernés : `POST /api/v1/aide-maison/assistant-ia/:eleveId`, `GET /api/v1/aide-maison/parent/:eleveId`, `POST /api/v1/aide-maison/feedback`
+- Composants Angular : `parent-ai-assistant`, `parent-aide-maison`, `guide-card`, `pack-vacances`
 - Stockage local : cache IndexedDB des guides reçus
 - Feedback : `vu`, `terminé`, `utile`, `difficile`, commentaire optionnel.
 
@@ -96,6 +105,7 @@ And je peux suivre la progression sans recevoir trop de notifications
 
 ## 🧪 Plan de tests
 
+- [x] Build Angular : composant assistant IA parent branché sur `ParentApiService`.
 - [ ] Tests unitaires : mapping guide vers cartes parent.
 - [ ] Tests d'intégration : parent-enfant guard.
 - [ ] Tests E2E : réception, consultation, feedback, cache hors-ligne.

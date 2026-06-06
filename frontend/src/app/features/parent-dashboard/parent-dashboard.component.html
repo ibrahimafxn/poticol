@@ -325,9 +325,9 @@
                 évaluations, les bulletins et l'emploi du temps.
               </p>
               <div class="p-secondary-followup-card__actions">
-                <a routerLink="/bulletin-trimestre" class="p-action-btn p-action-btn--outline"
-                  >📄 Bulletins</a
-                >
+                <a routerLink="/bulletin-trimestre" class="p-action-btn p-action-btn--outline">
+                  📄 Bulletin trimestriel
+                </a>
                 <a routerLink="/evaluations" class="p-action-btn p-action-btn--outline"
                   >📝 Évaluations</a
                 >
@@ -372,8 +372,8 @@
             <a [routerLink]="['/eleves', enfant._id]" class="p-action-btn p-action-btn--outline">
               📋 Dossier
             </a>
-            <a [routerLink]="['/bulletin', enfant._id]" class="p-action-btn p-action-btn--outline">
-              📄 Bulletin
+            <a [routerLink]="bulletinRoute(enfant)" class="p-action-btn p-action-btn--outline">
+              📄 {{ bulletinLabel(enfant._id) }}
             </a>
             <a routerLink="/parent/carnet" class="p-action-btn p-action-btn--outline">
               📘 Carnet
@@ -504,6 +504,10 @@
           </p>
           <a routerLink="/annee-en-chiffres" class="p-year-cta__btn"> Découvrir mon bilan → </a>
         </div>
+      }
+
+      @if (selectedChild; as enfantIa) {
+        <app-parent-ai-assistant [enfant]="enfantIa"></app-parent-ai-assistant>
       }
     }
   </div>

@@ -25,11 +25,12 @@ import {
   NIVEAU_TO_CYCLE,
 } from '../../core/services/sections-api.service';
 import { ChildSwitcherComponent } from './child-switcher.component';
+import { ParentAiAssistantComponent } from './parent-ai-assistant.component';
 
 @Component({
   selector: 'app-parent-dashboard',
   standalone: true,
-  imports: [CommonModule, RouterLink, ChildSwitcherComponent],
+  imports: [CommonModule, RouterLink, ChildSwitcherComponent, ParentAiAssistantComponent],
   templateUrl: './parent-dashboard.component.html',
   styleUrls: ['./parent-dashboard.component.scss'],
 })
@@ -283,6 +284,14 @@ export class ParentDashboardComponent implements OnInit {
     if (!section) return false;
     const cycle = NIVEAU_TO_CYCLE[section.niveau];
     return cycle === 'college' || cycle === 'lycee';
+  }
+
+  bulletinLabel(enfantId: string): string {
+    return this.isSecondaryChild(enfantId) ? 'Bulletin trimestriel' : 'Bulletin';
+  }
+
+  bulletinRoute(enfant: Eleve): string | unknown[] {
+    return this.isSecondaryChild(enfant._id) ? '/bulletin-trimestre' : ['/bulletin', enfant._id];
   }
 
   getAcquisFor(enfantId: string): Acquis[] {

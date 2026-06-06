@@ -1,7 +1,7 @@
 ---
 id: BACKLOG-INDEX-GENERATED
 titre: Index automatique du backlog Donisô
-date_génération: 2026-06-05
+date_génération: 2026-06-06
 généré_par: scripts/docs/sync-backlog.ts
 note: NE PAS ÉDITER À LA MAIN — régénéré à chaque CI
 ---
@@ -15,10 +15,10 @@ note: NE PAS ÉDITER À LA MAIN — régénéré à chaque CI
 
 | Indicateur | Valeur |
 |------------|--------|
-| Épics totaux | **10** |
-| User stories | **38** |
-| Points totaux | **296 pts** |
-| Points livrés | **5 pts** (2%) |
+| Épics totaux | **11** |
+| User stories | **44** |
+| Points totaux | **335 pts** |
+| Points livrés | **5 pts** (1%) |
 | Issues détectées | 0 (0 erreurs / 0 warnings) |
 
 ## Épics
@@ -27,6 +27,7 @@ note: NE PAS ÉDITER À LA MAIN — régénéré à chaque CI
 |----|-------|----------|--------|---------|--------|
 | [EPIC-CART](epics/EPIC-CART-cartographie-infrastructures.md) | Cartographie nationale & infrastructures | · ? | ⚪ À démarrer | 3 | 29 |
 | [EPIC-CN](epics/EPIC-CN-carnet-numerique.md) | Carnet numérique de l'élève | · ? | ⚪ À démarrer | 3 | 16 |
+| [EPIC-ENS](epics/EPIC-ENS-ux-enseignant.md) | UX enseignant quotidienne | · ? | 🟡 En cours | 6 | 39 |
 | [EPIC-GOV](epics/EPIC-GOV-profils-institutionnels-menanet.md) | Profils institutionnels MENANET | · ? | ⚪ À démarrer | 4 | 31 |
 | [EPIC-IA](epics/EPIC-IA-analyses-avancees.md) | IA & Analyses avancées | · ? | ⚪ À démarrer | 6 | 52 |
 | [EPIC-JV](epics/EPIC-JV-journal-vie.md) | Journal de vie pédagogique | · ? | ⚪ À démarrer | 3 | 11 |
@@ -54,6 +55,17 @@ note: NE PAS ÉDITER À LA MAIN — régénéré à chaque CI
 | [US-CN-02](user-stories/US-CN-02-vue-parent.md) | Vue parent du carnet | · ? | 5 | ⚪ À démarrer | PERSONA-01 |
 | [US-CN-03](user-stories/US-CN-03-export-pdf.md) | Export PDF du carnet | · ? | 3 | ⚪ À démarrer | PERSONA-03 |
 
+### EPIC-ENS — UX enseignant quotidienne
+
+| ID | Titre | Priorité | Pts | Statut | Persona |
+|----|-------|----------|----:|--------|---------|
+| [US-ENS-01](user-stories/US-ENS-01-home-enseignant-1-clic.md) | Home enseignant 1 clic | · ? | 5 | 🟡 En cours | PERSONA-02 |
+| [US-ENS-02](user-stories/US-ENS-02-presences-2-clics.md) | Présences en 2 clics | · ? | 8 | 🟡 En cours | PERSONA-02 |
+| [US-ENS-03](user-stories/US-ENS-03-notes-fluides-autosave.md) | Notes fluides autosave | · ? | 8 | ⚪ À démarrer | PERSONA-02 |
+| [US-ENS-04](user-stories/US-ENS-04-bulletins-automatiques.md) | Bulletins automatiques | · ? | 5 | ⚪ À démarrer | PERSONA-02 |
+| [US-ENS-05](user-stories/US-ENS-05-communication-whatsapp-like.md) | Communication WhatsApp-like | · ? | 5 | ⚪ À démarrer | PERSONA-02 |
+| [US-ENS-06](user-stories/US-ENS-06-hors-ligne-enseignant.md) | Hors-ligne enseignant | · ? | 8 | ⚪ À démarrer | PERSONA-02 |
+
 ### EPIC-GOV — Profils institutionnels MENANET
 
 | ID | Titre | Priorité | Pts | Statut | Persona |
@@ -71,7 +83,7 @@ note: NE PAS ÉDITER À LA MAIN — régénéré à chaque CI
 | [US-IA-02](user-stories/US-IA-02-analyse-predictive.md) | Analyse prédictive | · ? | 13 | ⚪ À démarrer | PERSONA-07 |
 | [US-IA-03](user-stories/US-IA-03-diagnostic-pedagogique.md) | Diagnostic pédagogique personnalisé | · ? | 8 | ⚪ À démarrer | PERSONA-02 |
 | [US-IA-04](user-stories/US-IA-04-guides-valides-direction.md) | Guides maison validés par la direction | · ? | 5 | ⚪ À démarrer | PERSONA-03 |
-| [US-IA-05](user-stories/US-IA-05-espace-parent-aide-maison.md) | Espace parent Aide maison | · ? | 8 | ⚪ À démarrer | PERSONA-01 |
+| [US-IA-05](user-stories/US-IA-05-espace-parent-aide-maison.md) | Espace parent Aide maison | · ? | 8 | 🟡 En cours | PERSONA-01 |
 | [US-IA-06](user-stories/US-IA-06-impact-partenaires-education.md) | Mesure d'impact partenaires éducation | · ? | 5 | ⚪ À démarrer | PERSONA-07 |
 
 ### EPIC-JV — Journal de vie pédagogique

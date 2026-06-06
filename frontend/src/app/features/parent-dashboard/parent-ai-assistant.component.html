@@ -1,0 +1,93 @@
+<section class="pai-panel">
+  <div class="pai-head">
+    <div>
+      <span>Assistant IA</span>
+      <strong>Aide pour {{ enfant.prenom }}</strong>
+    </div>
+    @if (response(); as ai) {
+      <em [class.pai-mode--external]="ai.externalCall">{{ modeLabel(ai) }}</em>
+    }
+  </div>
+
+  <div class="pai-tabs" role="group" aria-label="Objectif de l'assistant IA">
+    <button
+      type="button"
+      [class.active]="objectif() === 'aide_parent'"
+      (click)="setObjectif('aide_parent')"
+    >
+      Maison
+    </button>
+    <button
+      type="button"
+      [class.active]="objectif() === 'analyse_bulletin'"
+      (click)="setObjectif('analyse_bulletin')"
+    >
+      Bulletin
+    </button>
+    <button type="button" [class.active]="objectif() === 'plan_etude'" (click)="setObjectif('plan_etude')">
+      7 jours
+    </button>
+  </div>
+
+  <textarea
+    rows="3"
+    maxlength="500"
+    [ngModel]="question()"
+    (ngModelChange)="question.set($event)"
+    placeholder="Question optionnelle"
+  ></textarea>
+
+  <button type="button" class="pai-submit" (click)="ask()" [disabled]="loading()">
+    {{ loading() ? 'Génération...' : 'Demander un conseil' }}
+  </button>
+
+  @if (error()) {
+    <div class="pai-error">{{ error() }}</div>
+  }
+
+  @if (response(); as ai) {
+    <div class="pai-result">
+      <p class="pai-summary">{{ ai.reponse.resume }}</p>
+
+      @if (ai.reponse.pointsAttention.length > 0) {
+        <div class="pai-list">
+          <span>À surveiller</span>
+          <ul>
+            @for (point of ai.reponse.pointsAttention.slice(0, 3); track point) {
+              <li>{{ point }}</li>
+            }
+          </ul>
+        </div>
+      }
+
+      @if (ai.reponse.conseilsParent.length > 0) {
+        <div class="pai-advice-list">
+          @for (conseil of ai.reponse.conseilsParent.slice(0, 2); track conseil.titre) {
+            <article class="pai-advice">
+              <div>
+                <strong>{{ conseil.titre }}</strong>
+                <span>{{ conseil.dureeMinutes }} min · {{ conseil.frequence }}</span>
+              </div>
+              <p>{{ conseil.action }}</p>
+            </article>
+          }
+        </div>
+      }
+
+      @if (ai.reponse.planEtude7Jours.length > 0) {
+        <details class="pai-plan">
+          <summary>Plan 7 jours</summary>
+          <div>
+            @for (jour of ai.reponse.planEtude7Jours; track jour.jour) {
+              <p><strong>{{ jour.jour }}</strong><span>{{ jour.activite }}</span></p>
+            }
+          </div>
+        </details>
+      }
+
+      @if (ai.reponse.limites.length > 0) {
+        <small>{{ ai.reponse.limites[0] }}</small>
+      }
+    </div>
+  }
+</section>

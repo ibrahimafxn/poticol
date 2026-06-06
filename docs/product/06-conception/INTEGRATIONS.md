@@ -417,26 +417,29 @@ Voir [ADR-004](adr/ADR-004-stockage-minio-r2.md) et [ARCHITECTURE §8.2](ARCHITE
 ## Annexe — Endpoints REST exposés (généré)
 
 <!-- BEGIN: AUTO-GENERATED-ENDPOINTS -->
-_Section générée automatiquement par `scripts/docs/openapi-to-md.ts` le 2026-06-05._
+_Section générée automatiquement par `scripts/docs/openapi-to-md.ts` le 2026-06-06._
 
-**Synthèse** : 37 endpoints répartis sur 14 controllers.
+**Synthèse** : 67 endpoints répartis sur 14 controllers.
 
 ### AdminController
 
 | Méthode | Chemin | Handler | Roles | Summary |
 |--------|--------|---------|-------|---------|
-| `GET` | `/api/api/v1/admin/audit` | `getAudit` | — | — |
-| `GET` | `/api/api/v1/admin/dashboard` | `getDashboard` | — | — |
-| `GET` | `/api/api/v1/admin/ecoles` | `getEcoles` | — | — |
-| `GET` | `/api/api/v1/admin/ecoles/:id/kpis` | `getSchoolKpis` | — | — |
+| `GET` | `/api/v1/admin/audit` | `getAudit` | — | — |
+| `GET` | `/api/v1/admin/dashboard` | `getDashboard` | — | — |
+| `GET` | `/api/v1/admin/ecoles` | `getEcoles` | — | — |
+| `GET` | `/api/v1/admin/ecoles/:id/kpis` | `getSchoolKpis` | — | — |
 
 ### AlertingController
 
 | Méthode | Chemin | Handler | Roles | Summary |
 |--------|--------|---------|-------|---------|
-| `GET` | `/api/anomalies` | `getAnomalies` | — | — |
-| `POST` | `/api/traitement` | `traiter` | — | — |
-| `POST` | `/api/traitement/reouvrir` | `reouvrir` | — | — |
+| `GET` | `/api/v1/alerting/anomalies` | `getAnomalies` | — | — |
+| `POST` | `/api/v1/alerting/traitement` | `traiter` | — | — |
+| `POST` | `/api/v1/alerting/traitement/reouvrir` | `reouvrir` | — | — |
+| `GET` | `/api/v2/alerting/anomalies` | `getAnomalies` | — | — |
+| `POST` | `/api/v2/alerting/traitement` | `traiter` | — | — |
+| `POST` | `/api/v2/alerting/traitement/reouvrir` | `reouvrir` | — | — |
 
 ### AppController
 
@@ -448,20 +451,25 @@ _Section générée automatiquement par `scripts/docs/openapi-to-md.ts` le 2026-
 
 | Méthode | Chemin | Handler | Roles | Summary |
 |--------|--------|---------|-------|---------|
-| `GET` | `/api/api/v1/cantine` | `list` | — | — |
-| `GET` | `/api/api/v1/cantine/:id` | `getById` | — | — |
-| `PATCH` | `/api/api/v1/cantine/:id` | `update` | — | — |
-| `GET` | `/api/api/v1/cantine/historique` | `historique` | — | — |
+| `GET` | `/api/v1/cantine` | `list` | — | — |
+| `GET` | `/api/v1/cantine/:id` | `getById` | — | — |
+| `PATCH` | `/api/v1/cantine/:id` | `update` | — | — |
+| `GET` | `/api/v1/cantine/historique` | `historique` | — | — |
 
 ### ConnecteurSigeController
 
 | Méthode | Chemin | Handler | Roles | Summary |
 |--------|--------|---------|-------|---------|
-| `GET` | `/api/apercu` | `apercu` | — | — |
-| `GET` | `/api/delta` | `delta` | — | — |
-| `GET` | `/api/export` | `export` | — | — |
-| `GET` | `/api/schema` | `schema` | — | — |
-| `GET` | `/api/schema/validate` | `validateSchema` | — | — |
+| `GET` | `/api/v1/connecteur-sige/apercu` | `apercu` | — | — |
+| `GET` | `/api/v1/connecteur-sige/delta` | `delta` | — | — |
+| `GET` | `/api/v1/connecteur-sige/export` | `export` | — | — |
+| `GET` | `/api/v1/connecteur-sige/schema` | `schema` | — | — |
+| `GET` | `/api/v1/connecteur-sige/schema/validate` | `validateSchema` | — | — |
+| `GET` | `/api/v2/connecteur-sige/apercu` | `apercu` | — | — |
+| `GET` | `/api/v2/connecteur-sige/delta` | `delta` | — | — |
+| `GET` | `/api/v2/connecteur-sige/export` | `export` | — | — |
+| `GET` | `/api/v2/connecteur-sige/schema` | `schema` | — | — |
+| `GET` | `/api/v2/connecteur-sige/schema/validate` | `validateSchema` | — | — |
 
 ### DevicesController
 
@@ -474,20 +482,22 @@ _Section générée automatiquement par `scripts/docs/openapi-to-md.ts` le 2026-
 
 | Méthode | Chemin | Handler | Roles | Summary |
 |--------|--------|---------|-------|---------|
-| `GET` | `/api/api/v1/galerie-partage/:token` | `getAlbumByToken` | — | — |
+| `GET` | `/api/v1/galerie-partage/:token` | `getAlbumByToken` | — | — |
 
 ### HealthController
 
 | Méthode | Chemin | Handler | Roles | Summary |
 |--------|--------|---------|-------|---------|
-| `GET` | `/api/api/health/liveness` | `liveness` | — | — |
+| `GET` | `/api/health/liveness` | `liveness` | — | — |
 
 ### InstitutionnelController
 
 | Méthode | Chemin | Handler | Roles | Summary |
 |--------|--------|---------|-------|---------|
-| `GET` | `/api/home` | `home` | — | — |
-| `GET` | `/api/profiles` | `profiles` | — | — |
+| `GET` | `/api/v1/institutionnel/home` | `home` | — | — |
+| `GET` | `/api/v1/institutionnel/profiles` | `profiles` | — | — |
+| `GET` | `/api/v2/institutionnel/home` | `home` | — | — |
+| `GET` | `/api/v2/institutionnel/profiles` | `profiles` | — | — |
 
 ### MetricsController
 
@@ -499,33 +509,53 @@ _Section générée automatiquement par `scripts/docs/openapi-to-md.ts` le 2026-
 
 | Méthode | Chemin | Handler | Roles | Summary |
 |--------|--------|---------|-------|---------|
-| `GET` | `/api/carte` | `getCarteScolaire` | — | — |
-| `GET` | `/api/cartographie/ecoles` | `getCartographieEcoles` | — | — |
-| `GET` | `/api/couverture` | `getCouverture` | — | — |
-| `GET` | `/api/demographie` | `getDemographie` | — | — |
-| `GET` | `/api/financier` | `getFinancier` | — | — |
-| `GET` | `/api/inclusion` | `getInclusion` | — | — |
-| `GET` | `/api/resultats` | `getResultats` | — | — |
-| `GET` | `/api/synthese` | `getSynthese` | — | — |
+| `GET` | `/api/v1/pilotage-national/bilan` | `getBilan` | — | — |
+| `GET` | `/api/v1/pilotage-national/bilan.xlsx` | `exportBilan` | — | — |
+| `GET` | `/api/v1/pilotage-national/carte` | `getCarteScolaire` | — | — |
+| `GET` | `/api/v1/pilotage-national/cartographie/ecoles` | `getCartographieEcoles` | — | — |
+| `GET` | `/api/v1/pilotage-national/couverture` | `getCouverture` | — | — |
+| `GET` | `/api/v1/pilotage-national/demographie` | `getDemographie` | — | — |
+| `GET` | `/api/v1/pilotage-national/financier` | `getFinancier` | — | — |
+| `GET` | `/api/v1/pilotage-national/inclusion` | `getInclusion` | — | — |
+| `GET` | `/api/v1/pilotage-national/resultats` | `getResultats` | — | — |
+| `GET` | `/api/v1/pilotage-national/synthese` | `getSynthese` | — | — |
+| `GET` | `/api/v2/pilotage-national/bilan` | `getBilan` | — | — |
+| `GET` | `/api/v2/pilotage-national/bilan.xlsx` | `exportBilan` | — | — |
+| `GET` | `/api/v2/pilotage-national/carte` | `getCarteScolaire` | — | — |
+| `GET` | `/api/v2/pilotage-national/cartographie/ecoles` | `getCartographieEcoles` | — | — |
+| `GET` | `/api/v2/pilotage-national/couverture` | `getCouverture` | — | — |
+| `GET` | `/api/v2/pilotage-national/demographie` | `getDemographie` | — | — |
+| `GET` | `/api/v2/pilotage-national/financier` | `getFinancier` | — | — |
+| `GET` | `/api/v2/pilotage-national/inclusion` | `getInclusion` | — | — |
+| `GET` | `/api/v2/pilotage-national/resultats` | `getResultats` | — | — |
+| `GET` | `/api/v2/pilotage-national/synthese` | `getSynthese` | — | — |
 
 ### SchoolsPublicController
 
 | Méthode | Chemin | Handler | Roles | Summary |
 |--------|--------|---------|-------|---------|
-| `GET` | `/api/public/:id/login-branding` | `getPublicLoginBranding` | — | — |
-| `GET` | `/api/public/directory` | `searchPublicDirectory` | — | — |
+| `GET` | `/api/v1/schools/public/:id/login-branding` | `getPublicLoginBranding` | — | — |
+| `GET` | `/api/v1/schools/public/directory` | `searchPublicDirectory` | — | — |
+| `GET` | `/api/v2/etablissements/public/:id/login-branding` | `getPublicLoginBranding` | — | — |
+| `GET` | `/api/v2/etablissements/public/directory` | `searchPublicDirectory` | — | — |
+| `GET` | `/api/v2/schools/public/:id/login-branding` | `getPublicLoginBranding` | — | — |
+| `GET` | `/api/v2/schools/public/directory` | `searchPublicDirectory` | — | — |
 
 ### StatmenController
 
 | Méthode | Chemin | Handler | Roles | Summary |
 |--------|--------|---------|-------|---------|
-| `GET` | `/api/export` | `export` | — | — |
-| `GET` | `/api/export-sige-locaux` | `exportSigeLocaux` | — | — |
+| `GET` | `/api/v1/statmen/export` | `export` | — | — |
+| `GET` | `/api/v1/statmen/export-sige-locaux` | `exportSigeLocaux` | — | — |
+| `GET` | `/api/v2/rapports/export` | `export` | — | — |
+| `GET` | `/api/v2/rapports/export-sige-locaux` | `exportSigeLocaux` | — | — |
+| `GET` | `/api/v2/statmen/export` | `export` | — | — |
+| `GET` | `/api/v2/statmen/export-sige-locaux` | `exportSigeLocaux` | — | — |
 
 ### WebhooksController
 
 | Méthode | Chemin | Handler | Roles | Summary |
 |--------|--------|---------|-------|---------|
-| `GET` | `/api/api/v1/webhooks/plans` | `plans` | — | — |
+| `GET` | `/api/v1/webhooks/plans` | `plans` | — | — |
 
 <!-- END: AUTO-GENERATED-ENDPOINTS -->

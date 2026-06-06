@@ -63,13 +63,63 @@ export interface ParentSummary {
   generatedAt: string;
 }
 
+export type AssistantIaObjectif = 'aide_parent' | 'analyse_bulletin' | 'plan_etude';
+
+export interface AssistantIaResponseBody {
+  resume: string;
+  forces: string[];
+  pointsAttention: string[];
+  conseilsParent: Array<{
+    titre: string;
+    action: string;
+    dureeMinutes: number;
+    frequence: string;
+    materiel: string[];
+  }>;
+  planEtude7Jours: Array<{
+    jour: string;
+    activite: string;
+    dureeMinutes: number;
+  }>;
+  alertes: Array<{
+    niveau: string;
+    message: string;
+    actionRecommandee: string;
+  }>;
+  limites: string[];
+}
+
+export interface AssistantIaResponse {
+  eleveId: string;
+  objectif: AssistantIaObjectif;
+  generatedAt: string;
+  provider: string;
+  externalCall: boolean;
+  configured: boolean;
+  dataPolicy: {
+    minimisation: boolean;
+    profilBackendControle: boolean;
+    appelExterneAutorise: boolean;
+    donneesDirectesIa: boolean;
+  };
+  reponse: AssistantIaResponseBody;
+}
+
 @Injectable({ providedIn: 'root' })
 export class ParentApiService {
   private http = inject(HttpClient);
   private base = `${environment.apiUrl}/parent`;
+  private aideMaisonBase = `${environment.apiUrl}/aide-maison`;
 
   getSummary(eleveId: string, annee: number, mois: number) {
     const params = new HttpParams().set('annee', annee).set('mois', mois);
     return this.http.get<ParentSummary>(`${this.base}/summary/${eleveId}`, { params });
+  }
+
+  assistantIa(eleveId: string, payload: { objectif: AssistantIaObjectif; question?: string }) {
+    return this.http.post<AssistantIaResponse>(
+      `${this.aideMaisonBase}/assistant-ia/${eleveId}`,
+      payload,
+    );
   }
 }

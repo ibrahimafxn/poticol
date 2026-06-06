@@ -23,6 +23,7 @@ import {
   StatutRecommandationParentale,
 } from './aide-maison.schema';
 import { AideMaisonService } from './aide-maison.service';
+import { AssistantIaDto } from './dto/assistant-ia.dto';
 import { CreateGuideDto } from './dto/create-guide.dto';
 import { FeedbackAideMaisonDto } from './dto/feedback-aide-maison.dto';
 import { RefuseRecommandationDto } from './dto/refuse-recommandation.dto';
@@ -74,6 +75,36 @@ export class AideMaisonController {
     return this.aideMaison.runDiagnosticsForEleve(eleveId, ecoleId, {
       userId: req.user.userId,
       roles: req.user.roles,
+    });
+  }
+
+  @Get('profil-ia/:eleveId')
+  @Roles(Role.PARENT, Role.ENSEIGNANT, Role.DIRECTEUR, Role.ADMIN, Role.ATSEM)
+  profilEleveIa(
+    @Param('eleveId', ParseObjectIdPipe) eleveId: string,
+    @CurrentEcole() ecoleId: string,
+    @Request() req: AuthRequest,
+  ) {
+    return this.aideMaison.buildProfilEleveIa(eleveId, ecoleId, {
+      userId: req.user.userId,
+      roles: req.user.roles,
+    });
+  }
+
+  @Post('assistant-ia/:eleveId')
+  @Roles(Role.PARENT, Role.ENSEIGNANT, Role.DIRECTEUR, Role.ADMIN, Role.ATSEM)
+  @HttpCode(HttpStatus.OK)
+  assistantIa(
+    @Param('eleveId', ParseObjectIdPipe) eleveId: string,
+    @CurrentEcole() ecoleId: string,
+    @Request() req: AuthRequest,
+    @Body() dto: AssistantIaDto,
+  ) {
+    return this.aideMaison.genererConseilIaParent(eleveId, ecoleId, {
+      userId: req.user.userId,
+      roles: req.user.roles,
+      objectif: dto.objectif,
+      question: dto.question,
     });
   }
 
