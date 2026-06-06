@@ -1100,6 +1100,32 @@
   flex: 0 0 auto;
 }
 
+/* Micro-barre inline dans la colonne « % du total » */
+.pct-cell {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  justify-content: flex-end;
+}
+.pct-track {
+  width: 64px;
+  height: 6px;
+  border-radius: 999px;
+  background: #eef2f7;
+  overflow: hidden;
+  flex: 0 0 auto;
+}
+.pct-fill {
+  display: block;
+  height: 100%;
+  border-radius: 999px;
+}
+.pct-val {
+  min-width: 3.2em;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
 /* ══ FINANCES ══ */
 .finance-strip {
   display: grid;

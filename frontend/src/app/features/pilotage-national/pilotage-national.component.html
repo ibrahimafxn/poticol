@@ -786,11 +786,24 @@
                         <strong>{{ formatCompact(c.nbEleves) }}</strong>
                       </td>
                       <td class="num">
-                        {{
-                          s.demographie.totalEleves > 0
-                            ? ((c.nbEleves / s.demographie.totalEleves) * 100).toFixed(1)
-                            : '—'
-                        }}%
+                        @if (s.demographie.totalEleves > 0) {
+                          <span class="pct-cell">
+                            <span class="pct-track">
+                              <span
+                                class="pct-fill"
+                                [style.width.%]="(c.nbEleves / s.demographie.totalEleves) * 100"
+                                [style.background]="cycleColor(c.cycle)"
+                              ></span>
+                            </span>
+                            <span class="pct-val"
+                              >{{
+                                ((c.nbEleves / s.demographie.totalEleves) * 100).toFixed(1)
+                              }}%</span
+                            >
+                          </span>
+                        } @else {
+                          —
+                        }
                       </td>
                     </tr>
                   }
