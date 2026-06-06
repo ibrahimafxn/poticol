@@ -125,6 +125,94 @@ export class PilotageNationalComponent implements OnInit, OnDestroy {
   loading = signal(false);
   error = signal<string | null>(null);
 
+  /** Filtre DRENA actif (null = vue nationale consolidée). */
+  regionFilter = signal<string | null>(null);
+  /** Section visible (scroll-spy) pour la nav collante. */
+  activeSection = signal<string>('situation');
+
+  /** Liste des régions DRENA disponibles, triée par nombre d'écoles. */
+  regions = computed<RegionCarte[]>(() => {
+    const c = this.carte();
+    if (!c) return [];
+    return [...c.regions].sort((a, b) => b.nbEcoles - a.nbEcoles);
+  });
+
+  /** Région sélectionnée (objet complet) ou null si vue nationale. */
+  regionSelectionnee = computed<RegionCarte | null>(() => {
+    const f = this.regionFilter();
+    if (!f) return null;
+    return this.regions().find((r) => r.region === f) ?? null;
+  });
+
+  /** KPI prioritaires, re-scopés selon le filtre régional. */
+  kpis = computed<ScopedKpi | null>(() => {
+    const region = this.regionSelectionnee();
+    if (region) {
+      return {
+        nbEcoles: region.nbEcoles,
+        nbEleves: region.nbEleves,
+        nbEnseignants: region.nbEnseignants,
+        ratio: region.ratioElevesEnseignant,
+        tauxFilles: region.tauxFilles,
+        tauxRecouvrement: region.tauxRecouvrement,
+        moyenne: region.moyenneAcademique,
+      };
+    }
+    const s = this.synthese();
+    if (!s) return null;
+    return {
+      nbEcoles: s.couverture.totalEcoles,
+      nbEleves: s.demographie.totalEleves,
+      nbEnseignants: s.demographie.totalEnseignants,
+      ratio: s.demographie.ratioGlobal,
+      tauxFilles: s.demographie.tauxFilles,
+      tauxRecouvrement: s.financier.tauxRecouvrement,
+      moyenne: null,
+    };
+  });
+
+  /** Liste d'alertes actionnables (filtrée par région si filtre actif). */
+  alertes = computed<AlerteItem[]>(() => {
+    const c = this.carte();
+    if (!c) return [];
+    const f = this.regionFilter();
+    const items: AlerteItem[] = [];
+    for (const r of c.regions) {
+      if (f && r.region !== f) continue;
+      for (const type of r.alertes) {
+        const meta = ALERTE_META[type];
+        if (!meta) continue;
+        items.push({
+          region: r.region,
+          type,
+          label: meta.label,
+          severite: meta.severite,
+        });
+      }
+    }
+    return items.sort((a, b) => b.severite - a.severite || a.region.localeCompare(b.region, 'fr'));
+  });
+
+  /** Synthèse des alertes par type (pour le bandeau de tuiles). */
+  alerteStats = computed(() => {
+    const items = this.alertes();
+    return ALERTE_ORDER.map((type) => ({
+      type,
+      label: ALERTE_META[type].label,
+      severite: ALERTE_META[type].severite,
+      count: items.filter((i) => i.type === type).length,
+    })).filter((x) => x.count > 0);
+  });
+
+  /** Top écoles filtré sur la région active. */
+  topEcolesScopees = computed(() => {
+    const s = this.synthese();
+    if (!s) return [];
+    const f = this.regionFilter();
+    if (!f) return s.resultats.topEcoles;
+    return s.resultats.topEcoles.filter((e) => e.region === f);
+  });
+
   /** Vue active : tableau de bord ou bilan sectoriel structuré (DESPS). */
   vue = signal<'dashboard' | 'bilan'>('dashboard');
   /** Période du bilan (intitulé documentaire PND/PIP). */
@@ -207,6 +295,16 @@ export class PilotageNationalComponent implements OnInit, OnDestroy {
       behavior: 'smooth',
       block: 'start',
     });
+  }
+
+  filtrerRegion(region: string | null): void {
+    this.regionFilter.set(region);
+    this.activeSection.set('situation');
+  }
+
+  explorerRegion(region: string): void {
+    this.filtrerRegion(region);
+    this.scrollToSection('situation');
   }
 
   ouvrirBilan(): void {
