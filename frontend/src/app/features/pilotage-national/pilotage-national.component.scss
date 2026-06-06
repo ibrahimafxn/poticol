@@ -313,6 +313,11 @@
   flex-wrap: wrap;
 }
 
+.executive-intro > div {
+  flex: 1 1 min(100%, 42rem);
+  min-width: 0;
+}
+
 /* ══ BANDEAU POULS EXÉCUTIF (en tête de Situation) ══ */
 .exec-pulse {
   flex-basis: 100%;
@@ -462,10 +467,12 @@
 }
 
 .kpi-strip {
+  flex: 1 1 100%;
+  width: 100%;
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
   gap: 0.6rem;
-  margin-bottom: 1.4rem;
+  margin: 0.1rem 0 1.1rem;
 }
 .kpi {
   display: flex;
