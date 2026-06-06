@@ -106,6 +106,17 @@ interface KpiContexte {
   recouvrementDelta: number | null;
 }
 
+/** Pouls exécutif du périmètre courant (national ou DRENA filtrée). */
+interface PulseExecutif {
+  scope: string;
+  nbRegions: number;
+  nbRegionsEnAlerte: number;
+  nbAlertesCritiques: number;
+  tauxRecouvrement: number | null;
+  nbSousParite: number;
+  tone: 'critique' | 'vigilance' | 'sain';
+}
+
 const SECTIONS = [
   'situation',
   'alertes',
@@ -255,6 +266,37 @@ export class PilotageNationalComponent implements OnInit, OnDestroy {
         region.tauxRecouvrement !== null
           ? r1(region.tauxRecouvrement - s.financier.tauxRecouvrement)
           : null,
+    };
+  });
+
+  /**
+   * Pouls exécutif du périmètre courant : phrase/pastilles de pilotage en
+   * tête de page. Le ton (critique / vigilance / sain) découle des alertes
+   * de sévérité 3 et du nombre de régions sous le seuil de parité.
+   */
+  pulse = computed<PulseExecutif | null>(() => {
+    const c = this.carte();
+    const s = this.synthese();
+    if (!c || !s) return null;
+    const f = this.regionFilter();
+    const scopeRegions = f ? c.regions.filter((r) => r.region === f) : c.regions;
+    if (scopeRegions.length === 0) return null;
+    const items = this.alertes();
+    const critiques = items.filter((a) => a.severite === 3).length;
+    const regionsEnAlerte = new Set(items.map((a) => a.region)).size;
+    const sousParite = scopeRegions.filter(
+      (r) => r.tauxFilles !== null && r.tauxFilles < 40,
+    ).length;
+    const tone: PulseExecutif['tone'] =
+      critiques > 0 ? 'critique' : regionsEnAlerte > 0 ? 'vigilance' : 'sain';
+    return {
+      scope: f ?? 'National',
+      nbRegions: scopeRegions.length,
+      nbRegionsEnAlerte: regionsEnAlerte,
+      nbAlertesCritiques: critiques,
+      tauxRecouvrement: f ? scopeRegions[0].tauxRecouvrement : s.financier.tauxRecouvrement,
+      nbSousParite: sousParite,
+      tone,
     };
   });
 

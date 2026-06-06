@@ -301,6 +301,46 @@
         </article>
       } @else {
         <section id="situation" class="executive-intro">
+          @if (pulse(); as p) {
+            <div class="exec-pulse" [attr.data-tone]="p.tone">
+              <div class="exec-pulse__head">
+                <span class="exec-pulse__dot" aria-hidden="true"></span>
+                <span class="exec-pulse__scope">{{
+                  p.scope === 'National' ? 'Pouls national' : 'Pouls — ' + p.scope
+                }}</span>
+                <span class="exec-pulse__verdict">
+                  {{
+                    p.tone === 'critique'
+                      ? 'Intervention requise'
+                      : p.tone === 'vigilance'
+                        ? 'Sous surveillance'
+                        : 'Réseau conforme'
+                  }}
+                </span>
+              </div>
+              <div class="exec-pulse__stats">
+                <span class="pulse-stat">
+                  <strong>{{ p.nbRegions }}</strong> DRENA
+                </span>
+                <span class="pulse-stat" [class.is-alert]="p.nbRegionsEnAlerte > 0">
+                  <strong>{{ p.nbRegionsEnAlerte }}</strong> sous alerte
+                </span>
+                <span class="pulse-stat" [class.is-critical]="p.nbAlertesCritiques > 0">
+                  <strong>{{ p.nbAlertesCritiques }}</strong> critique{{
+                    p.nbAlertesCritiques > 1 ? 's' : ''
+                  }}
+                </span>
+                @if (p.tauxRecouvrement !== null) {
+                  <span class="pulse-stat">
+                    <strong>{{ p.tauxRecouvrement }} %</strong> recouvrement
+                  </span>
+                }
+                <span class="pulse-stat" [class.is-warn]="p.nbSousParite > 0">
+                  <strong>{{ p.nbSousParite }}</strong> sous seuil parité
+                </span>
+              </div>
+            </div>
+          }
           <div>
             <p class="section-eyebrow">Situation nationale consolidée</p>
             <h2>Vue exécutive du réseau éducatif</h2>
