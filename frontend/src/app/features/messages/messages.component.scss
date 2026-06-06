@@ -355,6 +355,36 @@
   font-weight: 800;
 }
 
+.bulk-recipient-actions {
+  display: flex;
+  gap: 0.5rem;
+  flex-wrap: wrap;
+  margin: 0.55rem 0;
+}
+
+.bulk-recipient-actions__btn {
+  min-height: 40px;
+  padding: 0.5rem 0.8rem;
+  border-radius: 8px;
+  border: 1.5px solid #99f6e4;
+  background: #ccfbf1;
+  color: #0f766e;
+  font-size: 0.82rem;
+  font-weight: 900;
+  cursor: pointer;
+
+  &:disabled {
+    cursor: not-allowed;
+    opacity: 0.55;
+  }
+}
+
+.bulk-recipient-actions__btn--ghost {
+  background: #fff;
+  border-color: var(--mg-slate-200);
+  color: var(--mg-slate-600);
+}
+
 .voice-compose {
   display: grid;
   gap: 0.65rem;

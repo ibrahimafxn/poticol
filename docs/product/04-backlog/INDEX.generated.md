@@ -108,7 +108,7 @@ note: NE PAS ÉDITER À LA MAIN — régénéré à chaque CI
 | ID | Titre | Priorité | Pts | Statut | Persona |
 |----|-------|----------|----:|--------|---------|
 | [US-MVOC-01](user-stories/US-MVOC-01-envoi-lecture-vocal.md) | Envoi et lecture d'un message vocal | · ? | 8 | 🟡 En cours | PERSONA-01 |
-| [US-MVOC-02](user-stories/US-MVOC-02-envoi-groupe-classe-ecole.md) | Envoi vocal par groupe | · ? | 5 | ⚪ À démarrer | PERSONA-02 |
+| [US-MVOC-02](user-stories/US-MVOC-02-envoi-groupe-classe-ecole.md) | Envoi vocal par groupe | · ? | 5 | 🟡 En cours | PERSONA-02 |
 | [US-MVOC-03](user-stories/US-MVOC-03-ux-parent-audio-first.md) | UX parent audio-first | · ? | 5 | ⚪ À démarrer | PERSONA-01 |
 | [US-MVOC-04](user-stories/US-MVOC-04-reponse-vocale-parent.md) | Réponse vocale parent | · ? | 5 | ⚪ À démarrer | PERSONA-01 |
 | [US-MVOC-05](user-stories/US-MVOC-05-validation-audit-direction.md) | Validation et audit direction | · ? | 8 | ⚪ À démarrer | PERSONA-03 |

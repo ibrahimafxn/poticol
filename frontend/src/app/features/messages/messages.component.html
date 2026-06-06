@@ -100,6 +100,27 @@
             }
           </div>
         } @else {
+          @if (filteredUsers().length > 0) {
+            <div class="bulk-recipient-actions">
+              <button
+                type="button"
+                class="bulk-recipient-actions__btn"
+                (click)="selectFilteredUsers()"
+                [disabled]="allFilteredSelected()"
+              >
+                Tout sélectionner ({{ filteredUsers().length }})
+              </button>
+              @if (newDestinataires().length > 0) {
+                <button
+                  type="button"
+                  class="bulk-recipient-actions__btn bulk-recipient-actions__btn--ghost"
+                  (click)="clearSelectedUsers()"
+                >
+                  Effacer
+                </button>
+              }
+            </div>
+          }
           <div class="parent-picker" style="max-height: 180px">
             @for (u of filteredUsers(); track u._id) {
               <div

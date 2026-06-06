@@ -45,7 +45,7 @@ Permettre à l'école de communiquer avec les parents peu ou pas instruits au mo
 | ID | Titre | Priorité | Points | Statut |
 |----|-------|----------|--------|--------|
 | [US-MVOC-01](../user-stories/US-MVOC-01-envoi-lecture-vocal.md) | Envoi et lecture d'un message vocal | Haute | 8 | En cours |
-| [US-MVOC-02](../user-stories/US-MVOC-02-envoi-groupe-classe-ecole.md) | Envoi vocal par groupe | Haute | 5 | À démarrer |
+| [US-MVOC-02](../user-stories/US-MVOC-02-envoi-groupe-classe-ecole.md) | Envoi vocal par groupe | Haute | 5 | En cours |
 | [US-MVOC-03](../user-stories/US-MVOC-03-ux-parent-audio-first.md) | UX parent audio-first | Haute | 5 | À démarrer |
 | [US-MVOC-04](../user-stories/US-MVOC-04-reponse-vocale-parent.md) | Réponse vocale parent | Moyenne | 5 | À démarrer |
 | [US-MVOC-05](../user-stories/US-MVOC-05-validation-audit-direction.md) | Validation et audit direction | Haute | 8 | À démarrer |

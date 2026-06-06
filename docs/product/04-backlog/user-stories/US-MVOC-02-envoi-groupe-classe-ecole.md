@@ -4,7 +4,7 @@ titre: Envoi vocal par groupe
 epic: EPIC-MVOC
 priorité: Haute
 points: 5
-statut: À démarrer
+statut: En cours
 persona: PERSONA-02
 created: 2026-06-06
 updated: 2026-06-06
@@ -32,3 +32,4 @@ And je vois combien de parents ont reçu le vocal
 - Réutiliser les destinataires existants.
 - Limiter les envois de masse selon RBAC.
 - Prévoir validation direction pour toute l'école via US-MVOC-05.
+- Incrément 1 livré : sélection groupée des destinataires affichés dans le périmètre déjà autorisé par le backend.

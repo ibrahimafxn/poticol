@@ -147,6 +147,12 @@ export class MessagesComponent implements OnInit, OnDestroy {
     const ids = new Set(this.newDestinataires());
     return this.usersList().filter((u) => ids.has(u._id));
   });
+  allFilteredSelected = computed(() => {
+    const visibleIds = this.filteredUsers().map((user) => user._id);
+    if (visibleIds.length === 0) return false;
+    const selected = new Set(this.newDestinataires());
+    return visibleIds.every((id) => selected.has(id));
+  });
 
   canUseRecorder(): boolean {
     return (
@@ -292,6 +298,18 @@ export class MessagesComponent implements OnInit, OnDestroy {
       ids.includes(id) ? ids.filter((current) => current !== id) : [...ids, id],
     );
     this.newDestinataire.set(id);
+  }
+
+  selectFilteredUsers(): void {
+    const ids = this.filteredUsers().map((user) => user._id);
+    if (ids.length === 0) return;
+    this.newDestinataires.update((current) => [...new Set([...current, ...ids])]);
+    this.newDestinataire.set(ids[ids.length - 1]);
+  }
+
+  clearSelectedUsers(): void {
+    this.newDestinataire.set('');
+    this.newDestinataires.set([]);
   }
 
   loadUsers(mode: DestMode, selectUserId?: string): void {
