@@ -4,6 +4,25 @@ import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { AuthService } from '../../core/auth/auth.service';
 import { SchoolsApiService } from '../../core/services/schools-api.service';
 import { TranslationService } from '../../core/services/translation.service';
+import type { Role } from '../../core/auth/auth.models';
+
+const MINISTRY_ROLES: Role[] = [
+  'MINISTRE',
+  'DGPE',
+  'DPS',
+  'DISI',
+  'DRH',
+  'DAFP',
+  'DESPS',
+  'DPFC',
+  'DECO',
+  'DELC',
+  'DOB',
+  'DMOSS',
+  'DVS',
+  'DTSI',
+  'SUPERVISEUR_MENA',
+];
 
 @Component({
   selector: 'app-staff-hero',
@@ -38,12 +57,25 @@ export class StaffHeroComponent {
     return this.auth.hasRole('ADMIN') || this.auth.hasRole('DIRECTEUR');
   }
 
+  get isSchoolAdmin(): boolean {
+    return this.isAdmin && !this.isMinistry;
+  }
+
+  get isMinistry(): boolean {
+    return MINISTRY_ROLES.some((role) => this.auth.hasRole(role));
+  }
+
+  get isTeacherLike(): boolean {
+    return !this.isSchoolAdmin && !this.isMinistry;
+  }
+
   get prenom(): string {
     const u = this.auth.currentUser();
-    return u?.prenom ?? u?.nom ?? u?.email?.split('@')[0] ?? '';
+    return u?.prenom ?? u?.nom ?? (this.isMinistry ? 'cabinet' : u?.email?.split('@')[0]) ?? '';
   }
 
   get tag(): string {
+    if (this.isMinistry) return 'Cabinet ministériel MENA-CI';
     if (this.auth.hasRole('ADMIN')) return this.ts.t('hero.espaceAdmin');
     if (this.auth.hasRole('DIRECTEUR')) return this.ts.t('hero.espaceDirection');
     if (this.auth.hasRole('ENSEIGNANT')) return this.ts.t('hero.espacePedagogique');
@@ -52,6 +84,10 @@ export class StaffHeroComponent {
   }
 
   get subtitle(): string {
+    if (this.isMinistry) {
+      return "Pilotage national, coordination des DRENA et suivi des priorités de l'année scolaire";
+    }
+
     const key =
       this.auth.hasRole('ADMIN') || this.auth.hasRole('DIRECTEUR')
         ? 'hero.soustitrePilotage'

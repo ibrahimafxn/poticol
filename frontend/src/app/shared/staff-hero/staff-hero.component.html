@@ -1,46 +1,63 @@
 @if (visible) {
   <div
     class="staff-hero"
-    [class.staff-hero--admin]="isAdmin"
-    [class.staff-hero--enseignant]="!isAdmin"
+    [class.staff-hero--admin]="isSchoolAdmin"
+    [class.staff-hero--enseignant]="isTeacherLike"
+    [class.staff-hero--ministry]="isMinistry"
   >
-    <!-- Éléments décoratifs flottants -->
-    <span class="sh-deco d1">⭐</span>
-    <span class="sh-deco d2">🌸</span>
-    <span class="sh-deco d3">🎈</span>
-    <span class="sh-deco d4">✨</span>
-    <span class="sh-deco d5">🌟</span>
-    <span class="sh-deco d6">🌼</span>
-    <span class="sh-deco d7">💫</span>
+    @if (isMinistry) {
+      <div class="sh-ministry-pattern" aria-hidden="true">
+        <span class="sh-ministry-line sh-ministry-line--orange"></span>
+        <span class="sh-ministry-line sh-ministry-line--white"></span>
+        <span class="sh-ministry-line sh-ministry-line--green"></span>
+      </div>
+      <div class="sh-ministry-map" aria-hidden="true"></div>
+    } @else {
+      <!-- Éléments décoratifs flottants -->
+      <span class="sh-deco d1">⭐</span>
+      <span class="sh-deco d2">🌸</span>
+      <span class="sh-deco d3">🎈</span>
+      <span class="sh-deco d4">✨</span>
+      <span class="sh-deco d5">🌟</span>
+      <span class="sh-deco d6">🌼</span>
+      <span class="sh-deco d7">💫</span>
 
-    <!-- Nuages SVG flottants -->
-    <svg
-      class="sh-cloud sh-cloud--1"
-      viewBox="0 0 120 60"
-      fill="none"
-      xmlns="http://www.w3.org/2000/svg"
-    >
-      <ellipse cx="60" cy="42" rx="55" ry="22" fill="white" opacity="0.75" />
-      <ellipse cx="32" cy="38" rx="30" ry="22" fill="white" opacity="0.75" />
-      <ellipse cx="86" cy="38" rx="28" ry="20" fill="white" opacity="0.75" />
-      <ellipse cx="60" cy="26" rx="35" ry="22" fill="white" opacity="0.75" />
-    </svg>
-    <svg
-      class="sh-cloud sh-cloud--2"
-      viewBox="0 0 90 50"
-      fill="none"
-      xmlns="http://www.w3.org/2000/svg"
-    >
-      <ellipse cx="45" cy="35" rx="40" ry="20" fill="white" opacity="0.6" />
-      <ellipse cx="24" cy="32" rx="22" ry="18" fill="white" opacity="0.6" />
-      <ellipse cx="66" cy="31" rx="20" ry="16" fill="white" opacity="0.6" />
-      <ellipse cx="45" cy="21" rx="28" ry="18" fill="white" opacity="0.6" />
-    </svg>
+      <!-- Nuages SVG flottants -->
+      <svg
+        class="sh-cloud sh-cloud--1"
+        viewBox="0 0 120 60"
+        fill="none"
+        xmlns="http://www.w3.org/2000/svg"
+      >
+        <ellipse cx="60" cy="42" rx="55" ry="22" fill="white" opacity="0.75" />
+        <ellipse cx="32" cy="38" rx="30" ry="22" fill="white" opacity="0.75" />
+        <ellipse cx="86" cy="38" rx="28" ry="20" fill="white" opacity="0.75" />
+        <ellipse cx="60" cy="26" rx="35" ry="22" fill="white" opacity="0.75" />
+      </svg>
+      <svg
+        class="sh-cloud sh-cloud--2"
+        viewBox="0 0 90 50"
+        fill="none"
+        xmlns="http://www.w3.org/2000/svg"
+      >
+        <ellipse cx="45" cy="35" rx="40" ry="20" fill="white" opacity="0.6" />
+        <ellipse cx="24" cy="32" rx="22" ry="18" fill="white" opacity="0.6" />
+        <ellipse cx="66" cy="31" rx="20" ry="16" fill="white" opacity="0.6" />
+        <ellipse cx="45" cy="21" rx="28" ry="18" fill="white" opacity="0.6" />
+      </svg>
+    }
 
     <!-- Contenu -->
     <div class="sh-content">
       <!-- Mascotte gauche -->
-      <div class="sh-mascot sh-mascot--left">{{ mascotLeft }}</div>
+      @if (isMinistry) {
+        <div class="sh-ministry-seal" aria-hidden="true">
+          <span>CI</span>
+          <small>MENA</small>
+        </div>
+      } @else {
+        <div class="sh-mascot sh-mascot--left">{{ mascotLeft }}</div>
+      }
 
       <div class="sh-text">
         <!-- Badge rôle -->
@@ -67,18 +84,26 @@
       </div>
 
       <!-- Mascotte droite -->
-      <div class="sh-mascot sh-mascot--right">{{ mascotRight }}</div>
+      @if (isMinistry) {
+        <div class="sh-ministry-rhythm" aria-hidden="true">
+          <span></span><span></span><span></span><span></span>
+        </div>
+      } @else {
+        <div class="sh-mascot sh-mascot--right">{{ mascotRight }}</div>
+      }
     </div>
 
     <!-- Collines décoratives bas -->
-    <svg
-      class="sh-hills"
-      viewBox="0 0 1200 42"
-      preserveAspectRatio="none"
-      xmlns="http://www.w3.org/2000/svg"
-    >
-      <path d="M0,42 L0,24 Q300,2 600,22 Q900,40 1200,16 L1200,42 Z" fill="white" opacity="0.2" />
-      <path d="M0,42 L0,32 Q200,12 500,30 Q800,46 1200,28 L1200,42 Z" fill="white" opacity="0.15" />
-    </svg>
+    @if (!isMinistry) {
+      <svg
+        class="sh-hills"
+        viewBox="0 0 1200 42"
+        preserveAspectRatio="none"
+        xmlns="http://www.w3.org/2000/svg"
+      >
+        <path d="M0,42 L0,24 Q300,2 600,22 Q900,40 1200,16 L1200,42 Z" fill="white" opacity="0.2" />
+        <path d="M0,42 L0,32 Q200,12 500,30 Q800,46 1200,28 L1200,42 Z" fill="white" opacity="0.15" />
+      </svg>
+    }
   </div>
 }
