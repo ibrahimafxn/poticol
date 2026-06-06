@@ -705,6 +705,87 @@
   background: #fff8f1;
 }
 
+/* ══ CLASSEMENT COMPARATIF DRENA (league table triable) ══ */
+.ranking-head {
+  margin: 1.4rem 0 0.6rem;
+}
+.ranking-head h3 {
+  margin: 0;
+  font-size: 0.95rem;
+  font-weight: 800;
+  color: var(--navy);
+}
+.ranking-head p {
+  margin: 0.2rem 0 0;
+  font-size: 0.74rem;
+  color: var(--muted);
+}
+.data-table--rank th.sortable {
+  cursor: pointer;
+  user-select: none;
+  transition: color 0.12s ease;
+}
+.data-table--rank th.sortable:hover {
+  color: var(--navy);
+}
+.sort-ind {
+  display: inline-block;
+  width: 0.7em;
+  font-size: 0.62rem;
+  color: var(--ci-orange);
+}
+.rank-row {
+  cursor: pointer;
+}
+.rank-row .rank-name {
+  font-weight: 700;
+  color: var(--ink);
+  white-space: nowrap;
+}
+.rank-row td small {
+  font-size: 0.68rem;
+  font-weight: 600;
+  color: var(--muted);
+  margin-left: 0.05rem;
+}
+.rank-row.is-selected td {
+  background: #fff4e6;
+  box-shadow: inset 3px 0 0 var(--ci-orange);
+}
+.rank-row.is-selected:hover td {
+  background: #ffedd9;
+}
+/* Pastilles de seuil — fond translucide pour rester lisible au survol. */
+.data-table--rank td.cell-good {
+  background: rgba(34, 197, 94, 0.13);
+  color: #15803d;
+  font-weight: 700;
+}
+.data-table--rank td.cell-warn {
+  background: rgba(249, 115, 22, 0.14);
+  color: #c2410c;
+  font-weight: 700;
+}
+.data-table--rank td.cell-bad {
+  background: rgba(239, 68, 68, 0.14);
+  color: #b91c1c;
+  font-weight: 700;
+}
+.rank-alert {
+  display: inline-block;
+  min-width: 1.4rem;
+  padding: 0.05rem 0.3rem;
+  border-radius: 999px;
+  background: #fee2e2;
+  color: #b91c1c;
+  font-weight: 800;
+  font-size: 0.74rem;
+}
+.rank-ok {
+  color: #15803d;
+  font-weight: 800;
+}
+
 /* ══ BARRES ══ */
 .bar-list {
   display: flex;

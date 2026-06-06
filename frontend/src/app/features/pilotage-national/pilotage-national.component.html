@@ -491,6 +491,78 @@
               </button>
             }
           </div>
+
+          <div class="ranking-head">
+            <h3>Classement comparatif des DRENA</h3>
+            <p>
+              Cliquez un en-tête pour trier · une ligne pour re-scoper le tableau. Cellules colorées
+              par seuil (vert = conforme, orange = vigilance, rouge = critique).
+            </p>
+          </div>
+          <div class="table-scroll">
+            <table class="data-table data-table--rank">
+              <thead>
+                <tr>
+                  <th class="sortable" (click)="trier('region')">
+                    DRENA <span class="sort-ind">{{ triIndicateur('region') }}</span>
+                  </th>
+                  <th class="num sortable" (click)="trier('nbEcoles')">
+                    Écoles <span class="sort-ind">{{ triIndicateur('nbEcoles') }}</span>
+                  </th>
+                  <th class="num sortable" (click)="trier('nbEleves')">
+                    Élèves <span class="sort-ind">{{ triIndicateur('nbEleves') }}</span>
+                  </th>
+                  <th class="num sortable" (click)="trier('tauxFilles')">
+                    Filles <span class="sort-ind">{{ triIndicateur('tauxFilles') }}</span>
+                  </th>
+                  <th class="num sortable" (click)="trier('ratioElevesEnseignant')">
+                    Ratio <span class="sort-ind">{{ triIndicateur('ratioElevesEnseignant') }}</span>
+                  </th>
+                  <th class="num sortable" (click)="trier('moyenneAcademique')">
+                    Moy./20 <span class="sort-ind">{{ triIndicateur('moyenneAcademique') }}</span>
+                  </th>
+                  <th class="num sortable" (click)="trier('tauxRecouvrement')">
+                    Recouvr. <span class="sort-ind">{{ triIndicateur('tauxRecouvrement') }}</span>
+                  </th>
+                  <th class="num sortable" (click)="trier('alertes')">
+                    Alertes <span class="sort-ind">{{ triIndicateur('alertes') }}</span>
+                  </th>
+                </tr>
+              </thead>
+              <tbody>
+                @for (r of regionsSortees(); track r.region) {
+                  <tr
+                    class="rank-row"
+                    [class.is-selected]="regionFilter() === r.region"
+                    (click)="explorerRegion(r.region)"
+                  >
+                    <td class="rank-name">{{ r.region }}</td>
+                    <td class="num">{{ r.nbEcoles }}</td>
+                    <td class="num">{{ formatCompact(r.nbEleves) }}</td>
+                    <td class="num" [class]="classeParite(r.tauxFilles)">
+                      {{ r.tauxFilles ?? '—' }}<small>%</small>
+                    </td>
+                    <td class="num" [class]="classeRatio(r.ratioElevesEnseignant)">
+                      {{ r.ratioElevesEnseignant ?? '—' }}
+                    </td>
+                    <td class="num" [class]="classeMoyenne(r.moyenneAcademique)">
+                      {{ r.moyenneAcademique ?? '—' }}
+                    </td>
+                    <td class="num" [class]="classeRecouvrement(r.tauxRecouvrement)">
+                      {{ r.tauxRecouvrement ?? '—' }}<small>%</small>
+                    </td>
+                    <td class="num">
+                      @if (r.alertes.length > 0) {
+                        <span class="rank-alert">{{ r.alertes.length }}</span>
+                      } @else {
+                        <span class="rank-ok">✓</span>
+                      }
+                    </td>
+                  </tr>
+                }
+              </tbody>
+            </table>
+          </div>
         </section>
 
         <!-- ══ CARTE ══ -->

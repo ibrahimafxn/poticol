@@ -83,6 +83,19 @@ interface AlerteItem {
   severite: 1 | 2 | 3;
 }
 
+/** Colonnes numériques (valeur `number | null`) triables du classement DRENA. */
+type RegionMetricKey =
+  | 'nbEcoles'
+  | 'nbEleves'
+  | 'nbEnseignants'
+  | 'tauxFilles'
+  | 'ratioElevesEnseignant'
+  | 'moyenneAcademique'
+  | 'tauxRecouvrement';
+
+/** Clé de tri du classement : métrique numérique, nom, ou nombre d'alertes. */
+type RegionSortKey = RegionMetricKey | 'region' | 'alertes';
+
 /** Repères comparatifs d'une DRENA vs le national (part / écart). */
 interface KpiContexte {
   partEcoles: number;
@@ -153,6 +166,42 @@ export class PilotageNationalComponent implements OnInit, OnDestroy {
     if (!f) return null;
     return this.regions().find((r) => r.region === f) ?? null;
   });
+
+  /** Colonne et sens de tri du classement régional. */
+  sortKey = signal<RegionSortKey>('nbEcoles');
+  sortDir = signal<'asc' | 'desc'>('desc');
+
+  /** Régions triées selon la colonne active (nuls relégués en fin de liste). */
+  regionsSortees = computed<RegionCarte[]>(() => {
+    const key = this.sortKey();
+    const dir = this.sortDir() === 'asc' ? 1 : -1;
+    return [...this.regions()].sort((a, b) => {
+      if (key === 'region') return a.region.localeCompare(b.region, 'fr') * dir;
+      if (key === 'alertes') return (a.alertes.length - b.alertes.length) * dir;
+      const va = a[key as RegionMetricKey];
+      const vb = b[key as RegionMetricKey];
+      if (va === null) return 1;
+      if (vb === null) return -1;
+      return (va - vb) * dir;
+    });
+  });
+
+  /** Bascule la colonne de tri (ou inverse le sens si déjà active). */
+  trier(key: RegionSortKey): void {
+    if (this.sortKey() === key) {
+      this.sortDir.set(this.sortDir() === 'asc' ? 'desc' : 'asc');
+    } else {
+      this.sortKey.set(key);
+      // Texte ascendant par défaut, indicateurs descendants (meilleurs d'abord).
+      this.sortDir.set(key === 'region' ? 'asc' : 'desc');
+    }
+  }
+
+  /** Indicateur de tri (▲/▼) pour l'en-tête de colonne, ou '' si inactive. */
+  triIndicateur(key: RegionSortKey): string {
+    if (this.sortKey() !== key) return '';
+    return this.sortDir() === 'asc' ? '▲' : '▼';
+  }
 
   /** KPI prioritaires, re-scopés selon le filtre régional. */
   kpis = computed<ScopedKpi | null>(() => {
@@ -468,6 +517,34 @@ export class PilotageNationalComponent implements OnInit, OnDestroy {
     if (n === 0) return 'flat';
     return n > 0 !== betterWhenLower ? 'good' : 'bad';
   }
+
+  // ── Seuils de cellule (scan visuel du classement régional) ─────────────────
+
+  /** Ratio élèves/maître : ≤ 40 bon · ≤ 50 vigilance · > 50 critique. */
+  classeRatio(v: number | null): string {
+    if (v === null) return '';
+    return v <= 40 ? 'cell-good' : v <= 50 ? 'cell-warn' : 'cell-bad';
+  }
+
+  /** Recouvrement : ≥ 75 % bon · ≥ 50 % vigilance · < 50 % critique. */
+  classeRecouvrement(v: number | null): string {
+    if (v === null) return '';
+    return v >= 75 ? 'cell-good' : v >= 50 ? 'cell-warn' : 'cell-bad';
+  }
+
+  /** Parité filles : ≥ 45 % bon · ≥ 40 % vigilance · < 40 % critique. */
+  classeParite(v: number | null): string {
+    if (v === null) return '';
+    return v >= 45 ? 'cell-good' : v >= 40 ? 'cell-warn' : 'cell-bad';
+  }
+
+  /** Moyenne /20 : ≥ 12 bon · ≥ 10 vigilance · < 10 critique. */
+  classeMoyenne(v: number | null): string {
+    if (v === null) return '';
+    return v >= 12 ? 'cell-good' : v >= 10 ? 'cell-warn' : 'cell-bad';
+  }
+
+  // ── Formatage compact ──────────────────────────────────────────────────────
 
   /** Format compact d'un nombre (1 234 567 → "1,2 M"). */
   formatCompact(n: number): string {
