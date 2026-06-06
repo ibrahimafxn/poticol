@@ -1274,9 +1274,13 @@
     gap: 0.75rem;
     align-items: center;
     justify-content: space-between;
-    margin: 0 auto 0.5rem;
+    margin: 0 auto 1rem;
     max-width: 1200px;
-    padding: 0.5rem 1rem;
+    padding: 0.65rem 0.8rem;
+    border: 1px solid rgba(15, 107, 63, 0.12);
+    border-radius: 14px;
+    background: rgba(255, 255, 255, 0.86);
+    box-shadow: 0 8px 22px rgba(15, 23, 42, 0.05);
   }
 
   .bilan-switch {
@@ -1294,6 +1298,7 @@
       font-weight: 800;
       color: #2b463c;
       cursor: pointer;
+      min-height: 2.45rem;
 
       &.is-active {
         background: linear-gradient(135deg, #0f6b3f, #0a4f2e);
@@ -1307,6 +1312,7 @@
     display: flex;
     align-items: flex-end;
     gap: 0.6rem;
+    flex-wrap: wrap;
 
     label {
       display: flex;
@@ -1346,31 +1352,61 @@
   }
 
   .bilan-sheet {
-    max-width: 920px;
+    max-width: 980px;
     margin: 0 auto;
     background: #fff;
-    border: 1px solid rgba(15, 107, 63, 0.15);
-    border-radius: 1rem;
-    padding: 2rem;
+    border: 1px solid rgba(15, 107, 63, 0.16);
+    border-radius: 18px;
+    padding: 0 0 2rem;
     box-shadow: 0 18px 45px rgba(22, 54, 43, 0.1);
     color: #1a1a1a;
+    overflow: hidden;
   }
 
   .bilan-entete {
-    border-bottom: 2px solid #0f6b3f;
-    padding-bottom: 0.9rem;
+    position: relative;
+    border-bottom: 1px solid rgba(15, 107, 63, 0.16);
+    padding: 1.4rem 1.6rem 1.2rem;
     margin-bottom: 1.2rem;
+    background:
+      radial-gradient(circle at 92% 20%, rgba(255, 132, 0, 0.12) 0 10%, transparent 11%),
+      linear-gradient(135deg, #f8fbf7 0%, #edf7f1 100%);
+
+    .bilan-entete__flag {
+      position: absolute;
+      inset: 0 auto 0 0;
+      width: 10px;
+      background: linear-gradient(
+        90deg,
+        var(--ci-orange) 0 33.33%,
+        #fff 33.33% 66.66%,
+        var(--ci-green) 66.66%
+      );
+
+      span {
+        display: none;
+      }
+    }
+
+    .bilan-entete__top {
+      display: flex;
+      align-items: center;
+      gap: 1rem;
+      min-width: 0;
+    }
 
     .bilan-republique {
       margin: 0;
-      font-size: 0.8rem;
-      font-weight: 700;
+      font-size: 0.74rem;
+      font-weight: 800;
       text-transform: uppercase;
+      letter-spacing: 0.06em;
       color: #66756f;
     }
     h1 {
       margin: 0.4rem 0 0.3rem;
-      font-size: 1.5rem;
+      font-size: clamp(1.25rem, 2.2vw, 1.65rem);
+      line-height: 1.15;
       color: #0a4f2e;
     }
     .bilan-meta {
@@ -1381,27 +1417,31 @@
   }
 
   .bilan-bloc {
-    margin-bottom: 1.6rem;
+    margin: 0 1.6rem 1.4rem;
+    padding: 1rem;
+    border: 1px solid rgba(15, 107, 63, 0.1);
+    border-radius: 14px;
+    background: #fff;
 
     h2 {
       font-size: 1.05rem;
       color: #0a4f2e;
       border-left: 4px solid #ed7900;
       padding-left: 0.6rem;
-      margin: 0 0 0.7rem;
+      margin: 0 0 0.85rem;
     }
   }
 
   .bilan-kpis {
     display: grid;
-    gap: 0.6rem;
-    grid-template-columns: repeat(auto-fit, minmax(8.5rem, 1fr));
+    gap: 0.75rem;
+    grid-template-columns: repeat(auto-fit, minmax(9.5rem, 1fr));
 
     div {
       border: 1px solid rgba(15, 107, 63, 0.15);
-      border-radius: 0.7rem;
-      padding: 0.6rem 0.7rem;
-      background: rgba(15, 107, 63, 0.04);
+      border-radius: 12px;
+      padding: 0.75rem 0.8rem;
+      background: linear-gradient(180deg, rgba(15, 107, 63, 0.055), rgba(255, 255, 255, 0.86));
 
       span {
         display: block;
@@ -1409,45 +1449,74 @@
         color: #66756f;
       }
       strong {
-        font-size: 1.2rem;
+        display: block;
+        margin-top: 0.2rem;
+        font-size: 1.28rem;
+        line-height: 1.05;
         color: #0a4f2e;
       }
     }
+  }
+
+  .bilan-table-wrap {
+    width: 100%;
+    overflow-x: auto;
+    border: 1px solid rgba(15, 107, 63, 0.14);
+    border-radius: 12px;
   }
 
   .bilan-table {
     width: 100%;
     border-collapse: collapse;
     font-size: 0.86rem;
+    min-width: 32rem;
 
     th,
     td {
-      border: 1px solid rgba(15, 107, 63, 0.15);
-      padding: 0.45rem 0.6rem;
+      border-bottom: 1px solid rgba(15, 107, 63, 0.12);
+      padding: 0.62rem 0.75rem;
       text-align: left;
     }
+
+    th + th,
+    td + td {
+      border-left: 1px solid rgba(15, 107, 63, 0.1);
+    }
+
     thead th {
       background: #0f6b3f;
       color: #fff;
       font-weight: 800;
     }
+
+    tbody tr:nth-child(even) td {
+      background: rgba(15, 107, 63, 0.035);
+    }
+
     tfoot td {
       background: rgba(15, 107, 63, 0.08);
       font-weight: 800;
+      border-bottom: 0;
     }
   }
 
   .bilan-liste {
     margin: 0;
     padding-left: 1.2rem;
-    line-height: 1.8;
+    line-height: 1.85;
+
+    strong {
+      color: #0a4f2e;
+    }
   }
 
   .bilan-signature {
     display: flex;
     justify-content: space-between;
     gap: 1rem;
-    margin-top: 2.5rem;
+    margin: 2.2rem 1.6rem 0;
+    padding-top: 1.2rem;
+    border-top: 1px dashed rgba(15, 107, 63, 0.28);
 
     div {
       display: flex;
@@ -1463,7 +1532,60 @@
       }
     }
     .bilan-cachet {
+      min-width: 10rem;
       text-align: right;
+    }
+  }
+}
+
+@media (max-width: 760px) {
+  .pilotage-national {
+    .bilan-toolbar {
+      align-items: stretch;
+      padding: 0.65rem;
+    }
+
+    .bilan-switch button {
+      flex: 1 1 0;
+      padding-inline: 0.55rem;
+    }
+
+    .bilan-switch,
+    .bilan-actions,
+    .bilan-actions > *,
+    .bilan-actions label select {
+      width: 100%;
+    }
+
+    .bilan-actions {
+      align-items: stretch;
+    }
+
+    .bilan-sheet {
+      border-radius: 14px;
+      margin-inline: -0.15rem;
+    }
+
+    .bilan-entete {
+      padding: 1rem 0.95rem 1rem 1.15rem;
+    }
+
+    .bilan-entete .bilan-entete__top {
+      align-items: flex-start;
+    }
+
+    .bilan-bloc {
+      margin-inline: 0.75rem;
+      padding: 0.85rem;
+    }
+
+    .bilan-signature {
+      flex-direction: column;
+      margin-inline: 0.75rem;
+    }
+
+    .bilan-signature .bilan-cachet {
+      text-align: left;
     }
   }
 }

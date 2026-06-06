@@ -427,10 +427,13 @@ export class PilotageNationalComponent implements OnInit, OnDestroy {
   }
 
   scrollToSection(sectionId: string): void {
+    this.vue.set('dashboard');
     this.activeSection.set(sectionId);
-    document.getElementById(sectionId)?.scrollIntoView({
-      behavior: 'smooth',
-      block: 'start',
+    setTimeout(() => {
+      document.getElementById(sectionId)?.scrollIntoView({
+        behavior: 'smooth',
+        block: 'start',
+      });
     });
   }
 
@@ -448,6 +451,10 @@ export class PilotageNationalComponent implements OnInit, OnDestroy {
     this.bilanGenereLe.set(new Date());
     this.vue.set('bilan');
     setTimeout(() => window.scrollTo({ top: 0, behavior: 'smooth' }));
+  }
+
+  ouvrirDashboard(): void {
+    this.scrollToSection(this.activeSection());
   }
 
   imprimerBilan(): void {

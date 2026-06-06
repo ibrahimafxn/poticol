@@ -1,4 +1,4 @@
-<div class="pn" [class.pn--filtered]="regionFilter()">
+<div class="pn pilotage-national" [class.pn--filtered]="regionFilter()">
   <header class="gov-header">
     <div class="tricolor-line" aria-hidden="true"><span></span><span></span><span></span></div>
 
@@ -114,7 +114,7 @@
       <button
         type="button"
         [class.is-active]="vue() === 'dashboard'"
-        (click)="vue.set('dashboard')"
+        (click)="ouvrirDashboard()"
       >
         🛰️ Tableau de bord
       </button>
@@ -152,15 +152,22 @@
       @if (vue() === 'bilan') {
         <article class="bilan-sheet">
           <header class="bilan-entete">
-            <p class="bilan-republique">
-              République de Côte d’Ivoire — Ministère de l’Éducation Nationale et de
-              l’Alphabétisation
-            </p>
-            <h1>{{ periodeLabel() }} — Année scolaire {{ anneeScol() }}</h1>
-            <p class="bilan-meta">
-              Volets sectoriels PND / PIP — synthèse DESPS · Édité le
-              {{ bilanGenereLe() | date: 'longDate' }}
-            </p>
+            <div class="bilan-entete__flag" aria-hidden="true">
+              <span></span><span></span><span></span>
+            </div>
+            <div class="bilan-entete__top">
+              <div>
+                <p class="bilan-republique">
+                  République de Côte d’Ivoire — Ministère de l’Éducation Nationale et de
+                  l’Alphabétisation
+                </p>
+                <h1>{{ periodeLabel() }} — Année scolaire {{ anneeScol() }}</h1>
+                <p class="bilan-meta">
+                  Volets sectoriels PND / PIP — synthèse DESPS · Édité le
+                  {{ bilanGenereLe() | date: 'longDate' }}
+                </p>
+              </div>
+            </div>
           </header>
 
           <section class="bilan-bloc">
@@ -196,81 +203,87 @@
 
           <section class="bilan-bloc">
             <h2>2. Démographie &amp; équité par cycle</h2>
-            <table class="bilan-table">
-              <thead>
-                <tr>
-                  <th>Cycle</th>
-                  <th>Élèves</th>
-                  <th>Part</th>
-                </tr>
-              </thead>
-              <tbody>
-                @for (c of s.demographie.parCycle; track c.cycle) {
+            <div class="bilan-table-wrap">
+              <table class="bilan-table">
+                <thead>
                   <tr>
-                    <td>{{ cycleLabel[c.cycle] ?? c.cycle }}</td>
-                    <td>{{ c.nbEleves | number: '1.0-0' }}</td>
-                    <td>
-                      {{
-                        totalElevesBilan() > 0
-                          ? ((c.nbEleves / totalElevesBilan()) * 100 | number: '1.0-1')
-                          : 0
-                      }}
-                      %
-                    </td>
+                    <th>Cycle</th>
+                    <th>Élèves</th>
+                    <th>Part</th>
                   </tr>
-                }
-              </tbody>
-              <tfoot>
-                <tr>
-                  <td>Total — parité filles</td>
-                  <td>{{ s.demographie.totalEleves | number: '1.0-0' }}</td>
-                  <td>{{ s.demographie.tauxFilles }} % F</td>
-                </tr>
-              </tfoot>
-            </table>
+                </thead>
+                <tbody>
+                  @for (c of s.demographie.parCycle; track c.cycle) {
+                    <tr>
+                      <td>{{ cycleLabel[c.cycle] ?? c.cycle }}</td>
+                      <td>{{ c.nbEleves | number: '1.0-0' }}</td>
+                      <td>
+                        {{
+                          totalElevesBilan() > 0
+                            ? ((c.nbEleves / totalElevesBilan()) * 100 | number: '1.0-1')
+                            : 0
+                        }}
+                        %
+                      </td>
+                    </tr>
+                  }
+                </tbody>
+                <tfoot>
+                  <tr>
+                    <td>Total — parité filles</td>
+                    <td>{{ s.demographie.totalEleves | number: '1.0-0' }}</td>
+                    <td>{{ s.demographie.tauxFilles }} % F</td>
+                  </tr>
+                </tfoot>
+              </table>
+            </div>
           </section>
 
           <section class="bilan-bloc">
             <h2>3. Couverture du réseau (par type)</h2>
-            <table class="bilan-table">
-              <thead>
-                <tr>
-                  <th>Type d’établissement</th>
-                  <th>Nombre</th>
-                </tr>
-              </thead>
-              <tbody>
-                @for (t of s.couverture.parType; track t.type) {
+            <div class="bilan-table-wrap">
+              <table class="bilan-table">
+                <thead>
                   <tr>
-                    <td>{{ typeLabel[t.type] ?? t.type }}</td>
-                    <td>{{ t.count | number: '1.0-0' }}</td>
+                    <th>Type d’établissement</th>
+                    <th>Nombre</th>
                   </tr>
-                }
-              </tbody>
-            </table>
+                </thead>
+                <tbody>
+                  @for (t of s.couverture.parType; track t.type) {
+                    <tr>
+                      <td>{{ typeLabel[t.type] ?? t.type }}</td>
+                      <td>{{ t.count | number: '1.0-0' }}</td>
+                    </tr>
+                  }
+                </tbody>
+              </table>
+            </div>
           </section>
 
           <section class="bilan-bloc">
             <h2>4. Résultats académiques</h2>
             @if (s.resultats.parMatiere.length > 0) {
-              <table class="bilan-table">
-                <thead>
-                  <tr>
-                    <th>Matière</th>
-                    <th>Moyenne /20</th>
-                    <th>Notes</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  @for (m of s.resultats.parMatiere; track m.matiere) {
+              <div class="bilan-table-wrap">
+                <table class="bilan-table">
+                  <thead>
                     <tr>
-                      <td>{{ m.matiere }}</td>
-                      <td>{{ m.moyenne }}</td>
-                      <td>{{ m.nbNotes | number: '1.0-0' }}</td>
+                      <th>Matière</th>
+                      <th>Moyenne /20</th>
+                      <th>Notes</th>
                     </tr>
-                  }
-                </tbody>
-              </table>
+                  </thead>
+                  <tbody>
+                    @for (m of s.resultats.parMatiere; track m.matiere) {
+                      <tr>
+                        <td>{{ m.matiere }}</td>
+                        <td>{{ m.moyenne }}</td>
+                        <td>{{ m.nbNotes | number: '1.0-0' }}</td>
+                      </tr>
+                    }
+                  </tbody>
+                </table>
+              </div>
             } @else {
               <p>Aucune donnée de résultats disponible pour {{ anneeScol() }}.</p>
             }
