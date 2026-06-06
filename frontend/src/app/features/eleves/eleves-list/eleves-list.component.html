@@ -112,7 +112,10 @@
     <div class="filter-grid">
       <div class="form-group">
         <label>Nationalité</label>
-        <select [value]="filterNationalite()" (change)="filterNationalite.set($any($event.target).value); page.set(1)">
+        <select
+          [value]="filterNationalite()"
+          (change)="filterNationalite.set($any($event.target).value); page.set(1)"
+        >
           <option value="">Toutes</option>
           @for (n of nationaliteOptions; track n.code) {
             <option [value]="n.code">{{ n.label }}</option>
@@ -122,7 +125,10 @@
 
       <div class="form-group">
         <label>Genre</label>
-        <select [value]="filterGenre()" (change)="filterGenre.set($any($event.target).value); page.set(1)">
+        <select
+          [value]="filterGenre()"
+          (change)="filterGenre.set($any($event.target).value); page.set(1)"
+        >
           <option value="">Tous</option>
           @for (g of genreOptions; track g) {
             <option [value]="g">{{ g }}</option>
@@ -164,7 +170,6 @@
   </div>
 
   @if (!loading()) {
-
     <!-- ── Vue RECHERCHE : liste plate paginée ── -->
     @if (searchQuery()) {
       @if (paged().length === 0) {
@@ -204,7 +209,9 @@
                     <span class="ec-niveau-badge">{{ sectionLabel(eleve) }}</span>
                   }
                   @if (eleve.inscritCantine) {
-                    <span class="ec-cantine-badge" title="{{ ts.t('eleves.inscritCantine') }}">🍽</span>
+                    <span class="ec-cantine-badge" title="{{ ts.t('eleves.inscritCantine') }}"
+                      >🍽</span
+                    >
                   }
                 </div>
                 <div class="ec-body">
@@ -226,7 +233,6 @@
         />
       }
     } @else {
-
       <!-- ── Vue PAR SECTION ── -->
       @if (filtered().length === 0) {
         <p class="empty">{{ ts.t('eleves.aucunEleve') }}</p>
@@ -274,7 +280,9 @@
                     <span class="ec-niveau-badge">{{ sectionLabel(eleve) }}</span>
                   }
                   @if (eleve.inscritCantine) {
-                    <span class="ec-cantine-badge" title="{{ ts.t('eleves.inscritCantine') }}">🍽</span>
+                    <span class="ec-cantine-badge" title="{{ ts.t('eleves.inscritCantine') }}"
+                      >🍽</span
+                    >
                   }
                 </div>
                 <div class="ec-body">

@@ -1,7 +1,7 @@
 import { Injectable, Logger } from '@nestjs/common';
 import { Cron, CronExpression } from '@nestjs/schedule';
 import { InjectModel } from '@nestjs/mongoose';
-import { Model, type Types } from 'mongoose';
+import { Model } from 'mongoose';
 import { Eleve, EleveDocument } from '../eleves/eleve.schema';
 import { Presence, PresenceDocument } from '../presences/presence.schema';
 import {
@@ -70,7 +70,7 @@ export class PurgeService {
 
     let count = 0;
     for (const eleve of eleves) {
-      const eleveId = eleve._id as Types.ObjectId;
+      const eleveId = eleve._id;
 
       // Supprimer les fichiers MinIO (portfolio)
       const items = await this.portfolioModel.find({ eleveId }).lean().exec();
