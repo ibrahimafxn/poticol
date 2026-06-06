@@ -312,6 +312,110 @@
   margin: 0.4rem 0 0.9rem;
   flex-wrap: wrap;
 }
+
+/* ══ BANDEAU POULS EXÉCUTIF (en tête de Situation) ══ */
+.exec-pulse {
+  flex-basis: 100%;
+  width: 100%;
+  border-radius: 12px;
+  padding: 0.75rem 1rem;
+  border: 1px solid var(--line);
+  border-left: 4px solid var(--muted);
+  background: linear-gradient(135deg, #f8fafc 0%, #ffffff 60%);
+}
+.exec-pulse[data-tone='critique'] {
+  border-left-color: #dc2626;
+  background: linear-gradient(135deg, #fef2f2 0%, #ffffff 70%);
+}
+.exec-pulse[data-tone='vigilance'] {
+  border-left-color: #f97316;
+  background: linear-gradient(135deg, #fff7ed 0%, #ffffff 70%);
+}
+.exec-pulse[data-tone='sain'] {
+  border-left-color: var(--ci-green);
+  background: linear-gradient(135deg, #f0fdf4 0%, #ffffff 70%);
+}
+.exec-pulse__head {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  margin-bottom: 0.5rem;
+}
+.exec-pulse__dot {
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: var(--muted);
+  flex: 0 0 auto;
+}
+.exec-pulse[data-tone='critique'] .exec-pulse__dot {
+  background: #dc2626;
+  box-shadow: 0 0 0 3px rgba(220, 38, 38, 0.18);
+  animation: pulse 1.6s infinite;
+}
+.exec-pulse[data-tone='vigilance'] .exec-pulse__dot {
+  background: #f97316;
+  box-shadow: 0 0 0 3px rgba(249, 115, 22, 0.18);
+}
+.exec-pulse[data-tone='sain'] .exec-pulse__dot {
+  background: var(--ci-green);
+  box-shadow: 0 0 0 3px rgba(0, 158, 96, 0.18);
+}
+.exec-pulse__scope {
+  font-weight: 800;
+  font-size: 0.82rem;
+  color: var(--ink);
+  letter-spacing: 0.01em;
+}
+.exec-pulse__verdict {
+  margin-left: auto;
+  font-size: 0.68rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  padding: 0.12rem 0.5rem;
+  border-radius: 999px;
+  color: #475569;
+  background: #eef2f7;
+}
+.exec-pulse[data-tone='critique'] .exec-pulse__verdict {
+  color: #b91c1c;
+  background: #fee2e2;
+}
+.exec-pulse[data-tone='vigilance'] .exec-pulse__verdict {
+  color: #c2410c;
+  background: #ffedd5;
+}
+.exec-pulse[data-tone='sain'] .exec-pulse__verdict {
+  color: #15803d;
+  background: #dcfce7;
+}
+.exec-pulse__stats {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem 1.2rem;
+}
+.pulse-stat {
+  font-size: 0.8rem;
+  color: var(--muted);
+  white-space: nowrap;
+}
+.pulse-stat strong {
+  font-size: 1.05rem;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+  color: var(--ink);
+  margin-right: 0.15rem;
+}
+.pulse-stat.is-alert strong {
+  color: #c2410c;
+}
+.pulse-stat.is-critical strong {
+  color: #b91c1c;
+}
+.pulse-stat.is-warn strong {
+  color: #b45309;
+}
 .section-eyebrow {
   margin: 0;
   font-size: 0.7rem;
