@@ -266,7 +266,7 @@ export class SchoolsService {
       name,
       short_name: this.shortAppName(name),
       description: `Espace famille et equipe de ${name}.`,
-      start_url: `${appUrl}/login/ecole/${id}`,
+      start_url: `${appUrl}/login/ecole/${id}?audience=family`,
       scope: `${appUrl}/`,
       display: 'standalone',
       background_color: '#f8fafc',

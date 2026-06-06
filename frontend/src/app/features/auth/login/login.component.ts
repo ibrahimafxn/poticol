@@ -272,6 +272,7 @@ export class LoginComponent {
 
   private loadSchoolBranding(): void {
     if (!this.schoolId) return;
+    this.pwaBranding.rememberSchoolContext(this.schoolId);
     this.brandingLoading.set(true);
     this.schoolsApi
       .getPublicLoginBranding(this.schoolId)
@@ -281,7 +282,10 @@ export class LoginComponent {
           this.schoolBranding.set(branding);
           this.pwaBranding.applySchoolBranding(this.schoolId!, branding);
         },
-        error: () => this.schoolBranding.set(null),
+        error: () => {
+          this.schoolBranding.set(null);
+          this.pwaBranding.applySchoolBranding(this.schoolId!);
+        },
       });
   }
 }

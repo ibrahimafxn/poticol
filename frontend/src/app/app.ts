@@ -79,9 +79,11 @@ export class App implements OnInit {
   }
 
   ngOnInit(): void {
+    this.redirectInstalledAppToSchoolLogin(this.router.url);
     this.router.events.pipe(takeUntilDestroyed(this.destroyRef)).subscribe((event) => {
       if (event instanceof NavigationEnd) {
         this.currentUrl.set(event.urlAfterRedirects);
+        this.redirectInstalledAppToSchoolLogin(event.urlAfterRedirects);
       }
     });
 
@@ -90,5 +92,17 @@ export class App implements OnInit {
         ({ PushNotificationsService }) => this.injector.get(PushNotificationsService).init(),
       );
     }
+  }
+
+  private redirectInstalledAppToSchoolLogin(url: string): void {
+    if (this.auth.isAuthenticated() || !this.pwaBranding.isStandaloneApp()) return;
+    const path = url.split('?')[0].split('#')[0];
+    if (path !== '/' && path !== '/login') return;
+    const schoolId = this.pwaBranding.preferredSchoolId();
+    if (!schoolId) return;
+    void this.router.navigate(['/login/ecole', schoolId], {
+      queryParams: { audience: 'family' },
+      replaceUrl: true,
+    });
   }
 }

@@ -9,6 +9,7 @@ import {
   SchoolLoginDirectoryItem,
   SchoolsApiService,
 } from '../../../core/services/schools-api.service';
+import { PwaBrandingService } from '../../../core/services/pwa-branding.service';
 
 @Component({
   selector: 'app-access-portal',
@@ -19,6 +20,7 @@ import {
 })
 export class AccessPortalComponent {
   private readonly schoolsApi = inject(SchoolsApiService);
+  private readonly pwaBranding = inject(PwaBrandingService);
   private readonly router = inject(Router);
   private readonly destroyRef = inject(DestroyRef);
   private readonly search$ = new Subject<string>();
@@ -71,6 +73,7 @@ export class AccessPortalComponent {
   }
 
   goToSchoolLogin(schoolId: string): void {
+    this.pwaBranding.rememberSchoolContext(schoolId);
     void this.router.navigate(['/login/ecole', schoolId]);
   }
 

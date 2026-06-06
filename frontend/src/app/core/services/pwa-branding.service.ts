@@ -8,6 +8,7 @@ export class PwaBrandingService {
   private readonly document = inject(DOCUMENT);
   private readonly defaultManifest = 'manifest.webmanifest';
   private readonly defaultIcon = 'assets/icons/doniso-symbol.svg';
+  private readonly schoolStorageKey = 'doniso-pwa-school-id';
 
   applySchoolBranding(schoolId: string, branding?: SchoolLoginBranding | null): void {
     if (!schoolId) {
@@ -15,6 +16,7 @@ export class PwaBrandingService {
       return;
     }
 
+    this.rememberSchoolContext(schoolId);
     const manifestHref = `${environment.apiUrl}/schools/public/${encodeURIComponent(schoolId)}/manifest.webmanifest`;
     this.setLink('manifest', manifestHref);
 
@@ -25,6 +27,34 @@ export class PwaBrandingService {
     this.setMeta('apple-mobile-web-app-title', this.shortTitle(appTitle));
     this.setMeta('theme-color', '#0f766e');
     this.document.title = `${appTitle} - Doniso`;
+  }
+
+  rememberSchoolContext(schoolId: string): void {
+    const normalized = schoolId.trim();
+    if (!normalized) return;
+    try {
+      this.document.defaultView?.localStorage.setItem(this.schoolStorageKey, normalized);
+    } catch {
+      // Storage can be unavailable in private browsing.
+    }
+  }
+
+  preferredSchoolId(): string | null {
+    try {
+      return this.document.defaultView?.localStorage.getItem(this.schoolStorageKey) || null;
+    } catch {
+      return null;
+    }
+  }
+
+  isStandaloneApp(): boolean {
+    const win = this.document.defaultView;
+    if (!win) return false;
+    const navigatorWithStandalone = win.navigator as Navigator & { standalone?: boolean };
+    return (
+      win.matchMedia('(display-mode: standalone)').matches ||
+      navigatorWithStandalone.standalone === true
+    );
   }
 
   useDefaultBranding(): void {
