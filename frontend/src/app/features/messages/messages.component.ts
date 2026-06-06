@@ -75,6 +75,15 @@ export class MessagesComponent implements OnInit, OnDestroy {
   newCorps = signal('');
   newDestinataire = signal(''); // userId sélectionné
   newDestinataires = signal<string[]>([]);
+  voiceBlob = signal<Blob | null>(null);
+  voicePreviewUrl = signal<string | null>(null);
+  voiceDurationSeconds = signal<number | null>(null);
+  voiceRecording = signal(false);
+  voiceError = signal<string | null>(null);
+  private mediaRecorder: MediaRecorder | null = null;
+  private mediaStream: MediaStream | null = null;
+  private voiceChunks: Blob[] = [];
+  private voiceStartedAt = 0;
 
   // Sélecteur de destinataire
   destMode = signal<DestMode>('PARENT');
@@ -138,6 +147,15 @@ export class MessagesComponent implements OnInit, OnDestroy {
     const ids = new Set(this.newDestinataires());
     return this.usersList().filter((u) => ids.has(u._id));
   });
+
+  canUseRecorder(): boolean {
+    return (
+      typeof window !== 'undefined' &&
+      typeof navigator !== 'undefined' &&
+      Boolean(navigator.mediaDevices) &&
+      'MediaRecorder' in window
+    );
+  }
 
   composeTitle(): string {
     return this.isParentOnly() ? 'Contacter l’école' : this.ts.t('messages.composerTitre');
@@ -208,6 +226,8 @@ export class MessagesComponent implements OnInit, OnDestroy {
 
   ngOnDestroy(): void {
     this.socketSubs.forEach((s) => s.unsubscribe());
+    this.stopMediaStream();
+    this.clearVoice();
   }
 
   private subscribeToSocket(): void {
@@ -224,6 +244,11 @@ export class MessagesComponent implements OnInit, OnDestroy {
         expediteurRole: msg.expediteurRole,
         destinataireId: msg.destinataireId,
         lu: false,
+        type: msg.type,
+        audioUrl: msg.audioUrl,
+        audioMimeType: msg.audioMimeType,
+        audioDurationSeconds: msg.audioDurationSeconds,
+        audioSizeBytes: msg.audioSizeBytes,
         createdAt: msg.createdAt,
       };
       this.inbox.update((msgs) => [asMessage, ...msgs]);
@@ -247,6 +272,7 @@ export class MessagesComponent implements OnInit, OnDestroy {
       this.newSujet.set('');
       this.newCorps.set('');
       this.destSearch.set('');
+      this.clearVoice();
     }
   }
 
@@ -336,11 +362,12 @@ export class MessagesComponent implements OnInit, OnDestroy {
       : this.newDestinataire()
         ? [this.newDestinataire()]
         : [];
-    if (destinataireIds.length === 0 || !this.newSujet() || !this.newCorps()) {
+    const hasVoice = Boolean(this.voiceBlob());
+    if (destinataireIds.length === 0 || !this.newSujet() || (!this.newCorps() && !hasVoice)) {
       return;
     }
     const ok = await this.confirmSvc.confirm({
-      title: 'Envoyer le message',
+      title: hasVoice ? 'Envoyer le vocal' : 'Envoyer le message',
       message: `Envoyer "${this.newSujet()}" à ${destinataireIds.length} destinataire(s) ?`,
     });
     if (!ok) return;
@@ -349,26 +376,101 @@ export class MessagesComponent implements OnInit, OnDestroy {
     this.error.set(null);
     this.success.set(null);
 
-    this.messagesApi
-      .send({
-        ecoleId: this.ecoleId,
-        destinataireIds,
-        sujet: this.newSujet(),
-        corps: this.newCorps(),
-      })
+    const payload = {
+      ecoleId: this.ecoleId,
+      destinataireIds,
+      sujet: this.newSujet(),
+      corps: this.newCorps() || 'Message vocal Doniso',
+      audioDurationSeconds: this.voiceDurationSeconds() ?? undefined,
+    };
+    const request = hasVoice
+      ? this.messagesApi.sendVoice(payload, this.voiceBlob()!)
+      : this.messagesApi.send(payload);
+
+    request
       .pipe(finalize(() => this.loading.set(false)))
       .subscribe({
         next: () => {
-          this.success.set('Message envoyé.');
+          this.success.set(hasVoice ? 'Message vocal envoyé.' : 'Message envoyé.');
           this.showCompose.set(false);
           this.newSujet.set('');
           this.newCorps.set('');
           this.newDestinataire.set('');
           this.newDestinataires.set([]);
+          this.clearVoice();
           this.loadUnread();
         },
         error: () => this.error.set("Impossible d'envoyer le message."),
       });
+  }
+
+  async startVoiceRecording(): Promise<void> {
+    this.voiceError.set(null);
+    if (!this.canUseRecorder()) {
+      this.voiceError.set("L'enregistrement vocal n'est pas disponible sur ce navigateur.");
+      return;
+    }
+    try {
+      this.clearVoice();
+      this.mediaStream = await navigator.mediaDevices.getUserMedia({ audio: true });
+      this.voiceChunks = [];
+      this.mediaRecorder = new MediaRecorder(this.mediaStream, this.bestRecorderOptions());
+      this.voiceStartedAt = Date.now();
+      this.mediaRecorder.ondataavailable = (event) => {
+        if (event.data.size > 0) this.voiceChunks.push(event.data);
+      };
+      this.mediaRecorder.onstop = () => this.finalizeVoiceRecording();
+      this.mediaRecorder.start();
+      this.voiceRecording.set(true);
+    } catch {
+      this.voiceError.set("Impossible d'accéder au micro.");
+      this.stopMediaStream();
+    }
+  }
+
+  stopVoiceRecording(): void {
+    if (!this.mediaRecorder || this.mediaRecorder.state === 'inactive') return;
+    this.mediaRecorder.stop();
+    this.voiceRecording.set(false);
+    this.stopMediaStream();
+  }
+
+  clearVoice(): void {
+    if (this.mediaRecorder && this.mediaRecorder.state !== 'inactive') {
+      this.mediaRecorder.onstop = null;
+      this.mediaRecorder.stop();
+      this.voiceRecording.set(false);
+    }
+    this.stopMediaStream();
+    this.voiceBlob.set(null);
+    this.voiceDurationSeconds.set(null);
+    const url = this.voicePreviewUrl();
+    if (url) URL.revokeObjectURL(url);
+    this.voicePreviewUrl.set(null);
+    this.voiceChunks = [];
+  }
+
+  private finalizeVoiceRecording(): void {
+    const type = this.mediaRecorder?.mimeType || 'audio/webm';
+    const blob = new Blob(this.voiceChunks, { type });
+    if (blob.size === 0) {
+      this.voiceError.set('Aucun son enregistré.');
+      return;
+    }
+    this.voiceBlob.set(blob);
+    this.voiceDurationSeconds.set(Math.max(1, Math.round((Date.now() - this.voiceStartedAt) / 1000)));
+    this.voicePreviewUrl.set(URL.createObjectURL(blob));
+  }
+
+  private bestRecorderOptions(): MediaRecorderOptions | undefined {
+    const preferred = ['audio/webm;codecs=opus', 'audio/webm', 'audio/mp4'];
+    const mimeType = preferred.find((type) => MediaRecorder.isTypeSupported(type));
+    return mimeType ? { mimeType } : undefined;
+  }
+
+  private stopMediaStream(): void {
+    this.mediaStream?.getTracks().forEach((track) => track.stop());
+    this.mediaStream = null;
   }
 
   markRead(id: string): void {

@@ -8,6 +8,11 @@ export interface SocketNewMessage {
   _id: string;
   sujet: string;
   corps: string;
+  type?: 'texte' | 'vocal';
+  audioUrl?: string | null;
+  audioMimeType?: string | null;
+  audioDurationSeconds?: number | null;
+  audioSizeBytes?: number | null;
   expediteurId: string;
   expediteurEmail?: string;
   expediteurRole?: string;

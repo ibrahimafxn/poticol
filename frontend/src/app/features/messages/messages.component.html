@@ -152,13 +152,63 @@
           [value]="newCorps()"
           (input)="newCorps.set($any($event.target).value)"
           rows="5"
-          [placeholder]="ts.t('messages.placeholderMessage')"
+          [placeholder]="
+            voiceBlob()
+              ? 'Texte optionnel pour accompagner le vocal'
+              : ts.t('messages.placeholderMessage')
+          "
         ></textarea>
       </div>
+
+      <div class="voice-compose">
+        <div class="voice-compose__head">
+          <span class="voice-compose__title">Message vocal</span>
+          @if (voiceDurationSeconds()) {
+            <span class="voice-compose__duration">{{ voiceDurationSeconds() }} s</span>
+          }
+        </div>
+
+        @if (voiceError()) {
+          <p class="voice-compose__error">{{ voiceError() }}</p>
+        }
+
+        @if (voicePreviewUrl()) {
+          <audio class="voice-compose__player" [src]="voicePreviewUrl()" controls preload="metadata">
+          </audio>
+        }
+
+        <div class="voice-compose__actions">
+          @if (!voiceRecording()) {
+            <button
+              type="button"
+              class="voice-btn voice-btn--record"
+              (click)="startVoiceRecording()"
+              [disabled]="loading() || !canUseRecorder()"
+            >
+              🎙️ Enregistrer
+            </button>
+          } @else {
+            <button type="button" class="voice-btn voice-btn--stop" (click)="stopVoiceRecording()">
+              ■ Arrêter
+            </button>
+          }
+          @if (voiceBlob()) {
+            <button type="button" class="voice-btn voice-btn--clear" (click)="clearVoice()">
+              Retirer
+            </button>
+          }
+        </div>
+      </div>
+
       <button
         class="btn-primary"
         (click)="sendMessage()"
-        [disabled]="loading() || newDestinataires().length === 0 || !newSujet() || !newCorps()"
+        [disabled]="
+          loading() ||
+          newDestinataires().length === 0 ||
+          !newSujet() ||
+          (!newCorps() && !voiceBlob())
+        "
       >
         {{ ts.t('messages.envoyer') }}
       </button>
@@ -210,6 +260,23 @@
             <span class="message-date">{{ msg.createdAt | date: 'dd/MM/yyyy HH:mm' }}</span>
           </div>
           <div class="message-subject">{{ msg.sujet }}</div>
+          @if (msg.type === 'vocal' && msg.audioUrl) {
+            <div class="voice-message">
+              <div class="voice-message__icon">▶</div>
+              <div class="voice-message__body">
+                <strong>Message vocal</strong>
+                @if (msg.audioDurationSeconds) {
+                  <span>{{ msg.audioDurationSeconds }} s</span>
+                }
+                <audio
+                  [src]="msg.audioUrl"
+                  controls
+                  preload="metadata"
+                  (play)="markRead(msg._id)"
+                ></audio>
+              </div>
+            </div>
+          }
           <div class="message-body">{{ msg.corps }}</div>
           <div class="message-actions">
             @if (!msg.lu) {
@@ -264,6 +331,18 @@
             <span class="message-date">{{ msg.createdAt | date: 'dd/MM/yyyy HH:mm' }}</span>
           </div>
           <div class="message-subject">{{ msg.sujet }}</div>
+          @if (msg.type === 'vocal' && msg.audioUrl) {
+            <div class="voice-message">
+              <div class="voice-message__icon">▶</div>
+              <div class="voice-message__body">
+                <strong>Message vocal envoyé</strong>
+                @if (msg.audioDurationSeconds) {
+                  <span>{{ msg.audioDurationSeconds }} s</span>
+                }
+                <audio [src]="msg.audioUrl" controls preload="metadata"></audio>
+              </div>
+            </div>
+          }
           <div class="message-body">{{ msg.corps }}</div>
           <div class="message-actions">
             <button class="btn-sm btn-danger" (click)="deleteMsg(msg._id)">

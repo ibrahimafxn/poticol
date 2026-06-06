@@ -20,6 +20,11 @@ export interface Message {
   destinataireRole?: string;
   sujet: string;
   corps: string;
+  type?: 'texte' | 'vocal';
+  audioUrl?: string | null;
+  audioMimeType?: string | null;
+  audioDurationSeconds?: number | null;
+  audioSizeBytes?: number | null;
   lu: boolean;
   createdAt: string;
 }
@@ -70,6 +75,22 @@ export class MessagesApiService {
 
   send(dto: SendMessageDto) {
     return this.http.post<Message>(this.base, dto);
+  }
+
+  sendVoice(dto: SendMessageDto & { audioDurationSeconds?: number }, audio: Blob) {
+    const form = new FormData();
+    form.append('ecoleId', dto.ecoleId);
+    for (const id of dto.destinataireIds ?? []) {
+      form.append('destinataireIds', id);
+    }
+    if (dto.destinataireId) form.append('destinataireId', dto.destinataireId);
+    form.append('sujet', dto.sujet);
+    form.append('corps', dto.corps || 'Message vocal Doniso');
+    if (dto.audioDurationSeconds) {
+      form.append('audioDurationSeconds', String(dto.audioDurationSeconds));
+    }
+    form.append('audio', audio, `message-vocal-${Date.now()}.webm`);
+    return this.http.post<Message>(`${this.base}/vocal`, form);
   }
 
   markAsRead(id: string) {

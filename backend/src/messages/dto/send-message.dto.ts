@@ -32,3 +32,9 @@ export class SendMessageDto {
   @MaxLength(5000)
   corps: string;
 }
+
+export class SendVoiceMessageDto extends SendMessageDto {
+  @IsString()
+  @IsOptional()
+  audioDurationSeconds?: string;
+}

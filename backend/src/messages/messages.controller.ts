@@ -11,9 +11,13 @@ import {
   Request,
   HttpCode,
   HttpStatus,
+  UseInterceptors,
+  UploadedFile,
+  BadRequestException,
 } from '@nestjs/common';
+import { FileInterceptor } from '@nestjs/platform-express';
 import { MessagesService } from './messages.service';
-import { SendMessageDto } from './dto/send-message.dto';
+import { SendMessageDto, SendVoiceMessageDto } from './dto/send-message.dto';
 import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
 import { RolesGuard } from '../auth/guards/roles.guard';
 import { TenantGuard } from '../auth/guards/tenant.guard';
@@ -23,6 +27,17 @@ import { Role } from '../common/enums/roles.enum';
 import { LogsService } from '../logs/logs.service';
 import { ActionLog } from '../logs/journal-acces.schema';
 import type { AuthRequest } from '../auth/interfaces/auth-request.interface';
+
+const MESSAGE_AUDIO_FILTER = (
+  _: unknown,
+  file: { mimetype: string },
+  cb: (e: Error | null, ok: boolean) => void,
+) => {
+  if (!file.mimetype.match(/^audio\//)) {
+    return cb(new BadRequestException('Format audio requis'), false);
+  }
+  cb(null, true);
+};
 
 @Controller(['api/v1/messages', 'api/v2/messages'])
 @UseGuards(JwtAuthGuard, RolesGuard, TenantGuard)
@@ -108,6 +123,26 @@ export class MessagesController {
     @Request() req: AuthRequest,
   ) {
     return this.messagesService.send({ ...dto, ecoleId }, req.user);
+  }
+
+  /** POST /vocal — envoyer un message vocal court */
+  @Post('vocal')
+  @Roles(Role.PARENT, Role.ENSEIGNANT, Role.ATSEM, Role.DIRECTEUR, Role.ADMIN)
+  @UseInterceptors(
+    FileInterceptor('audio', {
+      limits: { fileSize: 5 * 1024 * 1024 },
+      fileFilter: MESSAGE_AUDIO_FILTER,
+    }),
+  )
+  @HttpCode(HttpStatus.CREATED)
+  sendVoice(
+    @Body() dto: SendVoiceMessageDto,
+    @CurrentEcole() ecoleId: string,
+    @Request() req: AuthRequest,
+    @UploadedFile() file: Express.Multer.File,
+  ) {
+    if (!file) throw new BadRequestException('Aucun fichier audio fourni');
+    return this.messagesService.sendVoice({ ...dto, ecoleId }, req.user, file);
   }
 
   /** PATCH /:id/lu — marquer lu */

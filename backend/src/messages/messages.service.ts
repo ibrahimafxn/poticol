@@ -7,7 +7,7 @@ import {
 } from '@nestjs/common';
 import { InjectModel } from '@nestjs/mongoose';
 import { Model, Types } from 'mongoose';
-import { Message, MessageDocument } from './message.schema';
+import { Message, MessageDocument, TypeMessage } from './message.schema';
 import { User, UserDocument } from '../auth/user.schema';
 import { Eleve, EleveDocument } from '../eleves/eleve.schema';
 import { Section, SectionDocument } from '../sections/section.schema';
@@ -21,6 +21,7 @@ import {
 } from '../notifications/notification.schema';
 import { Role } from '../common/enums/roles.enum';
 import type { RequestUser } from '../auth/interfaces/auth-request.interface';
+import { UploadService } from '../upload/upload.service';
 
 const TTL_AN = 365 * 24 * 3600 * 1000; // 1 an en ms
 
@@ -34,6 +35,7 @@ export class MessagesService {
     private crypto: CryptoService,
     @Inject(forwardRef(() => MessagesGateway)) private gateway: MessagesGateway,
     private notifService: NotificationsService,
+    private uploadService: UploadService,
   ) {}
 
   async findInbox(ecoleId: string, userId: string, page = 1, limit = 20) {
@@ -52,7 +54,7 @@ export class MessagesService {
         .exec(),
       this.messageModel.countDocuments(filter),
     ]);
-    const decrypted = items.map((m) => this.decrypt(m));
+    const decrypted = await Promise.all(items.map((m) => this.decrypt(m)));
     const userMap = await this.resolveUsers([
       ...new Set(decrypted.map((m) => m.expediteurId?.toString())),
     ]);
@@ -84,7 +86,7 @@ export class MessagesService {
         .exec(),
       this.messageModel.countDocuments(filter),
     ]);
-    const decrypted = items.map((m) => this.decrypt(m));
+    const decrypted = await Promise.all(items.map((m) => this.decrypt(m)));
     const userMap = await this.resolveUsers([
       ...new Set(decrypted.map((m) => m.destinataireId?.toString())),
     ]);
@@ -170,10 +172,15 @@ export class MessagesService {
           destinataireId: new Types.ObjectId(destinataireId),
           sujet: dto.sujet,
           corps: corpsChiffre,
+          type: TypeMessage.TEXTE,
+          audioMinioPath: null,
+          audioMimeType: null,
+          audioDurationSeconds: null,
+          audioSizeBytes: null,
           lu: false,
           expireAt: new Date(Date.now() + TTL_AN),
         });
-        const decrypted = this.decrypt(msg.toObject());
+        const decrypted = await this.decrypt(msg.toObject());
         this.gateway.notifyNewMessage(destinataireId, decrypted);
         this.notifService
           .create({
@@ -190,6 +197,70 @@ export class MessagesService {
         return decrypted;
       }),
     );
+    return created.length === 1
+      ? created[0]
+      : { sent: created.length, items: created };
+  }
+
+  async sendVoice(
+    dto: SendMessageDto & { audioDurationSeconds?: number | string },
+    expediteur: RequestUser,
+    file: Express.Multer.File,
+  ) {
+    const destinataireIds = this.resolveDestinataireIds(dto);
+    if (destinataireIds.length === 0) {
+      throw new ForbiddenException('Destinataire requis');
+    }
+    if (this.isParentOnly(expediteur.roles)) {
+      await this.assertParentCanSendTo(
+        dto.ecoleId,
+        expediteur.userId,
+        destinataireIds,
+      );
+    }
+
+    const audioPath = await this.uploadVoiceFile(dto.ecoleId, expediteur.userId, file);
+    const fallback = dto.corps?.trim() || 'Message vocal Doniso';
+    const corpsChiffre = this.crypto.encrypt(fallback);
+    const duration =
+      dto.audioDurationSeconds === undefined
+        ? null
+        : Math.max(1, Math.round(Number(dto.audioDurationSeconds) || 0));
+
+    const created = await Promise.all(
+      destinataireIds.map(async (destinataireId) => {
+        const msg = await this.messageModel.create({
+          ecoleId: new Types.ObjectId(dto.ecoleId),
+          expediteurId: new Types.ObjectId(expediteur.userId),
+          destinataireId: new Types.ObjectId(destinataireId),
+          sujet: dto.sujet || 'Message vocal',
+          corps: corpsChiffre,
+          type: TypeMessage.VOCAL,
+          audioMinioPath: audioPath,
+          audioMimeType: file.mimetype,
+          audioDurationSeconds: duration,
+          audioSizeBytes: file.size,
+          lu: false,
+          expireAt: new Date(Date.now() + TTL_AN),
+        });
+        const decrypted = await this.decrypt(msg.toObject());
+        this.gateway.notifyNewMessage(destinataireId, decrypted);
+        this.notifService
+          .create({
+            ecoleId: dto.ecoleId,
+            destinataireId,
+            type: TypeNotification.NOUVEAU_MESSAGE,
+            priorite: PrioriteNotification.NORMALE,
+            titre: 'Nouveau message vocal',
+            corps: dto.sujet || 'Vous avez reçu un message vocal.',
+            ressourceId: msg._id.toString(),
+            dedupeKey: `message:${msg._id.toString()}`,
+          })
+          .catch(() => {});
+        return decrypted;
+      }),
+    );
+
     return created.length === 1
       ? created[0]
       : { sent: created.length, items: created };
@@ -275,12 +346,43 @@ export class MessagesService {
   }
 
   private resolveDestinataireIds(dto: SendMessageDto): string[] {
-    const ids = dto.destinataireIds?.length
-      ? dto.destinataireIds
+    const ids = this.normalizeIds(dto.destinataireIds).length
+      ? this.normalizeIds(dto.destinataireIds)
       : dto.destinataireId
         ? [dto.destinataireId]
         : [];
     return [...new Set(ids)];
+  }
+
+  private normalizeIds(value: string[] | string | undefined): string[] {
+    if (Array.isArray(value)) return value;
+    if (typeof value === 'string') {
+      return value
+        .split(',')
+        .map((id) => id.trim())
+        .filter(Boolean);
+    }
+    return [];
+  }
+
+  private async uploadVoiceFile(
+    ecoleId: string,
+    expediteurId: string,
+    file: Express.Multer.File,
+  ) {
+    const ext = this.audioExtension(file.mimetype);
+    const objectPath = `messages-vocaux/${ecoleId}/${expediteurId}/${Date.now()}-${new Types.ObjectId().toString()}.${ext}`;
+    return this.uploadService.uploadFile(objectPath, file.buffer, file.mimetype);
+  }
+
+  private audioExtension(mimeType: string): string {
+    const normalized = mimeType.toLowerCase();
+    if (normalized.includes('mpeg')) return 'mp3';
+    if (normalized.includes('mp4')) return 'm4a';
+    if (normalized.includes('ogg')) return 'ogg';
+    if (normalized.includes('wav')) return 'wav';
+    if (normalized.includes('webm')) return 'webm';
+    return 'audio';
   }
 
   private async assertParentCanSendTo(
@@ -399,14 +501,19 @@ export class MessagesService {
     };
   }
 
-  private decrypt(msg: unknown) {
+  private async decrypt(msg: unknown) {
     const m = msg as Record<string, unknown> & {
       expediteurId: Types.ObjectId;
       destinataireId: Types.ObjectId;
+      audioMinioPath?: string | null;
     };
+    const audioUrl = m.audioMinioPath
+      ? await this.uploadService.getSignedUrl(m.audioMinioPath, 24 * 3600)
+      : null;
     return {
       ...m,
       corps: this.crypto.decryptIfPresent(m.corps as string) ?? '',
+      audioUrl,
     };
   }
 }

@@ -15,9 +15,9 @@ note: NE PAS ÉDITER À LA MAIN — régénéré à chaque CI
 
 | Indicateur | Valeur |
 |------------|--------|
-| Épics totaux | **11** |
-| User stories | **44** |
-| Points totaux | **335 pts** |
+| Épics totaux | **12** |
+| User stories | **50** |
+| Points totaux | **369 pts** |
 | Points livrés | **5 pts** (1%) |
 | Issues détectées | 0 (0 erreurs / 0 warnings) |
 
@@ -32,6 +32,7 @@ note: NE PAS ÉDITER À LA MAIN — régénéré à chaque CI
 | [EPIC-IA](epics/EPIC-IA-analyses-avancees.md) | IA & Analyses avancées | · ? | ⚪ À démarrer | 6 | 52 |
 | [EPIC-JV](epics/EPIC-JV-journal-vie.md) | Journal de vie pédagogique | · ? | ⚪ À démarrer | 3 | 11 |
 | [EPIC-MOB](epics/EPIC-MOB-mobile.md) | Mobile | · ? | ⚪ À démarrer | 3 | 34 |
+| [EPIC-MVOC](epics/EPIC-MVOC-messagerie-vocale-inclusive.md) | Messagerie vocale inclusive parents | · ? | 🟡 En cours | 6 | 34 |
 | [EPIC-PR](epics/EPIC-PR-presences-numeriques.md) | Présences numériques | · ? | 🟡 En cours | 3 | 26 |
 | [EPIC-SEC](epics/EPIC-SEC-securite-artci.md) | Sécurité & ARTCI | · ? | 🟡 En cours | 3 | 29 |
 | [EPIC-SIGE](epics/EPIC-SIGE-interoperabilite.md) | Interopérabilité SIGE | · ? | ⚪ À démarrer | 7 | 42 |
@@ -101,6 +102,17 @@ note: NE PAS ÉDITER À LA MAIN — régénéré à chaque CI
 | [US-MOB-01](user-stories/US-MOB-01-app-parent.md) | App parent native | · ? | 13 | ⚪ À démarrer | PERSONA-01 |
 | [US-MOB-02](user-stories/US-MOB-02-app-enseignant.md) | App enseignant native | · ? | 8 | ⚪ À démarrer | PERSONA-02 |
 | [US-MOB-03](user-stories/US-MOB-03-mode-hors-ligne.md) | Mode hors-ligne | · ? | 13 | ⚪ À démarrer | PERSONA-02 |
+
+### EPIC-MVOC — Messagerie vocale inclusive parents
+
+| ID | Titre | Priorité | Pts | Statut | Persona |
+|----|-------|----------|----:|--------|---------|
+| [US-MVOC-01](user-stories/US-MVOC-01-envoi-lecture-vocal.md) | Envoi et lecture d'un message vocal | · ? | 8 | 🟡 En cours | PERSONA-01 |
+| [US-MVOC-02](user-stories/US-MVOC-02-envoi-groupe-classe-ecole.md) | Envoi vocal par groupe | · ? | 5 | ⚪ À démarrer | PERSONA-02 |
+| [US-MVOC-03](user-stories/US-MVOC-03-ux-parent-audio-first.md) | UX parent audio-first | · ? | 5 | ⚪ À démarrer | PERSONA-01 |
+| [US-MVOC-04](user-stories/US-MVOC-04-reponse-vocale-parent.md) | Réponse vocale parent | · ? | 5 | ⚪ À démarrer | PERSONA-01 |
+| [US-MVOC-05](user-stories/US-MVOC-05-validation-audit-direction.md) | Validation et audit direction | · ? | 8 | ⚪ À démarrer | PERSONA-03 |
+| [US-MVOC-06](user-stories/US-MVOC-06-bas-debit-hors-ligne.md) | Bas débit et hors-ligne | · ? | 3 | ⚪ À démarrer | PERSONA-01 |
 
 ### EPIC-PR — Présences numériques
 

@@ -3,6 +3,11 @@ import { HydratedDocument, Types } from 'mongoose';
 
 export type MessageDocument = HydratedDocument<Message>;
 
+export enum TypeMessage {
+  TEXTE = 'texte',
+  VOCAL = 'vocal',
+}
+
 @Schema({ timestamps: { createdAt: 'createdAt', updatedAt: false } })
 export class Message {
   @Prop({ type: Types.ObjectId, required: true, index: true })
@@ -19,6 +24,21 @@ export class Message {
 
   @Prop({ required: true })
   corps: string; // chiffré AES-256
+
+  @Prop({ enum: TypeMessage, default: TypeMessage.TEXTE, index: true })
+  type: TypeMessage;
+
+  @Prop({ type: String, default: null })
+  audioMinioPath: string | null;
+
+  @Prop({ type: String, default: null })
+  audioMimeType: string | null;
+
+  @Prop({ type: Number, default: null })
+  audioDurationSeconds: number | null;
+
+  @Prop({ type: Number, default: null })
+  audioSizeBytes: number | null;
 
   @Prop({ default: false })
   lu: boolean;

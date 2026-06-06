@@ -355,6 +355,84 @@
   font-weight: 800;
 }
 
+.voice-compose {
+  display: grid;
+  gap: 0.65rem;
+  padding: 0.85rem;
+  margin: 0.85rem 0 1rem;
+  border: 1.5px solid #ccfbf1;
+  border-radius: 12px;
+  background: #f0fdfa;
+}
+
+.voice-compose__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+}
+
+.voice-compose__title {
+  color: var(--mg-slate-900);
+  font-size: 0.86rem;
+  font-weight: 900;
+}
+
+.voice-compose__duration {
+  color: #0f766e;
+  font-size: 0.75rem;
+  font-weight: 900;
+}
+
+.voice-compose__error {
+  margin: 0;
+  color: #991b1b;
+  font-size: 0.78rem;
+  font-weight: 700;
+}
+
+.voice-compose__player,
+.voice-message audio {
+  width: 100%;
+}
+
+.voice-compose__actions {
+  display: flex;
+  gap: 0.5rem;
+  flex-wrap: wrap;
+}
+
+.voice-btn {
+  min-height: 42px;
+  padding: 0.55rem 0.85rem;
+  border-radius: 8px;
+  border: 1.5px solid transparent;
+  font-size: 0.84rem;
+  font-weight: 900;
+  cursor: pointer;
+
+  &:disabled {
+    cursor: not-allowed;
+    opacity: 0.55;
+  }
+}
+
+.voice-btn--record {
+  background: #0d9488;
+  color: #fff;
+}
+
+.voice-btn--stop {
+  background: #dc2626;
+  color: #fff;
+}
+
+.voice-btn--clear {
+  background: #fff;
+  border-color: var(--mg-slate-200);
+  color: var(--mg-slate-600);
+}
+
 // ── Liste des messages ────────────────────────────────────────────────────────
 
 .message-list {
@@ -427,6 +505,49 @@
   -webkit-line-clamp: 2;
   -webkit-box-orient: vertical;
   overflow: hidden;
+}
+
+.voice-message {
+  display: grid;
+  grid-template-columns: 2.4rem minmax(0, 1fr);
+  gap: 0.65rem;
+  align-items: start;
+  padding: 0.7rem;
+  margin: 0.5rem 0;
+  border-radius: 10px;
+  background: #f0fdfa;
+  border: 1px solid #ccfbf1;
+}
+
+.voice-message__icon {
+  width: 2.4rem;
+  height: 2.4rem;
+  border-radius: 999px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--mg-teal);
+  color: #fff;
+  font-size: 0.9rem;
+  font-weight: 900;
+}
+
+.voice-message__body {
+  display: grid;
+  gap: 0.35rem;
+  min-width: 0;
+
+  strong {
+    color: var(--mg-slate-900);
+    font-size: 0.84rem;
+    font-weight: 900;
+  }
+
+  span {
+    color: #0f766e;
+    font-size: 0.74rem;
+    font-weight: 800;
+  }
 }
 
 .message-actions {
@@ -580,6 +701,21 @@
   .message-actions .btn-sm {
     width: 100%;
     min-height: 40px;
+  }
+
+  .voice-compose__actions {
+    display: grid;
+    grid-template-columns: 1fr;
+  }
+
+  .voice-btn {
+    width: 100%;
+    min-height: 44px;
+  }
+
+  .voice-message {
+    grid-template-columns: 2.2rem minmax(0, 1fr);
+    padding: 0.65rem;
   }
 }
 

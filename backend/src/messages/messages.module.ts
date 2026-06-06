@@ -12,6 +12,7 @@ import { Section, SectionSchema } from '../sections/section.schema';
 import { CryptoModule } from '../crypto/crypto.module';
 import { LogsModule } from '../logs/logs.module';
 import { NotificationsModule } from '../notifications/notifications.module';
+import { UploadModule } from '../upload/upload.module';
 
 @Module({
   imports: [
@@ -31,6 +32,7 @@ import { NotificationsModule } from '../notifications/notifications.module';
     CryptoModule,
     LogsModule,
     NotificationsModule,
+    UploadModule,
   ],
   controllers: [MessagesController],
   providers: [MessagesService, MessagesGateway],

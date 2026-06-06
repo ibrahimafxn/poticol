@@ -77,6 +77,13 @@ function makeNotifService() {
   return { create: jest.fn().mockResolvedValue(undefined) };
 }
 
+function makeUploadService() {
+  return {
+    uploadFile: jest.fn().mockImplementation(async (path: string) => path),
+    getSignedUrl: jest.fn().mockImplementation(async (path: string) => `https://cdn.test/${path}`),
+  };
+}
+
 function makeModel(overrides: Partial<Record<string, jest.Mock>> = {}) {
   const msg = makeMsg();
   return {
@@ -112,6 +119,7 @@ function makeService(
     sectionModel?: ReturnType<typeof makeSectionModel>;
     gateway?: ReturnType<typeof makeGateway>;
     notifService?: ReturnType<typeof makeNotifService>;
+    uploadService?: ReturnType<typeof makeUploadService>;
   } = {},
 ) {
   return new MessagesService(
@@ -122,6 +130,7 @@ function makeService(
     crypto,
     (deps.gateway ?? makeGateway()) as never,
     (deps.notifService ?? makeNotifService()) as never,
+    (deps.uploadService ?? makeUploadService()) as never,
   );
 }
 
@@ -304,6 +313,57 @@ describe('MessagesService', () => {
           },
         ),
       ).rejects.toThrow(ForbiddenException);
+    });
+
+    it('stocke un message vocal avec url audio signée', async () => {
+      const uploadService = makeUploadService();
+      const model = makeModel({
+        create: jest.fn().mockImplementation(async (payload) => ({
+          _id: new Types.ObjectId(),
+          ...payload,
+          toObject: () => ({ _id: new Types.ObjectId(), ...payload }),
+        })),
+      });
+      const service = makeService(model, makeCrypto(), { uploadService });
+
+      const result = (await service.sendVoice(
+        {
+          ecoleId: ECOLE_ID.toHexString(),
+          destinataireIds: [USER_B.toHexString()],
+          sujet: 'Réunion demain',
+          corps: 'Message vocal Doniso',
+          audioDurationSeconds: 18,
+        },
+        {
+          userId: USER_A.toHexString(),
+          roles: ['ENSEIGNANT'],
+          email: 'ens@test.ci',
+          prenom: 'Aminata',
+          nom: 'Kone',
+          ecoleId: ECOLE_ID.toHexString(),
+          mfaVerified: true,
+        },
+        {
+          buffer: Buffer.from('audio'),
+          mimetype: 'audio/webm',
+          size: 5,
+        } as Express.Multer.File,
+      )) as Record<string, unknown>;
+
+      expect(uploadService.uploadFile).toHaveBeenCalledWith(
+        expect.stringContaining('messages-vocaux/'),
+        expect.any(Buffer),
+        'audio/webm',
+      );
+      expect(model.create).toHaveBeenCalledWith(
+        expect.objectContaining({
+          type: 'vocal',
+          audioMimeType: 'audio/webm',
+          audioDurationSeconds: 18,
+          audioSizeBytes: 5,
+        }),
+      );
+      expect(result.audioUrl).toContain('https://cdn.test/messages-vocaux/');
     });
   });
 
