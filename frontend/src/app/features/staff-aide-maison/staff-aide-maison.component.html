@@ -1,0 +1,342 @@
+<section class="sam">
+  <header class="sam-hero">
+    <div>
+      <span class="sam-kicker">Aide maison</span>
+      <h1>Transformer les difficultés en activités simples pour les parents</h1>
+      <p>
+        L’enseignant propose, la direction valide, puis la famille reçoit un guide court et
+        réalisable à la maison.
+      </p>
+    </div>
+    <button type="button" class="sam-refresh" (click)="loadAll()" [disabled]="loading()">
+      {{ loading() ? 'Chargement…' : 'Actualiser' }}
+    </button>
+  </header>
+
+  @if (error()) {
+    <div class="sam-alert sam-alert--error">{{ error() }}</div>
+  }
+  @if (success()) {
+    <div class="sam-alert sam-alert--success">{{ success() }}</div>
+  }
+
+  <div class="sam-stats" aria-label="Résumé Aide maison">
+    <article>
+      <span>Guides validés</span>
+      <strong>{{ stats().guidesValides }}</strong>
+    </article>
+    <article>
+      <span>À valider</span>
+      <strong>{{ stats().candidates }}</strong>
+    </article>
+    <article>
+      <span>Publiées</span>
+      <strong>{{ stats().publiees }}</strong>
+    </article>
+    <article>
+      <span>Élèves suivis</span>
+      <strong>{{ stats().elevesSuivis }}</strong>
+    </article>
+  </div>
+
+  <nav class="sam-tabs" aria-label="Sections Aide maison">
+    <button
+      type="button"
+      [class.is-active]="activeTab() === 'diagnostics'"
+      (click)="setTab('diagnostics')"
+    >
+      Diagnostic
+    </button>
+    <button
+      type="button"
+      [class.is-active]="activeTab() === 'recommandations'"
+      (click)="setTab('recommandations')"
+    >
+      Recommandations
+    </button>
+    <button type="button" [class.is-active]="activeTab() === 'guides'" (click)="setTab('guides')">
+      Guides
+    </button>
+    @if (canManage()) {
+      <button type="button" [class.is-active]="activeTab() === 'impact'" (click)="setTab('impact')">
+        Impact
+      </button>
+    }
+  </nav>
+
+  @if (loading()) {
+    <div class="sam-loading">Chargement de l’espace Aide maison…</div>
+  } @else {
+    @if (activeTab() === 'diagnostics') {
+      <section class="sam-panel">
+        <div class="sam-panel__head">
+          <div>
+            <h2>Diagnostic pédagogique</h2>
+            <p>Sélectionnez un élève, puis générez des recommandations candidates.</p>
+          </div>
+        </div>
+
+        <div class="sam-form-grid">
+          <label>
+            Élève
+            <select [ngModel]="selectedEleveId()" (ngModelChange)="selectedEleveId.set($event)">
+              @for (eleve of eleves(); track eleve._id) {
+                <option [value]="eleve._id">{{ eleve.prenom }} {{ eleve.nom }}</option>
+              }
+            </select>
+          </label>
+          <button
+            type="button"
+            class="sam-primary"
+            (click)="runDiagnostic()"
+            [disabled]="!selectedEleveId() || actionLoading() === 'diagnostic'"
+          >
+            {{ actionLoading() === 'diagnostic' ? 'Analyse…' : 'Lancer le diagnostic' }}
+          </button>
+        </div>
+
+        <p class="sam-note">
+          Le diagnostic utilise les acquis, évaluations et signaux scolaires. Aucune aide n’est
+          envoyée au parent sans validation humaine.
+        </p>
+      </section>
+    }
+
+    @if (activeTab() === 'recommandations') {
+      <section class="sam-panel">
+        <div class="sam-panel__head">
+          <div>
+            <h2>File de recommandations</h2>
+            <p>Suivi des propositions à valider et publier aux familles.</p>
+          </div>
+          <label class="sam-filter">
+            Statut
+            <select [ngModel]="recoFilter()" (ngModelChange)="recoFilter.set($event)">
+              <option value="">Tous</option>
+              <option value="candidate">À valider</option>
+              <option value="validee">Validées</option>
+              <option value="publiee">Publiées</option>
+              <option value="refusee">Refusées</option>
+            </select>
+          </label>
+        </div>
+
+        <div class="sam-list">
+          @for (reco of recommandationsFiltrees(); track reco._id) {
+            <article class="sam-card">
+              <div class="sam-card__top">
+                <div>
+                  <span class="sam-chip" [attr.data-status]="reco.statut">{{
+                    statutRecoLabel(reco.statut)
+                  }}</span>
+                  <h3>{{ reco.matiere || reco.domaine }}</h3>
+                  <p>{{ eleveLabel(reco.eleveId) }} · priorité {{ reco.scorePriorite }}/100</p>
+                </div>
+                <strong>{{ guideLabel(reco.guideId) }}</strong>
+              </div>
+              <p class="sam-card__body">{{ reco.motif }}</p>
+              @if (reco.competence) {
+                <p class="sam-skill">Compétence : {{ reco.competence }}</p>
+              }
+
+              @if (canManage()) {
+                <div class="sam-actions">
+                  <button
+                    type="button"
+                    (click)="validateRecommendation(reco)"
+                    [disabled]="reco.statut !== 'candidate' || actionLoading()?.startsWith('reco:')"
+                  >
+                    Valider
+                  </button>
+                  <button
+                    type="button"
+                    class="sam-action--publish"
+                    (click)="publishRecommendation(reco)"
+                    [disabled]="reco.statut === 'publiee' || actionLoading()?.startsWith('reco:')"
+                  >
+                    Publier parent
+                  </button>
+                  <button
+                    type="button"
+                    class="sam-action--danger"
+                    (click)="refuseRecommendation(reco)"
+                    [disabled]="reco.statut === 'refusee' || actionLoading()?.startsWith('reco:')"
+                  >
+                    Refuser
+                  </button>
+                </div>
+              }
+            </article>
+          } @empty {
+            <div class="sam-empty">Aucune recommandation pour ce filtre.</div>
+          }
+        </div>
+      </section>
+    }
+
+    @if (activeTab() === 'guides') {
+      <section class="sam-panel">
+        <div class="sam-panel__head">
+          <div>
+            <h2>Bibliothèque de guides</h2>
+            <p>Guides courts validés par l’école, réutilisables pour les recommandations.</p>
+          </div>
+          <label class="sam-filter">
+            Statut
+            <select [ngModel]="guideFilter()" (ngModelChange)="guideFilter.set($event)">
+              <option value="">Tous</option>
+              <option value="brouillon">Brouillons</option>
+              <option value="valide">Validés</option>
+              <option value="archive">Archivés</option>
+            </select>
+          </label>
+        </div>
+
+        @if (canManage()) {
+          <form class="sam-guide-form" (ngSubmit)="createGuide()">
+            <label>
+              Titre
+              <input name="titre" [(ngModel)]="guideDraft.titre" placeholder="Ex. Lire 10 minutes" />
+            </label>
+            <label>
+              Domaine
+              <input name="domaine" [(ngModel)]="guideDraft.domaine" placeholder="Langage" />
+            </label>
+            <label>
+              Matière
+              <input name="matiere" [(ngModel)]="guideDraft.matiere" placeholder="Français" />
+            </label>
+            <label>
+              Compétence
+              <input
+                name="competence"
+                [(ngModel)]="guideDraft.competence"
+                placeholder="Compréhension orale"
+              />
+            </label>
+            <label>
+              Durée
+              <input
+                name="dureeMinutes"
+                type="number"
+                min="1"
+                max="90"
+                [(ngModel)]="guideDraft.dureeMinutes"
+              />
+            </label>
+            <label>
+              Matériel
+              <input name="materiel" [(ngModel)]="materielText" placeholder="cahier, crayon" />
+            </label>
+            <label class="sam-field-wide">
+              Objectif parent
+              <textarea
+                name="objectifParent"
+                [(ngModel)]="guideDraft.objectifParent"
+                rows="2"
+                placeholder="Ce que le parent doit aider l’enfant à pratiquer"
+              ></textarea>
+            </label>
+
+            <div class="sam-field-wide sam-activities">
+              <div class="sam-activities__head">
+                <strong>Activités</strong>
+                <button type="button" (click)="addActivity()">Ajouter</button>
+              </div>
+              @for (activite of guideDraft.activites; track $index) {
+                <div class="sam-activity">
+                  <input
+                    [name]="'activiteTitre' + $index"
+                    [(ngModel)]="activite.titre"
+                    placeholder="Titre de l’activité"
+                  />
+                  <input
+                    [name]="'activiteDuree' + $index"
+                    type="number"
+                    min="1"
+                    max="60"
+                    [(ngModel)]="activite.dureeMinutes"
+                    aria-label="Durée"
+                  />
+                  <textarea
+                    [name]="'activiteConsigne' + $index"
+                    [(ngModel)]="activite.consigne"
+                    rows="2"
+                    placeholder="Consigne simple pour le parent"
+                  ></textarea>
+                  <button type="button" class="sam-remove" (click)="removeActivity($index)">
+                    Retirer
+                  </button>
+                </div>
+              }
+            </div>
+
+            <button
+              type="submit"
+              class="sam-primary sam-field-wide"
+              [disabled]="actionLoading() === 'create-guide'"
+            >
+              {{ actionLoading() === 'create-guide' ? 'Création…' : 'Créer le guide' }}
+            </button>
+          </form>
+        }
+
+        <div class="sam-list sam-list--guides">
+          @for (guide of guidesFiltres(); track guide._id) {
+            <article class="sam-card">
+              <div class="sam-card__top">
+                <div>
+                  <span class="sam-chip" [attr.data-status]="guide.statut">{{
+                    statutGuideLabel(guide.statut)
+                  }}</span>
+                  <h3>{{ guide.titre }}</h3>
+                  <p>{{ guide.matiere || guide.domaine || 'Domaine général' }} · {{ guide.dureeMinutes }} min</p>
+                </div>
+                @if (canManage() && guide.statut === 'brouillon') {
+                  <button
+                    type="button"
+                    class="sam-validate"
+                    (click)="validateGuide(guide)"
+                    [disabled]="actionLoading() === 'guide:' + guide._id"
+                  >
+                    Valider
+                  </button>
+                }
+              </div>
+              <p class="sam-card__body">{{ guide.objectifParent }}</p>
+              <ol>
+                @for (activite of guide.activites; track activite.titre) {
+                  <li>{{ activite.titre }} · {{ activite.dureeMinutes }} min</li>
+                }
+              </ol>
+            </article>
+          } @empty {
+            <div class="sam-empty">Aucun guide pour ce filtre.</div>
+          }
+        </div>
+      </section>
+    }
+
+    @if (activeTab() === 'impact' && canManage()) {
+      <section class="sam-panel">
+        <div class="sam-panel__head">
+          <div>
+            <h2>Impact Aide maison</h2>
+            <p>Indicateurs d’adoption et de retour parent.</p>
+          </div>
+        </div>
+        @if (impact(); as i) {
+          <div class="sam-impact">
+            <article><span>Guides publiés</span><strong>{{ i.guidesPublies }}</strong></article>
+            <article><span>Vus</span><strong>{{ i.guidesVus }}</strong></article>
+            <article><span>Terminés</span><strong>{{ i.activitesTerminees }}</strong></article>
+            <article><span>Utiles</span><strong>{{ i.guidesJugesUtiles }}</strong></article>
+            <article><span>Difficiles</span><strong>{{ i.guidesDifficiles }}</strong></article>
+          </div>
+        } @else {
+          <div class="sam-empty">Impact non disponible pour ce compte.</div>
+        }
+      </section>
+    }
+  }
+</section>

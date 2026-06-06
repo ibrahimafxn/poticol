@@ -223,6 +223,15 @@ export const routes: Routes = [
       import('./features/acquis/acquis.component').then((m) => m.AcquisComponent),
   },
   {
+    path: 'aide-maison',
+    canActivate: [authGuard, schoolOnlyGuard, rolesGuard],
+    data: { roles: ['ENSEIGNANT', 'ATSEM', 'DIRECTEUR', 'ADMIN'] },
+    loadComponent: () =>
+      import('./features/staff-aide-maison/staff-aide-maison.component').then(
+        (m) => m.StaffAideMaisonComponent,
+      ),
+  },
+  {
     path: 'evaluations',
     canActivate: [authGuard, schoolOnlyGuard, rolesGuard],
     data: { roles: ['ENSEIGNANT', 'DIRECTEUR', 'ADMIN'] },

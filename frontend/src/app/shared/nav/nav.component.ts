@@ -402,6 +402,7 @@ export class NavComponent implements OnInit, OnDestroy {
           links: [
             { route: '/eleves', icon: '👧', labelKey: 'nav.eleves' },
             { route: '/acquis', icon: '🎯', labelKey: 'nav.acquis' },
+            { route: '/aide-maison', icon: '🏠', label: 'Aide maison' },
             { route: '/evaluations', icon: '📝', label: 'Évaluations' },
             { route: '/bulletin-trimestre', icon: '📄', label: 'Bulletin trimestriel' },
             { route: '/suivi-journalier', icon: '📸', label: 'Suivi journalier' },
@@ -459,6 +460,7 @@ export class NavComponent implements OnInit, OnDestroy {
           { route: '/eleves', icon: '👧', labelKey: 'nav.eleves' },
           { route: '/sections', icon: '🏛️', labelKey: 'nav.sections' },
           { route: '/acquis', icon: '🎯', labelKey: 'nav.acquis' },
+          { route: '/aide-maison', icon: '🏠', label: 'Aide maison' },
           { route: '/evaluations', icon: '📝', label: 'Évaluations' },
           { route: '/bulletin-trimestre', icon: '📄', label: 'Bulletin trimestriel' },
           { route: '/referentiel', icon: '📚', labelKey: 'nav.referentiel' },

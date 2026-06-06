@@ -113,6 +113,7 @@ describe('app routes access rules', () => {
     const staffRoutes: Array<[string, string[]]> = [
       ['tableau-de-bord-enseignant', ['ENSEIGNANT', 'ATSEM']],
       ['presences', ['ENSEIGNANT', 'ATSEM', 'DIRECTEUR', 'ADMIN']],
+      ['aide-maison', ['ENSEIGNANT', 'ATSEM', 'DIRECTEUR', 'ADMIN']],
       ['evaluations', ['ENSEIGNANT', 'DIRECTEUR', 'ADMIN']],
       ['sante', ['ENSEIGNANT', 'DIRECTEUR', 'ADMIN']],
       ['suivi-journalier', ['ENSEIGNANT', 'ATSEM', 'DIRECTEUR', 'ADMIN']],

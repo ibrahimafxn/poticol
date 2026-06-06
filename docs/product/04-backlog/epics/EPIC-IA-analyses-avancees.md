@@ -6,8 +6,8 @@ statut: À démarrer
 owner: PO Doniso + Data Scientist (à recruter)
 date_creation: 2026-05-27
 date_cible: 2027-09-30
-stories_count: 6
-points_total: 52
+stories_count: 9
+points_total: 67
 ---
 
 # 🟥 [EPIC-IA] IA & Analyses avancées
@@ -55,6 +55,9 @@ Apport d'intelligence sur les données collectées : détection automatique d'an
 | [US-IA-04](../user-stories/US-IA-04-guides-valides-direction.md) | Guides maison validés par la direction | 🔴 Haute | 5 | À démarrer |
 | [US-IA-05](../user-stories/US-IA-05-espace-parent-aide-maison.md) | Espace parent Aide maison | 🔴 Haute | 8 | En cours |
 | [US-IA-06](../user-stories/US-IA-06-impact-partenaires-education.md) | Mesure d'impact partenaires éducation | 🟠 Moyenne | 5 | À démarrer |
+| [US-IA-07](../user-stories/US-IA-07-interface-enseignant-aide-maison.md) | Interface enseignant Aide maison | 🔴 Haute | 5 | En cours |
+| [US-IA-08](../user-stories/US-IA-08-file-validation-direction-aide-maison.md) | File de validation direction Aide maison | 🔴 Haute | 5 | En cours |
+| [US-IA-09](../user-stories/US-IA-09-bibliotheque-guides-maison-staff.md) | Bibliothèque staff de guides maison | 🔴 Haute | 5 | En cours |
 
 ## Découpage agile proposé
 
