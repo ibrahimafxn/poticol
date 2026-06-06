@@ -33,6 +33,8 @@ describe('JwtStrategy', () => {
         ecoleId: undefined,
         scopeIepp: null,
         scopeRegion: null,
+        institutionalProfileCode: null,
+        isDemo: false,
       });
     });
 
