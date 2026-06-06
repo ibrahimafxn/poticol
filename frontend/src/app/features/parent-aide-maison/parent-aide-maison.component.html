@@ -106,10 +106,18 @@
                   >
                     Activité faite
                   </button>
-                  <button type="button" (click)="mark(reco, 'utile')" [disabled]="pendingFeedbackId() === reco._id">
+                  <button
+                    type="button"
+                    (click)="mark(reco, 'utile')"
+                    [disabled]="pendingFeedbackId() === reco._id"
+                  >
                     Utile
                   </button>
-                  <button type="button" (click)="mark(reco, 'difficile')" [disabled]="pendingFeedbackId() === reco._id">
+                  <button
+                    type="button"
+                    (click)="mark(reco, 'difficile')"
+                    [disabled]="pendingFeedbackId() === reco._id"
+                  >
                     Difficile
                   </button>
                 </div>

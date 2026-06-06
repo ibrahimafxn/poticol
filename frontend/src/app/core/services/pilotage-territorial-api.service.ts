@@ -53,9 +53,7 @@ export class PilotageTerritorialApiService {
   }
 
   getByDrena(region: string, filtreIepp?: string) {
-    const options = filtreIepp
-      ? { params: new HttpParams().set('iepp', filtreIepp) }
-      : {};
+    const options = filtreIepp ? { params: new HttpParams().set('iepp', filtreIepp) } : {};
     return this.http.get<ConsolidationTerritoriale>(
       `${this.base}/drena/${encodeURIComponent(region)}`,
       options,
@@ -75,9 +73,9 @@ export class PilotageTerritorialApiService {
     const segment = scope === 'drena' ? 'drena' : 'iepp';
     let params = new HttpParams();
     if (scope === 'drena' && filtreIepp) params = params.set('iepp', filtreIepp);
-    return this.http.get(
-      `${this.base}/${segment}/${encodeURIComponent(value)}/rapport.xlsx`,
-      { responseType: 'blob', params },
-    );
+    return this.http.get(`${this.base}/${segment}/${encodeURIComponent(value)}/rapport.xlsx`, {
+      responseType: 'blob',
+      params,
+    });
   }
 }

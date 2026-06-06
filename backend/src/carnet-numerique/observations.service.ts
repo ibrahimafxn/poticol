@@ -11,7 +11,6 @@ import { Eleve, EleveDocument } from '../eleves/eleve.schema';
 import {
   CycleScolaire,
   NIVEAU_TO_CYCLE,
-  type NiveauSection,
   Section,
   SectionDocument,
 } from '../sections/section.schema';
@@ -95,7 +94,7 @@ export class ObservationsService {
         .select('niveau')
         .lean()
         .exec();
-      const niveau = section?.niveau as NiveauSection | undefined;
+      const niveau = section?.niveau;
       if (niveau && NIVEAU_TO_CYCLE[niveau]) return NIVEAU_TO_CYCLE[niveau];
     }
     if (fourni) return fourni;

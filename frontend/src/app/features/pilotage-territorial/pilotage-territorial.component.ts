@@ -358,7 +358,9 @@ export class PilotageTerritorialComponent implements OnInit {
 
   /** Établissements en sous-effectif d'encadrement (aucun enseignant). */
   readonly ecolesSansEnseignant = computed(
-    () => this.consolidation()?.ecoles.filter((e) => e.alertes.includes('ENSEIGNANT_MANQUANT')).length ?? 0,
+    () =>
+      this.consolidation()?.ecoles.filter((e) => e.alertes.includes('ENSEIGNANT_MANQUANT'))
+        .length ?? 0,
   );
 
   /**
@@ -522,7 +524,8 @@ export class PilotageTerritorialComponent implements OnInit {
     if (recos.length === 0) {
       recos.push({
         niveau: 'info',
-        texte: 'Aucun dysfonctionnement majeur détecté : maintenir le suivi de routine du périmètre.',
+        texte:
+          'Aucun dysfonctionnement majeur détecté : maintenir le suivi de routine du périmètre.',
       });
     }
     return recos;

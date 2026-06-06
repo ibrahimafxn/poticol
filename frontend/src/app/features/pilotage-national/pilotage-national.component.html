@@ -111,7 +111,11 @@
 
   <nav class="bilan-toolbar no-print" aria-label="Bilan sectoriel">
     <div class="bilan-switch">
-      <button type="button" [class.is-active]="vue() === 'dashboard'" (click)="vue.set('dashboard')">
+      <button
+        type="button"
+        [class.is-active]="vue() === 'dashboard'"
+        (click)="vue.set('dashboard')"
+      >
         🛰️ Tableau de bord
       </button>
       <button type="button" [class.is-active]="vue() === 'bilan'" (click)="ouvrirBilan()">
@@ -127,7 +131,12 @@
           <option value="semestre_2">Semestre 2</option>
         </select>
       </label>
-      <button type="button" class="btn-ghost" [disabled]="exportEnCours()" (click)="exporterBilan()">
+      <button
+        type="button"
+        class="btn-ghost"
+        [disabled]="exportEnCours()"
+        (click)="exporterBilan()"
+      >
         {{ exportEnCours() ? 'Export…' : '⬇️ Excel' }}
       </button>
       <button type="button" class="btn-print" (click)="imprimerBilan()">🖨️ Imprimer / PDF</button>
@@ -144,7 +153,8 @@
         <article class="bilan-sheet">
           <header class="bilan-entete">
             <p class="bilan-republique">
-              République de Côte d’Ivoire — Ministère de l’Éducation Nationale et de l’Alphabétisation
+              République de Côte d’Ivoire — Ministère de l’Éducation Nationale et de
+              l’Alphabétisation
             </p>
             <h1>{{ periodeLabel() }} — Année scolaire {{ anneeScol() }}</h1>
             <p class="bilan-meta">
@@ -156,31 +166,66 @@
           <section class="bilan-bloc">
             <h2>1. Synthèse sectorielle</h2>
             <div class="bilan-kpis">
-              <div><span>Établissements</span><strong>{{ s.couverture.totalEcoles | number: '1.0-0' }}</strong></div>
-              <div><span>Régions couvertes</span><strong>{{ s.couverture.parRegion.length }}</strong></div>
-              <div><span>Élèves</span><strong>{{ s.demographie.totalEleves | number: '1.0-0' }}</strong></div>
-              <div><span>Filles</span><strong>{{ s.demographie.tauxFilles }} %</strong></div>
-              <div><span>Enseignants</span><strong>{{ s.demographie.totalEnseignants | number: '1.0-0' }}</strong></div>
-              <div><span>Ratio élèves / ens.</span><strong>{{ s.demographie.ratioGlobal ?? '—' }}</strong></div>
-              <div><span>Recouvrement</span><strong>{{ s.financier.tauxRecouvrement }} %</strong></div>
+              <div>
+                <span>Établissements</span
+                ><strong>{{ s.couverture.totalEcoles | number: '1.0-0' }}</strong>
+              </div>
+              <div>
+                <span>Régions couvertes</span><strong>{{ s.couverture.parRegion.length }}</strong>
+              </div>
+              <div>
+                <span>Élèves</span
+                ><strong>{{ s.demographie.totalEleves | number: '1.0-0' }}</strong>
+              </div>
+              <div>
+                <span>Filles</span><strong>{{ s.demographie.tauxFilles }} %</strong>
+              </div>
+              <div>
+                <span>Enseignants</span
+                ><strong>{{ s.demographie.totalEnseignants | number: '1.0-0' }}</strong>
+              </div>
+              <div>
+                <span>Ratio élèves / ens.</span
+                ><strong>{{ s.demographie.ratioGlobal ?? '—' }}</strong>
+              </div>
+              <div>
+                <span>Recouvrement</span><strong>{{ s.financier.tauxRecouvrement }} %</strong>
+              </div>
             </div>
           </section>
 
           <section class="bilan-bloc">
             <h2>2. Démographie &amp; équité par cycle</h2>
             <table class="bilan-table">
-              <thead><tr><th>Cycle</th><th>Élèves</th><th>Part</th></tr></thead>
+              <thead>
+                <tr>
+                  <th>Cycle</th>
+                  <th>Élèves</th>
+                  <th>Part</th>
+                </tr>
+              </thead>
               <tbody>
                 @for (c of s.demographie.parCycle; track c.cycle) {
                   <tr>
                     <td>{{ cycleLabel[c.cycle] ?? c.cycle }}</td>
                     <td>{{ c.nbEleves | number: '1.0-0' }}</td>
-                    <td>{{ totalElevesBilan() > 0 ? ((c.nbEleves / totalElevesBilan()) * 100 | number: '1.0-1') : 0 }} %</td>
+                    <td>
+                      {{
+                        totalElevesBilan() > 0
+                          ? ((c.nbEleves / totalElevesBilan()) * 100 | number: '1.0-1')
+                          : 0
+                      }}
+                      %
+                    </td>
                   </tr>
                 }
               </tbody>
               <tfoot>
-                <tr><td>Total — parité filles</td><td>{{ s.demographie.totalEleves | number: '1.0-0' }}</td><td>{{ s.demographie.tauxFilles }} % F</td></tr>
+                <tr>
+                  <td>Total — parité filles</td>
+                  <td>{{ s.demographie.totalEleves | number: '1.0-0' }}</td>
+                  <td>{{ s.demographie.tauxFilles }} % F</td>
+                </tr>
               </tfoot>
             </table>
           </section>
@@ -188,10 +233,18 @@
           <section class="bilan-bloc">
             <h2>3. Couverture du réseau (par type)</h2>
             <table class="bilan-table">
-              <thead><tr><th>Type d’établissement</th><th>Nombre</th></tr></thead>
+              <thead>
+                <tr>
+                  <th>Type d’établissement</th>
+                  <th>Nombre</th>
+                </tr>
+              </thead>
               <tbody>
                 @for (t of s.couverture.parType; track t.type) {
-                  <tr><td>{{ typeLabel[t.type] ?? t.type }}</td><td>{{ t.count | number: '1.0-0' }}</td></tr>
+                  <tr>
+                    <td>{{ typeLabel[t.type] ?? t.type }}</td>
+                    <td>{{ t.count | number: '1.0-0' }}</td>
+                  </tr>
                 }
               </tbody>
             </table>
@@ -201,10 +254,20 @@
             <h2>4. Résultats académiques</h2>
             @if (s.resultats.parMatiere.length > 0) {
               <table class="bilan-table">
-                <thead><tr><th>Matière</th><th>Moyenne /20</th><th>Notes</th></tr></thead>
+                <thead>
+                  <tr>
+                    <th>Matière</th>
+                    <th>Moyenne /20</th>
+                    <th>Notes</th>
+                  </tr>
+                </thead>
                 <tbody>
                   @for (m of s.resultats.parMatiere; track m.matiere) {
-                    <tr><td>{{ m.matiere }}</td><td>{{ m.moyenne }}</td><td>{{ m.nbNotes | number: '1.0-0' }}</td></tr>
+                    <tr>
+                      <td>{{ m.matiere }}</td>
+                      <td>{{ m.moyenne }}</td>
+                      <td>{{ m.nbNotes | number: '1.0-0' }}</td>
+                    </tr>
                   }
                 </tbody>
               </table>
@@ -216,516 +279,476 @@
           <section class="bilan-bloc">
             <h2>5. Flux financiers (recouvrement)</h2>
             <ul class="bilan-liste">
-              <li>Total dû : <strong>{{ formatFcfa(s.financier.totalDu) }}</strong></li>
-              <li>Total encaissé : <strong>{{ formatFcfa(s.financier.totalEncaisse) }}</strong></li>
-              <li>Taux de recouvrement : <strong>{{ s.financier.tauxRecouvrement }} %</strong></li>
+              <li>
+                Total dû : <strong>{{ formatFcfa(s.financier.totalDu) }}</strong>
+              </li>
+              <li>
+                Total encaissé : <strong>{{ formatFcfa(s.financier.totalEncaisse) }}</strong>
+              </li>
+              <li>
+                Taux de recouvrement : <strong>{{ s.financier.tauxRecouvrement }} %</strong>
+              </li>
             </ul>
           </section>
 
           <footer class="bilan-signature">
-            <div><span>Pour la DESPS</span><em>Directeur des Stratégies, de la Planification et des Statistiques</em></div>
+            <div>
+              <span>Pour la DESPS</span
+              ><em>Directeur des Stratégies, de la Planification et des Statistiques</em>
+            </div>
             <div class="bilan-cachet">Signature &amp; cachet</div>
           </footer>
         </article>
       } @else {
-      <section id="situation" class="executive-intro">
-        <div>
-          <p class="section-eyebrow">Situation nationale consolidée</p>
-          <h2>Vue exécutive du réseau éducatif</h2>
-          <p>
-            Les indicateurs présentés ci-dessous facilitent le suivi territorial, pédagogique et
-            financier pour l'année scolaire {{ anneeScol() }}.
-          </p>
-        </div>
+        <section id="situation" class="executive-intro">
+          <div>
+            <p class="section-eyebrow">Situation nationale consolidée</p>
+            <h2>Vue exécutive du réseau éducatif</h2>
+            <p>
+              Les indicateurs présentés ci-dessous facilitent le suivi territorial, pédagogique et
+              financier pour l'année scolaire {{ anneeScol() }}.
+            </p>
+          </div>
 
-        @if (kpis(); as k) {
-          <section class="kpi-strip" aria-label="Indicateurs prioritaires">
-            <article class="kpi">
-              <span class="kpi-code">ETB</span>
-              <div>
-                <span class="kpi-label">Établissements</span
-                ><strong>{{ formatCompact(k.nbEcoles) }}</strong>
-              </div>
-            </article>
-            <article class="kpi">
-              <span class="kpi-code">ELV</span>
-              <div>
-                <span class="kpi-label">Élèves</span
-                ><strong>{{ formatCompact(k.nbEleves) }}</strong>
-              </div>
-            </article>
-            <article class="kpi">
-              <span class="kpi-code">ENS</span>
-              <div>
-                <span class="kpi-label">Enseignants</span
-                ><strong>{{ formatCompact(k.nbEnseignants) }}</strong>
-              </div>
-            </article>
-            <article class="kpi">
-              <span class="kpi-code">RAT</span>
-              <div>
-                <span class="kpi-label">Ratio élèves/maître</span
-                ><strong>{{ k.ratio ?? '—' }}</strong>
-              </div>
-            </article>
-            <article class="kpi">
-              <span class="kpi-code">PAR</span>
-              <div>
-                <span class="kpi-label">Parité filles</span
-                ><strong>{{ k.tauxFilles ?? '—' }}<small>%</small></strong>
-              </div>
-            </article>
-            <article class="kpi">
-              <span class="kpi-code">REC</span>
-              <div>
-                <span class="kpi-label">Recouvrement</span
-                ><strong>{{ k.tauxRecouvrement ?? '—' }}<small>%</small></strong>
-              </div>
-            </article>
-            @if (k.moyenne !== null) {
+          @if (kpis(); as k) {
+            <section class="kpi-strip" aria-label="Indicateurs prioritaires">
               <article class="kpi">
-                <span class="kpi-code">MOY</span>
+                <span class="kpi-code">ETB</span>
                 <div>
-                  <span class="kpi-label">Moyenne /20</span><strong>{{ k.moyenne }}</strong>
+                  <span class="kpi-label">Établissements</span
+                  ><strong>{{ formatCompact(k.nbEcoles) }}</strong>
                 </div>
               </article>
-            }
-          </section>
-        }
-      </section>
-
-      <!-- ══ ALERTES & PRIORITÉS ══ -->
-      <section id="alertes" class="block minister-section">
-        <header class="section-heading">
-          <span class="section-number">!</span>
-          <div>
-            <p class="section-eyebrow">Pilotage par exception</p>
-            <h2>Alertes &amp; priorités d'action</h2>
-            <p>Circonscriptions nécessitant une intervention, classées par criticité.</p>
-          </div>
-        </header>
-
-        @if (alerteStats().length === 0) {
-          <div class="empty-good">
-            <span aria-hidden="true">✓</span> Aucune alerte sur le périmètre sélectionné.
-          </div>
-        } @else {
-          <div class="alerte-tiles">
-            @for (a of alerteStats(); track a.type) {
-              <article class="alerte-tile" [attr.data-sev]="a.severite">
-                <strong class="alerte-tile__count">{{ a.count }}</strong>
-                <span class="alerte-tile__label">{{ a.label }}</span>
+              <article class="kpi">
+                <span class="kpi-code">ELV</span>
+                <div>
+                  <span class="kpi-label">Élèves</span
+                  ><strong>{{ formatCompact(k.nbEleves) }}</strong>
+                </div>
               </article>
-            }
-          </div>
-
-          <div class="table-scroll alerte-list-wrap">
-            <table class="data-table data-table--dense">
-              <thead>
-                <tr>
-                  <th>Sév.</th>
-                  <th>DRENA</th>
-                  <th>Alerte</th>
-                  <th class="num">Action</th>
-                </tr>
-              </thead>
-              <tbody>
-                @for (item of alertes(); track item.region + item.type) {
-                  <tr>
-                    <td><span class="sev-dot" [attr.data-sev]="item.severite"></span></td>
-                    <td>
-                      <strong>{{ item.region }}</strong>
-                    </td>
-                    <td>{{ item.label }}</td>
-                    <td class="num">
-                      <button
-                        type="button"
-                        class="btn btn--mini"
-                        (click)="explorerRegion(item.region)"
-                      >
-                        Explorer →
-                      </button>
-                    </td>
-                  </tr>
-                }
-              </tbody>
-            </table>
-          </div>
-        }
-      </section>
-
-      <!-- ══ DRILL-DOWN RÉGIONS ══ -->
-      <section class="block minister-section">
-        <header class="section-heading">
-          <span class="section-number">▢</span>
-          <div>
-            <p class="section-eyebrow">Accès rapide territorial</p>
-            <h2>Circonscriptions régionales (DRENA)</h2>
-            <p>Sélectionnez une région pour re-scoper le tableau, ou explorez-la sur la carte.</p>
-          </div>
-        </header>
-        <div class="region-grid">
-          @for (r of regions(); track r.region) {
-            <button
-              type="button"
-              class="region-card"
-              [class.is-selected]="regionFilter() === r.region"
-              (click)="explorerRegion(r.region)"
-            >
-              <span class="region-card__name">{{ r.region }}</span>
-              <span class="region-card__metrics">
-                <span>{{ r.nbEcoles }} <small>écoles</small></span>
-                <span>{{ formatCompact(r.nbEleves) }} <small>élèves</small></span>
-              </span>
-              @if (r.alertes.length > 0) {
-                <span class="region-card__alert">{{ r.alertes.length }} ⚠</span>
+              <article class="kpi">
+                <span class="kpi-code">ENS</span>
+                <div>
+                  <span class="kpi-label">Enseignants</span
+                  ><strong>{{ formatCompact(k.nbEnseignants) }}</strong>
+                </div>
+              </article>
+              <article class="kpi">
+                <span class="kpi-code">RAT</span>
+                <div>
+                  <span class="kpi-label">Ratio élèves/maître</span
+                  ><strong>{{ k.ratio ?? '—' }}</strong>
+                </div>
+              </article>
+              <article class="kpi">
+                <span class="kpi-code">PAR</span>
+                <div>
+                  <span class="kpi-label">Parité filles</span
+                  ><strong>{{ k.tauxFilles ?? '—' }}<small>%</small></strong>
+                </div>
+              </article>
+              <article class="kpi">
+                <span class="kpi-code">REC</span>
+                <div>
+                  <span class="kpi-label">Recouvrement</span
+                  ><strong>{{ k.tauxRecouvrement ?? '—' }}<small>%</small></strong>
+                </div>
+              </article>
+              @if (k.moyenne !== null) {
+                <article class="kpi">
+                  <span class="kpi-code">MOY</span>
+                  <div>
+                    <span class="kpi-label">Moyenne /20</span><strong>{{ k.moyenne }}</strong>
+                  </div>
+                </article>
               }
-            </button>
+            </section>
           }
-        </div>
-      </section>
+        </section>
 
-      <!-- ══ CARTE ══ -->
-      <section id="carte" class="block minister-section minister-section--featured">
-        <header class="section-heading">
-          <span class="section-number">01</span>
-          <div>
-            <p class="section-eyebrow">Maillage territorial</p>
-            <h2>Carte scolaire nationale</h2>
-            <p>Localisation, couverture et contrôle des établissements sur le territoire.</p>
-          </div>
-        </header>
-        <app-carte-scolaire />
-      </section>
+        <!-- ══ ALERTES & PRIORITÉS ══ -->
+        <section id="alertes" class="block minister-section">
+          <header class="section-heading">
+            <span class="section-number">!</span>
+            <div>
+              <p class="section-eyebrow">Pilotage par exception</p>
+              <h2>Alertes &amp; priorités d'action</h2>
+              <p>Circonscriptions nécessitant une intervention, classées par criticité.</p>
+            </div>
+          </header>
 
-      <!-- ══ INCLUSION ══ -->
-      <section id="inclusion" class="block minister-section">
-        <header class="section-heading">
-          <span class="section-number">02</span>
-          <div>
-            <p class="section-eyebrow">Équité et protection</p>
-            <h2>Inclusion et vulnérabilité</h2>
-            <p>Suivi agrégé des élèves nécessitant un accompagnement spécifique.</p>
-          </div>
-        </header>
-        <app-inclusion-national />
-      </section>
-
-      <!-- ══ COUVERTURE ══ -->
-      <section id="couverture" class="block minister-section">
-        <header class="section-heading">
-          <span class="section-number">03</span>
-          <div>
-            <p class="section-eyebrow">Déploiement Doniso</p>
-            <h2>Couverture nationale et raccordement</h2>
-            <p>État de connexion des établissements et progression de l'adoption numérique.</p>
-          </div>
-        </header>
-
-        <div class="grid-2">
-          <article class="card">
-            <h3>Statut des établissements</h3>
-            <div class="legend-row">
-              @for (st of ['active', 'trial', 'suspended']; track st) {
-                <div
-                  class="legend-pill"
-                  [class.legend-pill--active]="st === 'active'"
-                  [class.legend-pill--trial]="st === 'trial'"
-                  [class.legend-pill--suspended]="st === 'suspended'"
-                >
-                  <span class="legend-dot"></span>
-                  {{ statutLabel[st] }} : <strong>{{ s.couverture.parStatut[st] ?? 0 }}</strong>
-                </div>
+          @if (alerteStats().length === 0) {
+            <div class="empty-good">
+              <span aria-hidden="true">✓</span> Aucune alerte sur le périmètre sélectionné.
+            </div>
+          } @else {
+            <div class="alerte-tiles">
+              @for (a of alerteStats(); track a.type) {
+                <article class="alerte-tile" [attr.data-sev]="a.severite">
+                  <strong class="alerte-tile__count">{{ a.count }}</strong>
+                  <span class="alerte-tile__label">{{ a.label }}</span>
+                </article>
               }
             </div>
 
-            <h4 class="sub">Répartition par type d'établissement</h4>
-            <div class="table-scroll">
-              <table class="data-table">
+            <div class="table-scroll alerte-list-wrap">
+              <table class="data-table data-table--dense">
                 <thead>
                   <tr>
-                    <th>Type</th>
-                    <th class="num">Nombre</th>
+                    <th>Sév.</th>
+                    <th>DRENA</th>
+                    <th>Alerte</th>
+                    <th class="num">Action</th>
                   </tr>
                 </thead>
                 <tbody>
-                  @for (t of s.couverture.parType; track t.type) {
+                  @for (item of alertes(); track item.region + item.type) {
                     <tr>
-                      <td>{{ typeLabel[t.type] ?? t.type }}</td>
-                      <td class="num">{{ t.count }}</td>
+                      <td><span class="sev-dot" [attr.data-sev]="item.severite"></span></td>
+                      <td>
+                        <strong>{{ item.region }}</strong>
+                      </td>
+                      <td>{{ item.label }}</td>
+                      <td class="num">
+                        <button
+                          type="button"
+                          class="btn btn--mini"
+                          (click)="explorerRegion(item.region)"
+                        >
+                          Explorer →
+                        </button>
+                      </td>
                     </tr>
                   }
                 </tbody>
               </table>
             </div>
-          </article>
-
-          <article class="card">
-            <h3>Répartition par région DRENA</h3>
-            <div class="bar-list">
-              @for (r of s.couverture.parRegion; track r.region) {
-                <button
-                  type="button"
-                  class="bar-row bar-row--clickable"
-                  [class.is-selected]="regionFilter() === r.region"
-                  (click)="explorerRegion(r.region)"
-                >
-                  <span class="bar-label">{{ r.region }}</span>
-                  <div class="bar-track">
-                    <div class="bar-fill" [style.width.%]="(r.count / maxParRegion()) * 100"></div>
-                  </div>
-                  <span class="bar-value">{{ r.count }}</span>
-                </button>
-              }
-            </div>
-          </article>
-        </div>
-
-        <article class="card">
-          <h3>Raccordement mensuel des établissements</h3>
-          @if (s.couverture.adoption.length === 0) {
-            <p class="muted">Aucune donnée de raccordement disponible.</p>
-          } @else {
-            <div class="adoption-chart">
-              @for (a of s.couverture.adoption; track a.mois) {
-                <div class="adoption-bar">
-                  <div
-                    class="adoption-fill"
-                    [style.height.%]="(a.count / maxAdoption()) * 100"
-                    [attr.title]="a.count + ' écoles'"
-                  ></div>
-                  <span class="adoption-label">{{ formatMois(a.mois) }}</span>
-                  <strong class="adoption-value">{{ a.count }}</strong>
-                </div>
-              }
-            </div>
           }
-        </article>
-      </section>
+        </section>
 
-      <!-- ══ DÉMOGRAPHIE ══ -->
-      <section id="demographie" class="block minister-section">
-        <header class="section-heading">
-          <span class="section-number">04</span>
-          <div>
-            <p class="section-eyebrow">Effectifs et parité</p>
-            <h2>Démographie scolaire</h2>
-            <p>Lecture nationale des effectifs par cycle et suivi de l'équilibre filles-garçons.</p>
-          </div>
-        </header>
-
-        <article class="card">
-          <h3>Effectifs par cycle d'enseignement</h3>
-          <div class="table-scroll">
-            <table class="data-table">
-              <thead>
-                <tr>
-                  <th>Cycle</th>
-                  <th class="num">Effectif</th>
-                  <th class="num">% du total</th>
-                </tr>
-              </thead>
-              <tbody>
-                @for (c of s.demographie.parCycle; track c.cycle) {
-                  <tr>
-                    <td>{{ cycleLabel[c.cycle] }}</td>
-                    <td class="num">
-                      <strong>{{ formatCompact(c.nbEleves) }}</strong>
-                    </td>
-                    <td class="num">
-                      {{
-                        s.demographie.totalEleves > 0
-                          ? ((c.nbEleves / s.demographie.totalEleves) * 100).toFixed(1)
-                          : '—'
-                      }}%
-                    </td>
-                  </tr>
+        <!-- ══ DRILL-DOWN RÉGIONS ══ -->
+        <section class="block minister-section">
+          <header class="section-heading">
+            <span class="section-number">▢</span>
+            <div>
+              <p class="section-eyebrow">Accès rapide territorial</p>
+              <h2>Circonscriptions régionales (DRENA)</h2>
+              <p>Sélectionnez une région pour re-scoper le tableau, ou explorez-la sur la carte.</p>
+            </div>
+          </header>
+          <div class="region-grid">
+            @for (r of regions(); track r.region) {
+              <button
+                type="button"
+                class="region-card"
+                [class.is-selected]="regionFilter() === r.region"
+                (click)="explorerRegion(r.region)"
+              >
+                <span class="region-card__name">{{ r.region }}</span>
+                <span class="region-card__metrics">
+                  <span>{{ r.nbEcoles }} <small>écoles</small></span>
+                  <span>{{ formatCompact(r.nbEleves) }} <small>élèves</small></span>
+                </span>
+                @if (r.alertes.length > 0) {
+                  <span class="region-card__alert">{{ r.alertes.length }} ⚠</span>
                 }
-                <tr class="row-total">
-                  <td><strong>Total national</strong></td>
-                  <td class="num">
-                    <strong>{{ formatCompact(s.demographie.totalEleves) }}</strong>
-                  </td>
-                  <td class="num">100%</td>
-                </tr>
-              </tbody>
-            </table>
+              </button>
+            }
           </div>
-        </article>
+        </section>
 
-        <article class="card">
-          <h3>Indicateur de parité filles / garçons</h3>
-          <div class="parite-bar">
-            <div class="parite-filles" [style.flex]="s.demographie.totalFilles">
-              <span
-                >{{ formatCompact(s.demographie.totalFilles) }} filles ({{
-                  s.demographie.tauxFilles
-                }}%)</span
-              >
+        <!-- ══ CARTE ══ -->
+        <section id="carte" class="block minister-section minister-section--featured">
+          <header class="section-heading">
+            <span class="section-number">01</span>
+            <div>
+              <p class="section-eyebrow">Maillage territorial</p>
+              <h2>Carte scolaire nationale</h2>
+              <p>Localisation, couverture et contrôle des établissements sur le territoire.</p>
             </div>
-            <div class="parite-garcons" [style.flex]="s.demographie.totalGarcons">
-              <span
-                >{{ formatCompact(s.demographie.totalGarcons) }} garçons ({{
-                  (100 - s.demographie.tauxFilles).toFixed(1)
-                }}%)</span
-              >
+          </header>
+          <app-carte-scolaire />
+        </section>
+
+        <!-- ══ INCLUSION ══ -->
+        <section id="inclusion" class="block minister-section">
+          <header class="section-heading">
+            <span class="section-number">02</span>
+            <div>
+              <p class="section-eyebrow">Équité et protection</p>
+              <h2>Inclusion et vulnérabilité</h2>
+              <p>Suivi agrégé des élèves nécessitant un accompagnement spécifique.</p>
             </div>
-          </div>
-          <p class="hint">ODD 4 — La parité visée par le MENA est de 50 % ±2 points.</p>
-        </article>
-      </section>
+          </header>
+          <app-inclusion-national />
+        </section>
 
-      <!-- ══ RÉSULTATS ══ -->
-      <section id="resultats" class="block minister-section">
-        <header class="section-heading">
-          <span class="section-number">05</span>
-          <div>
-            <p class="section-eyebrow">Performance pédagogique</p>
-            <h2>Résultats académiques nationaux</h2>
-            <p>Analyse consolidée des évaluations et établissements de référence.</p>
-          </div>
-        </header>
+        <!-- ══ COUVERTURE ══ -->
+        <section id="couverture" class="block minister-section">
+          <header class="section-heading">
+            <span class="section-number">03</span>
+            <div>
+              <p class="section-eyebrow">Déploiement Doniso</p>
+              <h2>Couverture nationale et raccordement</h2>
+              <p>État de connexion des établissements et progression de l'adoption numérique.</p>
+            </div>
+          </header>
 
-        <div class="grid-2">
-          <article class="card">
-            <h3>Moyenne nationale par matière /20</h3>
-            @if (s.resultats.parMatiere.length === 0) {
-              <p class="muted">Aucune évaluation enregistrée pour {{ s.resultats.anneeScol }}.</p>
-            } @else {
-              <div class="bar-list">
-                @for (m of s.resultats.parMatiere; track m.matiere) {
-                  <div class="bar-row">
-                    <span class="bar-label">{{ m.matiere }}</span>
-                    <div class="bar-track">
-                      <div
-                        class="bar-fill bar-fill--score"
-                        [style.width.%]="(m.moyenne / 20) * 100"
-                      ></div>
-                    </div>
-                    <span class="bar-value"
-                      ><strong>{{ m.moyenne }}</strong> / 20</span
-                    >
+          <div class="grid-2">
+            <article class="card">
+              <h3>Statut des établissements</h3>
+              <div class="legend-row">
+                @for (st of ['active', 'trial', 'suspended']; track st) {
+                  <div
+                    class="legend-pill"
+                    [class.legend-pill--active]="st === 'active'"
+                    [class.legend-pill--trial]="st === 'trial'"
+                    [class.legend-pill--suspended]="st === 'suspended'"
+                  >
+                    <span class="legend-dot"></span>
+                    {{ statutLabel[st] }} : <strong>{{ s.couverture.parStatut[st] ?? 0 }}</strong>
                   </div>
                 }
               </div>
-            }
-          </article>
 
-          <article class="card">
-            <h3>Distribution des mentions</h3>
-            @if (s.resultats.distribution.length === 0) {
-              <p class="muted">Aucune note saisie.</p>
-            } @else {
-              @for (d of s.resultats.distribution; track d.mention) {
-                <div class="mention-row">
-                  <span class="mention-label" [style.color]="mentionColor(d.mention)">{{
-                    d.mention
-                  }}</span>
-                  <div class="bar-track">
-                    <div
-                      class="bar-fill"
-                      [style.width.%]="pctMention(d.count)"
-                      [style.background]="mentionColor(d.mention)"
-                    ></div>
-                  </div>
-                  <span class="bar-value">{{ d.count }} ({{ pctMention(d.count) }}%)</span>
-                </div>
-              }
-            }
-          </article>
-        </div>
-
-        <article class="card">
-          <h3>
-            Top établissements par moyenne agrégée
-            @if (regionFilter()) {
-              <span class="card-scope">· {{ regionFilter() }}</span>
-            }
-          </h3>
-          @if (topEcolesScopees().length === 0) {
-            <p class="muted">Données insuffisantes pour établir un classement sur ce périmètre.</p>
-          } @else {
-            <div class="table-scroll">
-              <table class="data-table data-table--ranking">
-                <thead>
-                  <tr>
-                    <th class="rang">Rang</th>
-                    <th>Établissement</th>
-                    <th>Ville</th>
-                    <th>DRENA</th>
-                    <th class="num">Moyenne /20</th>
-                    <th class="num">Nb notes</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  @for (e of topEcolesScopees(); track e.ecoleId; let i = $index) {
-                    <tr [class.row-top]="i < 3">
-                      <td class="rang">{{ i + 1 }}</td>
-                      <td>
-                        <strong>{{ e.nom }}</strong>
-                      </td>
-                      <td>{{ e.ville }}</td>
-                      <td>{{ e.region }}</td>
-                      <td class="num">
-                        <strong>{{ e.moyenne }}</strong>
-                      </td>
-                      <td class="num">{{ e.nbNotes }}</td>
-                    </tr>
-                  }
-                </tbody>
-              </table>
-            </div>
-          }
-        </article>
-      </section>
-
-      <!-- ══ FINANCES ══ -->
-      <section id="finances" class="block minister-section">
-        <header class="section-heading">
-          <span class="section-number">06</span>
-          <div>
-            <p class="section-eyebrow">Suivi budgétaire</p>
-            <h2>Flux financiers nationaux</h2>
-            <p>Montants dus, encaissements et adoption des paiements numériques.</p>
-          </div>
-        </header>
-
-        <div class="finance-strip">
-          <article class="finance-card">
-            <span class="finance-label">Montant total dû</span>
-            <strong class="finance-value">{{ formatFcfa(s.financier.totalDu) }}</strong>
-          </article>
-          <article class="finance-card finance-card--encaisse">
-            <span class="finance-label">Montant encaissé</span>
-            <strong class="finance-value">{{ formatFcfa(s.financier.totalEncaisse) }}</strong>
-          </article>
-          <article class="finance-card finance-card--taux">
-            <span class="finance-label">Taux de recouvrement</span>
-            <strong class="finance-value">{{ s.financier.tauxRecouvrement }}%</strong>
-          </article>
-        </div>
-
-        <div class="grid-2">
-          <article class="card">
-            <h3>Ventilation par mode de paiement</h3>
-            @if (s.financier.parMode.length === 0) {
-              <p class="muted">Aucun paiement enregistré.</p>
-            } @else {
+              <h4 class="sub">Répartition par type d'établissement</h4>
               <div class="table-scroll">
                 <table class="data-table">
                   <thead>
                     <tr>
-                      <th>Mode</th>
-                      <th class="num">Transactions</th>
-                      <th class="num">Volume</th>
+                      <th>Type</th>
+                      <th class="num">Nombre</th>
                     </tr>
                   </thead>
                   <tbody>
-                    @for (p of s.financier.parMode; track p.mode) {
+                    @for (t of s.couverture.parType; track t.type) {
                       <tr>
-                        <td>{{ modeLabel[p.mode] ?? p.mode }}</td>
-                        <td class="num">{{ p.count }}</td>
-                        <td class="num">{{ formatFcfa(p.total) }}</td>
+                        <td>{{ typeLabel[t.type] ?? t.type }}</td>
+                        <td class="num">{{ t.count }}</td>
+                      </tr>
+                    }
+                  </tbody>
+                </table>
+              </div>
+            </article>
+
+            <article class="card">
+              <h3>Répartition par région DRENA</h3>
+              <div class="bar-list">
+                @for (r of s.couverture.parRegion; track r.region) {
+                  <button
+                    type="button"
+                    class="bar-row bar-row--clickable"
+                    [class.is-selected]="regionFilter() === r.region"
+                    (click)="explorerRegion(r.region)"
+                  >
+                    <span class="bar-label">{{ r.region }}</span>
+                    <div class="bar-track">
+                      <div
+                        class="bar-fill"
+                        [style.width.%]="(r.count / maxParRegion()) * 100"
+                      ></div>
+                    </div>
+                    <span class="bar-value">{{ r.count }}</span>
+                  </button>
+                }
+              </div>
+            </article>
+          </div>
+
+          <article class="card">
+            <h3>Raccordement mensuel des établissements</h3>
+            @if (s.couverture.adoption.length === 0) {
+              <p class="muted">Aucune donnée de raccordement disponible.</p>
+            } @else {
+              <div class="adoption-chart">
+                @for (a of s.couverture.adoption; track a.mois) {
+                  <div class="adoption-bar">
+                    <div
+                      class="adoption-fill"
+                      [style.height.%]="(a.count / maxAdoption()) * 100"
+                      [attr.title]="a.count + ' écoles'"
+                    ></div>
+                    <span class="adoption-label">{{ formatMois(a.mois) }}</span>
+                    <strong class="adoption-value">{{ a.count }}</strong>
+                  </div>
+                }
+              </div>
+            }
+          </article>
+        </section>
+
+        <!-- ══ DÉMOGRAPHIE ══ -->
+        <section id="demographie" class="block minister-section">
+          <header class="section-heading">
+            <span class="section-number">04</span>
+            <div>
+              <p class="section-eyebrow">Effectifs et parité</p>
+              <h2>Démographie scolaire</h2>
+              <p>
+                Lecture nationale des effectifs par cycle et suivi de l'équilibre filles-garçons.
+              </p>
+            </div>
+          </header>
+
+          <article class="card">
+            <h3>Effectifs par cycle d'enseignement</h3>
+            <div class="table-scroll">
+              <table class="data-table">
+                <thead>
+                  <tr>
+                    <th>Cycle</th>
+                    <th class="num">Effectif</th>
+                    <th class="num">% du total</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  @for (c of s.demographie.parCycle; track c.cycle) {
+                    <tr>
+                      <td>{{ cycleLabel[c.cycle] }}</td>
+                      <td class="num">
+                        <strong>{{ formatCompact(c.nbEleves) }}</strong>
+                      </td>
+                      <td class="num">
+                        {{
+                          s.demographie.totalEleves > 0
+                            ? ((c.nbEleves / s.demographie.totalEleves) * 100).toFixed(1)
+                            : '—'
+                        }}%
+                      </td>
+                    </tr>
+                  }
+                  <tr class="row-total">
+                    <td><strong>Total national</strong></td>
+                    <td class="num">
+                      <strong>{{ formatCompact(s.demographie.totalEleves) }}</strong>
+                    </td>
+                    <td class="num">100%</td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+          </article>
+
+          <article class="card">
+            <h3>Indicateur de parité filles / garçons</h3>
+            <div class="parite-bar">
+              <div class="parite-filles" [style.flex]="s.demographie.totalFilles">
+                <span
+                  >{{ formatCompact(s.demographie.totalFilles) }} filles ({{
+                    s.demographie.tauxFilles
+                  }}%)</span
+                >
+              </div>
+              <div class="parite-garcons" [style.flex]="s.demographie.totalGarcons">
+                <span
+                  >{{ formatCompact(s.demographie.totalGarcons) }} garçons ({{
+                    (100 - s.demographie.tauxFilles).toFixed(1)
+                  }}%)</span
+                >
+              </div>
+            </div>
+            <p class="hint">ODD 4 — La parité visée par le MENA est de 50 % ±2 points.</p>
+          </article>
+        </section>
+
+        <!-- ══ RÉSULTATS ══ -->
+        <section id="resultats" class="block minister-section">
+          <header class="section-heading">
+            <span class="section-number">05</span>
+            <div>
+              <p class="section-eyebrow">Performance pédagogique</p>
+              <h2>Résultats académiques nationaux</h2>
+              <p>Analyse consolidée des évaluations et établissements de référence.</p>
+            </div>
+          </header>
+
+          <div class="grid-2">
+            <article class="card">
+              <h3>Moyenne nationale par matière /20</h3>
+              @if (s.resultats.parMatiere.length === 0) {
+                <p class="muted">Aucune évaluation enregistrée pour {{ s.resultats.anneeScol }}.</p>
+              } @else {
+                <div class="bar-list">
+                  @for (m of s.resultats.parMatiere; track m.matiere) {
+                    <div class="bar-row">
+                      <span class="bar-label">{{ m.matiere }}</span>
+                      <div class="bar-track">
+                        <div
+                          class="bar-fill bar-fill--score"
+                          [style.width.%]="(m.moyenne / 20) * 100"
+                        ></div>
+                      </div>
+                      <span class="bar-value"
+                        ><strong>{{ m.moyenne }}</strong> / 20</span
+                      >
+                    </div>
+                  }
+                </div>
+              }
+            </article>
+
+            <article class="card">
+              <h3>Distribution des mentions</h3>
+              @if (s.resultats.distribution.length === 0) {
+                <p class="muted">Aucune note saisie.</p>
+              } @else {
+                @for (d of s.resultats.distribution; track d.mention) {
+                  <div class="mention-row">
+                    <span class="mention-label" [style.color]="mentionColor(d.mention)">{{
+                      d.mention
+                    }}</span>
+                    <div class="bar-track">
+                      <div
+                        class="bar-fill"
+                        [style.width.%]="pctMention(d.count)"
+                        [style.background]="mentionColor(d.mention)"
+                      ></div>
+                    </div>
+                    <span class="bar-value">{{ d.count }} ({{ pctMention(d.count) }}%)</span>
+                  </div>
+                }
+              }
+            </article>
+          </div>
+
+          <article class="card">
+            <h3>
+              Top établissements par moyenne agrégée
+              @if (regionFilter()) {
+                <span class="card-scope">· {{ regionFilter() }}</span>
+              }
+            </h3>
+            @if (topEcolesScopees().length === 0) {
+              <p class="muted">
+                Données insuffisantes pour établir un classement sur ce périmètre.
+              </p>
+            } @else {
+              <div class="table-scroll">
+                <table class="data-table data-table--ranking">
+                  <thead>
+                    <tr>
+                      <th class="rang">Rang</th>
+                      <th>Établissement</th>
+                      <th>Ville</th>
+                      <th>DRENA</th>
+                      <th class="num">Moyenne /20</th>
+                      <th class="num">Nb notes</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    @for (e of topEcolesScopees(); track e.ecoleId; let i = $index) {
+                      <tr [class.row-top]="i < 3">
+                        <td class="rang">{{ i + 1 }}</td>
+                        <td>
+                          <strong>{{ e.nom }}</strong>
+                        </td>
+                        <td>{{ e.ville }}</td>
+                        <td>{{ e.region }}</td>
+                        <td class="num">
+                          <strong>{{ e.moyenne }}</strong>
+                        </td>
+                        <td class="num">{{ e.nbNotes }}</td>
                       </tr>
                     }
                   </tbody>
@@ -733,31 +756,87 @@
               </div>
             }
           </article>
+        </section>
 
-          <article class="card">
-            <h3>Adoption Mobile Money sur 6 mois</h3>
-            @if (s.financier.volumeMobileMoney.length === 0) {
-              <p class="muted">Pas encore de transactions Mobile Money.</p>
-            } @else {
-              <div class="adoption-chart">
-                @for (v of s.financier.volumeMobileMoney; track v.mois) {
-                  <div class="adoption-bar">
-                    <div
-                      class="adoption-fill adoption-fill--mm"
-                      [style.height.%]="(v.total / maxVolumeMobile()) * 100"
-                      [attr.title]="
-                        formatFcfa(v.total) + ' — ' + v.nbTransactions + ' transactions'
-                      "
-                    ></div>
-                    <span class="adoption-label">{{ formatMois(v.mois) }}</span>
-                    <strong class="adoption-value">{{ formatCompact(v.total) }}</strong>
-                  </div>
-                }
-              </div>
-            }
-          </article>
-        </div>
-      </section>
+        <!-- ══ FINANCES ══ -->
+        <section id="finances" class="block minister-section">
+          <header class="section-heading">
+            <span class="section-number">06</span>
+            <div>
+              <p class="section-eyebrow">Suivi budgétaire</p>
+              <h2>Flux financiers nationaux</h2>
+              <p>Montants dus, encaissements et adoption des paiements numériques.</p>
+            </div>
+          </header>
+
+          <div class="finance-strip">
+            <article class="finance-card">
+              <span class="finance-label">Montant total dû</span>
+              <strong class="finance-value">{{ formatFcfa(s.financier.totalDu) }}</strong>
+            </article>
+            <article class="finance-card finance-card--encaisse">
+              <span class="finance-label">Montant encaissé</span>
+              <strong class="finance-value">{{ formatFcfa(s.financier.totalEncaisse) }}</strong>
+            </article>
+            <article class="finance-card finance-card--taux">
+              <span class="finance-label">Taux de recouvrement</span>
+              <strong class="finance-value">{{ s.financier.tauxRecouvrement }}%</strong>
+            </article>
+          </div>
+
+          <div class="grid-2">
+            <article class="card">
+              <h3>Ventilation par mode de paiement</h3>
+              @if (s.financier.parMode.length === 0) {
+                <p class="muted">Aucun paiement enregistré.</p>
+              } @else {
+                <div class="table-scroll">
+                  <table class="data-table">
+                    <thead>
+                      <tr>
+                        <th>Mode</th>
+                        <th class="num">Transactions</th>
+                        <th class="num">Volume</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      @for (p of s.financier.parMode; track p.mode) {
+                        <tr>
+                          <td>{{ modeLabel[p.mode] ?? p.mode }}</td>
+                          <td class="num">{{ p.count }}</td>
+                          <td class="num">{{ formatFcfa(p.total) }}</td>
+                        </tr>
+                      }
+                    </tbody>
+                  </table>
+                </div>
+              }
+            </article>
+
+            <article class="card">
+              <h3>Adoption Mobile Money sur 6 mois</h3>
+              @if (s.financier.volumeMobileMoney.length === 0) {
+                <p class="muted">Pas encore de transactions Mobile Money.</p>
+              } @else {
+                <div class="adoption-chart">
+                  @for (v of s.financier.volumeMobileMoney; track v.mois) {
+                    <div class="adoption-bar">
+                      <div
+                        class="adoption-fill adoption-fill--mm"
+                        [style.height.%]="(v.total / maxVolumeMobile()) * 100"
+                        [attr.title]="
+                          formatFcfa(v.total) + ' — ' + v.nbTransactions + ' transactions'
+                        "
+                      ></div>
+                      <span class="adoption-label">{{ formatMois(v.mois) }}</span>
+                      <strong class="adoption-value">{{ formatCompact(v.total) }}</strong>
+                    </div>
+                  }
+                </div>
+              }
+            </article>
+          </div>
+        </section>
       }
     } @else if (loading()) {
       <div class="loading-state">

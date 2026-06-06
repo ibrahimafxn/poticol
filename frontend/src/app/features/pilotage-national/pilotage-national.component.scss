@@ -1098,8 +1098,15 @@
       padding: 0.6rem 0.7rem;
       background: rgba(15, 107, 63, 0.04);
 
-      span { display: block; font-size: 0.74rem; color: #66756f; }
-      strong { font-size: 1.2rem; color: #0a4f2e; }
+      span {
+        display: block;
+        font-size: 0.74rem;
+        color: #66756f;
+      }
+      strong {
+        font-size: 1.2rem;
+        color: #0a4f2e;
+      }
     }
   }
 
@@ -1108,13 +1115,21 @@
     border-collapse: collapse;
     font-size: 0.86rem;
 
-    th, td {
+    th,
+    td {
       border: 1px solid rgba(15, 107, 63, 0.15);
       padding: 0.45rem 0.6rem;
       text-align: left;
     }
-    thead th { background: #0f6b3f; color: #fff; font-weight: 800; }
-    tfoot td { background: rgba(15, 107, 63, 0.08); font-weight: 800; }
+    thead th {
+      background: #0f6b3f;
+      color: #fff;
+      font-weight: 800;
+    }
+    tfoot td {
+      background: rgba(15, 107, 63, 0.08);
+      font-weight: 800;
+    }
   }
 
   .bilan-liste {
@@ -1136,9 +1151,15 @@
       font-size: 0.85rem;
       color: #66756f;
 
-      em { font-style: normal; font-weight: 800; color: #1a1a1a; }
+      em {
+        font-style: normal;
+        font-weight: 800;
+        color: #1a1a1a;
+      }
     }
-    .bilan-cachet { text-align: right; }
+    .bilan-cachet {
+      text-align: right;
+    }
   }
 }
 
@@ -1149,7 +1170,9 @@
   .pilotage-national .bilan-toolbar {
     display: none !important;
   }
-  .pilotage-national .dashboard-main { padding: 0 !important; }
+  .pilotage-national .dashboard-main {
+    padding: 0 !important;
+  }
   .pilotage-national .bilan-sheet {
     box-shadow: none;
     border: 0;

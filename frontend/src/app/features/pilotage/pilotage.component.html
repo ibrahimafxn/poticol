@@ -4,8 +4,8 @@
       <p class="pilotage-kicker">Pilotage ministériel</p>
       <h1>Tableau de bord de pilotage opérationnel</h1>
       <p class="pilotage-subtitle">
-        Synthèse stratégique pour le ministère et la direction : qualité des données, effectifs, personnels,
-        locaux et export STATMEN sur un écran unique.
+        Synthèse stratégique pour le ministère et la direction : qualité des données, effectifs,
+        personnels, locaux et export STATMEN sur un écran unique.
       </p>
       <div class="hero-pillrow">
         <span class="hero-pill">Rôle : Directeur / Admin</span>
@@ -19,11 +19,18 @@
         <span>{{ anneeScol() }}</span>
         <button type="button" class="btn-icon" (click)="nextSchoolYear()">→</button>
       </div>
-      <button type="button" class="btn-secondary" (click)="reloadWithCurrentYear()">Année courante</button>
+      <button type="button" class="btn-secondary" (click)="reloadWithCurrentYear()">
+        Année courante
+      </button>
       <button type="button" class="btn-primary" (click)="exportStatmen()" [disabled]="exporting()">
         {{ exporting() ? 'Export en cours…' : 'Exporter STATMEN' }}
       </button>
-      <button type="button" class="btn-secondary" (click)="exportSigeLocaux()" [disabled]="exportingSigeLocaux()">
+      <button
+        type="button"
+        class="btn-secondary"
+        (click)="exportSigeLocaux()"
+        [disabled]="exportingSigeLocaux()"
+      >
         {{ exportingSigeLocaux() ? 'Export en cours…' : 'Exporter SIGE locaux' }}
       </button>
       <a routerLink="/cantine" class="btn-outline">Cantine</a>
@@ -94,12 +101,22 @@
               <h2>{{ statmen.completionRate.score }}%</h2>
             </div>
             <span class="score-pill" [class]="'score-pill--' + scoreTone()">
-              {{ scoreTone() === 'good' ? 'Prêt' : scoreTone() === 'warn' ? 'À compléter' : 'Critique' }}
+              {{
+                scoreTone() === 'good'
+                  ? 'Prêt'
+                  : scoreTone() === 'warn'
+                    ? 'À compléter'
+                    : 'Critique'
+              }}
             </span>
           </div>
 
           <div class="score-track">
-            <div class="score-fill" [class]="'score-fill--' + scoreTone()" [style.width.%]="statmen.completionRate.score"></div>
+            <div
+              class="score-fill"
+              [class]="'score-fill--' + scoreTone()"
+              [style.width.%]="statmen.completionRate.score"
+            ></div>
           </div>
 
           <div class="kpi-grid">
@@ -157,7 +174,9 @@
 
         <div class="quick-links">
           <a routerLink="/dashboard" class="quick-link">Retour dashboard</a>
-          <a routerLink="/locaux-infrastructures" class="quick-link">Locaux &amp; infrastructures</a>
+          <a routerLink="/locaux-infrastructures" class="quick-link"
+            >Locaux &amp; infrastructures</a
+          >
           <a routerLink="/sections" class="quick-link">Sections</a>
         </div>
       </article>
@@ -176,10 +195,22 @@
         </div>
 
         <div class="totals-row">
-          <div><strong>{{ statmen.effectifs.totalGarcons }}</strong><span>Garçons</span></div>
-          <div><strong>{{ statmen.effectifs.totalFilles }}</strong><span>Filles</span></div>
-          <div><strong>{{ statmen.effectifs.totalIvoiriens }}</strong><span>Ivoiriens</span></div>
-          <div><strong>{{ statmen.effectifs.totalEtrangers }}</strong><span>Étrangers</span></div>
+          <div>
+            <strong>{{ statmen.effectifs.totalGarcons }}</strong
+            ><span>Garçons</span>
+          </div>
+          <div>
+            <strong>{{ statmen.effectifs.totalFilles }}</strong
+            ><span>Filles</span>
+          </div>
+          <div>
+            <strong>{{ statmen.effectifs.totalIvoiriens }}</strong
+            ><span>Ivoiriens</span>
+          </div>
+          <div>
+            <strong>{{ statmen.effectifs.totalEtrangers }}</strong
+            ><span>Étrangers</span>
+          </div>
         </div>
 
         <div class="table-wrap">
@@ -222,9 +253,18 @@
         </div>
 
         <div class="totals-row totals-row--three">
-          <div><strong>{{ statmen.personnel.totalEnseignants }}</strong><span>Total</span></div>
-          <div><strong>{{ statmen.personnel.avecProfil }}</strong><span>Avec profil</span></div>
-          <div><strong>{{ statmen.personnel.sansProfil }}</strong><span>Sans profil</span></div>
+          <div>
+            <strong>{{ statmen.personnel.totalEnseignants }}</strong
+            ><span>Total</span>
+          </div>
+          <div>
+            <strong>{{ statmen.personnel.avecProfil }}</strong
+            ><span>Avec profil</span>
+          </div>
+          <div>
+            <strong>{{ statmen.personnel.sansProfil }}</strong
+            ><span>Sans profil</span>
+          </div>
         </div>
 
         <div class="table-wrap">
@@ -241,7 +281,9 @@
               @for (row of statmen.personnel.lignes; track row.email) {
                 <tr>
                   <td data-label="Enseignant">{{ row.prenom }} {{ row.nom }}</td>
-                  <td data-label="Classes">{{ row.classesAssignees.length ? row.classesAssignees.join(', ') : '—' }}</td>
+                  <td data-label="Classes">
+                    {{ row.classesAssignees.length ? row.classesAssignees.join(', ') : '—' }}
+                  </td>
                   <td data-label="Statut">{{ row.statutEmploi }}</td>
                   <td data-label="Diplôme">{{ row.diplomePrincipal || 'Non renseigné' }}</td>
                 </tr>
@@ -263,9 +305,18 @@
         </div>
 
         <div class="totals-row totals-row--three">
-          <div><strong>{{ statmen.locaux.sallesClasse }}</strong><span>Salles</span></div>
-          <div><strong>{{ statmen.locaux.autresLocaux }}</strong><span>Autres locaux</span></div>
-          <div><strong>{{ degradedLocaux().length }}</strong><span>Dégradés</span></div>
+          <div>
+            <strong>{{ statmen.locaux.sallesClasse }}</strong
+            ><span>Salles</span>
+          </div>
+          <div>
+            <strong>{{ statmen.locaux.autresLocaux }}</strong
+            ><span>Autres locaux</span>
+          </div>
+          <div>
+            <strong>{{ degradedLocaux().length }}</strong
+            ><span>Dégradés</span>
+          </div>
         </div>
 
         <div class="table-wrap">
@@ -324,14 +375,18 @@
           </li>
           <li>
             <strong>Préparer la soutenance</strong>
-            <span>Montrer cette console comme preuve de qualité de données et d'exportabilité.</span>
+            <span
+              >Montrer cette console comme preuve de qualité de données et d'exportabilité.</span
+            >
           </li>
         </ul>
 
         <div class="quick-links">
           <a routerLink="/dashboard" class="quick-link">Retour dashboard</a>
           <a routerLink="/config-ecole" class="quick-link">Programmes &amp; cycles</a>
-          <a routerLink="/locaux-infrastructures" class="quick-link">Locaux &amp; infrastructures</a>
+          <a routerLink="/locaux-infrastructures" class="quick-link"
+            >Locaux &amp; infrastructures</a
+          >
           <a routerLink="/sections" class="quick-link">Sections</a>
           <a routerLink="/utilisateurs" class="quick-link">Utilisateurs</a>
         </div>
