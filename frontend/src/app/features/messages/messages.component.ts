@@ -36,6 +36,14 @@ type ParentRecipientGroup = {
   items: RecipientOption[];
 };
 
+type VoiceCategory = {
+  key: string;
+  label: string;
+  icon: string;
+  subject: string;
+  fallback: string;
+};
+
 @Component({
   selector: 'app-messages',
   standalone: true,
@@ -84,6 +92,43 @@ export class MessagesComponent implements OnInit, OnDestroy {
   private mediaStream: MediaStream | null = null;
   private voiceChunks: Blob[] = [];
   private voiceStartedAt = 0;
+  readonly voiceCategories: VoiceCategory[] = [
+    {
+      key: 'absence',
+      label: 'Absence',
+      icon: '!',
+      subject: 'Absence',
+      fallback: "Message vocal au sujet d'une absence.",
+    },
+    {
+      key: 'devoir',
+      label: 'Devoir',
+      icon: 'D',
+      subject: 'Devoirs',
+      fallback: 'Message vocal au sujet des devoirs.',
+    },
+    {
+      key: 'reunion',
+      label: 'Réunion',
+      icon: 'R',
+      subject: 'Réunion',
+      fallback: "Message vocal au sujet d'une réunion.",
+    },
+    {
+      key: 'cantine',
+      label: 'Cantine',
+      icon: 'C',
+      subject: 'Cantine',
+      fallback: 'Message vocal au sujet de la cantine.',
+    },
+    {
+      key: 'urgence',
+      label: 'Urgence',
+      icon: 'U',
+      subject: 'Urgence',
+      fallback: 'Message vocal urgent de l’école.',
+    },
+  ];
 
   // Sélecteur de destinataire
   destMode = signal<DestMode>('PARENT');
@@ -185,6 +230,9 @@ export class MessagesComponent implements OnInit, OnDestroy {
   );
   pagedInbox = computed(() => paginate(this.filteredInbox(), this.inboxPage(), this.PAGE_SIZE));
   pagedSent = computed(() => paginate(this.filteredSent(), this.sentPage(), this.PAGE_SIZE));
+  unreadVoiceCount = computed(
+    () => this.inbox().filter((message) => this.isVoiceMessage(message) && !message.lu).length,
+  );
 
   onSearchInbox(q: string): void {
     this.searchInbox.set(q);
@@ -310,6 +358,30 @@ export class MessagesComponent implements OnInit, OnDestroy {
   clearSelectedUsers(): void {
     this.newDestinataire.set('');
     this.newDestinataires.set([]);
+  }
+
+  applyVoiceCategory(category: VoiceCategory): void {
+    this.newSujet.set(category.subject);
+    if (!this.newCorps().trim() || this.newCorps() === 'Message vocal Doniso') {
+      this.newCorps.set(category.fallback);
+    }
+  }
+
+  isVoiceMessage(message: Message): boolean {
+    return message.type === 'vocal' && Boolean(message.audioUrl);
+  }
+
+  voiceIcon(message: Message): string {
+    const subject = message.sujet.toLowerCase();
+    return (
+      this.voiceCategories.find((category) => subject.includes(category.subject.toLowerCase()))
+        ?.icon ?? '▶'
+    );
+  }
+
+  voiceStatusLabel(message: Message): string {
+    if (!this.isParentOnly()) return message.lu ? 'Vocal écouté' : 'Message vocal';
+    return message.lu ? 'Vocal écouté' : 'À écouter';
   }
 
   loadUsers(mode: DestMode, selectUserId?: string): void {

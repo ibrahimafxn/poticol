@@ -16,6 +16,16 @@
     <p class="success">{{ success() }}</p>
   }
 
+  @if (isParentOnly() && unreadVoiceCount() > 0 && activeTab() === 'inbox') {
+    <div class="voice-alert">
+      <div class="voice-alert__icon">▶</div>
+      <div>
+        <strong>{{ unreadVoiceCount() }} vocal{{ unreadVoiceCount() > 1 ? 's' : '' }} à écouter</strong>
+        <span>Messages de l’école</span>
+      </div>
+    </div>
+  }
+
   @if (showCompose()) {
     <div class="compose-form">
       <h2>{{ composeTitle() }}</h2>
@@ -167,6 +177,23 @@
           [placeholder]="ts.t('messages.placeholderSujet')"
         />
       </div>
+
+      @if (!isParentOnly()) {
+        <div class="voice-categories">
+          @for (category of voiceCategories; track category.key) {
+            <button
+              type="button"
+              class="voice-category"
+              [class.voice-category--active]="newSujet() === category.subject"
+              (click)="applyVoiceCategory(category)"
+            >
+              <span>{{ category.icon }}</span>
+              {{ category.label }}
+            </button>
+          }
+        </div>
+      }
+
       <div class="form-group">
         <label>{{ ts.t('messages.messageLabel') }}</label>
         <textarea
@@ -281,11 +308,11 @@
             <span class="message-date">{{ msg.createdAt | date: 'dd/MM/yyyy HH:mm' }}</span>
           </div>
           <div class="message-subject">{{ msg.sujet }}</div>
-          @if (msg.type === 'vocal' && msg.audioUrl) {
+          @if (isVoiceMessage(msg)) {
             <div class="voice-message">
-              <div class="voice-message__icon">▶</div>
+              <div class="voice-message__icon">{{ voiceIcon(msg) }}</div>
               <div class="voice-message__body">
-                <strong>Message vocal</strong>
+                <strong>{{ voiceStatusLabel(msg) }}</strong>
                 @if (msg.audioDurationSeconds) {
                   <span>{{ msg.audioDurationSeconds }} s</span>
                 }
@@ -352,11 +379,11 @@
             <span class="message-date">{{ msg.createdAt | date: 'dd/MM/yyyy HH:mm' }}</span>
           </div>
           <div class="message-subject">{{ msg.sujet }}</div>
-          @if (msg.type === 'vocal' && msg.audioUrl) {
+          @if (isVoiceMessage(msg)) {
             <div class="voice-message">
-              <div class="voice-message__icon">▶</div>
+              <div class="voice-message__icon">{{ voiceIcon(msg) }}</div>
               <div class="voice-message__body">
-                <strong>Message vocal envoyé</strong>
+                <strong>{{ voiceStatusLabel(msg) }}</strong>
                 @if (msg.audioDurationSeconds) {
                   <span>{{ msg.audioDurationSeconds }} s</span>
                 }

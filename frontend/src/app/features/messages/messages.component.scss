@@ -82,6 +82,49 @@
   text-align: center;
 }
 
+.voice-alert {
+  display: grid;
+  grid-template-columns: 2.8rem minmax(0, 1fr);
+  gap: 0.75rem;
+  align-items: center;
+  margin-bottom: 1rem;
+  padding: 0.9rem;
+  border-radius: 12px;
+  border: 1px solid #99f6e4;
+  background: #f0fdfa;
+
+  strong,
+  span {
+    display: block;
+  }
+
+  strong {
+    color: var(--mg-slate-900);
+    font-size: 0.94rem;
+    font-weight: 900;
+  }
+
+  span {
+    margin-top: 0.12rem;
+    color: #0f766e;
+    font-size: 0.78rem;
+    font-weight: 800;
+  }
+}
+
+.voice-alert__icon {
+  width: 2.8rem;
+  height: 2.8rem;
+  border-radius: 999px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--mg-teal);
+  color: #fff;
+  font-size: 1rem;
+  font-weight: 900;
+}
+
 // ── Formulaire compose ────────────────────────────────────────────────────────
 
 .compose-form {
@@ -383,6 +426,52 @@
   background: #fff;
   border-color: var(--mg-slate-200);
   color: var(--mg-slate-600);
+}
+
+.voice-categories {
+  display: flex;
+  gap: 0.45rem;
+  flex-wrap: wrap;
+  margin: 0.2rem 0 0.75rem;
+}
+
+.voice-category {
+  min-height: 40px;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  padding: 0.45rem 0.65rem;
+  border-radius: 8px;
+  border: 1.5px solid var(--mg-slate-200);
+  background: #fff;
+  color: var(--mg-slate-600);
+  font-size: 0.8rem;
+  font-weight: 900;
+  cursor: pointer;
+
+  span {
+    width: 1.35rem;
+    height: 1.35rem;
+    border-radius: 999px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    background: var(--mg-slate-100);
+    color: var(--mg-slate-900);
+    font-size: 0.72rem;
+    font-weight: 900;
+  }
+}
+
+.voice-category--active {
+  border-color: #99f6e4;
+  background: #f0fdfa;
+  color: #0f766e;
+
+  span {
+    background: var(--mg-teal);
+    color: #fff;
+  }
 }
 
 .voice-compose {
@@ -731,6 +820,26 @@
   .message-actions .btn-sm {
     width: 100%;
     min-height: 40px;
+  }
+
+  .voice-alert {
+    grid-template-columns: 2.6rem minmax(0, 1fr);
+  }
+
+  .voice-alert__icon {
+    width: 2.6rem;
+    height: 2.6rem;
+  }
+
+  .voice-categories {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .voice-category {
+    width: 100%;
+    justify-content: center;
+    min-height: 44px;
   }
 
   .voice-compose__actions {
