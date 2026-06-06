@@ -5,6 +5,8 @@ import { finalize, forkJoin, of } from 'rxjs';
 import { AuthService } from '../../core/auth/auth.service';
 import {
   AideMaisonApiService,
+  AssistantIaObjectif,
+  AssistantIaResponse,
   GuidePedagogique,
   GuidePedagogiquePayload,
   ImpactAideMaison,
@@ -14,7 +16,7 @@ import {
 } from '../../core/services/aide-maison-api.service';
 import { Eleve, ElevesApiService } from '../../core/services/eleves-api.service';
 
-type StaffAideTab = 'diagnostics' | 'recommandations' | 'guides' | 'impact';
+type StaffAideTab = 'assistant' | 'diagnostics' | 'recommandations' | 'guides' | 'impact';
 
 const EMPTY_GUIDE: GuidePedagogiquePayload = {
   titre: '',
@@ -45,7 +47,10 @@ export class StaffAideMaisonComponent implements OnInit {
   readonly recommandations = signal<RecommandationStaff[]>([]);
   readonly impact = signal<ImpactAideMaison | null>(null);
   readonly selectedEleveId = signal('');
-  readonly activeTab = signal<StaffAideTab>('diagnostics');
+  readonly activeTab = signal<StaffAideTab>('assistant');
+  readonly aiObjectif = signal<AssistantIaObjectif>('resume_enseignant');
+  readonly aiQuestion = signal('');
+  readonly aiResponse = signal<AssistantIaResponse | null>(null);
   readonly guideFilter = signal<StatutGuidePedagogique | ''>('');
   readonly recoFilter = signal<StatutRecommandationParentale | ''>('');
   readonly loading = signal(true);
@@ -142,6 +147,25 @@ export class StaffAideMaisonComponent implements OnInit {
           this.activeTab.set('recommandations');
         },
         error: () => this.error.set('Diagnostic impossible pour cet élève.'),
+      });
+  }
+
+  askAssistant(): void {
+    const eleveId = this.selectedEleveId();
+    if (!eleveId) return;
+
+    const question = this.aiQuestion().trim();
+    this.actionLoading.set('assistant');
+    this.error.set(null);
+    this.aideMaisonApi
+      .assistantIa(eleveId, {
+        objectif: this.aiObjectif(),
+        question: question || undefined,
+      })
+      .pipe(finalize(() => this.actionLoading.set(null)))
+      .subscribe({
+        next: (response) => this.aiResponse.set(this.normalizeAi(response)),
+        error: () => this.error.set("L'assistant IA n'a pas pu répondre pour le moment."),
       });
   }
 
@@ -242,6 +266,10 @@ export class StaffAideMaisonComponent implements OnInit {
     )[statut];
   }
 
+  aiModeLabel(response: AssistantIaResponse): string {
+    return response.externalCall ? 'IA externe active' : 'Mode sécurisé Doniso';
+  }
+
   private updateRecommendation(
     id: string,
     action: 'validate' | 'publish' | 'refuse',
@@ -290,5 +318,26 @@ export class StaffAideMaisonComponent implements OnInit {
     const byId = new Map(current.map((r) => [r._id, r]));
     for (const reco of incoming) byId.set(reco._id, reco);
     return [...byId.values()];
+  }
+
+  private normalizeAi(response: AssistantIaResponse): AssistantIaResponse {
+    return {
+      ...response,
+      reponse: {
+        resume: response.reponse?.resume ?? 'Synthèse Doniso prête.',
+        forces: Array.isArray(response.reponse?.forces) ? response.reponse.forces : [],
+        pointsAttention: Array.isArray(response.reponse?.pointsAttention)
+          ? response.reponse.pointsAttention
+          : [],
+        conseilsParent: Array.isArray(response.reponse?.conseilsParent)
+          ? response.reponse.conseilsParent
+          : [],
+        planEtude7Jours: Array.isArray(response.reponse?.planEtude7Jours)
+          ? response.reponse.planEtude7Jours
+          : [],
+        alertes: Array.isArray(response.reponse?.alertes) ? response.reponse.alertes : [],
+        limites: Array.isArray(response.reponse?.limites) ? response.reponse.limites : [],
+      },
+    };
   }
 }

@@ -939,6 +939,12 @@ export class AideMaisonService {
     if (objectif === ObjectifAssistantIa.PLAN_ETUDE) {
       return `Plan d'étude simple sur 7 jours, centré sur ${cibles.join(', ')}.${moyenne}`;
     }
+    if (objectif === ObjectifAssistantIa.RESUME_ENSEIGNANT) {
+      return `Résumé enseignant: cibler ${cibles.join(', ')} et préparer une remédiation courte.${moyenne}`;
+    }
+    if (objectif === ObjectifAssistantIa.PRIORITES_DIRECTION) {
+      return `Priorités direction: valider les aides liées à ${cibles.join(', ')} et suivre les signaux sensibles.${moyenne}`;
+    }
     return `Aide parent personnalisée: travailler ${cibles.join(', ')} par petites séances régulières.${moyenne}`;
   }
 

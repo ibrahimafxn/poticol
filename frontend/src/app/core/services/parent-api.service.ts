@@ -63,7 +63,12 @@ export interface ParentSummary {
   generatedAt: string;
 }
 
-export type AssistantIaObjectif = 'aide_parent' | 'analyse_bulletin' | 'plan_etude';
+export type AssistantIaObjectif =
+  | 'aide_parent'
+  | 'analyse_bulletin'
+  | 'plan_etude'
+  | 'resume_enseignant'
+  | 'priorites_direction';
 
 export interface AssistantIaResponseBody {
   resume: string;

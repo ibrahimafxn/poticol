@@ -5,6 +5,12 @@ import { environment } from '../../../environments/environment';
 export type StatutFeedbackAideMaison = 'vu' | 'termine' | 'utile' | 'difficile';
 export type StatutGuidePedagogique = 'brouillon' | 'valide' | 'archive';
 export type StatutRecommandationParentale = 'candidate' | 'validee' | 'publiee' | 'refusee';
+export type AssistantIaObjectif =
+  | 'aide_parent'
+  | 'analyse_bulletin'
+  | 'plan_etude'
+  | 'resume_enseignant'
+  | 'priorites_direction';
 
 export interface ActiviteMaison {
   titre: string;
@@ -79,6 +85,40 @@ export interface ImpactAideMaison {
   generatedAt: string;
 }
 
+export interface AssistantIaResponseBody {
+  resume: string;
+  forces: string[];
+  pointsAttention: string[];
+  conseilsParent: Array<{
+    titre: string;
+    action: string;
+    dureeMinutes: number;
+    frequence: string;
+    materiel: string[];
+  }>;
+  planEtude7Jours: Array<{
+    jour: string;
+    activite: string;
+    dureeMinutes: number;
+  }>;
+  alertes: Array<{
+    niveau: string;
+    message: string;
+    actionRecommandee: string;
+  }>;
+  limites: string[];
+}
+
+export interface AssistantIaResponse {
+  eleveId: string;
+  objectif: AssistantIaObjectif;
+  generatedAt: string;
+  provider: string;
+  externalCall: boolean;
+  configured: boolean;
+  reponse: AssistantIaResponseBody;
+}
+
 @Injectable({ providedIn: 'root' })
 export class AideMaisonApiService {
   private http = inject(HttpClient);
@@ -139,5 +179,9 @@ export class AideMaisonApiService {
 
   impact() {
     return this.http.get<ImpactAideMaison>(`${this.base}/impact`);
+  }
+
+  assistantIa(eleveId: string, payload: { objectif: AssistantIaObjectif; question?: string }) {
+    return this.http.post<AssistantIaResponse>(`${this.base}/assistant-ia/${eleveId}`, payload);
   }
 }

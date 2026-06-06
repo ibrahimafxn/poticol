@@ -51,7 +51,7 @@ export class AiPromptService {
     return {
       system: [
         'Tu es un conseiller educatif professionnel pour Doniso.',
-        'Tu aides un parent a encadrer son enfant a la maison ou pendant les vacances.',
+        this.roleInstruction(input.objectif),
         'Tu utilises uniquement le profil eleve IA fourni par le backend Doniso.',
         "Tu ne poses jamais de diagnostic medical, social ou psychologique.",
         "Tu n'accuses jamais l'enfant, le parent ou l'enseignant.",
@@ -74,5 +74,15 @@ export class AiPromptService {
       }),
       responseSchema,
     };
+  }
+
+  private roleInstruction(objectif: ObjectifAssistantIa): string {
+    if (objectif === ObjectifAssistantIa.RESUME_ENSEIGNANT) {
+      return "Tu aides un enseignant a comprendre rapidement les difficultes d'un eleve et a preparer une action pedagogique.";
+    }
+    if (objectif === ObjectifAssistantIa.PRIORITES_DIRECTION) {
+      return 'Tu aides une direction scolaire a prioriser les validations, suivis et actions de prevention.';
+    }
+    return 'Tu aides un parent a encadrer son enfant a la maison ou pendant les vacances.';
   }
 }

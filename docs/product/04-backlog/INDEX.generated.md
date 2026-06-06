@@ -16,8 +16,8 @@ note: NE PAS ÉDITER À LA MAIN — régénéré à chaque CI
 | Indicateur | Valeur |
 |------------|--------|
 | Épics totaux | **12** |
-| User stories | **53** |
-| Points totaux | **384 pts** |
+| User stories | **54** |
+| Points totaux | **392 pts** |
 | Points livrés | **5 pts** (1%) |
 | Issues détectées | 0 (0 erreurs / 0 warnings) |
 
@@ -29,7 +29,7 @@ note: NE PAS ÉDITER À LA MAIN — régénéré à chaque CI
 | [EPIC-CN](epics/EPIC-CN-carnet-numerique.md) | Carnet numérique de l'élève | · ? | ⚪ À démarrer | 3 | 16 |
 | [EPIC-ENS](epics/EPIC-ENS-ux-enseignant.md) | UX enseignant quotidienne | · ? | 🟡 En cours | 6 | 39 |
 | [EPIC-GOV](epics/EPIC-GOV-profils-institutionnels-menanet.md) | Profils institutionnels MENANET | · ? | ⚪ À démarrer | 4 | 31 |
-| [EPIC-IA](epics/EPIC-IA-analyses-avancees.md) | IA & Analyses avancées | · ? | ⚪ À démarrer | 9 | 67 |
+| [EPIC-IA](epics/EPIC-IA-analyses-avancees.md) | IA & Analyses avancées | · ? | ⚪ À démarrer | 10 | 75 |
 | [EPIC-JV](epics/EPIC-JV-journal-vie.md) | Journal de vie pédagogique | · ? | ⚪ À démarrer | 3 | 11 |
 | [EPIC-MOB](epics/EPIC-MOB-mobile.md) | Mobile | · ? | ⚪ À démarrer | 3 | 34 |
 | [EPIC-MVOC](epics/EPIC-MVOC-messagerie-vocale-inclusive.md) | Messagerie vocale inclusive parents | · ? | 🟡 En cours | 6 | 34 |
@@ -89,6 +89,7 @@ note: NE PAS ÉDITER À LA MAIN — régénéré à chaque CI
 | [US-IA-07](user-stories/US-IA-07-interface-enseignant-aide-maison.md) | Interface enseignant Aide maison | · ? | 5 | 🟡 En cours | PERSONA-02 |
 | [US-IA-08](user-stories/US-IA-08-file-validation-direction-aide-maison.md) | File de validation direction Aide maison | · ? | 5 | 🟡 En cours | PERSONA-03 |
 | [US-IA-09](user-stories/US-IA-09-bibliotheque-guides-maison-staff.md) | Bibliothèque staff de guides maison | · ? | 5 | 🟡 En cours | PERSONA-03 |
+| [US-IA-10](user-stories/US-IA-10-assistant-ia-staff-transversal.md) | Assistant IA staff transversal | · ? | 8 | 🟡 En cours | PERSONA-02 |
 
 ### EPIC-JV — Journal de vie pédagogique
 

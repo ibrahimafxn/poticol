@@ -42,6 +42,13 @@
   <nav class="sam-tabs" aria-label="Sections Aide maison">
     <button
       type="button"
+      [class.is-active]="activeTab() === 'assistant'"
+      (click)="setTab('assistant')"
+    >
+      Assistant IA
+    </button>
+    <button
+      type="button"
       [class.is-active]="activeTab() === 'diagnostics'"
       (click)="setTab('diagnostics')"
     >
@@ -67,6 +74,106 @@
   @if (loading()) {
     <div class="sam-loading">Chargement de l’espace Aide maison…</div>
   } @else {
+    @if (activeTab() === 'assistant') {
+      <section class="sam-panel">
+        <div class="sam-panel__head">
+          <div>
+            <h2>Assistant IA éducatif</h2>
+            <p>Analyse contrôlée par Donisô à partir du profil élève préparé par le backend.</p>
+          </div>
+          @if (aiResponse(); as ai) {
+            <span class="sam-ai-mode" [class.sam-ai-mode--external]="ai.externalCall">{{
+              aiModeLabel(ai)
+            }}</span>
+          }
+        </div>
+
+        <div class="sam-form-grid">
+          <label>
+            Élève
+            <select [ngModel]="selectedEleveId()" (ngModelChange)="selectedEleveId.set($event)">
+              @for (eleve of eleves(); track eleve._id) {
+                <option [value]="eleve._id">{{ eleve.prenom }} {{ eleve.nom }}</option>
+              }
+            </select>
+          </label>
+          <label>
+            Objectif IA
+            <select [ngModel]="aiObjectif()" (ngModelChange)="aiObjectif.set($event)">
+              <option value="resume_enseignant">Résumé enseignant</option>
+              @if (canManage()) {
+                <option value="priorites_direction">Priorités direction</option>
+              }
+              <option value="plan_etude">Plan 7 jours</option>
+              <option value="analyse_bulletin">Analyse bulletin</option>
+            </select>
+          </label>
+          <label class="sam-field-wide">
+            Question optionnelle
+            <textarea
+              rows="3"
+              maxlength="500"
+              [ngModel]="aiQuestion()"
+              (ngModelChange)="aiQuestion.set($event)"
+              placeholder="Ex. Que proposer à la famille pour améliorer la lecture ?"
+            ></textarea>
+          </label>
+          <button
+            type="button"
+            class="sam-primary sam-field-wide"
+            (click)="askAssistant()"
+            [disabled]="!selectedEleveId() || actionLoading() === 'assistant'"
+          >
+            {{ actionLoading() === 'assistant' ? 'Analyse IA…' : 'Demander à l’assistant' }}
+          </button>
+        </div>
+
+        @if (aiResponse(); as ai) {
+          <article class="sam-ai-result">
+            <p>{{ ai.reponse.resume }}</p>
+
+            @if (ai.reponse.forces.length > 0) {
+              <div>
+                <strong>Forces</strong>
+                <ul>
+                  @for (force of ai.reponse.forces.slice(0, 3); track force) {
+                    <li>{{ force }}</li>
+                  }
+                </ul>
+              </div>
+            }
+
+            @if (ai.reponse.pointsAttention.length > 0) {
+              <div>
+                <strong>Points d’attention</strong>
+                <ul>
+                  @for (point of ai.reponse.pointsAttention.slice(0, 4); track point) {
+                    <li>{{ point }}</li>
+                  }
+                </ul>
+              </div>
+            }
+
+            @if (ai.reponse.conseilsParent.length > 0) {
+              <div class="sam-ai-actions">
+                @for (conseil of ai.reponse.conseilsParent.slice(0, 3); track conseil.titre) {
+                  <section>
+                    <strong>{{ conseil.titre }}</strong>
+                    <span>{{ conseil.dureeMinutes }} min · {{ conseil.frequence }}</span>
+                    <p>{{ conseil.action }}</p>
+                  </section>
+                }
+              </div>
+            }
+
+            @if (ai.reponse.limites.length > 0) {
+              <small>{{ ai.reponse.limites[0] }}</small>
+            }
+          </article>
+        }
+      </section>
+    }
+
     @if (activeTab() === 'diagnostics') {
       <section class="sam-panel">
         <div class="sam-panel__head">
