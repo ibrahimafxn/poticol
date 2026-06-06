@@ -25,6 +25,14 @@ const CYCLE_LABEL: Record<string, string | undefined> = {
   lycee: 'Lycée',
 };
 
+/** Couleur de cycle pour la barre de répartition empilée (démographie). */
+const CYCLE_COLOR: Record<string, string | undefined> = {
+  maternelle: '#f59e0b',
+  primaire: '#0e9f6e',
+  college: '#3b82f6',
+  lycee: '#8b5cf6',
+};
+
 const STATUT_LABEL: Record<string, string | undefined> = {
   active: 'Actives',
   trial: 'Prévalidation',
@@ -623,6 +631,11 @@ export class PilotageNationalComponent implements OnInit, OnDestroy {
       'Déc.',
     ];
     return `${moisNames[+m - 1] ?? m} ${y}`;
+  }
+
+  /** Couleur de cycle (barre de répartition empilée), gris si inconnu. */
+  cycleColor(cycle: string): string {
+    return CYCLE_COLOR[cycle] ?? '#94a3b8';
   }
 
   /** Couleur de mention. */

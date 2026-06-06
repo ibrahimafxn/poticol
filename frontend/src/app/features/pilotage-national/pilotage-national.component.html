@@ -741,6 +741,34 @@
 
           <article class="card">
             <h3>Effectifs par cycle d'enseignement</h3>
+            @if (s.demographie.totalEleves > 0) {
+              <div class="cycle-stack" role="img" aria-label="Répartition des effectifs par cycle">
+                @for (c of s.demographie.parCycle; track c.cycle) {
+                  @if (c.nbEleves > 0) {
+                    <div
+                      class="cycle-seg"
+                      [style.flex]="c.nbEleves"
+                      [style.background]="cycleColor(c.cycle)"
+                      [attr.title]="
+                        (cycleLabel[c.cycle] ?? c.cycle) + ' — ' + formatCompact(c.nbEleves)
+                      "
+                    >
+                      <span
+                        >{{ ((c.nbEleves / s.demographie.totalEleves) * 100).toFixed(0) }}%</span
+                      >
+                    </div>
+                  }
+                }
+              </div>
+              <div class="cycle-legend">
+                @for (c of s.demographie.parCycle; track c.cycle) {
+                  <span class="cycle-legend__item">
+                    <i [style.background]="cycleColor(c.cycle)"></i
+                    >{{ cycleLabel[c.cycle] ?? c.cycle }}
+                  </span>
+                }
+              </div>
+            }
             <div class="table-scroll">
               <table class="data-table">
                 <thead>

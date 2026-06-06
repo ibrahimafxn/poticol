@@ -1051,6 +1051,55 @@
   margin: 0.5rem 0 0;
 }
 
+/* Barre empilée de répartition par cycle (démographie) */
+.cycle-stack {
+  display: flex;
+  height: 30px;
+  border-radius: 8px;
+  overflow: hidden;
+  margin: 0.3rem 0 0.6rem;
+  box-shadow: inset 0 0 0 1px rgba(15, 23, 42, 0.06);
+}
+.cycle-seg {
+  display: grid;
+  place-items: center;
+  min-width: 0;
+  color: #fff;
+  font-size: 0.72rem;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+  transition: filter 0.12s ease;
+}
+.cycle-seg:hover {
+  filter: brightness(1.07);
+}
+.cycle-seg span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  padding: 0 0.2rem;
+  text-shadow: 0 1px 1px rgba(0, 0, 0, 0.2);
+}
+.cycle-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.3rem 1rem;
+  margin-bottom: 0.8rem;
+}
+.cycle-legend__item {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  font-size: 0.74rem;
+  color: var(--muted);
+}
+.cycle-legend__item i {
+  width: 10px;
+  height: 10px;
+  border-radius: 3px;
+  flex: 0 0 auto;
+}
+
 /* ══ FINANCES ══ */
 .finance-strip {
   display: grid;
