@@ -1,10 +1,6 @@
 @if (isSchoolLogin()) {
   <div class="school-login-page" [class.school-login-page--family]="audienceIsFamily()">
     <main class="school-login-shell" aria-labelledby="school-login-title">
-      <nav class="school-login-nav" aria-label="Changer de portail">
-        <a routerLink="/login">Changer d'école</a>
-      </nav>
-
       <section class="school-login-card" [style.--school-logo-bg]="schoolLogoBackground()">
         <div class="school-login-profile">
           <img class="school-login-logo" [src]="logoUrl()" [alt]="displayName()" />
@@ -148,10 +144,6 @@
       </section>
 
       <section class="ministry-card" [attr.aria-label]="ts.t('login.sectionLabel')">
-        <nav class="ministry-back" aria-label="Retour au choix du portail">
-          <a routerLink="/login">← Choisir un autre portail</a>
-        </nav>
-
         <div class="ministry-card-head">
           <h2>Connexion sécurisée</h2>
           <p>Accès réservé aux comptes plateforme, MENA, DRENA, IEPP et pilotage national.</p>

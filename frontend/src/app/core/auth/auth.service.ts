@@ -8,6 +8,7 @@ import { LoginContext, User, TokenResponse } from './auth.models';
 import { jwtDecode } from 'jwt-decode';
 import { ChatSocketService } from '../services/chat-socket.service';
 import { NotificationsRealtimeService } from '../services/notifications-realtime.service';
+import { PwaBrandingService } from '../services/pwa-branding.service';
 
 interface JwtPayload {
   sub: string;
@@ -30,6 +31,7 @@ export class AuthService {
   private router = inject(Router);
   private injector = inject(Injector);
   private tokenStorage = inject(TokenStorageService);
+  private pwaBranding = inject(PwaBrandingService);
 
   private _currentUser = signal<User | null>(this.loadUserFromToken());
   readonly currentUser = this._currentUser.asReadonly();
@@ -79,6 +81,7 @@ export class AuthService {
 
   logout(): void {
     const refreshToken = this.tokenStorage.getRefreshToken();
+    const currentUser = this._currentUser();
     if (refreshToken) {
       this.http
         .post(`${environment.apiUrl}/auth/logout`, { refresh_token: refreshToken })
@@ -88,7 +91,15 @@ export class AuthService {
     this.disconnectNotificationsSocketSafely();
     this.tokenStorage.clearTokens();
     this._currentUser.set(null);
-    void this.router.navigate(['/login']);
+    const schoolId = currentUser?.ecoleId || this.pwaBranding.preferredSchoolId();
+    if (currentUser?.roles.includes('SUPER_ADMIN') || !schoolId) {
+      void this.router.navigate(['/login/ministere'], { replaceUrl: true });
+      return;
+    }
+    void this.router.navigate(['/login/ecole', schoolId], {
+      queryParams: currentUser?.roles.includes('PARENT') ? { audience: 'family' } : undefined,
+      replaceUrl: true,
+    });
   }
 
   hasRole(role: string): boolean {

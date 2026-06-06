@@ -32,6 +32,7 @@ export class AccessPortalComponent {
   readonly hasTypedEnough = computed(() => this.schoolQuery().trim().length >= 2);
 
   constructor() {
+    this.redirectFromGeneralLogin();
     this.search$
       .pipe(
         debounceTime(250),
@@ -95,5 +96,17 @@ export class AccessPortalComponent {
       return "Impossible de charger l'annuaire des écoles pour le moment.";
     }
     return 'La recherche des écoles est momentanément indisponible.';
+  }
+
+  private redirectFromGeneralLogin(): void {
+    const schoolId = this.pwaBranding.preferredSchoolId();
+    if (schoolId) {
+      void this.router.navigate(['/login/ecole', schoolId], {
+        queryParams: { audience: 'family' },
+        replaceUrl: true,
+      });
+      return;
+    }
+    void this.router.navigate(['/login/ministere'], { replaceUrl: true });
   }
 }

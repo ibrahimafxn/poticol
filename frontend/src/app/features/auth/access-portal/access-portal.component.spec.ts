@@ -9,6 +9,7 @@ describe('AccessPortalComponent', () => {
   let router: Router;
 
   beforeEach(async () => {
+    localStorage.clear();
     schoolsApi = {
       searchPublicDirectory: jest.fn().mockReturnValue(of([])),
     };
@@ -27,6 +28,12 @@ describe('AccessPortalComponent', () => {
     expect(fixture.componentInstance).toBeTruthy();
   });
 
+  it("redirige le portail général vers le portail ministère s'il n'y a pas d'école mémorisée", () => {
+    TestBed.createComponent(AccessPortalComponent);
+
+    expect(router.navigate).toHaveBeenCalledWith(['/login/ministere'], { replaceUrl: true });
+  });
+
   it('n’appelle pas la recherche si la saisie est trop courte', () => {
     const fixture = TestBed.createComponent(AccessPortalComponent);
 
@@ -41,6 +48,17 @@ describe('AccessPortalComponent', () => {
     fixture.componentInstance.goToSchoolLogin('school-1');
 
     expect(router.navigate).toHaveBeenCalledWith(['/login/ecole', 'school-1']);
+  });
+
+  it("redirige le portail général vers l'école mémorisée", () => {
+    localStorage.setItem('doniso-pwa-school-id', 'school-2');
+
+    TestBed.createComponent(AccessPortalComponent);
+
+    expect(router.navigate).toHaveBeenCalledWith(['/login/ecole', 'school-2'], {
+      queryParams: { audience: 'family' },
+      replaceUrl: true,
+    });
   });
 
   it('affiche une erreur fonctionnelle si la recherche échoue', async () => {
