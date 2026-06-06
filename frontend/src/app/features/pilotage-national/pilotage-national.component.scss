@@ -374,6 +374,12 @@
   padding: 0.65rem 0.8rem;
   box-shadow: 0 1px 3px rgba(15, 23, 42, 0.05);
 }
+.kpi > div {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  min-width: 0;
+}
 .kpi:nth-child(1) {
   border-left-color: var(--ci-orange);
 }
@@ -412,6 +418,38 @@
   font-size: 0.7rem;
   font-weight: 600;
   color: var(--muted);
+}
+.kpi-delta {
+  display: inline-block;
+  margin-top: 0.2rem;
+  font-size: 0.62rem;
+  font-weight: 700;
+  letter-spacing: 0.01em;
+  font-variant-numeric: tabular-nums;
+  padding: 0.08rem 0.34rem;
+  border-radius: 4px;
+  background: #f1f5f9;
+  color: #64748b;
+}
+.kpi-delta small {
+  font-weight: 600;
+  opacity: 0.8;
+}
+.kpi-delta--share {
+  background: #eef2ff;
+  color: #4338ca;
+}
+.kpi-delta[data-sens='good'] {
+  background: #dcfce7;
+  color: #15803d;
+}
+.kpi-delta[data-sens='bad'] {
+  background: #fee2e2;
+  color: #b91c1c;
+}
+.kpi-delta[data-sens='flat'] {
+  background: #f1f5f9;
+  color: #64748b;
 }
 
 /* ══ SECTIONS ══ */

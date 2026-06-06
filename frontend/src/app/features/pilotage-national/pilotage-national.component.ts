@@ -83,6 +83,16 @@ interface AlerteItem {
   severite: 1 | 2 | 3;
 }
 
+/** Repères comparatifs d'une DRENA vs le national (part / écart). */
+interface KpiContexte {
+  partEcoles: number;
+  partEleves: number;
+  partEnseignants: number;
+  ratioDelta: number | null;
+  fillesDelta: number | null;
+  recouvrementDelta: number | null;
+}
+
 const SECTIONS = [
   'situation',
   'alertes',
@@ -168,6 +178,34 @@ export class PilotageNationalComponent implements OnInit, OnDestroy {
       tauxFilles: s.demographie.tauxFilles,
       tauxRecouvrement: s.financier.tauxRecouvrement,
       moyenne: null,
+    };
+  });
+
+  /**
+   * Contexte comparatif des KPI quand une DRENA est sélectionnée :
+   * part du national (effectifs) et écart vs moyenne nationale (taux).
+   * Donne au directeur régional un repère immédiat (au-dessus / en-dessous).
+   */
+  kpiContexte = computed<KpiContexte | null>(() => {
+    const region = this.regionSelectionnee();
+    const s = this.synthese();
+    if (!region || !s) return null;
+    const r1 = (n: number) => Math.round(n * 10) / 10;
+    const part = (val: number, total: number) => (total > 0 ? r1((val / total) * 100) : 0);
+    return {
+      partEcoles: part(region.nbEcoles, s.couverture.totalEcoles),
+      partEleves: part(region.nbEleves, s.demographie.totalEleves),
+      partEnseignants: part(region.nbEnseignants, s.demographie.totalEnseignants),
+      ratioDelta:
+        region.ratioElevesEnseignant !== null && s.demographie.ratioGlobal !== null
+          ? r1(region.ratioElevesEnseignant - s.demographie.ratioGlobal)
+          : null,
+      fillesDelta:
+        region.tauxFilles !== null ? r1(region.tauxFilles - s.demographie.tauxFilles) : null,
+      recouvrementDelta:
+        region.tauxRecouvrement !== null
+          ? r1(region.tauxRecouvrement - s.financier.tauxRecouvrement)
+          : null,
     };
   });
 
@@ -414,6 +452,22 @@ export class PilotageNationalComponent implements OnInit, OnDestroy {
   }
 
   // ── Formatage ────────────────────────────────────────────────────────────
+
+  /** Écart signé lisible en français : +3,2 / −1,5 / = (égal). */
+  signe(n: number): string {
+    if (n > 0) return `+${n.toString().replace('.', ',')}`;
+    if (n < 0) return `−${Math.abs(n).toString().replace('.', ',')}`;
+    return '=';
+  }
+
+  /**
+   * Sens favorable d'un écart régional vs national.
+   * `betterWhenLower` = true pour le ratio élèves/maître (plus bas = mieux).
+   */
+  sensEcart(n: number, betterWhenLower = false): 'good' | 'bad' | 'flat' {
+    if (n === 0) return 'flat';
+    return n > 0 !== betterWhenLower ? 'good' : 'bad';
+  }
 
   /** Format compact d'un nombre (1 234 567 → "1,2 M"). */
   formatCompact(n: number): string {

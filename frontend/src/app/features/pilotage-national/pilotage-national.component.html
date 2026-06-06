@@ -317,6 +317,11 @@
                 <div>
                   <span class="kpi-label">Établissements</span
                   ><strong>{{ formatCompact(k.nbEcoles) }}</strong>
+                  @if (kpiContexte(); as ctx) {
+                    <span class="kpi-delta kpi-delta--share"
+                      >{{ ctx.partEcoles }} % du national</span
+                    >
+                  }
                 </div>
               </article>
               <article class="kpi">
@@ -324,6 +329,11 @@
                 <div>
                   <span class="kpi-label">Élèves</span
                   ><strong>{{ formatCompact(k.nbEleves) }}</strong>
+                  @if (kpiContexte(); as ctx) {
+                    <span class="kpi-delta kpi-delta--share"
+                      >{{ ctx.partEleves }} % du national</span
+                    >
+                  }
                 </div>
               </article>
               <article class="kpi">
@@ -331,6 +341,11 @@
                 <div>
                   <span class="kpi-label">Enseignants</span
                   ><strong>{{ formatCompact(k.nbEnseignants) }}</strong>
+                  @if (kpiContexte(); as ctx) {
+                    <span class="kpi-delta kpi-delta--share"
+                      >{{ ctx.partEnseignants }} % du national</span
+                    >
+                  }
                 </div>
               </article>
               <article class="kpi">
@@ -338,6 +353,13 @@
                 <div>
                   <span class="kpi-label">Ratio élèves/maître</span
                   ><strong>{{ k.ratio ?? '—' }}</strong>
+                  @if (kpiContexte(); as ctx) {
+                    @if (ctx.ratioDelta !== null) {
+                      <span class="kpi-delta" [attr.data-sens]="sensEcart(ctx.ratioDelta, true)"
+                        >{{ signe(ctx.ratioDelta) }} <small>vs nat.</small></span
+                      >
+                    }
+                  }
                 </div>
               </article>
               <article class="kpi">
@@ -345,6 +367,13 @@
                 <div>
                   <span class="kpi-label">Parité filles</span
                   ><strong>{{ k.tauxFilles ?? '—' }}<small>%</small></strong>
+                  @if (kpiContexte(); as ctx) {
+                    @if (ctx.fillesDelta !== null) {
+                      <span class="kpi-delta" [attr.data-sens]="sensEcart(ctx.fillesDelta)"
+                        >{{ signe(ctx.fillesDelta) }} <small>vs nat.</small></span
+                      >
+                    }
+                  }
                 </div>
               </article>
               <article class="kpi">
@@ -352,6 +381,13 @@
                 <div>
                   <span class="kpi-label">Recouvrement</span
                   ><strong>{{ k.tauxRecouvrement ?? '—' }}<small>%</small></strong>
+                  @if (kpiContexte(); as ctx) {
+                    @if (ctx.recouvrementDelta !== null) {
+                      <span class="kpi-delta" [attr.data-sens]="sensEcart(ctx.recouvrementDelta)"
+                        >{{ signe(ctx.recouvrementDelta) }} <small>vs nat.</small></span
+                      >
+                    }
+                  }
                 </div>
               </article>
               @if (k.moyenne !== null) {
