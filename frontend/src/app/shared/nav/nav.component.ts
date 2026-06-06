@@ -346,6 +346,9 @@ export class NavComponent implements OnInit, OnDestroy {
 
     if (isParent) {
       const hideAcquis = this.parentSecondaryOnly();
+      const bulletinLink: NavLink = hideAcquis
+        ? { route: '/bulletin-trimestre', icon: '📄', label: 'Bulletin trimestriel' }
+        : { route: '/bulletins', icon: '🗂️', label: 'Bulletin' };
       return [
         {
           id: 'scolarite',
@@ -354,8 +357,7 @@ export class NavComponent implements OnInit, OnDestroy {
           links: [
             { route: '/eleves', icon: '👧', labelKey: 'nav.eleves' },
             ...(hideAcquis ? [] : [{ route: '/acquis', icon: '🎯', labelKey: 'nav.acquis' }]),
-            { route: '/bulletin-trimestre', icon: '📄', label: 'Bulletin trimestriel' },
-            { route: '/bulletins', icon: '🗂️', labelKey: 'nav.bulletin' },
+            bulletinLink,
             { route: '/journal-de-vie', icon: '📖', labelKey: 'nav.journalDeVie' },
             { route: '/annee-en-chiffres', icon: '🌟', labelKey: 'nav.anneeEnChiffres' },
             { route: '/emploi-du-temps', icon: '🗓️', labelKey: 'nav.emploiDuTemps' },
