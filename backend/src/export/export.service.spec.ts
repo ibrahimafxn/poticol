@@ -130,4 +130,29 @@ describe('ExportService', () => {
     const buffer = await service.exportDossierPdf('some-id');
     expect(buffer.length).toBeGreaterThan(0);
   });
+
+  it('génère un PDF d’acquis depuis une liste d’acquis', async () => {
+    const acquis = [
+      {
+        eleveId: baseEleve._id,
+        competence: 'Lecture',
+        niveau: 2,
+        updatedAt: new Date('2024-02-01'),
+      },
+    ];
+    const service = new ExportService(
+      makeModel(baseEleve) as never,
+      {
+        find: jest.fn().mockReturnValue({
+          sort: jest.fn().mockReturnThis(),
+          lean: jest.fn().mockReturnThis(),
+          exec: jest.fn().mockResolvedValue(acquis),
+        }),
+      } as never,
+      makeCrypto(),
+    );
+    const buffer = await service.exportAcquisPdf(baseEleve._id);
+    expect(buffer.toString('ascii', 0, 4)).toBe('%PDF');
+    expect(buffer.length).toBeGreaterThan(200);
+  });
 });

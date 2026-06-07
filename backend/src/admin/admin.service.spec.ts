@@ -1,0 +1,164 @@
+import { Test, TestingModule } from '@nestjs/testing';
+import { NotFoundException } from '@nestjs/common';
+import { getModelToken } from '@nestjs/mongoose';
+import { AdminService } from './admin.service';
+import { School, SchoolDocument } from '../schools/school.schema';
+import { User, UserDocument } from '../auth/user.schema';
+import { Eleve, EleveDocument } from '../eleves/eleve.schema';
+import { Evaluation, EvaluationDocument } from '../evaluations/evaluation.schema';
+import { Frais, FraisDocument } from '../frais/frais.schema';
+import { Role } from '../common/enums/roles.enum';
+
+const makeExecQuery = (result: unknown) => ({
+  sort: jest.fn().mockReturnThis(),
+  limit: jest.fn().mockReturnThis(),
+  select: jest.fn().mockReturnThis(),
+  lean: jest.fn().mockReturnThis(),
+  exec: jest.fn().mockResolvedValue(result),
+});
+
+const makeCountQuery = (result: unknown) => ({
+  exec: jest.fn().mockResolvedValue(result),
+});
+
+const makeModel = (overrides: Record<string, jest.Mock> = {}) => ({
+  countDocuments: jest.fn(),
+  find: jest.fn(),
+  findById: jest.fn(),
+  aggregate: jest.fn(),
+  ...overrides,
+});
+
+describe('AdminService', () => {
+  let service: AdminService;
+  let schoolModel: ReturnType<typeof makeModel>;
+  let userModel: ReturnType<typeof makeModel>;
+  let eleveModel: ReturnType<typeof makeModel>;
+  let evaluationModel: ReturnType<typeof makeModel>;
+  let fraisModel: ReturnType<typeof makeModel>;
+
+  beforeEach(async () => {
+    schoolModel = makeModel();
+    userModel = makeModel();
+    eleveModel = makeModel();
+    evaluationModel = makeModel();
+    fraisModel = makeModel();
+
+    const module: TestingModule = await Test.createTestingModule({
+      providers: [
+        AdminService,
+        { provide: getModelToken(School.name), useValue: schoolModel },
+        { provide: getModelToken(User.name), useValue: userModel },
+        { provide: getModelToken(Eleve.name), useValue: eleveModel },
+        { provide: getModelToken(Evaluation.name), useValue: evaluationModel },
+        { provide: getModelToken(Frais.name), useValue: fraisModel },
+      ],
+    }).compile();
+
+    service = module.get<AdminService>(AdminService);
+  });
+
+  describe('getDashboard', () => {
+    it('retourne le tableau de bord super-admin', async () => {
+      schoolModel.countDocuments
+        .mockReturnValueOnce(makeCountQuery(20))
+        .mockReturnValueOnce(makeCountQuery(10))
+        .mockReturnValueOnce(makeCountQuery(5))
+        .mockReturnValueOnce(makeCountQuery(2))
+        .mockReturnValueOnce(makeCountQuery(2));
+      userModel.countDocuments.mockReturnValue(makeCountQuery(100));
+      eleveModel.countDocuments.mockReturnValue(makeCountQuery(500));
+      schoolModel.find.mockReturnValue(
+        makeExecQuery([
+          { _id: 's1', nom: 'École A' },
+          { _id: 's2', nom: 'École B' },
+        ]),
+      );
+
+      const result = await service.getDashboard();
+
+      expect(result.ecoles.total).toBe(20);
+      expect(result.utilisateurs.total).toBe(100);
+      expect(result.eleves.total).toBe(500);
+      expect(result.ecoles.trial).toBe(5);
+      expect(result.ecoles.trialsExpirantBientot).toBe(2);
+    });
+  });
+
+  describe('getEcoles', () => {
+    it('enrichit les écoles avec le nombre d’élèves et d’utilisateurs', async () => {
+      schoolModel.find.mockReturnValue(
+        makeExecQuery([{ _id: 's1', nom: 'École A' }]),
+      );
+      eleveModel.countDocuments.mockReturnValue(makeCountQuery(10));
+      userModel.countDocuments.mockReturnValue(makeCountQuery(5));
+
+      const result = await service.getEcoles('active');
+
+      expect(result).toEqual([
+        { _id: 's1', nom: 'École A', nbEleves: 10, nbUtilisateurs: 5 },
+      ]);
+      expect(schoolModel.find).toHaveBeenCalledWith({ statut: 'active' });
+    });
+  });
+
+  describe('getSchoolKpis', () => {
+    it('lève NotFoundException si l’école est introuvable', async () => {
+      schoolModel.findById.mockReturnValue(
+        makeExecQuery(null),
+      );
+      await expect(
+        service.getSchoolKpis('ecole-1', '2025-2026'),
+      ).rejects.toThrow(NotFoundException);
+    });
+
+    it('retourne les KPIs de l’école avec performance et finance', async () => {
+      schoolModel.findById.mockReturnValue(
+        makeExecQuery({
+          _id: 'ecole-1',
+          nom: 'École A',
+          ville: 'Ville',
+          statut: 'active',
+          adminCompteActif: true,
+        }),
+      );
+      eleveModel.countDocuments.mockReturnValue(makeCountQuery(200));
+      userModel.countDocuments
+        .mockReturnValueOnce(makeCountQuery(50))
+        .mockReturnValueOnce(makeCountQuery(10));
+      evaluationModel.aggregate.mockResolvedValue([
+        { moyenneAcademique: 12, nbEvaluations: 100, nbReussites: 60 },
+      ]);
+      fraisModel.aggregate.mockResolvedValue([
+        { _id: 'IMPAYE', count: 2, totalDu: 1000, totalPaye: 0 },
+        { _id: 'SOLDE', count: 3, totalDu: 1500, totalPaye: 1500 },
+      ]);
+
+      const result = await service.getSchoolKpis('ecole-1', '2024-2025');
+
+      expect(result.ecoleId).toBe('ecole-1');
+      expect(result.effectifs.elevesActifs).toBe(200);
+      expect(result.performance.nbEvaluations).toBe(100);
+      expect(result.performance.tauxReussite).toBe(60);
+      expect(result.solvabilite.totalDu).toBe(2500);
+      expect(result.solvabilite.tauxRecouvrement).toBe(60);
+    });
+  });
+
+  describe('getTrialsExpirantAvant', () => {
+    it('renvoie les écoles trial expirant avant la date donnée', async () => {
+      schoolModel.find.mockReturnValue(
+        makeExecQuery([{ _id: 's1', nom: 'École Trial' }]),
+      );
+
+      const result = await service.getTrialsExpirantAvant(new Date('2026-06-30'));
+
+      expect(result).toEqual([{ _id: 's1', nom: 'École Trial' }]);
+      expect(schoolModel.find).toHaveBeenCalledWith({
+        statut: 'trial',
+        trialEndsAt: { $lte: new Date('2026-06-30') },
+        adminCompteActif: true,
+      });
+    });
+  });
+});
