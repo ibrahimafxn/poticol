@@ -454,6 +454,13 @@ describe('AideMaisonService', () => {
     expect(assistant.reponse).toMatchObject({
       conseilsParent: expect.any(Array),
       planEtude7Jours: expect.any(Array),
+      prochainsPas: expect.any(Array),
+      preuvesUtilisees: expect.any(Array),
+      messageParentPret: expect.any(String),
+      brouillonGuide: expect.objectContaining({
+        titre: expect.any(String),
+        activites: expect.any(Array),
+      }),
     });
   });
 });

@@ -51,6 +51,29 @@ export class AiPromptService {
           actionRecommandee: 'string',
         },
       ],
+      prochainsPas: [
+        {
+          acteur: 'enseignant | direction | parent',
+          action: 'string',
+          echeance: 'string',
+          critereReussite: 'string',
+        },
+      ],
+      preuvesUtilisees: ['string'],
+      messageParentPret: 'string',
+      brouillonGuide: {
+        titre: 'string',
+        objectifParent: 'string',
+        dureeMinutes: 'number',
+        materiel: ['string'],
+        activites: [
+          {
+            titre: 'string',
+            consigne: 'string',
+            dureeMinutes: 'number',
+          },
+        ],
+      },
       limites: ['string'],
     };
 
@@ -79,6 +102,10 @@ export class AiPromptService {
           preuvesDepuisProfil: true,
           maximumPointsAttention: 4,
           maximumActions: 3,
+          prochainsPasObligatoires: true,
+          preuvesUtiliseesObligatoires: true,
+          messageParentPretCourt: true,
+          brouillonGuideCourt: true,
           actionToujoursCourteEtMesurable: true,
         },
         consignesObjectif: this.objectiveGuidance(input.objectif),

@@ -230,6 +230,26 @@ textarea {
   color: #047857;
 }
 
+.sam-ai-prompts {
+  display: flex;
+  gap: 0.45rem;
+  overflow-x: auto;
+  padding-bottom: 0.15rem;
+
+  button {
+    flex: 0 0 min(18rem, 82vw);
+    border: 1px solid rgba(15, 107, 63, 0.14);
+    border-radius: 12px;
+    padding: 0.65rem 0.75rem;
+    background: #f8fafc;
+    color: #24463a;
+    font-size: 0.8rem;
+    font-weight: 800;
+    text-align: left;
+    cursor: pointer;
+  }
+}
+
 .sam-ai-result {
   margin-top: 1rem;
   padding: 0.95rem;
@@ -260,6 +280,24 @@ textarea {
   }
 }
 
+.sam-ai-summary {
+  display: grid;
+  gap: 0.75rem;
+  margin-bottom: 0.8rem;
+
+  button {
+    width: 100%;
+    min-height: 2.45rem;
+    border: 0;
+    border-radius: 10px;
+    padding: 0 0.85rem;
+    background: #ed7900;
+    color: #fff;
+    font-weight: 850;
+    cursor: pointer;
+  }
+}
+
 .sam-ai-actions {
   display: grid;
   gap: 0.7rem;
@@ -283,6 +321,73 @@ textarea {
 .sam-ai-section-title {
   display: block;
   margin-bottom: 0.5rem;
+}
+
+.sam-ai-next,
+.sam-ai-plan div {
+  display: grid;
+  gap: 0.55rem;
+}
+
+.sam-ai-next section,
+.sam-ai-plan p,
+.sam-ai-message {
+  border: 1px solid rgba(15, 107, 63, 0.1);
+  border-radius: 12px;
+  background: #fff;
+  padding: 0.75rem;
+}
+
+.sam-ai-next {
+  margin-bottom: 0.85rem;
+
+  span {
+    display: inline-flex;
+    width: fit-content;
+    margin-bottom: 0.35rem;
+    border-radius: 999px;
+    padding: 0.18rem 0.55rem;
+    background: #eff6ff;
+    color: #1d4ed8;
+    font-size: 0.72rem;
+    font-weight: 900;
+    text-transform: uppercase;
+  }
+}
+
+.sam-ai-plan {
+  margin: 0.75rem 0;
+
+  summary {
+    cursor: pointer;
+    color: #073b2c;
+    font-weight: 900;
+  }
+
+  div {
+    margin-top: 0.6rem;
+  }
+
+  p {
+    display: grid;
+    gap: 0.2rem;
+    margin: 0;
+  }
+
+  span,
+  em {
+    color: #52615c;
+    font-style: normal;
+  }
+}
+
+.sam-ai-message {
+  margin-top: 0.75rem;
+  background: #fff7ed;
+
+  p {
+    margin-bottom: 0;
+  }
 }
 
 .sam-list {
@@ -480,6 +585,20 @@ textarea {
   }
 
   .sam-actions {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
+  .sam-ai-summary {
+    grid-template-columns: 1fr auto;
+    align-items: start;
+
+    button {
+      width: auto;
+      white-space: nowrap;
+    }
+  }
+
+  .sam-ai-next {
     grid-template-columns: repeat(3, minmax(0, 1fr));
   }
 }

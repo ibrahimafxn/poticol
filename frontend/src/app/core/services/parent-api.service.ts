@@ -91,6 +91,14 @@ export interface AssistantIaResponseBody {
     message: string;
     actionRecommandee: string;
   }>;
+  prochainsPas?: Array<{
+    acteur: 'enseignant' | 'direction' | 'parent' | string;
+    action: string;
+    echeance: string;
+    critereReussite: string;
+  }>;
+  preuvesUtilisees?: string[];
+  messageParentPret?: string;
   limites: string[];
 }
 

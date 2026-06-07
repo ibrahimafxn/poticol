@@ -92,6 +92,36 @@ export class StaffAideMaisonComponent implements OnInit {
     return statut ? this.guides().filter((g) => g.statut === statut) : this.guides();
   });
 
+  readonly aiQuestionTemplates = computed(() => {
+    const objectif = this.aiObjectif();
+    if (objectif === 'priorites_direction') {
+      return [
+        'Quelles recommandations valider en priorité et lesquelles corriger ?',
+        'Quels signaux doivent être remontés à la direction cette semaine ?',
+        'Quel message court peut être publié aux parents après validation ?',
+      ];
+    }
+    if (objectif === 'resume_enseignant') {
+      return [
+        'Résume les difficultés observables et propose une remédiation de classe.',
+        'Quelle activité maison courte puis-je proposer sans surcharger la famille ?',
+        'Quels progrès vérifier dans 7 jours ?',
+      ];
+    }
+    if (objectif === 'analyse_bulletin') {
+      return [
+        'Explique les résultats avec des mots simples pour préparer un échange parent.',
+        'Quelles matières reprendre en priorité à la maison ?',
+        'Quels points positifs dois-je valoriser avant de parler des difficultés ?',
+      ];
+    }
+    return [
+      'Construis un plan réaliste de 7 jours avec des séances courtes.',
+      'Propose une routine de vacances réalisable avec un smartphone.',
+      'Donne une progression jour par jour et un critère de réussite simple.',
+    ];
+  });
+
   ngOnInit(): void {
     this.loadAll();
   }
@@ -232,6 +262,47 @@ export class StaffAideMaisonComponent implements OnInit {
     this.guideDraft.activites.splice(index, 1);
   }
 
+  useQuestionTemplate(question: string): void {
+    this.aiQuestion.set(question);
+  }
+
+  fillGuideFromAssistant(ai: AssistantIaResponse): void {
+    const draft = ai.reponse.brouillonGuide;
+    const firstAdvice = ai.reponse.conseilsParent[0];
+    if (!draft && !firstAdvice) {
+      this.error.set("Aucune proposition IA exploitable pour créer un guide.");
+      return;
+    }
+
+    const pedagogicalContext = this.bestRecommendationForSelectedStudent();
+    this.guideDraft = {
+      titre: draft?.titre || firstAdvice?.titre || 'Guide maison Doniso',
+      domaine: pedagogicalContext?.domaine || '',
+      matiere: pedagogicalContext?.matiere || '',
+      competence: pedagogicalContext?.competence || '',
+      langue: 'FR',
+      dureeMinutes: draft?.dureeMinutes || firstAdvice?.dureeMinutes || 15,
+      materiel: draft?.materiel || firstAdvice?.materiel || [],
+      objectifParent:
+        draft?.objectifParent ||
+        firstAdvice?.action ||
+        'Aider l’enfant avec une activité courte et réalisable à la maison.',
+      activites:
+        (draft?.activites?.length ?? 0) > 0
+          ? (draft?.activites ?? []).map((activite) => ({ ...activite }))
+          : [
+              {
+                titre: firstAdvice?.titre || 'Activité maison',
+                consigne: firstAdvice?.action || 'Faire une activité courte avec l’enfant.',
+                dureeMinutes: firstAdvice?.dureeMinutes || 15,
+              },
+            ],
+    };
+    this.materielText = (this.guideDraft.materiel ?? []).join(', ');
+    this.activeTab.set('guides');
+    this.success.set('Brouillon de guide prérempli depuis la réponse IA.');
+  }
+
   eleveLabel(eleveId: string): string {
     const e = this.eleves().find((item) => item._id === eleveId);
     return e ? `${e.prenom} ${e.nom}` : 'Élève';
@@ -339,6 +410,7 @@ export class StaffAideMaisonComponent implements OnInit {
   }
 
   private normalizeAi(response: AssistantIaResponse): AssistantIaResponse {
+    const normalizedGuide = response.reponse?.brouillonGuide;
     return {
       ...response,
       reponse: {
@@ -354,8 +426,39 @@ export class StaffAideMaisonComponent implements OnInit {
           ? response.reponse.planEtude7Jours
           : [],
         alertes: Array.isArray(response.reponse?.alertes) ? response.reponse.alertes : [],
+        prochainsPas: Array.isArray(response.reponse?.prochainsPas)
+          ? response.reponse.prochainsPas
+          : [],
+        preuvesUtilisees: Array.isArray(response.reponse?.preuvesUtilisees)
+          ? response.reponse.preuvesUtilisees
+          : [],
+        messageParentPret:
+          typeof response.reponse?.messageParentPret === 'string'
+            ? response.reponse.messageParentPret
+            : '',
+        brouillonGuide:
+          normalizedGuide && Array.isArray(normalizedGuide.activites)
+            ? {
+                titre: normalizedGuide.titre ?? 'Guide maison Doniso',
+                objectifParent:
+                  normalizedGuide.objectifParent ??
+                  'Aider l’enfant avec une activité courte et réalisable.',
+                dureeMinutes: normalizedGuide.dureeMinutes ?? 15,
+                materiel: Array.isArray(normalizedGuide.materiel) ? normalizedGuide.materiel : [],
+                activites: normalizedGuide.activites,
+              }
+            : undefined,
         limites: Array.isArray(response.reponse?.limites) ? response.reponse.limites : [],
       },
     };
+  }
+
+  private bestRecommendationForSelectedStudent(): RecommandationStaff | null {
+    const eleveId = this.selectedEleveId();
+    return (
+      this.recommandations()
+        .filter((r) => r.eleveId === eleveId && r.statut !== 'refusee')
+        .sort((a, b) => b.scorePriorite - a.scorePriorite)[0] ?? null
+    );
   }
 }

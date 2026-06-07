@@ -911,6 +911,16 @@ export class AideMaisonService {
             ? 'Continuer le suivi régulier.'
             : "Échanger avec l'enseignant avant de conclure.",
       })),
+      prochainsPas: this.buildFallbackProchainsPas(objectif, cibles),
+      preuvesUtilisees: this.buildFallbackPreuves(
+        moyenneGenerale,
+        matieresFragiles,
+        matieresFortes,
+        tauxAbsence,
+        tauxRetard,
+      ),
+      messageParentPret: this.buildFallbackMessageParent(cibles),
+      brouillonGuide: this.buildFallbackBrouillonGuide(objectif, cibles),
       limites: [
         'Réponse générée par le moteur Doniso sans appel IA externe.',
         "Les conseils ne remplacent pas la validation de l'enseignant ou de la direction.",
@@ -994,6 +1004,113 @@ export class AideMaisonService {
         dureeMinutes: index === 6 ? 10 : 15,
       };
     });
+  }
+
+  private buildFallbackProchainsPas(objectif: ObjectifAssistantIa, cibles: string[]) {
+    const cible = cibles[0] ?? 'lecture';
+    if (objectif === ObjectifAssistantIa.PRIORITES_DIRECTION) {
+      return [
+        {
+          acteur: 'direction',
+          action: `Relire la recommandation ${cible} et vérifier que le guide est compréhensible par un parent.`,
+          echeance: 'Aujourd’hui',
+          critereReussite: 'Décision validée, corrigée ou refusée avec motif traçable.',
+        },
+        {
+          acteur: 'enseignant',
+          action: 'Ajouter une observation courte si les données ne suffisent pas.',
+          echeance: 'Sous 48 h',
+          critereReussite: 'La direction dispose d’un élément pédagogique exploitable.',
+        },
+        {
+          acteur: 'parent',
+          action: 'Recevoir uniquement une aide validée et courte.',
+          echeance: 'Après publication',
+          critereReussite: 'Retour parent vu, terminé, utile ou difficile enregistré.',
+        },
+      ];
+    }
+    if (objectif === ObjectifAssistantIa.RESUME_ENSEIGNANT) {
+      return [
+        {
+          acteur: 'enseignant',
+          action: `Prévoir une mini-remédiation sur ${cible}.`,
+          echeance: 'Prochain cours',
+          critereReussite: 'L’élève réussit un exercice proche avec aide limitée.',
+        },
+        {
+          acteur: 'direction',
+          action: 'Valider le guide maison seulement si la consigne parent est simple.',
+          echeance: 'Cette semaine',
+          critereReussite: 'Guide prêt à publier sans surcharge pour la famille.',
+        },
+      ];
+    }
+    return [
+      {
+        acteur: 'parent',
+        action: `Faire une activité courte sur ${cible}.`,
+        echeance: 'Ce soir ou demain',
+        critereReussite: 'L’enfant explique ce qu’il a compris avec ses mots.',
+      },
+      {
+        acteur: 'enseignant',
+        action: 'Observer si la difficulté diminue après quelques séances.',
+        echeance: 'Dans 7 jours',
+        critereReussite: 'Un progrès ou un blocage est noté dans Doniso.',
+      },
+    ];
+  }
+
+  private buildFallbackPreuves(
+    moyenneGenerale: number | null,
+    matieresFragiles: string[],
+    matieresFortes: string[],
+    tauxAbsence: number,
+    tauxRetard: number,
+  ): string[] {
+    return [
+      moyenneGenerale === null ? '' : `Moyenne générale observée: ${moyenneGenerale}/20.`,
+      matieresFragiles.length > 0
+        ? `Matières fragiles détectées: ${matieresFragiles.slice(0, 3).join(', ')}.`
+        : '',
+      matieresFortes.length > 0
+        ? `Points d’appui: ${matieresFortes.slice(0, 2).join(', ')}.`
+        : '',
+      tauxAbsence > 0 ? `Taux d’absence observé: ${tauxAbsence}%.` : '',
+      tauxRetard > 0 ? `Taux de retard observé: ${tauxRetard}%.` : '',
+    ].filter(Boolean);
+  }
+
+  private buildFallbackMessageParent(cibles: string[]): string {
+    const cible = cibles[0] ?? 'lecture';
+    return `Bonjour, l’école propose une activité courte pour aider votre enfant en ${cible}. Faites-la calmement pendant 10 à 15 minutes, puis notez si l’activité était facile, utile ou difficile.`;
+  }
+
+  private buildFallbackBrouillonGuide(objectif: ObjectifAssistantIa, cibles: string[]) {
+    const cible = cibles[0] ?? 'lecture';
+    const titre =
+      objectif === ObjectifAssistantIa.PLAN_ETUDE
+        ? `Plan court ${cible}`
+        : `Renforcer ${cible} à la maison`;
+    return {
+      titre,
+      objectifParent: `Aider l’enfant à reprendre ${cible} avec une activité simple et non stressante.`,
+      dureeMinutes: 15,
+      materiel: ['cahier', 'crayon', 'ancien exercice ou manuel'],
+      activites: [
+        {
+          titre: `Réviser ${cible}`,
+          consigne: `Demandez à l’enfant de relire ou refaire un petit exercice de ${cible}, puis de dire ce qu’il a compris.`,
+          dureeMinutes: 10,
+        },
+        {
+          titre: 'Encourager et noter',
+          consigne: 'Félicitez l’effort, notez ce qui reste difficile et partagez le retour avec l’école.',
+          dureeMinutes: 5,
+        },
+      ],
+    };
   }
 
   private asRecord(value: unknown): Record<string, unknown> {

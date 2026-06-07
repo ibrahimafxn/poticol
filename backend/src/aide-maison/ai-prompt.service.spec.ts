@@ -29,6 +29,9 @@ describe('AiPromptService', () => {
       },
     });
     expect(prompt.responseSchema).toHaveProperty('conseilsParent');
+    expect(prompt.responseSchema).toHaveProperty('prochainsPas');
+    expect(prompt.responseSchema).toHaveProperty('messageParentPret');
+    expect(prompt.responseSchema).toHaveProperty('brouillonGuide');
   });
 
   it('adapte les consignes IA aux objectifs staff', () => {
@@ -57,5 +60,10 @@ describe('AiPromptService', () => {
     expect(user.cible).toBe('direction');
     expect(user.consignesObjectif.recommandationsAttendues.join(' ')).toContain('valider');
     expect(user.contraintes.maximumActions).toBe(3);
+    expect(user.contraintes).toMatchObject({
+      prochainsPasObligatoires: true,
+      preuvesUtiliseesObligatoires: true,
+      brouillonGuideCourt: true,
+    });
   });
 });

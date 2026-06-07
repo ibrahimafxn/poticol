@@ -118,6 +118,13 @@
               placeholder="Ex. Que proposer à la famille pour améliorer la lecture ?"
             ></textarea>
           </label>
+          <div class="sam-field-wide sam-ai-prompts" aria-label="Questions rapides">
+            @for (question of aiQuestionTemplates(); track question) {
+              <button type="button" (click)="useQuestionTemplate(question)">
+                {{ question }}
+              </button>
+            }
+          </div>
           <button
             type="button"
             class="sam-primary sam-field-wide"
@@ -130,7 +137,14 @@
 
         @if (aiResponse(); as ai) {
           <article class="sam-ai-result">
-            <p>{{ ai.reponse.resume }}</p>
+            <div class="sam-ai-summary">
+              <p>{{ ai.reponse.resume }}</p>
+              @if (canManage() && (ai.reponse.brouillonGuide || ai.reponse.conseilsParent.length > 0)) {
+                <button type="button" (click)="fillGuideFromAssistant(ai)">
+                  Préremplir un guide
+                </button>
+              }
+            </div>
 
             @if (ai.reponse.forces.length > 0) {
               <div>
@@ -154,6 +168,17 @@
               </div>
             }
 
+            @if (ai.reponse.preuvesUtilisees.length > 0) {
+              <div>
+                <strong>Preuves utilisées</strong>
+                <ul>
+                  @for (preuve of ai.reponse.preuvesUtilisees.slice(0, 4); track preuve) {
+                    <li>{{ preuve }}</li>
+                  }
+                </ul>
+              </div>
+            }
+
             @if (ai.reponse.conseilsParent.length > 0) {
               <strong class="sam-ai-section-title">Actions proposées</strong>
               <div class="sam-ai-actions">
@@ -164,6 +189,52 @@
                     <p>{{ conseil.action }}</p>
                   </section>
                 }
+              </div>
+            }
+
+            @if (ai.reponse.prochainsPas.length > 0) {
+              <strong class="sam-ai-section-title">Prochains pas</strong>
+              <div class="sam-ai-next">
+                @for (step of ai.reponse.prochainsPas; track step.acteur + step.action) {
+                  <section>
+                    <span>{{ step.acteur }}</span>
+                    <strong>{{ step.action }}</strong>
+                    <p>{{ step.echeance }} · {{ step.critereReussite }}</p>
+                  </section>
+                }
+              </div>
+            }
+
+            @if (ai.reponse.planEtude7Jours.length > 0) {
+              <details class="sam-ai-plan">
+                <summary>Plan 7 jours</summary>
+                <div>
+                  @for (jour of ai.reponse.planEtude7Jours; track jour.jour) {
+                    <p>
+                      <strong>{{ jour.jour }}</strong>
+                      <span>{{ jour.activite }}</span>
+                      <em>{{ jour.dureeMinutes }} min</em>
+                    </p>
+                  }
+                </div>
+              </details>
+            }
+
+            @if (ai.reponse.alertes.length > 0) {
+              <div>
+                <strong>Alertes</strong>
+                <ul>
+                  @for (alerte of ai.reponse.alertes.slice(0, 3); track alerte.message) {
+                    <li>{{ alerte.message }} · {{ alerte.actionRecommandee }}</li>
+                  }
+                </ul>
+              </div>
+            }
+
+            @if (ai.reponse.messageParentPret) {
+              <div class="sam-ai-message">
+                <strong>Message parent prêt</strong>
+                <p>{{ ai.reponse.messageParentPret }}</p>
               </div>
             }
 
