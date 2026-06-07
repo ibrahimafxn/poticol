@@ -62,9 +62,7 @@ export class StaffAideMaisonComponent implements OnInit {
   materielText = '';
   refusMotif = '';
 
-  readonly canManage = computed(
-    () => this.auth.hasRole('DIRECTEUR') || this.auth.hasRole('ADMIN'),
-  );
+  readonly canManage = computed(() => this.auth.hasRole('DIRECTEUR') || this.auth.hasRole('ADMIN'));
 
   readonly stats = computed(() => {
     const recos = this.recommandations();
@@ -270,7 +268,7 @@ export class StaffAideMaisonComponent implements OnInit {
     const draft = ai.reponse.brouillonGuide;
     const firstAdvice = ai.reponse.conseilsParent[0];
     if (!draft && !firstAdvice) {
-      this.error.set("Aucune proposition IA exploitable pour créer un guide.");
+      this.error.set('Aucune proposition IA exploitable pour créer un guide.');
       return;
     }
 

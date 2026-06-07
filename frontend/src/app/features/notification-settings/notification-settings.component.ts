@@ -205,6 +205,6 @@ export class NotificationSettingsComponent implements OnInit, OnDestroy {
 
   private describePushError(error: unknown): string {
     if (error instanceof Error && error.message) return error.message;
-    return "Activation des notifications impossible pour le moment.";
+    return 'Activation des notifications impossible pour le moment.';
   }
 }

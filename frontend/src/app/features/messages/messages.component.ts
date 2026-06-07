@@ -477,21 +477,19 @@ export class MessagesComponent implements OnInit, OnDestroy {
       ? this.messagesApi.sendVoice(payload, this.voiceBlob()!)
       : this.messagesApi.send(payload);
 
-    request
-      .pipe(finalize(() => this.loading.set(false)))
-      .subscribe({
-        next: () => {
-          this.success.set(hasVoice ? 'Message vocal envoyé.' : 'Message envoyé.');
-          this.showCompose.set(false);
-          this.newSujet.set('');
-          this.newCorps.set('');
-          this.newDestinataire.set('');
-          this.newDestinataires.set([]);
-          this.clearVoice();
-          this.loadUnread();
-        },
-        error: () => this.error.set("Impossible d'envoyer le message."),
-      });
+    request.pipe(finalize(() => this.loading.set(false))).subscribe({
+      next: () => {
+        this.success.set(hasVoice ? 'Message vocal envoyé.' : 'Message envoyé.');
+        this.showCompose.set(false);
+        this.newSujet.set('');
+        this.newCorps.set('');
+        this.newDestinataire.set('');
+        this.newDestinataires.set([]);
+        this.clearVoice();
+        this.loadUnread();
+      },
+      error: () => this.error.set("Impossible d'envoyer le message."),
+    });
   }
 
   async startVoiceRecording(): Promise<void> {
@@ -548,7 +546,9 @@ export class MessagesComponent implements OnInit, OnDestroy {
       return;
     }
     this.voiceBlob.set(blob);
-    this.voiceDurationSeconds.set(Math.max(1, Math.round((Date.now() - this.voiceStartedAt) / 1000)));
+    this.voiceDurationSeconds.set(
+      Math.max(1, Math.round((Date.now() - this.voiceStartedAt) / 1000)),
+    );
     this.voicePreviewUrl.set(URL.createObjectURL(blob));
   }
 

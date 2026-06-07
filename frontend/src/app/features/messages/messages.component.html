@@ -20,7 +20,9 @@
     <div class="voice-alert">
       <div class="voice-alert__icon">▶</div>
       <div>
-        <strong>{{ unreadVoiceCount() }} vocal{{ unreadVoiceCount() > 1 ? 's' : '' }} à écouter</strong>
+        <strong
+          >{{ unreadVoiceCount() }} vocal{{ unreadVoiceCount() > 1 ? 's' : '' }} à écouter</strong
+        >
         <span>Messages de l’école</span>
       </div>
     </div>
@@ -221,8 +223,12 @@
         }
 
         @if (voicePreviewUrl()) {
-          <audio class="voice-compose__player" [src]="voicePreviewUrl()" controls preload="metadata">
-          </audio>
+          <audio
+            class="voice-compose__player"
+            [src]="voicePreviewUrl()"
+            controls
+            preload="metadata"
+          ></audio>
         }
 
         <div class="voice-compose__actions">

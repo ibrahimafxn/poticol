@@ -24,7 +24,11 @@
     >
       Bulletin
     </button>
-    <button type="button" [class.active]="objectif() === 'plan_etude'" (click)="setObjectif('plan_etude')">
+    <button
+      type="button"
+      [class.active]="objectif() === 'plan_etude'"
+      (click)="setObjectif('plan_etude')"
+    >
       7 jours
     </button>
   </div>
@@ -79,7 +83,10 @@
           <summary>Plan 7 jours</summary>
           <div>
             @for (jour of ai.reponse.planEtude7Jours; track jour.jour) {
-              <p><strong>{{ jour.jour }}</strong><span>{{ jour.activite }}</span></p>
+              <p>
+                <strong>{{ jour.jour }}</strong
+                ><span>{{ jour.activite }}</span>
+              </p>
             }
           </div>
         </details>

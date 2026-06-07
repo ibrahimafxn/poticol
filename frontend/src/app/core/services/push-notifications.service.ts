@@ -57,13 +57,14 @@ export class PushNotificationsService {
     if (!this.canUseWebPush()) {
       return {
         ok: false,
-        message: "Ce navigateur ne supporte pas les notifications PWA sur cet appareil.",
+        message: 'Ce navigateur ne supporte pas les notifications PWA sur cet appareil.',
       };
     }
     if (Notification.permission === 'denied') {
       return {
         ok: false,
-        message: 'Autorisation refusée. Réactivez les notifications dans les paramètres du téléphone.',
+        message:
+          'Autorisation refusée. Réactivez les notifications dans les paramètres du téléphone.',
       };
     }
     this.initWebPushListeners();
@@ -138,9 +139,7 @@ export class PushNotificationsService {
 
   private canUseWebPush(): boolean {
     return (
-      typeof Notification !== 'undefined' &&
-      typeof window !== 'undefined' &&
-      this.swPush.isEnabled
+      typeof Notification !== 'undefined' && typeof window !== 'undefined' && this.swPush.isEnabled
     );
   }
 
