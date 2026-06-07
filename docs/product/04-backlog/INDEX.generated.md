@@ -1,7 +1,7 @@
 ---
 id: BACKLOG-INDEX-GENERATED
 titre: Index automatique du backlog Donisô
-date_génération: 2026-06-06
+date_génération: 2026-06-07
 généré_par: scripts/docs/sync-backlog.ts
 note: NE PAS ÉDITER À LA MAIN — régénéré à chaque CI
 ---
@@ -15,9 +15,9 @@ note: NE PAS ÉDITER À LA MAIN — régénéré à chaque CI
 
 | Indicateur | Valeur |
 |------------|--------|
-| Épics totaux | **12** |
-| User stories | **54** |
-| Points totaux | **392 pts** |
+| Épics totaux | **13** |
+| User stories | **60** |
+| Points totaux | **434 pts** |
 | Points livrés | **5 pts** (1%) |
 | Issues détectées | 0 (0 erreurs / 0 warnings) |
 
@@ -34,6 +34,7 @@ note: NE PAS ÉDITER À LA MAIN — régénéré à chaque CI
 | [EPIC-MOB](epics/EPIC-MOB-mobile.md) | Mobile | · ? | ⚪ À démarrer | 3 | 34 |
 | [EPIC-MVOC](epics/EPIC-MVOC-messagerie-vocale-inclusive.md) | Messagerie vocale inclusive parents | · ? | 🟡 En cours | 6 | 34 |
 | [EPIC-PR](epics/EPIC-PR-presences-numeriques.md) | Présences numériques | · ? | 🟡 En cours | 3 | 26 |
+| [EPIC-PUSH](epics/EPIC-PUSH-notifications-pwa.md) | Notifications push PWA | · ? | ⚪ À démarrer | 6 | 42 |
 | [EPIC-SEC](epics/EPIC-SEC-securite-artci.md) | Sécurité & ARTCI | · ? | 🟡 En cours | 3 | 29 |
 | [EPIC-SIGE](epics/EPIC-SIGE-interoperabilite.md) | Interopérabilité SIGE | · ? | ⚪ À démarrer | 7 | 42 |
 | [EPIC-TB](epics/EPIC-TB-tableau-bord-national.md) | Tableau de bord national (Ministère) | · ? | ⚪ À démarrer | 3 | 26 |
@@ -125,6 +126,17 @@ note: NE PAS ÉDITER À LA MAIN — régénéré à chaque CI
 | [US-PR-01](user-stories/US-PR-01-appel-qr-code.md) | Appel par QR Code | · ? | 8 | ⚪ À démarrer | PERSONA-02 |
 | [US-PR-02](user-stories/US-PR-02-appel-manuel.md) | Appel manuel | · ? | 5 | ✅ Fait | PERSONA-02 |
 | [US-PR-03](user-stories/US-PR-03-alertes-parents.md) | Alertes parents (absences) | · ? | 13 | ⚪ À démarrer | PERSONA-01 |
+
+### EPIC-PUSH — Notifications push PWA
+
+| ID | Titre | Priorité | Pts | Statut | Persona |
+|----|-------|----------|----:|--------|---------|
+| [US-PUSH-01](user-stories/US-PUSH-01-consentement-onboarding.md) | Consentement et onboarding push | · ? | 5 | ⚪ À démarrer | PERSONA-01 |
+| [US-PUSH-02](user-stories/US-PUSH-02-abonnements-web-push.md) | Abonnements Web Push et registre appareils | · ? | 8 | ⚪ À démarrer | PERSONA-08 |
+| [US-PUSH-03](user-stories/US-PUSH-03-service-worker-livraison.md) | Service worker de livraison push | · ? | 8 | ⚪ À démarrer | PERSONA-08 |
+| [US-PUSH-04](user-stories/US-PUSH-04-routage-comportement-telephone.md) | Routage et comportement téléphone | · ? | 8 | ⚪ À démarrer | PERSONA-01 |
+| [US-PUSH-05](user-stories/US-PUSH-05-preferences-heures-calmes.md) | Préférences et heures calmes | · ? | 5 | ⚪ À démarrer | PERSONA-01 |
+| [US-PUSH-06](user-stories/US-PUSH-06-observabilite-fallback.md) | Observabilité et fallback multicanal | · ? | 8 | ⚪ À démarrer | PERSONA-08 |
 
 ### EPIC-SEC — Sécurité & ARTCI
 

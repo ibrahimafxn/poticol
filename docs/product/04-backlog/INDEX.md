@@ -3,9 +3,9 @@ id: BACKLOG-INDEX
 titre: Index du backlog produit Doniso
 version: 1.0
 date: 2026-05-27
-total_epics: 10
-total_stories: 38
-total_points: 296
+total_epics: 13
+total_stories: 60
+total_points: 434
 ---
 
 # 📋 Backlog produit — Doniso
@@ -21,12 +21,15 @@ total_points: 296
 | 🟧 Présences numériques | [EPIC-PR](epics/EPIC-PR-presences-numeriques.md) | 3 | 26 | 🔴 Critique | En cours (US-PR-02 fait) |
 | 🟨 Journal de vie pédagogique | [EPIC-JV](epics/EPIC-JV-journal-vie.md) | 3 | 11 | 🟠 Moyenne | À démarrer |
 | 🟫 Carnet numérique | [EPIC-CN](epics/EPIC-CN-carnet-numerique.md) | 3 | 16 | 🟠 Moyenne | À démarrer |
-| 🟥 IA & Analyses avancées | [EPIC-IA](epics/EPIC-IA-analyses-avancees.md) | 6 | 52 | 🔴 Haute | À démarrer |
+| 🟥 IA & Analyses avancées | [EPIC-IA](epics/EPIC-IA-analyses-avancees.md) | 10 | 75 | 🔴 Haute | À démarrer |
+| 🧑‍🏫 UX enseignant quotidienne | [EPIC-ENS](epics/EPIC-ENS-ux-enseignant.md) | 6 | 39 | 🔴 Haute | En cours |
 | 🏛️ Profils institutionnels MENANET | [EPIC-GOV](epics/EPIC-GOV-profils-institutionnels-menanet.md) | 4 | 31 | 🔴 Haute | À démarrer |
 | 🗺️ Cartographie & infrastructures | [EPIC-CART](epics/EPIC-CART-cartographie-infrastructures.md) | 3 | 29 | 🔴 Haute | À démarrer |
+| 🎙️ Messagerie vocale inclusive parents | [EPIC-MVOC](epics/EPIC-MVOC-messagerie-vocale-inclusive.md) | 6 | 34 | 🔴 Haute | En cours |
+| 🔔 Notifications push PWA | [EPIC-PUSH](epics/EPIC-PUSH-notifications-pwa.md) | 6 | 42 | 🔴 Haute | À démarrer |
 | 🟪 Sécurité & ARTCI | [EPIC-SEC](epics/EPIC-SEC-securite-artci.md) | 3 | 29 | 🔴 Critique | En cours (US-SEC-03 fait) |
 | 🟦 Mobile | [EPIC-MOB](epics/EPIC-MOB-mobile.md) | 3 | 34 | 🔴 Haute | À démarrer |
-| **Total** | — | **38** | **296** | — | — |
+| **Total** | — | **60** | **434** | — | — |
 
 ## 🎯 Priorités principales (priorité × valeur business)
 
@@ -61,9 +64,9 @@ total_points: 296
 
 Plan d'exécution lié : [PLAN_SPRINTS_V2_MINISTERIEL](../05-roadmap/PLAN_SPRINTS_V2_MINISTERIEL.md).
 
-- [epics/](epics/) — 10 fiches épic détaillées
+- [epics/](epics/) — 13 fiches épic détaillées
 - [features/](features/) — découpages intermédiaires (à venir si besoin)
-- [user-stories/](user-stories/) — 38 user stories
+- [user-stories/](user-stories/) — 60 user stories
 - [bugs/](bugs/) — défauts détectés
 - [techniques/](techniques/) — dette technique, refactoring
 - [_TEMPLATE_epic.md](_TEMPLATE_epic.md) / [_TEMPLATE_story.md](_TEMPLATE_story.md) — templates
