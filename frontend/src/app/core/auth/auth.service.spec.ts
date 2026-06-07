@@ -42,6 +42,7 @@ describe('AuthService', () => {
         provideHttpClientTesting(),
         provideRouter([
           { path: 'login', component: StubComponent },
+          { path: 'login/ministere', component: StubComponent },
           { path: 'eleves', component: StubComponent },
         ]),
         AuthService,

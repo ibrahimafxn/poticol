@@ -32,6 +32,7 @@ describe('jwtInterceptor', () => {
       providers: [
         provideRouter([
           { path: 'login', component: StubComponent },
+          { path: 'login/ministere', component: StubComponent },
           { path: 'eleves', component: StubComponent },
         ]),
         provideHttpClient(withInterceptors([jwtInterceptor])),

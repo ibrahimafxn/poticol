@@ -33,16 +33,20 @@ describe('PilotageNationalComponent', () => {
   });
 
   it('fait défiler la page vers la section demandée', () => {
+    jest.useFakeTimers();
     const fixture = TestBed.createComponent(PilotageNationalComponent);
     const target = { scrollIntoView: jest.fn() } as unknown as HTMLElement;
     jest.spyOn(document, 'getElementById').mockReturnValue(target);
 
     fixture.componentInstance.scrollToSection('carte');
+    // Le défilement est différé via setTimeout — on vide la file des timers.
+    jest.runAllTimers();
 
     expect(document.getElementById).toHaveBeenCalledWith('carte');
     expect(target.scrollIntoView).toHaveBeenCalledWith({
       behavior: 'smooth',
       block: 'start',
     });
+    jest.useRealTimers();
   });
 });
