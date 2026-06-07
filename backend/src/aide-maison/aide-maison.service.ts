@@ -6,7 +6,11 @@ import {
 } from '@nestjs/common';
 import { InjectModel } from '@nestjs/mongoose';
 import { Model, Types } from 'mongoose';
-import { Acquis, AcquisDocument, NiveauMaitrise } from '../acquis/acquis.schema';
+import {
+  Acquis,
+  AcquisDocument,
+  NiveauMaitrise,
+} from '../acquis/acquis.schema';
 import { Eleve, EleveDocument } from '../eleves/eleve.schema';
 import {
   Evaluation,
@@ -38,6 +42,14 @@ import { ObjectifAssistantIa } from './dto/assistant-ia.dto';
 import { CreateGuideDto } from './dto/create-guide.dto';
 import { FeedbackAideMaisonDto } from './dto/feedback-aide-maison.dto';
 import { IaGatewayService } from './ia-gateway.service';
+import {
+  AcquisLite,
+  PrioritePedagogique,
+  buildPrioritesPedagogiques,
+  competencesPrioritaires,
+  computeFiabilite,
+  microActivitesPour,
+} from './competency-recommender';
 
 interface RequestUser {
   userId: string;
@@ -83,7 +95,10 @@ interface EvaluationLean {
 
 type RecommandationWithGuide = RecommandationParentale & {
   _id: Types.ObjectId;
-  guideId?: (GuidePedagogique & { _id: Types.ObjectId }) | Types.ObjectId | null;
+  guideId?:
+    | (GuidePedagogique & { _id: Types.ObjectId })
+    | Types.ObjectId
+    | null;
 };
 
 @Injectable()
@@ -196,7 +211,11 @@ export class AideMaisonService {
     };
   }
 
-  async buildProfilEleveIa(eleveId: string, ecoleId: string, user: RequestUser) {
+  async buildProfilEleveIa(
+    eleveId: string,
+    ecoleId: string,
+    user: RequestUser,
+  ) {
     await this.assertAccesEleve(eleveId, ecoleId, user);
     const eleve = await this.eleveModel
       .findOne({
@@ -254,9 +273,41 @@ export class AideMaisonService {
       evaluationRows,
     );
     const acquisSynthese = this.buildAcquisSynthese(acquis);
-    const tendances = this.buildTendances(notesParMatiere, assiduite, evolution);
-    const alertes = this.buildAlertesProfil(notesParMatiere, assiduite, evolution);
+    const tendances = this.buildTendances(
+      notesParMatiere,
+      assiduite,
+      evolution,
+    );
+    const alertes = this.buildAlertesProfil(
+      notesParMatiere,
+      assiduite,
+      evolution,
+    );
     const chutesBrutales = this.buildChutesBrutales(notesParMatiere, evolution);
+    const correlation = this.buildIndiceCorrelationNotesAbsences(
+      notesParMatiere,
+      assiduite,
+    );
+    const acquisLite: AcquisLite[] = acquis.map((item) => ({
+      competence: item.competence,
+      domaine: item.domaine ?? null,
+      niveau: item.niveau,
+      periode: item.periode,
+    }));
+    const prioritesPedagogiques = buildPrioritesPedagogiques(
+      notesParMatiere,
+      acquisLite,
+      {
+        tauxAbsence: assiduite.tauxAbsence,
+        tauxRetard: assiduite.tauxRetard,
+        correlationNiveau: correlation.niveau,
+      },
+    );
+    const fiabilite = computeFiabilite(
+      evaluationRows.length,
+      evolution.length,
+      acquis.length,
+    );
 
     return {
       version: 'profil-eleve-ia.v1',
@@ -266,12 +317,14 @@ export class AideMaisonService {
         santeIncluse: false,
         financesIncluses: false,
         donneesDirectesIa: false,
-        usage: 'Préparation backend contrôlée avant génération de conseils parentaux.',
+        usage:
+          'Préparation backend contrôlée avant génération de conseils parentaux.',
       },
       identite: {
         eleveId,
         prenom: eleve.prenom,
-        initiales: `${eleve.prenom?.[0] ?? ''}${eleve.nom?.[0] ?? ''}`.toUpperCase(),
+        initiales:
+          `${eleve.prenom?.[0] ?? ''}${eleve.nom?.[0] ?? ''}`.toUpperCase(),
         genre: eleve.genre,
         section: section
           ? {
@@ -297,7 +350,11 @@ export class AideMaisonService {
         classementClasse: classement,
       },
       assiduite,
-      acquis: acquisSynthese,
+      acquis: {
+        ...acquisSynthese,
+        competencesPrioritaires: competencesPrioritaires(acquisLite),
+      },
+      fiabilite,
       diagnostic: {
         matieresFortes: notesParMatiere
           .filter((m) => m.moyenne >= 14 && m.nbNotes >= 2)
@@ -306,10 +363,8 @@ export class AideMaisonService {
           .filter((m) => m.moyenne < 10 || m.notesFaibles >= 2)
           .map((m) => m.matiere),
         tendances,
-        indiceCorrelationNotesAbsences: this.buildIndiceCorrelationNotesAbsences(
-          notesParMatiere,
-          assiduite,
-        ),
+        indiceCorrelationNotesAbsences: correlation,
+        prioritesPedagogiques,
         chutesBrutales,
         alertes,
       },
@@ -328,7 +383,10 @@ export class AideMaisonService {
       question: input.question,
     });
     const fallback = this.buildFallbackConseilParent(profil, objectif);
-    const result = await this.iaGateway.generateStructuredJson(prompt, fallback);
+    const result = await this.iaGateway.generateStructuredJson(
+      prompt,
+      fallback,
+    );
     return {
       eleveId,
       objectif,
@@ -377,7 +435,10 @@ export class AideMaisonService {
     publish = false,
   ) {
     const reco = await this.recoModel
-      .findOne({ _id: new Types.ObjectId(id), ecoleId: new Types.ObjectId(ecoleId) })
+      .findOne({
+        _id: new Types.ObjectId(id),
+        ecoleId: new Types.ObjectId(ecoleId),
+      })
       .lean()
       .exec();
     if (!reco) throw new NotFoundException('Recommandation introuvable');
@@ -392,7 +453,8 @@ export class AideMaisonService {
       })
       .lean()
       .exec();
-    if (!guide) throw new BadRequestException('Guide non validé ou introuvable');
+    if (!guide)
+      throw new BadRequestException('Guide non validé ou introuvable');
 
     return this.recoModel
       .findByIdAndUpdate(
@@ -540,7 +602,10 @@ export class AideMaisonService {
         statut: StatutRecommandationParentale.PUBLIEE,
       }),
       this.feedbackModel
-        .aggregate<{ _id: StatutFeedbackAideMaison; total: number }>([
+        .aggregate<{
+          _id: StatutFeedbackAideMaison;
+          total: number;
+        }>([
           { $match: { ecoleId: ecole } },
           { $group: { _id: '$statut', total: { $sum: 1 } } },
         ])
@@ -760,7 +825,11 @@ export class AideMaisonService {
     assiduite: ReturnType<AideMaisonService['buildAssiduite']>,
     evolution: ReturnType<AideMaisonService['buildEvolutionTroisPeriodes']>,
   ) {
-    const alertes: Array<{ code: string; niveau: 'info' | 'attention'; message: string }> = [];
+    const alertes: Array<{
+      code: string;
+      niveau: 'info' | 'attention';
+      message: string;
+    }> = [];
     for (const matiere of notesParMatiere) {
       if (matiere.moyenne < 10 || matiere.notesFaibles >= 2) {
         alertes.push({
@@ -847,7 +916,9 @@ export class AideMaisonService {
     evolution: ReturnType<AideMaisonService['buildEvolutionTroisPeriodes']>,
   ) {
     const chutes = notesParMatiere
-      .filter((matiere) => matiere.tendance === 'baisse' && matiere.moyenne < 10)
+      .filter(
+        (matiere) => matiere.tendance === 'baisse' && matiere.moyenne < 10,
+      )
       .map((matiere) => ({
         niveau: 'matiere',
         cible: matiere.matiere,
@@ -883,8 +954,19 @@ export class AideMaisonService {
       typeof assiduite.tauxAbsence === 'number' ? assiduite.tauxAbsence : 0;
     const tauxRetard =
       typeof assiduite.tauxRetard === 'number' ? assiduite.tauxRetard : 0;
+    const priorites = this.asRecordArray(
+      diagnostic.prioritesPedagogiques,
+    ) as unknown as PrioritePedagogique[];
+    const ciblesPrioritaires = priorites
+      .map((priorite) => priorite.cible)
+      .filter((cible): cible is string => typeof cible === 'string')
+      .slice(0, 3);
     const cibles =
-      matieresFragiles.length > 0 ? matieresFragiles.slice(0, 3) : ['lecture'];
+      ciblesPrioritaires.length > 0
+        ? ciblesPrioritaires
+        : matieresFragiles.length > 0
+          ? matieresFragiles.slice(0, 3)
+          : ['lecture'];
 
     return {
       resume: this.buildFallbackResume(objectif, moyenneGenerale, cibles),
@@ -899,9 +981,11 @@ export class AideMaisonService {
         ...(tauxAbsence >= 10
           ? [`Assiduité: taux d'absence ${tauxAbsence}%.`]
           : []),
-        ...(tauxRetard >= 10 ? [`Ponctualité: taux de retard ${tauxRetard}%.`] : []),
+        ...(tauxRetard >= 10
+          ? [`Ponctualité: taux de retard ${tauxRetard}%.`]
+          : []),
       ],
-      conseilsParent: this.buildFallbackActions(objectif, cibles),
+      conseilsParent: this.buildFallbackActions(objectif, cibles, priorites),
       planEtude7Jours: this.buildFallbackPlanEtude(cibles),
       alertes: alertes.map((alerte) => ({
         niveau: alerte.niveau ?? 'info',
@@ -933,7 +1017,8 @@ export class AideMaisonService {
     moyenneGenerale: number | null,
     cibles: string[],
   ): string {
-    const moyenne = moyenneGenerale === null ? '' : ` Moyenne: ${moyenneGenerale}/20.`;
+    const moyenne =
+      moyenneGenerale === null ? '' : ` Moyenne: ${moyenneGenerale}/20.`;
     if (objectif === ObjectifAssistantIa.ANALYSE_BULLETIN) {
       return `Analyse courte du bulletin: concentrer l'accompagnement sur ${cibles.join(', ')}.${moyenne}`;
     }
@@ -949,7 +1034,38 @@ export class AideMaisonService {
     return `Aide parent personnalisée: travailler ${cibles.join(', ')} par petites séances régulières.${moyenne}`;
   }
 
-  private buildFallbackActions(objectif: ObjectifAssistantIa, cibles: string[]) {
+  private buildFallbackActions(
+    objectif: ObjectifAssistantIa,
+    cibles: string[],
+    priorites: PrioritePedagogique[] = [],
+  ) {
+    // Objectifs orientés parent : activités concrètes issues du catalogue,
+    // ancrées sur la compétence/matière réellement prioritaire.
+    const objectifsParent: ObjectifAssistantIa[] = [
+      ObjectifAssistantIa.AIDE_PARENT,
+      ObjectifAssistantIa.PLAN_ETUDE,
+      ObjectifAssistantIa.ANALYSE_BULLETIN,
+    ];
+    if (objectifsParent.includes(objectif) && priorites.length > 0) {
+      return priorites.slice(0, 3).map((priorite) => {
+        const activite = microActivitesPour(priorite.domaine)[0];
+        const focusCompetence = priorite.type === 'competence';
+        return {
+          titre: focusCompetence
+            ? `${activite.titre} — ${priorite.cible}`
+            : `${activite.titre} (${priorite.domaine})`,
+          action: focusCompetence
+            ? `Travailler « ${priorite.cible} » : ${activite.action}`
+            : activite.action,
+          dureeMinutes: activite.dureeMinutes,
+          frequence:
+            objectif === ObjectifAssistantIa.PLAN_ETUDE
+              ? '1 séance dans le plan 7 jours'
+              : activite.frequence,
+          materiel: activite.materiel,
+        };
+      });
+    }
     if (objectif === ObjectifAssistantIa.RESUME_ENSEIGNANT) {
       return cibles.map((matiere) => ({
         titre: `Remédiation ciblée en ${matiere}`,
@@ -965,7 +1081,11 @@ export class AideMaisonService {
         action: `Faire vérifier le guide par l’enseignant, valider si le libellé est simple et publier au parent avec suivi dans 7 jours.`,
         dureeMinutes: 10,
         frequence: 'revue hebdomadaire',
-        materiel: ['recommandation Donisô', 'guide maison', 'retour enseignant'],
+        materiel: [
+          'recommandation Donisô',
+          'guide maison',
+          'retour enseignant',
+        ],
       }));
     }
     if (objectif === ObjectifAssistantIa.ANALYSE_BULLETIN) {
@@ -1006,7 +1126,10 @@ export class AideMaisonService {
     });
   }
 
-  private buildFallbackProchainsPas(objectif: ObjectifAssistantIa, cibles: string[]) {
+  private buildFallbackProchainsPas(
+    objectif: ObjectifAssistantIa,
+    cibles: string[],
+  ) {
     const cible = cibles[0] ?? 'lecture';
     if (objectif === ObjectifAssistantIa.PRIORITES_DIRECTION) {
       return [
@@ -1014,19 +1137,23 @@ export class AideMaisonService {
           acteur: 'direction',
           action: `Relire la recommandation ${cible} et vérifier que le guide est compréhensible par un parent.`,
           echeance: 'Aujourd’hui',
-          critereReussite: 'Décision validée, corrigée ou refusée avec motif traçable.',
+          critereReussite:
+            'Décision validée, corrigée ou refusée avec motif traçable.',
         },
         {
           acteur: 'enseignant',
-          action: 'Ajouter une observation courte si les données ne suffisent pas.',
+          action:
+            'Ajouter une observation courte si les données ne suffisent pas.',
           echeance: 'Sous 48 h',
-          critereReussite: 'La direction dispose d’un élément pédagogique exploitable.',
+          critereReussite:
+            'La direction dispose d’un élément pédagogique exploitable.',
         },
         {
           acteur: 'parent',
           action: 'Recevoir uniquement une aide validée et courte.',
           echeance: 'Après publication',
-          critereReussite: 'Retour parent vu, terminé, utile ou difficile enregistré.',
+          critereReussite:
+            'Retour parent vu, terminé, utile ou difficile enregistré.',
         },
       ];
     }
@@ -1036,13 +1163,16 @@ export class AideMaisonService {
           acteur: 'enseignant',
           action: `Prévoir une mini-remédiation sur ${cible}.`,
           echeance: 'Prochain cours',
-          critereReussite: 'L’élève réussit un exercice proche avec aide limitée.',
+          critereReussite:
+            'L’élève réussit un exercice proche avec aide limitée.',
         },
         {
           acteur: 'direction',
-          action: 'Valider le guide maison seulement si la consigne parent est simple.',
+          action:
+            'Valider le guide maison seulement si la consigne parent est simple.',
           echeance: 'Cette semaine',
-          critereReussite: 'Guide prêt à publier sans surcharge pour la famille.',
+          critereReussite:
+            'Guide prêt à publier sans surcharge pour la famille.',
         },
       ];
     }
@@ -1070,7 +1200,9 @@ export class AideMaisonService {
     tauxRetard: number,
   ): string[] {
     return [
-      moyenneGenerale === null ? '' : `Moyenne générale observée: ${moyenneGenerale}/20.`,
+      moyenneGenerale === null
+        ? ''
+        : `Moyenne générale observée: ${moyenneGenerale}/20.`,
       matieresFragiles.length > 0
         ? `Matières fragiles détectées: ${matieresFragiles.slice(0, 3).join(', ')}.`
         : '',
@@ -1087,7 +1219,10 @@ export class AideMaisonService {
     return `Bonjour, l’école propose une activité courte pour aider votre enfant en ${cible}. Faites-la calmement pendant 10 à 15 minutes, puis notez si l’activité était facile, utile ou difficile.`;
   }
 
-  private buildFallbackBrouillonGuide(objectif: ObjectifAssistantIa, cibles: string[]) {
+  private buildFallbackBrouillonGuide(
+    objectif: ObjectifAssistantIa,
+    cibles: string[],
+  ) {
     const cible = cibles[0] ?? 'lecture';
     const titre =
       objectif === ObjectifAssistantIa.PLAN_ETUDE
@@ -1106,7 +1241,8 @@ export class AideMaisonService {
         },
         {
           titre: 'Encourager et noter',
-          consigne: 'Félicitez l’effort, notez ce qui reste difficile et partagez le retour avec l’école.',
+          consigne:
+            'Félicitez l’effort, notez ce qui reste difficile et partagez le retour avec l’école.',
           dureeMinutes: 5,
         },
       ],
@@ -1122,7 +1258,9 @@ export class AideMaisonService {
   private asRecordArray(value: unknown): Array<Record<string, unknown>> {
     return Array.isArray(value)
       ? value
-          .filter((item) => item && typeof item === 'object' && !Array.isArray(item))
+          .filter(
+            (item) => item && typeof item === 'object' && !Array.isArray(item),
+          )
           .map((item) => item as Record<string, unknown>)
       : [];
   }
@@ -1137,7 +1275,9 @@ export class AideMaisonService {
     return row.bareme > 0 ? (row.note / row.bareme) * 20 : 0;
   }
 
-  private weightedAverage(items: Array<{ value: number; weight: number }>): number {
+  private weightedAverage(
+    items: Array<{ value: number; weight: number }>,
+  ): number {
     const totalWeight = items.reduce((sum, item) => sum + item.weight, 0);
     if (items.length === 0 || totalWeight <= 0) return 0;
     return (
@@ -1153,7 +1293,8 @@ export class AideMaisonService {
     const midpoint = Math.floor(values.length / 2);
     const start = values.slice(0, midpoint);
     const end = values.slice(midpoint);
-    const startAvg = start.reduce((sum, value) => sum + value, 0) / start.length;
+    const startAvg =
+      start.reduce((sum, value) => sum + value, 0) / start.length;
     const endAvg = end.reduce((sum, value) => sum + value, 0) / end.length;
     const diff = endAvg - startAvg;
     if (diff >= 1) return 'hausse';
@@ -1281,7 +1422,10 @@ export class AideMaisonService {
       },
     };
     return this.recoModel
-      .findOneAndUpdate(identity, update, { upsert: true, returnDocument: 'after' })
+      .findOneAndUpdate(identity, update, {
+        upsert: true,
+        returnDocument: 'after',
+      })
       .populate('guideId')
       .lean()
       .exec();
@@ -1296,7 +1440,8 @@ export class AideMaisonService {
     if (candidate.competence) {
       filters.push({ ...base, competence: candidate.competence });
     }
-    if (candidate.matiere) filters.push({ ...base, matiere: candidate.matiere });
+    if (candidate.matiere)
+      filters.push({ ...base, matiere: candidate.matiere });
     filters.push({ ...base, domaine: candidate.domaine });
     for (const filter of filters) {
       const guide = await this.guideModel.findOne(filter).lean().exec();
