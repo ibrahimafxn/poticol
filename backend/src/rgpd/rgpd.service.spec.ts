@@ -49,6 +49,26 @@ function makeSimpleModel(docs: unknown[] = []) {
   };
 }
 
+/** Construit un service avec des collections associées pré-remplies. */
+function makeServiceWith(opts: {
+  eleve?: unknown;
+  presences?: unknown[];
+  acquis?: unknown[];
+  portfolio?: unknown[];
+  messages?: unknown[];
+}) {
+  return new RgpdService(
+    makeEleveModel('eleve' in opts ? opts.eleve : baseEleve) as never,
+    makeSimpleModel(opts.presences) as never,
+    makeSimpleModel(opts.acquis) as never,
+    makeSimpleModel(opts.portfolio) as never,
+    makeSimpleModel(opts.messages) as never,
+    makeJournalModel() as never,
+    makeCrypto(),
+    makeUpload() as never,
+  );
+}
+
 function makeJournalModel() {
   return { create: jest.fn().mockResolvedValue(undefined) };
 }
@@ -203,6 +223,97 @@ describe('RgpdService', () => {
       expect(journalModel.create).toHaveBeenCalled();
       expect(result.module).toBe('presences');
       expect(result.message).toContain('Opposition');
+    });
+  });
+
+  describe('exportPortabilitePdf', () => {
+    it('lève NotFoundException si élève inexistant', async () => {
+      const service = makeServiceWith({ eleve: null });
+      await expect(
+        service.exportPortabilitePdf(ELEVE_ID.toHexString()),
+      ).rejects.toThrow(NotFoundException);
+    });
+
+    it('génère un PDF non vide pour un élève sans données associées', async () => {
+      const service = makeServiceWith({ eleve: baseEleve });
+      const buf = await service.exportPortabilitePdf(ELEVE_ID.toHexString());
+      expect(Buffer.isBuffer(buf)).toBe(true);
+      expect(buf.length).toBeGreaterThan(500);
+      // En-tête PDF
+      expect(buf.subarray(0, 4).toString()).toBe('%PDF');
+    });
+
+    it('génère un PDF complet exerçant toutes les sections', async () => {
+      const crypto = makeCrypto();
+      const eleve = {
+        ...baseEleve,
+        genre: 'F',
+        section: 'Petite Section A',
+        sante: {
+          allergies: crypto.encrypt('arachides'),
+          pathologies: crypto.encrypt('asthme léger'),
+          traitements: crypto.encrypt('ventoline'),
+          medecinContact: crypto.encrypt('Dr Traoré'),
+          updatedAt: new Date('2026-02-01'),
+        },
+        responsablesLegaux: [
+          {
+            type: 'mere',
+            prenom: 'Fatou',
+            nom: 'Diallo',
+            telephone: '+2250700000000',
+            email: 'fatou@example.ci',
+            autoriteParentale: true,
+          },
+          { type: 'pere', prenom: 'Moussa', nom: 'Diallo' },
+        ],
+        consentementImage: {
+          accord: true,
+          dateSignature: new Date('2025-09-01'),
+          dateRetrait: new Date('2026-05-01'),
+        },
+      };
+      // 18 présences → déclenche le résumé + la troncature « … et N entrée(s) »
+      const presences = Array.from({ length: 18 }, (_, i) => ({
+        date: new Date(2026, 0, i + 1),
+        present: i % 3 !== 0,
+        motif: i % 3 === 0 ? 'maladie' : null,
+      }));
+      const acquis = [
+        { periode: 'T1', competence: 'Compter jusqu’à 10', niveau: 'acquis' },
+        {
+          periode: 'T1',
+          competence: 'Reconnaître les couleurs',
+          niveau: 'en_cours',
+        },
+        {
+          periode: 'T2',
+          competence: 'Écrire son prénom',
+          niveau: 'non_evalue',
+        },
+      ];
+      // 22 messages → déclenche la troncature « … et N autre(s) »
+      const messages = Array.from({ length: 22 }, (_, i) => ({
+        createdAt: new Date(2026, 1, i + 1),
+        sujet: `Message ${i + 1}`,
+        corps: crypto.encrypt(`corps ${i + 1}`),
+      }));
+
+      const service = new RgpdService(
+        makeEleveModel(eleve) as never,
+        makeSimpleModel(presences) as never,
+        makeSimpleModel(acquis) as never,
+        makeSimpleModel([]) as never,
+        makeSimpleModel(messages) as never,
+        makeJournalModel() as never,
+        crypto,
+        makeUpload() as never,
+      );
+
+      const buf = await service.exportPortabilitePdf(ELEVE_ID.toHexString());
+      expect(Buffer.isBuffer(buf)).toBe(true);
+      expect(buf.subarray(0, 4).toString()).toBe('%PDF');
+      expect(buf.length).toBeGreaterThan(2000);
     });
   });
 });
