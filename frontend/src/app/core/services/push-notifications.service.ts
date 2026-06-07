@@ -1,6 +1,8 @@
 import { Injectable, inject } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 import { Router } from '@angular/router';
+import { SwPush } from '@angular/service-worker';
+import { firstValueFrom } from 'rxjs';
 import { Capacitor } from '@capacitor/core';
 import {
   PushNotifications,
@@ -27,8 +29,71 @@ const NOTIFICATION_ROUTES: Record<string, string> = {
 export class PushNotificationsService {
   private http = inject(HttpClient);
   private router = inject(Router);
+  private swPush = inject(SwPush);
+  private webPushBase = `${environment.apiUrl}/push`;
+  private webListenersReady = false;
 
   async init(): Promise<void> {
+    if (!environment.pushNotificationsEnabled) return;
+    if (Capacitor.isNativePlatform()) {
+      await this.initNativePush();
+      return;
+    }
+
+    this.initWebPushListeners();
+    if (this.canUseWebPush() && Notification.permission === 'granted') {
+      await this.registerWebPush();
+    }
+  }
+
+  async activateWebPush(): Promise<{ ok: boolean; message: string }> {
+    if (!environment.pushNotificationsEnabled) {
+      return { ok: false, message: 'Les notifications push ne sont pas activées.' };
+    }
+    if (Capacitor.isNativePlatform()) {
+      await this.initNativePush();
+      return { ok: true, message: 'Notifications natives activées.' };
+    }
+    if (!this.canUseWebPush()) {
+      return {
+        ok: false,
+        message: "Ce navigateur ne supporte pas les notifications PWA sur cet appareil.",
+      };
+    }
+    if (Notification.permission === 'denied') {
+      return {
+        ok: false,
+        message: 'Autorisation refusée. Réactivez les notifications dans les paramètres du téléphone.',
+      };
+    }
+    this.initWebPushListeners();
+    await this.registerWebPush();
+    return { ok: true, message: 'Notifications PWA activées sur cet appareil.' };
+  }
+
+  async deactivateWebPush(): Promise<void> {
+    if (Capacitor.isNativePlatform()) {
+      await this.removeToken();
+      return;
+    }
+    if (!this.swPush.isEnabled) return;
+    const subscription = await firstValueFrom(this.swPush.subscription);
+    const endpoint = subscription?.endpoint;
+    if (endpoint) {
+      await firstValueFrom(
+        this.http.delete(`${this.webPushBase}/subscriptions`, { body: { endpoint } }),
+      ).catch(() => null);
+    }
+    await subscription?.unsubscribe();
+  }
+
+  webPushPermission(): NotificationPermission | 'unsupported' {
+    if (Capacitor.isNativePlatform()) return 'unsupported';
+    if (typeof Notification === 'undefined' || !this.swPush.isEnabled) return 'unsupported';
+    return Notification.permission;
+  }
+
+  private async initNativePush(): Promise<void> {
     if (!Capacitor.isNativePlatform() || !environment.pushNotificationsEnabled) return;
 
     try {
@@ -69,6 +134,67 @@ export class PushNotificationsService {
     } catch (error) {
       console.warn('[Push] Disabled or unavailable:', error);
     }
+  }
+
+  private canUseWebPush(): boolean {
+    return (
+      typeof Notification !== 'undefined' &&
+      typeof window !== 'undefined' &&
+      this.swPush.isEnabled
+    );
+  }
+
+  private initWebPushListeners(): void {
+    if (this.webListenersReady || !this.swPush.isEnabled) return;
+    this.webListenersReady = true;
+    this.swPush.notificationClicks.subscribe(({ notification }) => {
+      const data = notification.data as { deepLink?: string; type?: string } | undefined;
+      const route = data?.deepLink || (data?.type ? NOTIFICATION_ROUTES[data.type] : null);
+      void this.router.navigateByUrl(route || '/notifications');
+    });
+  }
+
+  private async registerWebPush(): Promise<void> {
+    const capabilities = await firstValueFrom(
+      this.http.get<{ configured: boolean; publicKey: string | null }>(
+        `${this.webPushBase}/vapid-public-key`,
+      ),
+    );
+    if (!capabilities.configured || !capabilities.publicKey) {
+      throw new Error('Web Push non configuré côté serveur.');
+    }
+
+    const subscription = await this.swPush.requestSubscription({
+      serverPublicKey: capabilities.publicKey,
+    });
+    const serialized = subscription.toJSON() as {
+      endpoint?: string;
+      keys?: { p256dh?: string; auth?: string };
+    };
+    if (!serialized.endpoint || !serialized.keys?.p256dh || !serialized.keys.auth) {
+      throw new Error('Subscription Web Push incomplète.');
+    }
+
+    await firstValueFrom(
+      this.http.post(`${this.webPushBase}/subscriptions`, {
+        endpoint: serialized.endpoint,
+        keys: {
+          p256dh: serialized.keys.p256dh,
+          auth: serialized.keys.auth,
+        },
+        permission: Notification.permission,
+        platform: this.webPlatform(),
+        userAgent: navigator.userAgent.slice(0, 160),
+      }),
+    );
+  }
+
+  private webPlatform(): string {
+    const standalone = window.matchMedia('(display-mode: standalone)').matches;
+    const ua = navigator.userAgent.toLowerCase();
+    if (/iphone|ipad|ipod/.test(ua)) return standalone ? 'ios-pwa' : 'web';
+    if (/android/.test(ua)) return standalone ? 'android-web' : 'web';
+    return 'desktop';
   }
 
   private registerToken(fcmToken: string): void {

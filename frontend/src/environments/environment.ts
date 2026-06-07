@@ -6,5 +6,5 @@ export const environment = {
   keycloakUrl: `http://${devHost}:8080`,
   keycloakRealm: 'ent-maternelle',
   keycloakClientId: 'ent-frontend',
-  pushNotificationsEnabled: false,
+  pushNotificationsEnabled: true,
 };

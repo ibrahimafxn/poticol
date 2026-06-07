@@ -8,6 +8,7 @@ import {
 } from '../../core/services/notifications-api.service';
 import { NotificationsRealtimeService } from '../../core/services/notifications-realtime.service';
 import { AuthService } from '../../core/auth/auth.service';
+import { PushNotificationsService } from '../../core/services/push-notifications.service';
 
 interface PreferenceItem {
   key: NotificationSettingKey;
@@ -93,6 +94,7 @@ export class NotificationSettingsComponent implements OnInit, OnDestroy {
   private realtime = inject(NotificationsRealtimeService);
   private auth = inject(AuthService);
   private location = inject(Location);
+  private push = inject(PushNotificationsService);
 
   goBack(): void {
     this.location.back();
@@ -104,10 +106,14 @@ export class NotificationSettingsComponent implements OnInit, OnDestroy {
   settings = signal<NotificationSettings>(DEFAULT_SETTINGS);
   loading = signal(true);
   savingKey = signal<NotificationSettingKey | null>(null);
+  pushLoading = signal(false);
+  pushMessage = signal('');
+  pushPermission = signal<NotificationPermission | 'unsupported'>('unsupported');
   error = signal('');
   private settingsSub?: Subscription;
 
   ngOnInit(): void {
+    this.refreshPushPermission();
     this.load();
     this.settingsSub = this.realtime.settingsUpdated$.subscribe((settings) => {
       this.settings.set(settings);
@@ -147,5 +153,58 @@ export class NotificationSettingsComponent implements OnInit, OnDestroy {
           this.error.set('Modification non enregistrée.');
         },
       });
+  }
+
+  activatePush(): void {
+    this.pushLoading.set(true);
+    this.pushMessage.set('');
+    this.error.set('');
+    this.push
+      .activateWebPush()
+      .then((result) => {
+        this.pushMessage.set(result.message);
+        if (!result.ok) this.error.set(result.message);
+        this.refreshPushPermission();
+      })
+      .catch((error: unknown) => {
+        this.error.set(this.describePushError(error));
+        this.refreshPushPermission();
+      })
+      .finally(() => this.pushLoading.set(false));
+  }
+
+  deactivatePush(): void {
+    this.pushLoading.set(true);
+    this.pushMessage.set('');
+    this.push
+      .deactivateWebPush()
+      .then(() => {
+        this.pushMessage.set('Notifications désactivées sur cet appareil.');
+        this.refreshPushPermission();
+      })
+      .catch(() => this.error.set('Désactivation impossible pour le moment.'))
+      .finally(() => this.pushLoading.set(false));
+  }
+
+  pushStatusLabel(): string {
+    const permission = this.pushPermission();
+    if (permission === 'granted') return 'Activées sur cet appareil';
+    if (permission === 'denied') return 'Bloquées par le téléphone';
+    if (permission === 'default') return 'Non activées';
+    return 'Non supportées sur cet appareil';
+  }
+
+  canActivatePush(): boolean {
+    const permission = this.pushPermission();
+    return permission === 'default' || permission === 'granted';
+  }
+
+  private refreshPushPermission(): void {
+    this.pushPermission.set(this.push.webPushPermission());
+  }
+
+  private describePushError(error: unknown): string {
+    if (error instanceof Error && error.message) return error.message;
+    return "Activation des notifications impossible pour le moment.";
   }
 }

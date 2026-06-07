@@ -417,9 +417,9 @@ Voir [ADR-004](adr/ADR-004-stockage-minio-r2.md) et [ARCHITECTURE §8.2](ARCHITE
 ## Annexe — Endpoints REST exposés (généré)
 
 <!-- BEGIN: AUTO-GENERATED-ENDPOINTS -->
-_Section générée automatiquement par `scripts/docs/openapi-to-md.ts` le 2026-06-06._
+_Section générée automatiquement par `scripts/docs/openapi-to-md.ts` le 2026-06-07._
 
-**Synthèse** : 67 endpoints répartis sur 14 controllers.
+**Synthèse** : 75 endpoints répartis sur 15 controllers.
 
 ### AdminController
 
@@ -529,6 +529,19 @@ _Section générée automatiquement par `scripts/docs/openapi-to-md.ts` le 2026-
 | `GET` | `/api/v2/pilotage-national/inclusion` | `getInclusion` | — | — |
 | `GET` | `/api/v2/pilotage-national/resultats` | `getResultats` | — | — |
 | `GET` | `/api/v2/pilotage-national/synthese` | `getSynthese` | — | — |
+
+### PushController
+
+| Méthode | Chemin | Handler | Roles | Summary |
+|--------|--------|---------|-------|---------|
+| `POST` | `/api/v1/push/subscriptions` | `register` | — | — |
+| `DELETE` | `/api/v1/push/subscriptions` | `unregister` | — | — |
+| `GET` | `/api/v1/push/subscriptions/me` | `listMine` | — | — |
+| `GET` | `/api/v1/push/vapid-public-key` | `publicKey` | — | — |
+| `POST` | `/api/v2/push/subscriptions` | `register` | — | — |
+| `DELETE` | `/api/v2/push/subscriptions` | `unregister` | — | — |
+| `GET` | `/api/v2/push/subscriptions/me` | `listMine` | — | — |
+| `GET` | `/api/v2/push/vapid-public-key` | `publicKey` | — | — |
 
 ### SchoolsPublicController
 

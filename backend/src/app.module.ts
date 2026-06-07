@@ -59,6 +59,7 @@ import { PaiementsMobileModule } from './paiements-mobile/paiements-mobile.modul
 import { CantineModule } from './cantine/cantine.module';
 import { AideMaisonModule } from './aide-maison/aide-maison.module';
 import { InstitutionnelModule } from './institutionnel/institutionnel.module';
+import { PushModule } from './push/push.module';
 import { BullModule } from '@nestjs/bull';
 import { ScheduleModule } from '@nestjs/schedule';
 
@@ -155,6 +156,7 @@ import { ScheduleModule } from '@nestjs/schedule';
     CantineModule,
     AideMaisonModule,
     InstitutionnelModule,
+    PushModule,
   ],
   controllers: [AppController],
   providers: [

@@ -4,5 +4,5 @@ export const environment = {
   keycloakUrl: 'https://auth.ent-maternelle-bamako.ml',
   keycloakRealm: 'ent-maternelle',
   keycloakClientId: 'ent-frontend',
-  pushNotificationsEnabled: false,
+  pushNotificationsEnabled: true,
 };

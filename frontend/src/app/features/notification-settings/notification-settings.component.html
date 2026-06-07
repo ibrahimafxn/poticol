@@ -12,6 +12,41 @@
     <p>Choisissez ce qui déclenche une notification</p>
   </div>
 
+  <section class="np-section push-device" aria-label="Notifications push sur ce téléphone">
+    <div class="np-section__header">Ce téléphone</div>
+    <div class="push-device__card">
+      <div>
+        <span class="push-device__status">{{ pushStatusLabel() }}</span>
+        <p>
+          Recevez les absences, messages, vocaux et aides maison même quand Doniso n'est pas ouvert.
+        </p>
+      </div>
+      <div class="push-device__actions">
+        <button
+          type="button"
+          class="push-device__primary"
+          (click)="activatePush()"
+          [disabled]="pushLoading() || !canActivatePush()"
+        >
+          {{ pushLoading() ? 'Activation...' : 'Activer sur ce téléphone' }}
+        </button>
+        @if (pushPermission() === 'granted') {
+          <button
+            type="button"
+            class="push-device__secondary"
+            (click)="deactivatePush()"
+            [disabled]="pushLoading()"
+          >
+            Désactiver cet appareil
+          </button>
+        }
+      </div>
+    </div>
+    @if (pushMessage()) {
+      <div class="np-section__footer">{{ pushMessage() }}</div>
+    }
+  </section>
+
   @if (loading()) {
     <p class="np-loading">Chargement…</p>
   } @else {

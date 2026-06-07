@@ -1,4 +1,4 @@
-import { Injectable } from '@nestjs/common';
+import { Injectable, Optional } from '@nestjs/common';
 import { InjectModel } from '@nestjs/mongoose';
 import { Model, Types } from 'mongoose';
 import {
@@ -15,6 +15,7 @@ import {
 } from './notification-settings.schema';
 import { NotificationsGateway } from './notifications.gateway';
 import { FcmService } from '../devices/fcm.service';
+import { PushService } from '../push/push.service';
 
 const TTL_90J = 90 * 24 * 3600 * 1000;
 const DEFAULT_SETTINGS: NotificationSettingsResponse = {
@@ -57,6 +58,7 @@ export class NotificationsService {
     private settingsModel: Model<NotificationSettingsDocument>,
     private fcm: FcmService,
     private gateway: NotificationsGateway,
+    @Optional() private webPush?: PushService,
   ) {}
 
   async create(dto: CreateNotifDto) {
@@ -97,6 +99,16 @@ export class NotificationsService {
       titre: dto.titre,
       corps: dto.corps,
       ressourceId: dto.ressourceId ?? null,
+    });
+    void this.webPush?.send({
+      ecoleId: dto.ecoleId,
+      destinataireId: dto.destinataireId,
+      type: dto.type,
+      priorite: dto.priorite ?? PrioriteNotification.NORMALE,
+      titre: dto.titre,
+      corps: dto.corps,
+      ressourceId: dto.ressourceId ?? null,
+      eventId: dto.dedupeKey ?? null,
     });
     this.gateway.notifyNewNotification(
       dto.destinataireId,

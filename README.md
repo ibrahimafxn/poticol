@@ -152,6 +152,11 @@ npm start
 # JWT_SECRET=<secret-fort>
 # CRYPTO_KEY=<32-bytes-hex>
 # MINIO_ENDPOINT, MINIO_ACCESS_KEY, MINIO_SECRET_KEY, MINIO_BUCKET
+# Notifications push PWA :
+# WEB_PUSH_VAPID_PUBLIC_KEY=<cle-publique>
+# WEB_PUSH_VAPID_PRIVATE_KEY=<cle-privee>
+# WEB_PUSH_VAPID_SUBJECT=mailto:admin@doniso.ci
+# Génération VAPID : npx web-push generate-vapid-keys
 
 docker-compose -f docker-compose.prod.yml up -d
 ```

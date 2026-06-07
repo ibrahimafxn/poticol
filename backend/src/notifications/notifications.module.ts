@@ -11,6 +11,7 @@ import {
 } from './notification-settings.schema';
 import { NotificationsGateway } from './notifications.gateway';
 import { DevicesModule } from '../devices/devices.module';
+import { PushModule } from '../push/push.module';
 
 @Module({
   imports: [
@@ -26,6 +27,7 @@ import { DevicesModule } from '../devices/devices.module';
       }),
     }),
     DevicesModule,
+    PushModule,
   ],
   controllers: [NotificationsController],
   providers: [NotificationsService, NotificationsGateway],
