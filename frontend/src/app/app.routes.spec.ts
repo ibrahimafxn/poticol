@@ -51,6 +51,7 @@ describe('app routes access rules', () => {
       '',
       'login',
       'login/ministere',
+      'super-admin/login',
       'login/ecole/:schoolId',
       'partage-album/:token',
       'confidentialite',
