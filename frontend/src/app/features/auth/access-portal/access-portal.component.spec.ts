@@ -1,22 +1,28 @@
 import { TestBed } from '@angular/core/testing';
 import { of, throwError } from 'rxjs';
-import { provideRouter, Router } from '@angular/router';
+import { ActivatedRoute, provideRouter, Router } from '@angular/router';
 import { AccessPortalComponent } from './access-portal.component';
 import { SchoolsApiService } from '../../../core/services/schools-api.service';
 
 describe('AccessPortalComponent', () => {
   let schoolsApi: { searchPublicDirectory: jest.Mock };
   let router: Router;
+  let routeSnapshotData: Record<string, unknown>;
 
   beforeEach(async () => {
     localStorage.clear();
+    routeSnapshotData = {};
     schoolsApi = {
       searchPublicDirectory: jest.fn().mockReturnValue(of([])),
     };
 
     await TestBed.configureTestingModule({
       imports: [AccessPortalComponent],
-      providers: [provideRouter([]), { provide: SchoolsApiService, useValue: schoolsApi }],
+      providers: [
+        provideRouter([]),
+        { provide: SchoolsApiService, useValue: schoolsApi },
+        { provide: ActivatedRoute, useValue: { snapshot: { data: routeSnapshotData } } },
+      ],
     }).compileComponents();
 
     router = TestBed.inject(Router);
@@ -59,6 +65,15 @@ describe('AccessPortalComponent', () => {
       queryParams: { audience: 'family' },
       replaceUrl: true,
     });
+  });
+
+  it("affiche le portail plateforme complet sur l'entrée super admin", () => {
+    routeSnapshotData['skipGeneralLoginRedirect'] = true;
+    localStorage.setItem('doniso-pwa-school-id', 'school-2');
+
+    TestBed.createComponent(AccessPortalComponent);
+
+    expect(router.navigate).not.toHaveBeenCalled();
   });
 
   it('affiche une erreur fonctionnelle si la recherche échoue', async () => {

@@ -19,8 +19,11 @@ export const routes: Routes = [
   },
   {
     path: 'super-admin/login',
+    data: { skipGeneralLoginRedirect: true },
     loadComponent: () =>
-      import('./features/auth/login/login.component').then((m) => m.LoginComponent),
+      import('./features/auth/access-portal/access-portal.component').then(
+        (m) => m.AccessPortalComponent,
+      ),
   },
   {
     path: 'login/ecole/:schoolId',

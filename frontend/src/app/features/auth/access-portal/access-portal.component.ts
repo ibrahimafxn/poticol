@@ -2,7 +2,7 @@ import { CommonModule } from '@angular/common';
 import { HttpErrorResponse } from '@angular/common/http';
 import { Component, DestroyRef, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
-import { Router } from '@angular/router';
+import { ActivatedRoute, Router } from '@angular/router';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { Subject, debounceTime, distinctUntilChanged, of, switchMap } from 'rxjs';
 import {
@@ -22,6 +22,7 @@ export class AccessPortalComponent {
   private readonly schoolsApi = inject(SchoolsApiService);
   private readonly pwaBranding = inject(PwaBrandingService);
   private readonly router = inject(Router);
+  private readonly route = inject(ActivatedRoute);
   private readonly destroyRef = inject(DestroyRef);
   private readonly search$ = new Subject<string>();
 
@@ -99,6 +100,7 @@ export class AccessPortalComponent {
   }
 
   private redirectFromGeneralLogin(): void {
+    if (this.route.snapshot.data['skipGeneralLoginRedirect']) return;
     const schoolId = this.pwaBranding.preferredSchoolId();
     if (schoolId) {
       void this.router.navigate(['/login/ecole', schoolId], {
