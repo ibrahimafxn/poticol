@@ -1,4 +1,4 @@
-import { NotFoundException, BadRequestException } from '@nestjs/common';
+import { NotFoundException, BadRequestException, ForbiddenException } from '@nestjs/common';
 import { PortfolioService } from './portfolio.service';
 import { TypeFichier } from './portfolio-item.schema';
 import { Types } from 'mongoose';
@@ -11,6 +11,7 @@ function makeUpload(overrides: Partial<Record<string, jest.Mock>> = {}) {
   return {
     uploadFile: jest.fn().mockResolvedValue('portfolio/path.jpg'),
     deletePhoto: jest.fn().mockResolvedValue(undefined),
+    getSignedUrl: jest.fn().mockResolvedValue('https://signed.url'),
     ...overrides,
   };
 }
@@ -219,6 +220,68 @@ describe('PortfolioService', () => {
       await expect(service.deleteItem('1', ECOLE_ID, USER)).resolves.toEqual({
         message: 'Fichier supprimé',
       });
+    });
+  });
+
+  describe('contrôles d’accès', () => {
+    it('rejette si l’élève n’existe pas', async () => {
+      const service = new PortfolioService(
+        makeModel() as never,
+        makeEleveModel({
+          findById: jest.fn().mockReturnValue({
+            select: jest.fn().mockReturnThis(),
+            lean: jest.fn().mockReturnThis(),
+            exec: jest.fn().mockResolvedValue(null),
+          }),
+        }) as never,
+        makeUpload() as never,
+        makeSectionAccess() as never,
+      );
+
+      await expect(
+        service.addItem(
+          {
+            eleveId: ELEVE_ID,
+            ecoleId: ECOLE_ID,
+            titre: 'Test',
+            typeFichier: TypeFichier.IMAGE,
+          },
+          fakeFile('image/jpeg'),
+          USER,
+        ),
+      ).rejects.toThrow(NotFoundException);
+    });
+
+    it('rejette si l’élève n’appartient pas à l’école', async () => {
+      const service = new PortfolioService(
+        makeModel() as never,
+        makeEleveModel({
+          findById: jest.fn().mockReturnValue({
+            select: jest.fn().mockReturnThis(),
+            lean: jest.fn().mockReturnThis(),
+            exec: jest.fn().mockResolvedValue({
+              _id: ELEVE_ID,
+              ecoleId: new Types.ObjectId().toHexString(),
+              parentIds: [],
+            }),
+          }),
+        }) as never,
+        makeUpload() as never,
+        makeSectionAccess() as never,
+      );
+
+      await expect(
+        service.addItem(
+          {
+            eleveId: ELEVE_ID,
+            ecoleId: ECOLE_ID,
+            titre: 'Test',
+            typeFichier: TypeFichier.IMAGE,
+          },
+          fakeFile('image/jpeg'),
+          USER,
+        ),
+      ).rejects.toThrow(ForbiddenException);
     });
   });
 });
